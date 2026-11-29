@@ -4,6 +4,7 @@
 # + Apprendre à parler + Essentiels A1 + Mode nuit + Menu mobile
 # + NOM/AKK (Nominativ vs Akkusativ) + NEFERTI (bot Sprechen)
 # v4.1 : correctifs (sécurité, playlists, progression, Goethe, Neferti, contenu)
+# v5.2 : Lesen-Training (10 longs textes A1, questions, lecture à voix haute), Weckruf (réveil et rappels en allemand, notifications), correction de l'écho
 # v5.1 : Hören-Training — Prüfungsmodus à plusieurs voix (écoutes limitées), Zahlen-Drill, écoute active en playlist, traduction au choix
 # v5.0 : Simulation Sprechen A1 (Teil 1, 2, 3) à 3 voix — Herr Wagner, Sankara et Nefertiti — avec 50 ou 10 cartes chacun, traduction au choix, playlist
 # v4.9 : page Playlists — ajout des 500 verbes, du dictionnaire (A à Z) et du Guide, avec « Lire tout »
@@ -5605,6 +5606,8 @@ AUDIO_JS = r"""
   ALL_TITLES['sprechfull:DE'] = 'Sprechen Teil 1+2+3 (DE)';
   ALL_TITLES['hoerfull:DE+FR'] = 'Hören Teil 1+2+3 (DE+FR)';
   ALL_TITLES['hoerfull:DE'] = 'Hören Teil 1+2+3 (DE)';
+  ALL_TITLES['lesenfull:DE+FR'] = 'Lesen · tous les textes (DE+FR)';
+  ALL_TITLES['lesenfull:DE'] = 'Lesen · tous les textes (DE)';
 
   function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
 
@@ -6154,6 +6157,11 @@ AUDIO_JS = r"""
       if (key === 'mix') return flat('lessons').concat(flat('vocab'));
       if (key === 'dialogues') return flat('dialogues');
       if (key && key.indexOf('kind:') === 0) return flat(key.slice(5));
+      if (key && key.indexOf('lesenfull:') === 0) {
+        var ls = d.lesen || {}, lm = ' (' + key.slice(10) + ')', lr = [];
+        Object.keys(ls).forEach(function (t) { if (t.slice(-lm.length) === lm) lr = lr.concat(ls[t]); });
+        return lr;
+      }
       if (key && key.indexOf('hoerfull:') === 0) {
         var hz = d.hoeren || {}, hm = key.slice(9), hr = [];
         ['Teil 1 · Gespräche', 'Teil 2 · Durchsagen', 'Teil 3 · Telefon'].forEach(function (t) { hr = hr.concat(hz['Hören ' + t + ' (' + hm + ')'] || []); });
@@ -6275,6 +6283,8 @@ AUDIO_JS = r"""
       var oldS = document.getElementById('side-wrap');
       if (newS && oldS) oldS.innerHTML = newS.innerHTML;
       if (doc.body) document.body.className = doc.body.className;
+      // v5.2 : prévient les lecteurs de la page qu'on la quitte (sinon deux sons jouent en même temps = écho)
+      try { document.dispatchEvent(new Event('natho:nav')); } catch (e) {}
       oldC.innerHTML = newC.innerHTML;
       if (window.syncThemeButtons) window.syncThemeButtons();
       if (window.closeMobileMenu) window.closeMobileMenu();
@@ -6524,10 +6534,12 @@ def layout(title, body, user=None):
             <a href="{url_for('dictionnaire')}">Dictionnaire 📕</a>
             <a href="{url_for('sprechen_sim')}">Simulation Sprechen 🎤</a>
             <a href="{url_for('hoeren_training')}">Hören-Training 🎧</a>
+            <a href="{url_for('lesen_training')}">Lesen-Training 📖</a>
             <a href="{url_for('neferti')}">Neferti 🤖</a>
             <a href="{url_for('goethe')}">Examen Goethe</a>
             <details class="nav-dd"><summary>Mon espace ▾</summary><div class="nav-dd-menu">
               <a href="{url_for('progress')}">Progrès</a>
+              <a href="{url_for('rappels')}">Réveil &amp; rappels ⏰</a>
               <a href="{url_for('compte')}">Mon compte</a>
             </div></details>
             {admin_link}
@@ -6546,9 +6558,11 @@ def layout(title, body, user=None):
             <a href="{url_for('dictionnaire')}">Dictionnaire 📕</a>
             <a href="{url_for('sprechen_sim')}">Simulation Sprechen 🎤</a>
             <a href="{url_for('hoeren_training')}">Hören-Training 🎧</a>
+            <a href="{url_for('lesen_training')}">Lesen-Training 📖</a>
             <a href="{url_for('neferti')}">Neferti 🤖</a>
             <a href="{url_for('goethe')}">Examen Goethe</a>
             <a href="{url_for('progress')}">Progrès</a>
+            <a href="{url_for('rappels')}">Réveil &amp; rappels ⏰</a>
             <a href="{url_for('compte')}">Mon compte</a>
             {admin_link}
             <a href="{url_for('logout')}">Déconnexion</a>
@@ -6629,6 +6643,7 @@ def layout(title, body, user=None):
 <link rel="apple-touch-icon" href="/icon-192.png">
 <script>if ('serviceWorker' in navigator) {{ window.addEventListener('load', function(){{ navigator.serviceWorker.register('/sw.js').catch(function(){{}}); }}); }}</script>
 {INSTALL_JS}
+{REMINDER_JS}
 {BASE_CSS}
 </head><body class="{body_class}">
 
@@ -6689,7 +6704,7 @@ def layout(title, body, user=None):
 <audio id="natho-audio" preload="auto" playsinline></audio>
 
 <footer>
-    © NATHO — Plateforme d'apprentissage de l'allemand A1 · v5.1<br>
+    © NATHO — Plateforme d'apprentissage de l'allemand A1 · v5.2<br>
     <a href="/politique">Politique de confidentialité</a> |
     <a href="/cgu">Conditions d'utilisation</a> |
     <a href="/mentions">Mentions légales</a>
@@ -6875,6 +6890,12 @@ def admin_tts_test():
                 results.append(f'<div class="flash danger">✘ Voix {h(SIM_SPEAKERS[key]["name"])} : échec — {h(str(e))[:300]}</div>')
     else:
         results.append('<div class="flash warning">ℹ️ edge-tts n\'est pas installé : la simulation Sprechen utilisera une seule voix. Ajoute <code>edge-tts</code> dans requirements.txt.</div>')
+    # v5.2 : notifications du Weckruf
+    if _push_ok():
+        results.append('<div class="flash success">✔ Notifications Weckruf : prêtes (pywebpush + clés VAPID).</div>')
+    else:
+        results.append('<div class="flash warning">ℹ️ Notifications Weckruf inactives : ajoute <code>pywebpush</code> dans requirements.txt. '
+                       'Sans lui, les rappels sonnent seulement quand NATHO est ouverte (et via l\'agenda .ics).</div>')
     ok = all("success" in r or "warning" in r for r in results)
     advice = ("<p>La voix serveur fonctionne : les playlists continuent écran éteint (Chrome Android / app installée).</p>" if ok else
               "<p>La voix serveur ne répond pas depuis Railway. Sans elle, les playlists utilisent la voix du téléphone, "
@@ -9484,9 +9505,9 @@ def guide():
           {say_btn("🔊 mot", "de", "", w, css="btn ghost", style=small)}
         </div>"""
     sounds = ""
-    for g, how, w, wfr in GUIDE_SOUNDS:
+    for gs, how, w, wfr in GUIDE_SOUNDS:
         sounds += f"""
-        <div class="nk-pair"><div class="nk-txt"><b>{h(g)}</b> <span class="nk-fr">— {h(how)}</span> · <b>{h(w)}</b> <span class="nk-fr">— {h(wfr)}</span></div>
+        <div class="nk-pair"><div class="nk-txt"><b>{h(gs)}</b> <span class="nk-fr">— {h(how)}</span> · <b>{h(w)}</b> <span class="nk-fr">— {h(wfr)}</span></div>
           {say_btn("🔊", "de", "", w, css="btn ghost", style=small)}</div>"""
     alpha_html = head("L'alphabet allemand", "26 lettres + Ä, Ö, Ü et ß — avec un mot pour chaque lettre",
                       "Guide : l'alphabet allemand", "gd-alpha") + f"""
@@ -9924,7 +9945,15 @@ def app_service_worker():
     # Service worker minimal : il ne met rien en cache (les pages restent toujours à jour).
     js = ("self.addEventListener('install', function(e){ self.skipWaiting(); });\n"
           "self.addEventListener('activate', function(e){ e.waitUntil(self.clients.claim()); });\n"
-          "self.addEventListener('fetch', function(e){ });\n")
+          "self.addEventListener('fetch', function(e){ });\n"
+          # v5.2 : Weckruf — notification même quand NATHO est fermée
+          "self.addEventListener('push', function(e){ var d = {}; try { d = e.data ? e.data.json() : {}; } catch(x) { d = {body: e.data ? e.data.text() : ''}; }\n"
+          "  e.waitUntil(self.registration.showNotification(d.title || 'NATHO', {body: d.body || '', tag: d.tag || 'natho', renotify: true,\n"
+          "    requireInteraction: true, vibrate: [400, 200, 400, 200, 800], icon: '/icon-192.png', badge: '/icon-192.png', data: {url: d.url || '/'}})); });\n"
+          "self.addEventListener('notificationclick', function(e){ e.notification.close(); var u = (e.notification.data && e.notification.data.url) || '/';\n"
+          "  e.waitUntil(self.clients.matchAll({type: 'window', includeUncontrolled: true}).then(function(cs){\n"
+          "    for (var i = 0; i < cs.length; i++) { if ('navigate' in cs[i]) { return cs[i].navigate(u).then(function(c){ return c && c.focus(); }); } }\n"
+          "    return self.clients.openWindow(u); })); });\n")
     resp = make_response(js)
     resp.headers["Content-Type"] = "application/javascript; charset=utf-8"
     resp.headers["Cache-Control"] = "no-cache"
@@ -13061,7 +13090,7 @@ SIM_SPEAKERS = {
     "nefertiti": {"name": "Nefertiti", "role": "Kandidatin · 21 Jahre · Ärztin", "emoji": "👩🏾‍⚕️", "voice": "de-DE-AmalaNeural", "color": "#E67E22"},
 }
 SIM_FR_VOICE = "fr-FR-DeniseNeural"
-_EDGE_COOLDOWN = {"until": 0.0, "err": ""}
+_EDGE_COOLDOWN = {"until": 0.0, "err": "", "fails": 0}
 
 SIM_T2_CARDS = [('Essen und Trinken', 'Obst', 'Welches Obst isst du gern?', 'Quel fruit aimes-tu manger ?', 'Ich esse gern Mangos und Bananen.', "J'aime manger des mangues et des bananes."),
  ('Essen und Trinken', 'Frühstück', 'Was isst du zum Frühstück?', 'Que manges-tu au petit-déjeuner ?', 'Zum Frühstück esse ich Brot mit Butter und trinke Tee.', 'Au petit-déjeuner, je mange du pain avec du beurre et je bois du thé.'),
@@ -13881,7 +13910,7 @@ def _sim_seg(text, voice, lang):
     path = os.path.join(TTS_DIR, "sv_" + hashlib.sha1(("v1|" + voice + "|" + text).encode("utf-8")).hexdigest() + ".mp3")
     if os.path.exists(path):
         return path
-    if edge_tts is not None and time.time() > _EDGE_COOLDOWN["until"]:
+    if edge_tts is not None and time.time() > _EDGE_COOLDOWN["until"] and re.search(r"[^\W\d_]", text):
         try:
             data = _edge_bytes(text, voice, "-8%" if lang == "de" else "+0%")
             if len(data) < 500:
@@ -13890,9 +13919,13 @@ def _sim_seg(text, voice, lang):
             with open(tmp, "wb") as f:
                 f.write(data)
             os.replace(tmp, path)
+            _EDGE_COOLDOWN["fails"] = 0
             return path
         except Exception as e:
-            _EDGE_COOLDOWN["until"] = time.time() + 300
+            _EDGE_COOLDOWN["fails"] = _EDGE_COOLDOWN.get("fails", 0) + 1
+            if _EDGE_COOLDOWN["fails"] >= 3:
+                _EDGE_COOLDOWN["until"] = time.time() + 120
+                _EDGE_COOLDOWN["fails"] = 0
             _EDGE_COOLDOWN["err"] = str(e)[:200]
             print("edge-tts indisponible, voix serveur utilisée :", str(e)[:200])
     return _tts_seg_file(text, lang)
@@ -14111,7 +14144,9 @@ def sprechen_sim():
       var counts = [];
       document.querySelectorAll('.sim-teil').forEach(function(s){{ counts.push(s.querySelectorAll('.sim-block').length); }});
       var last = null;
-      setInterval(function(){{
+      if (window.__simTimer) clearInterval(window.__simTimer);
+      window.__simTimer = setInterval(function(){{
+        if (!document.querySelector('.sim-teil')) {{ clearInterval(window.__simTimer); window.__simTimer = null; return; }}
         if (document.hidden || !window.NathoAudio || !NathoAudio.state) return;
         var st = NathoAudio.state();
         if (!st || !st.title || st.title.indexOf('Sprechen ') !== 0) return;
@@ -14742,13 +14777,24 @@ def _hz_replay(teil, i):
 
 HOER_PLAYER_JS = """<script>
 (function(){
+  // v5.2 : chronomètre unique (il n'est plus recréé à chaque page)
+  var t0 = Date.now();
+  if (window.__hzTimer) { clearInterval(window.__hzTimer); window.__hzTimer = null; }
+  if (document.getElementById('hz-time')) window.__hzTimer = setInterval(function(){
+    var tm = document.getElementById('hz-time');
+    if (!tm) { clearInterval(window.__hzTimer); window.__hzTimer = null; return; }
+    var s = Math.floor((Date.now() - t0) / 1000); tm.textContent = Math.floor(s / 60) + ':' + ('0' + (s % 60)).slice(-2);
+  }, 1000);
+  // v5.2 : UN SEUL lecteur pour toute l'appli. Avant, chaque page Hören ajoutait son propre lecteur :
+  // en passant de l'examen à la correction, deux lecteurs jouaient le même son = écho.
+  if (window.__hzP) { window.__hzP.stop(); return; }
   var a = new Audio(); a.preload = 'auto';
   var cur = null;
   function stopGlobal(){ try { if (window.NathoAudio) NathoAudio.stopPlaylist(); } catch(e) {} }
-  function reset(){ if (cur) { cur.classList.remove('playing'); var st = cur.parentNode.querySelector('.hz-state'); if (st && !cur.disabled) st.textContent = ''; } cur = null; }
+  function reset(){ if (cur) { cur.classList.remove('playing'); var st = cur.parentNode ? cur.parentNode.querySelector('.hz-state') : null; if (st && !cur.disabled) st.textContent = ''; } cur = null; }
   a.addEventListener('ended', function(){
     if (cur && cur.classList.contains('hz-once')) {
-      var st = cur.parentNode.querySelector('.hz-state'); if (st) st.textContent = '✔ gehört';
+      var st = cur.parentNode ? cur.parentNode.querySelector('.hz-state') : null; if (st) st.textContent = '✔ gehört';
     }
     reset();
   });
@@ -14767,10 +14813,11 @@ HOER_PLAYER_JS = """<script>
     }
     b.classList.add('playing');
     a.src = b.getAttribute('data-src');
-    var p = a.play(); if (p && p.catch) p.catch(function(){ if (b.classList.contains('hz-once')) { b.disabled = false; } reset(); alert('Audio nicht verfügbar. Bitte noch einmal versuchen.'); });
+    var p = a.play(); if (p && p.catch) p.catch(function(err){ if (err && err.name === 'AbortError') return; if (b.classList.contains('hz-once')) { b.disabled = false; } reset(); alert('Audio nicht verfügbar. Bitte noch einmal versuchen.'); });
   });
-  var t0 = Date.now(), tm = document.getElementById('hz-time');
-  if (tm) setInterval(function(){ var s = Math.floor((Date.now() - t0) / 1000); tm.textContent = Math.floor(s / 60) + ':' + ('0' + (s % 60)).slice(-2); }, 1000);
+  function stopAll(){ try { a.pause(); } catch(e) {} cur = null; }
+  document.addEventListener('natho:nav', stopAll);
+  window.__hzP = {stop: stopAll};
 })();
 </script>"""
 
@@ -14855,7 +14902,9 @@ def hoeren_pruefung():
 DRILL_JS = r"""<script>
 (function(){
   var items = window.DZ_ITEMS || [], i = 0, score = 0, plays = 0, answered = false, errors = [];
-  var a = new Audio(); a.preload = 'auto';
+  if (window.__dzAudio) { try { window.__dzAudio.pause(); } catch(e) {} }
+  var a = new Audio(); a.preload = 'auto'; window.__dzAudio = a;
+  document.addEventListener('natho:nav', function stopDz(){ try { a.pause(); } catch(e) {} document.removeEventListener('natho:nav', stopDz); });
   function $(id){ return document.getElementById(id); }
   function url(it, tr){
     return '/tts-line?v=' + it.v + '&de=' + encodeURIComponent(it.de) + '&fr=' + encodeURIComponent(it.fr) + '&tr=' + (tr ? 1 : 0);
@@ -14910,8 +14959,9 @@ DRILL_JS = r"""<script>
   $('dz-play').addEventListener('click', function(){ play(false); });
   $('dz-play-tr').addEventListener('click', function(){ play(window.hzMode && window.hzMode() === 'tr'); });
   $('dz-next').addEventListener('click', function(){ i++; if (i < items.length) show(); else finish(); });
-  function lab(m){ $('dz-play-tr').textContent = m === 'tr' ? '▶ Réécouter avec traduction' : '▶ Réécouter'; }
-  document.addEventListener('hz-mode', function(e){ lab(e.detail); });
+  function lab(m){ var el = $('dz-play-tr'); if (el) el.textContent = m === 'tr' ? '▶ Réécouter avec traduction' : '▶ Réécouter'; }
+  window.__dzLab = lab;
+  if (!window.__dzHook) { window.__dzHook = true; document.addEventListener('hz-mode', function(e){ if (window.__dzLab) window.__dzLab(e.detail); }); }
   lab(window.hzMode ? window.hzMode() : 'tr');
   if (items.length) show();
 })();
@@ -14954,6 +15004,1180 @@ def hoeren_zahlen():
     {DRILL_JS}
     """
     return page(layout("Zahlen-Drill", body, {"is_admin": session.get("is_admin")}))
+
+
+# =========================================================
+# === v5.2 : LESEN-TRAINING — textes longs de niveau A1 ===
+# Chaque texte : titre, type, paragraphes (allemand, français), vocabulaire, questions.
+# Questions : ("rf", affirmation, vrai?, traduction, explication) ou ("abc", question, [a, b, c], bonne lettre, traduction, explication)
+# =========================================================
+LESEN_TEXTS = [
+{
+ "title": "Mein neues Leben in Leipzig", "type": "E-Mail", "icon": "✉️",
+ "paras": [
+  ("Liebe Grace,\nwie geht es dir? Ich bin jetzt schon seit drei Wochen in Leipzig und habe endlich Zeit, dir zu schreiben. Am Anfang war alles neu und ein bisschen schwierig, aber jetzt geht es mir sehr gut.",
+   "Chère Grace,\ncomment vas-tu ? Je suis à Leipzig depuis déjà trois semaines et j'ai enfin le temps de t'écrire. Au début, tout était nouveau et un peu difficile, mais maintenant je vais très bien."),
+  ("Ich wohne in einer Wohngemeinschaft im Stadtteil Gohlis. Die Wohnung hat vier Zimmer, eine große Küche und einen Balkon. Ich wohne dort mit Jonas aus Hamburg und Mei aus China. Jonas studiert Informatik und Mei macht wie ich eine Ausbildung. Mein Zimmer ist klein, aber hell, und es kostet nur 320 Euro im Monat.",
+   "J'habite dans une colocation dans le quartier de Gohlis. L'appartement a quatre pièces, une grande cuisine et un balcon. J'y habite avec Jonas, de Hambourg, et Mei, de Chine. Jonas étudie l'informatique et Mei fait, comme moi, une formation. Ma chambre est petite mais lumineuse, et elle ne coûte que 320 euros par mois."),
+  ("Meine Ausbildung als Mechatroniker hat am 1. September begonnen. Ich arbeite bei einer Firma, die Maschinen für Autos baut. Ich stehe jeden Tag um halb sechs auf, denn die Arbeit beginnt um sieben Uhr. Zwei Tage pro Woche gehe ich in die Berufsschule. Dort lerne ich Mathematik, Elektronik und natürlich Deutsch.",
+   "Ma formation de mécatronicien a commencé le 1er septembre. Je travaille dans une entreprise qui construit des machines pour les voitures. Je me lève chaque jour à cinq heures et demie, car le travail commence à sept heures. Deux jours par semaine, je vais à l'école professionnelle. J'y apprends les mathématiques, l'électronique et bien sûr l'allemand."),
+  ("Mein Deutsch wird jeden Tag besser. Meine Kollegen sprechen manchmal sehr schnell, aber sie sind sehr nett und helfen mir. Mein Chef heißt Herr Schröder. Er ist streng, aber fair. In der Mittagspause essen wir zusammen in der Kantine. Das Essen kostet nur vier Euro.",
+   "Mon allemand s'améliore chaque jour. Mes collègues parlent parfois très vite, mais ils sont très gentils et m'aident. Mon chef s'appelle M. Schröder. Il est strict, mais juste. Pendant la pause déjeuner, nous mangeons ensemble à la cantine. Le repas ne coûte que quatre euros."),
+  ("Am Wochenende habe ich Zeit für Freizeit. Letzten Samstag war ich mit Mei im Zoo und am Sonntag haben wir in der WG zusammen gekocht. Ich habe Ndolé gemacht, aber ohne die richtigen Blätter! Es war trotzdem lecker. Nur das Wetter ist ein Problem: Es ist schon im Oktober sehr kalt. Ich brauche unbedingt eine warme Jacke.",
+   "Le week-end, j'ai du temps pour les loisirs. Samedi dernier, je suis allé au zoo avec Mei et dimanche, nous avons cuisiné ensemble dans la coloc. J'ai fait du ndolé, mais sans les bonnes feuilles ! C'était quand même bon. Seule la météo pose problème : il fait déjà très froid en octobre. J'ai absolument besoin d'une veste chaude."),
+  ("Wann besuchst du mich? Im Dezember gibt es in Leipzig einen schönen Weihnachtsmarkt. Du kannst bei mir wohnen, wir haben ein Sofa im Wohnzimmer. Schreib mir bald!\nViele Grüße\nDein Samuel",
+   "Quand viens-tu me voir ? En décembre, il y a un beau marché de Noël à Leipzig. Tu peux loger chez moi, nous avons un canapé dans le salon. Écris-moi vite !\nAmitiés\nTon Samuel"),
+ ],
+ "vocab": [("die Wohngemeinschaft (WG)", "la colocation"), ("der Stadtteil", "le quartier"), ("die Ausbildung", "la formation professionnelle"),
+           ("der Mechatroniker", "le mécatronicien"), ("die Berufsschule", "l'école professionnelle"), ("streng", "strict"),
+           ("die Kantine", "la cantine"), ("trotzdem", "quand même"), ("unbedingt", "absolument"), ("der Weihnachtsmarkt", "le marché de Noël")],
+ "questions": [
+  ("rf", "Samuel ist seit drei Monaten in Leipzig.", False, "Samuel est à Leipzig depuis trois mois.", "Il est là depuis trois semaines : « seit drei Wochen »."),
+  ("abc", "Mit wem wohnt Samuel zusammen?", ["allein", "mit Jonas und Mei", "mit seiner Familie"], "b", "Avec qui Samuel habite-t-il ?", "« Ich wohne dort mit Jonas aus Hamburg und Mei aus China. »"),
+  ("abc", "Wann beginnt Samuels Arbeit?", ["um halb sechs", "um sieben Uhr", "um acht Uhr"], "b", "À quelle heure commence le travail de Samuel ?", "Il se lève à 5 h 30, mais le travail commence à sept heures."),
+  ("rf", "Samuel geht jeden Tag in die Berufsschule.", False, "Samuel va tous les jours à l'école professionnelle.", "Seulement deux jours par semaine : « Zwei Tage pro Woche »."),
+  ("abc", "Was kostet das Essen in der Kantine?", ["vier Euro", "320 Euro", "vierzehn Euro"], "a", "Combien coûte le repas à la cantine ?", "« Das Essen kostet nur vier Euro. »"),
+  ("rf", "Grace kann im Dezember bei Samuel wohnen.", True, "Grace peut loger chez Samuel en décembre.", "« Du kannst bei mir wohnen, wir haben ein Sofa im Wohnzimmer. »"),
+ ]
+},
+{
+ "title": "Am Schwarzen Brett der Volkshochschule", "type": "Kleinanzeigen", "icon": "📌",
+ "paras": [
+  ("Anzeige 1 – Zimmer frei! Ab 1. Dezember ist in unserer WG in der Südvorstadt ein Zimmer frei. Das Zimmer ist 14 Quadratmeter groß und möbliert: Bett, Schrank, Tisch und Stuhl sind schon da. Die Miete beträgt 290 Euro warm, also mit Heizung und Wasser. Internet kostet 10 Euro extra. Wir sind zwei Studentinnen und suchen eine ruhige, freundliche Person. Bitte keine Raucher! Ruf an: 0176 445 289 (Lena, ab 18 Uhr).",
+   "Annonce 1 – Chambre libre ! À partir du 1er décembre, une chambre est libre dans notre colocation de la Südvorstadt. La chambre fait 14 mètres carrés et elle est meublée : lit, armoire, table et chaise sont déjà là. Le loyer est de 290 euros charges comprises, donc avec chauffage et eau. Internet coûte 10 euros en plus. Nous sommes deux étudiantes et cherchons une personne calme et aimable. Pas de fumeurs, s'il vous plaît ! Appelle : 0176 445 289 (Lena, à partir de 18 heures)."),
+  ("Anzeige 2 – Fahrrad zu verkaufen. Ich verkaufe mein Damenfahrrad, Farbe Blau, drei Jahre alt, sehr guter Zustand. Neue Reifen und neues Licht. Preis: 120 Euro, nicht verhandelbar. Das Fahrrad steht im Keller der Volkshochschule. Besichtigung am Samstag zwischen 10 und 12 Uhr. E-Mail: k.weber@mail.example",
+   "Annonce 2 – Vélo à vendre. Je vends mon vélo pour femme, couleur bleue, trois ans, très bon état. Pneus neufs et éclairage neuf. Prix : 120 euros, non négociable. Le vélo est dans la cave de l'université populaire. Visite le samedi entre 10 et 12 heures. E-mail : k.weber@mail.example"),
+  ("Anzeige 3 – Sprachpartner gesucht! Ich heiße Pablo, komme aus Spanien und lerne seit vier Monaten Deutsch. Ich suche einen Tandempartner: Ich helfe dir mit Spanisch oder Englisch, du hilfst mir mit Deutsch. Wir können uns einmal pro Woche im Café treffen, am liebsten am Dienstag- oder Donnerstagabend. Schreib mir eine Nachricht: 0151 302 774.",
+   "Annonce 3 – Cherche partenaire linguistique ! Je m'appelle Pablo, je viens d'Espagne et j'apprends l'allemand depuis quatre mois. Je cherche un partenaire tandem : je t'aide en espagnol ou en anglais, tu m'aides en allemand. Nous pouvons nous retrouver une fois par semaine au café, de préférence le mardi ou le jeudi soir. Écris-moi un message : 0151 302 774."),
+  ("Anzeige 4 – Babysitter gesucht. Familie Krüger sucht eine Babysitterin oder einen Babysitter für zwei Kinder (4 und 7 Jahre). Zeit: montags und mittwochs von 15 bis 19 Uhr. Sie holen die Kinder vom Kindergarten und von der Schule ab, spielen mit ihnen und machen das Abendessen. Wir zahlen 13 Euro pro Stunde. Gute Deutschkenntnisse sind wichtig. Telefon: 0341 88 21 54.",
+   "Annonce 4 – Cherche baby-sitter. La famille Krüger cherche une ou un baby-sitter pour deux enfants (4 et 7 ans). Horaires : les lundis et mercredis de 15 à 19 heures. Vous allez chercher les enfants à la maternelle et à l'école, vous jouez avec eux et vous préparez le dîner. Nous payons 13 euros de l'heure. De bonnes connaissances en allemand sont importantes. Téléphone : 0341 88 21 54."),
+  ("Anzeige 5 – Kostenloser Computerkurs. Die Volkshochschule bietet im Januar einen Computerkurs für Anfänger an. Sie lernen E-Mails schreiben, im Internet suchen und Online-Formulare ausfüllen. Der Kurs ist kostenlos, aber Sie müssen sich bis zum 15. Dezember anmelden. Anmeldung im Büro, Raum 102, montags bis freitags von 9 bis 13 Uhr.",
+   "Annonce 5 – Cours d'informatique gratuit. L'université populaire propose en janvier un cours d'informatique pour débutants. Vous apprenez à écrire des e-mails, à chercher sur Internet et à remplir des formulaires en ligne. Le cours est gratuit, mais vous devez vous inscrire avant le 15 décembre. Inscription au bureau, salle 102, du lundi au vendredi de 9 à 13 heures."),
+ ],
+ "vocab": [("das Schwarze Brett", "le tableau d'affichage"), ("möbliert", "meublé"), ("die Miete", "le loyer"), ("warm (Miete)", "charges comprises"),
+           ("der Zustand", "l'état"), ("nicht verhandelbar", "non négociable"), ("die Besichtigung", "la visite"), ("der Tandempartner", "le partenaire d'échange linguistique"),
+           ("kostenlos", "gratuit"), ("sich anmelden", "s'inscrire")],
+ "questions": [
+  ("abc", "Was ist in der Miete von 290 Euro nicht inklusive?", ["die Heizung", "das Wasser", "das Internet"], "c", "Qu'est-ce qui n'est pas compris dans le loyer de 290 euros ?", "« Internet kostet 10 Euro extra. »"),
+  ("rf", "Man kann Lena am Vormittag anrufen.", False, "On peut appeler Lena le matin.", "Elle est joignable seulement à partir de 18 heures."),
+  ("rf", "Der Preis für das Fahrrad ist fest.", True, "Le prix du vélo est fixe.", "« nicht verhandelbar » = non négociable."),
+  ("abc", "Was möchte Pablo?", ["Spanisch lernen", "mit jemandem Deutsch sprechen", "ein Café eröffnen"], "b", "Que veut Pablo ?", "Il cherche un partenaire : « du hilfst mir mit Deutsch »."),
+  ("abc", "Wie viel verdient ein Babysitter bei Familie Krüger an einem Nachmittag (15–19 Uhr)?", ["13 Euro", "52 Euro", "39 Euro"], "b", "Combien gagne un baby-sitter chez les Krüger en un après-midi (15–19 h) ?", "4 heures × 13 euros = 52 euros."),
+  ("rf", "Für den Computerkurs muss man sich bis Mitte Dezember anmelden.", True, "Pour le cours d'informatique, il faut s'inscrire avant la mi-décembre.", "« bis zum 15. Dezember anmelden »."),
+ ]
+},
+{
+ "title": "Willkommen in Ihrem Deutschkurs A1", "type": "Brief der Sprachschule", "icon": "🏫",
+ "paras": [
+  ("Sehr geehrte Kursteilnehmerin, sehr geehrter Kursteilnehmer,\nvielen Dank für Ihre Anmeldung. Wir freuen uns, Sie in unserer Sprachschule begrüßen zu dürfen. Hier finden Sie alle wichtigen Informationen zu Ihrem Kurs.",
+   "Chère participante, cher participant,\nmerci beaucoup pour votre inscription. Nous sommes heureux de vous accueillir dans notre école de langues. Vous trouverez ici toutes les informations importantes sur votre cours."),
+  ("Ihr Kurs Deutsch A1 beginnt am Montag, dem 6. Januar, und endet am Freitag, dem 28. März. Der Unterricht findet von Montag bis Donnerstag von 9:00 bis 12:15 Uhr statt. Freitags gibt es keinen Unterricht, aber Sie können von 10 bis 12 Uhr in unser Lerncafé kommen und dort mit anderen Teilnehmern üben.",
+   "Votre cours d'allemand A1 commence le lundi 6 janvier et se termine le vendredi 28 mars. Les cours ont lieu du lundi au jeudi de 9 h 00 à 12 h 15. Le vendredi, il n'y a pas de cours, mais vous pouvez venir de 10 à 12 heures dans notre café d'apprentissage pour vous entraîner avec d'autres participants."),
+  ("Der Unterricht findet im zweiten Stock statt, in Raum 204. Ihre Lehrerin heißt Frau Albrecht. Am ersten Tag kommen Sie bitte schon um 8:30 Uhr, denn wir machen einen kurzen Test. So wissen wir, wie gut Sie schon Deutsch sprechen.",
+   "Le cours a lieu au deuxième étage, en salle 204. Votre professeure s'appelle Mme Albrecht. Le premier jour, venez déjà à 8 h 30, s'il vous plaît, car nous faisons un petit test. Ainsi, nous savons à quel point vous parlez déjà allemand."),
+  ("Der Kurs kostet 480 Euro. Das Kursbuch ist nicht inklusive, es kostet 25 Euro und Sie können es bei uns im Büro kaufen. Bitte bezahlen Sie die Kursgebühr bis zum 20. Dezember auf unser Konto. Studenten bekommen mit einem Studentenausweis zehn Prozent Rabatt.",
+   "Le cours coûte 480 euros. Le manuel n'est pas compris, il coûte 25 euros et vous pouvez l'acheter à notre bureau. Veuillez payer les frais de cours avant le 20 décembre sur notre compte. Les étudiants obtiennent dix pour cent de réduction avec une carte d'étudiant."),
+  ("Bitte bringen Sie am ersten Tag Ihren Pass oder Personalausweis, ein Passfoto und einen Kugelschreiber mit. Handys müssen im Unterricht leise sein. Wenn Sie krank sind, rufen Sie bitte vor 8:30 Uhr im Büro an. Für das Zertifikat am Ende des Kurses müssen Sie mindestens 80 Prozent der Stunden besuchen.",
+   "Le premier jour, apportez votre passeport ou votre carte d'identité, une photo d'identité et un stylo. Les téléphones doivent être en mode silencieux pendant le cours. Si vous êtes malade, appelez le bureau avant 8 h 30, s'il vous plaît. Pour obtenir le certificat à la fin du cours, vous devez assister à au moins 80 pour cent des heures."),
+  ("Die Prüfung Start Deutsch 1 findet am Samstag, dem 29. März, statt. Sie kostet 150 Euro extra. Bei Fragen erreichen Sie uns telefonisch unter 0341 22 61 90 oder per E-Mail.\nMit freundlichen Grüßen\nIhr Team der Sprachschule Lingua",
+   "L'examen Start Deutsch 1 a lieu le samedi 29 mars. Il coûte 150 euros en plus. Pour toute question, vous pouvez nous joindre par téléphone au 0341 22 61 90 ou par e-mail.\nCordialement\nVotre équipe de l'école de langues Lingua"),
+ ],
+ "vocab": [("der Kursteilnehmer", "le participant au cours"), ("die Anmeldung", "l'inscription"), ("der Unterricht", "le cours, l'enseignement"),
+           ("stattfinden", "avoir lieu"), ("das Kursbuch", "le manuel"), ("die Kursgebühr", "les frais de cours"), ("der Rabatt", "la réduction"),
+           ("der Personalausweis", "la carte d'identité"), ("mindestens", "au moins"), ("erreichen", "joindre")],
+ "questions": [
+  ("abc", "Wie oft pro Woche hat man Unterricht?", ["fünfmal", "viermal", "zweimal"], "b", "Combien de fois par semaine a-t-on cours ?", "Du lundi au jeudi : quatre jours."),
+  ("rf", "Am Freitag gibt es Unterricht im Lerncafé.", False, "Le vendredi, il y a cours au café d'apprentissage.", "« Freitags gibt es keinen Unterricht » : on peut seulement s'entraîner."),
+  ("abc", "Wann soll man am ersten Tag kommen?", ["um 8:30 Uhr", "um 9:00 Uhr", "um 12:15 Uhr"], "a", "À quelle heure faut-il venir le premier jour ?", "« Am ersten Tag kommen Sie bitte schon um 8:30 Uhr »."),
+  ("abc", "Wie viel kosten Kurs und Kursbuch zusammen (ohne Rabatt)?", ["480 Euro", "505 Euro", "630 Euro"], "b", "Combien coûtent ensemble le cours et le manuel (sans réduction) ?", "480 € + 25 € = 505 €."),
+  ("rf", "Wenn man krank ist, soll man eine E-Mail schreiben.", False, "Si on est malade, il faut écrire un e-mail.", "Il faut téléphoner : « rufen Sie bitte vor 8:30 Uhr im Büro an »."),
+  ("rf", "Die Prüfung ist nicht im Kurspreis inklusive.", True, "L'examen n'est pas compris dans le prix du cours.", "« Sie kostet 150 Euro extra. »"),
+ ]
+},
+{
+ "title": "Hausordnung für das Haus Lindenstraße 12", "type": "Hausordnung", "icon": "🏠",
+ "paras": [
+  ("Liebe Mieterinnen und Mieter,\nin unserem Haus wohnen 18 Familien. Damit alle gut und ruhig zusammen wohnen können, gibt es diese Hausordnung. Bitte lesen Sie sie genau.",
+   "Chères locataires, chers locataires,\ndans notre immeuble habitent 18 familles. Pour que tout le monde puisse vivre bien et tranquillement ensemble, il y a ce règlement intérieur. Veuillez le lire attentivement."),
+  ("Ruhezeiten: Von 22 Uhr bis 7 Uhr und am Sonntag den ganzen Tag ist Ruhezeit. In dieser Zeit dürfen Sie keine laute Musik hören und nicht bohren. Auch die Waschmaschine darf in der Ruhezeit nicht laufen. Wenn Sie eine Party machen möchten, informieren Sie bitte Ihre Nachbarn eine Woche vorher.",
+   "Heures de calme : de 22 heures à 7 heures, et toute la journée le dimanche, c'est le temps de repos. Pendant ce temps, vous ne pouvez pas écouter de musique forte ni percer. La machine à laver ne doit pas non plus tourner pendant les heures de calme. Si vous voulez faire une fête, informez vos voisins une semaine à l'avance, s'il vous plaît."),
+  ("Müll: Wir trennen den Müll. Papier kommt in die blaue Tonne, Plastik und Dosen in die gelbe Tonne, Glas bringen Sie bitte zum Container an der Ecke. Essensreste kommen in die braune Tonne. Alle Tonnen stehen im Hof hinter dem Haus. Die Müllabfuhr kommt jeden Dienstag.",
+   "Déchets : nous trions les déchets. Le papier va dans la poubelle bleue, le plastique et les canettes dans la poubelle jaune ; le verre, apportez-le au conteneur au coin de la rue, s'il vous plaît. Les restes de nourriture vont dans la poubelle marron. Toutes les poubelles sont dans la cour derrière l'immeuble. Le ramassage des ordures a lieu chaque mardi."),
+  ("Waschküche: Die Waschküche ist im Keller. Bitte tragen Sie sich in den Plan an der Tür ein. Jede Wohnung hat einen Waschtag pro Woche. Nach dem Waschen machen Sie bitte die Maschine sauber und nehmen Ihre Wäsche sofort mit.",
+   "Buanderie : la buanderie est à la cave. Veuillez vous inscrire sur le planning affiché à la porte. Chaque appartement a un jour de lessive par semaine. Après la lessive, nettoyez la machine et emportez votre linge tout de suite, s'il vous plaît."),
+  ("Treppenhaus und Sicherheit: Fahrräder und Kinderwagen dürfen nicht im Treppenhaus stehen. Dafür gibt es einen Fahrradraum neben dem Eingang. Die Haustür ist ab 20 Uhr immer abgeschlossen. Bitte geben Sie Ihren Schlüssel keiner fremden Person.",
+   "Cage d'escalier et sécurité : les vélos et les poussettes ne doivent pas rester dans la cage d'escalier. Pour cela, il y a un local à vélos à côté de l'entrée. La porte d'entrée est toujours fermée à clé à partir de 20 heures. Ne donnez pas votre clé à une personne inconnue, s'il vous plaît."),
+  ("Bei Problemen, zum Beispiel wenn die Heizung kaputt ist, rufen Sie bitte den Hausmeister an: Herr Yilmaz, Telefon 0341 55 90 12. Er ist von Montag bis Freitag von 8 bis 16 Uhr erreichbar. In Notfällen rufen Sie die Nummer 0800 112 113 an – Tag und Nacht.\nIhre Hausverwaltung",
+   "En cas de problème, par exemple si le chauffage est en panne, appelez le concierge : M. Yilmaz, téléphone 0341 55 90 12. Il est joignable du lundi au vendredi de 8 à 16 heures. En cas d'urgence, appelez le 0800 112 113 – jour et nuit.\nVotre gestion immobilière"),
+ ],
+ "vocab": [("die Hausordnung", "le règlement intérieur"), ("der Mieter", "le locataire"), ("die Ruhezeit", "les heures de calme"), ("bohren", "percer"),
+           ("den Müll trennen", "trier les déchets"), ("die Tonne", "la poubelle (conteneur)"), ("die Waschküche", "la buanderie"),
+           ("das Treppenhaus", "la cage d'escalier"), ("abgeschlossen", "fermé à clé"), ("der Hausmeister", "le concierge")],
+ "questions": [
+  ("rf", "Am Sonntagnachmittag darf man die Waschmaschine benutzen.", False, "Le dimanche après-midi, on peut utiliser la machine à laver.", "Le dimanche, c'est le temps de repos toute la journée."),
+  ("abc", "Wohin kommt eine leere Dose?", ["in die blaue Tonne", "in die gelbe Tonne", "in den Container an der Ecke"], "b", "Où va une canette vide ?", "« Plastik und Dosen in die gelbe Tonne »."),
+  ("abc", "Was muss man vor einer Party machen?", ["den Hausmeister anrufen", "die Nachbarn informieren", "die Haustür abschließen"], "b", "Que faut-il faire avant une fête ?", "« informieren Sie bitte Ihre Nachbarn eine Woche vorher »."),
+  ("rf", "Jede Wohnung kann jeden Tag waschen.", False, "Chaque appartement peut faire sa lessive tous les jours.", "« Jede Wohnung hat einen Waschtag pro Woche. »"),
+  ("rf", "Das Fahrrad darf man in den Fahrradraum stellen.", True, "On peut mettre son vélo dans le local à vélos.", "« Dafür gibt es einen Fahrradraum neben dem Eingang. »"),
+  ("abc", "Die Heizung ist am Samstagabend kaputt. Wen ruft man an?", ["Herrn Yilmaz", "die Nummer 0800 112 113", "die Nachbarn"], "b", "Le chauffage tombe en panne le samedi soir. Qui appelle-t-on ?", "Le concierge travaille du lundi au vendredi : en urgence, on appelle le 0800 112 113."),
+ ]
+},
+{
+ "title": "Ein Tag im Leben einer Krankenpflegerin", "type": "Blog", "icon": "📝",
+ "paras": [
+  ("Hallo, ich bin Fatou, 27 Jahre alt, und ich komme aus dem Senegal. Seit zwei Jahren arbeite ich als Krankenpflegerin in einem Krankenhaus in Köln. Viele von euch fragen mich: Wie sieht dein Arbeitstag aus? Heute erzähle ich es euch.",
+   "Bonjour, je suis Fatou, j'ai 27 ans et je viens du Sénégal. Depuis deux ans, je travaille comme infirmière dans un hôpital à Cologne. Beaucoup d'entre vous me demandent : à quoi ressemble ta journée de travail ? Aujourd'hui, je vous la raconte."),
+  ("Diese Woche habe ich Frühdienst. Mein Wecker klingelt um 4:45 Uhr. Ich dusche schnell, trinke einen Kaffee und nehme um 5:30 Uhr die Straßenbahn. Um 6 Uhr beginnt mein Dienst. Zuerst gibt es eine Besprechung mit den Kollegen vom Nachtdienst. Sie erzählen uns, wie die Nacht war und welche Patienten Probleme haben.",
+   "Cette semaine, je suis du matin. Mon réveil sonne à 4 h 45. Je me douche rapidement, je bois un café et je prends le tram à 5 h 30. Mon service commence à 6 heures. D'abord, il y a une réunion avec les collègues de l'équipe de nuit. Ils nous racontent comment s'est passée la nuit et quels patients ont des problèmes."),
+  ("Dann gehe ich zu meinen Patienten. Ich messe Fieber und Blutdruck, gebe Medikamente und helfe beim Waschen. Um 8 Uhr gibt es Frühstück für die Patienten. Danach kommt die Visite: Die Ärzte besuchen alle Patienten und ich schreibe die Informationen in den Computer.",
+   "Ensuite, je vais voir mes patients. Je prends la température et la tension, je donne les médicaments et j'aide à la toilette. À 8 heures, il y a le petit-déjeuner pour les patients. Après vient la visite : les médecins voient tous les patients et j'écris les informations dans l'ordinateur."),
+  ("Um 10:30 Uhr habe ich endlich Pause. Ich esse ein Brot und telefoniere manchmal kurz mit meiner Mutter in Dakar. Die Pause dauert nur dreißig Minuten. Am Mittag kommen oft neue Patienten. Ich zeige ihnen das Zimmer und erkläre alles. Manche Patienten sprechen kein Deutsch, dann helfe ich mit Französisch oder Englisch.",
+   "À 10 h 30, j'ai enfin ma pause. Je mange un sandwich et parfois je téléphone rapidement à ma mère à Dakar. La pause ne dure que trente minutes. À midi, il y a souvent de nouveaux patients. Je leur montre la chambre et j'explique tout. Certains patients ne parlent pas allemand, alors j'aide en français ou en anglais."),
+  ("Mein Dienst endet um 14:15 Uhr. Dann bin ich sehr müde, aber auch glücklich. Die Arbeit ist anstrengend, aber sie macht mir viel Spaß, weil ich Menschen helfen kann. Am Nachmittag schlafe ich eine Stunde und am Abend gehe ich zweimal pro Woche zum Deutschkurs B2. Ich möchte nämlich später Stationsleiterin werden.",
+   "Mon service se termine à 14 h 15. Je suis alors très fatiguée, mais aussi heureuse. Le travail est fatigant, mais il me plaît beaucoup, parce que je peux aider les gens. L'après-midi, je dors une heure et le soir, je vais deux fois par semaine au cours d'allemand B2. En effet, je voudrais plus tard devenir cheffe de service."),
+  ("Nächste Woche habe ich Spätdienst, von 13:30 bis 22 Uhr. Das ist auch gut, denn dann kann ich morgens lange schlafen! Habt ihr Fragen zur Pflege in Deutschland? Schreibt sie in die Kommentare!",
+   "La semaine prochaine, je suis du soir, de 13 h 30 à 22 heures. C'est bien aussi, car je peux faire la grasse matinée ! Avez-vous des questions sur les soins infirmiers en Allemagne ? Écrivez-les dans les commentaires !"),
+ ],
+ "vocab": [("die Krankenpflegerin", "l'infirmière"), ("der Frühdienst", "le service du matin"), ("der Spätdienst", "le service du soir"),
+           ("die Besprechung", "la réunion"), ("den Blutdruck messen", "prendre la tension"), ("die Visite", "la visite des médecins"),
+           ("anstrengend", "fatigant"), ("Spaß machen", "plaire, amuser"), ("die Stationsleiterin", "la cheffe de service"), ("die Pflege", "les soins")],
+ "questions": [
+  ("abc", "Wann beginnt Fatous Frühdienst?", ["um 4:45 Uhr", "um 5:30 Uhr", "um 6:00 Uhr"], "c", "Quand commence le service du matin de Fatou ?", "« Um 6 Uhr beginnt mein Dienst. »"),
+  ("rf", "Fatou fährt mit dem Bus zur Arbeit.", False, "Fatou va au travail en bus.", "Elle prend le tram : « die Straßenbahn »."),
+  ("abc", "Was macht Fatou während der Visite?", ["Sie frühstückt.", "Sie schreibt Informationen in den Computer.", "Sie telefoniert mit ihrer Mutter."], "b", "Que fait Fatou pendant la visite ?", "« ich schreibe die Informationen in den Computer »."),
+  ("rf", "Fatous Pause dauert eine Stunde.", False, "La pause de Fatou dure une heure.", "« Die Pause dauert nur dreißig Minuten. »"),
+  ("rf", "Fatou spricht mehrere Sprachen.", True, "Fatou parle plusieurs langues.", "Elle aide en français ou en anglais, et parle allemand."),
+  ("abc", "Warum besucht Fatou einen Deutschkurs?", ["Sie möchte Stationsleiterin werden.", "Sie möchte Ärztin werden.", "Sie möchte nach Dakar zurück."], "a", "Pourquoi Fatou suit-elle un cours d'allemand ?", "« Ich möchte nämlich später Stationsleiterin werden. »"),
+ ]
+},
+{
+ "title": "Restaurant Zur Linde – Speisekarte und Informationen", "type": "Speisekarte", "icon": "🍽️",
+ "paras": [
+  ("Herzlich willkommen im Restaurant Zur Linde! Seit 1985 kochen wir für Sie frische, deutsche Küche mit Produkten aus der Region. Unser Restaurant hat 60 Plätze und im Sommer einen schönen Biergarten mit weiteren 40 Plätzen.",
+   "Bienvenue au restaurant Zur Linde ! Depuis 1985, nous cuisinons pour vous une cuisine allemande fraîche avec des produits de la région. Notre restaurant compte 60 places et, en été, un beau jardin avec 40 places supplémentaires."),
+  ("Vorspeisen: Tomatensuppe mit Brot – 4,90 €. Gemischter Salat mit Ei – 6,50 €. Kartoffelsuppe mit Würstchen – 5,80 €.\nHauptgerichte: Schnitzel mit Pommes frites und Salat – 14,90 €. Hähnchenbrust mit Reis und Gemüse – 13,50 €. Fisch des Tages mit Kartoffeln – 16,20 €. Gemüsepfanne mit Nudeln (vegetarisch) – 11,90 €.",
+   "Entrées : soupe de tomates avec du pain – 4,90 €. Salade mixte avec œuf – 6,50 €. Soupe de pommes de terre avec saucisses – 5,80 €.\nPlats principaux : escalope avec frites et salade – 14,90 €. Blanc de poulet avec riz et légumes – 13,50 €. Poisson du jour avec pommes de terre – 16,20 €. Poêlée de légumes avec pâtes (végétarien) – 11,90 €."),
+  ("Desserts: Apfelkuchen mit Sahne – 4,50 €. Schokoladeneis, drei Kugeln – 3,90 €. Obstsalat – 4,20 €.\nGetränke: Mineralwasser (0,5 l) – 2,80 €. Apfelsaft (0,3 l) – 3,10 €. Kaffee – 2,60 €. Tee – 2,40 €.",
+   "Desserts : tarte aux pommes avec crème chantilly – 4,50 €. Glace au chocolat, trois boules – 3,90 €. Salade de fruits – 4,20 €.\nBoissons : eau minérale (0,5 l) – 2,80 €. Jus de pomme (0,3 l) – 3,10 €. Café – 2,60 €. Thé – 2,40 €."),
+  ("Mittagsangebot: Von Montag bis Freitag zwischen 11:30 und 14:30 Uhr bekommen Sie ein Hauptgericht mit Suppe und einem Getränk für nur 12,50 €. Kinder bis 10 Jahre essen am Sonntag kostenlos, wenn ihre Eltern ein Hauptgericht bestellen.",
+   "Offre du midi : du lundi au vendredi entre 11 h 30 et 14 h 30, vous recevez un plat principal avec une soupe et une boisson pour seulement 12,50 €. Les enfants jusqu'à 10 ans mangent gratuitement le dimanche si leurs parents commandent un plat principal."),
+  ("Öffnungszeiten: Dienstag bis Samstag von 11:30 bis 23 Uhr, Sonntag von 11:30 bis 20 Uhr. Montag ist Ruhetag. Für Gruppen ab acht Personen reservieren Sie bitte zwei Tage vorher unter Telefon 0221 47 33 80. Sie können bei uns bar oder mit Karte bezahlen.",
+   "Horaires : du mardi au samedi de 11 h 30 à 23 heures, le dimanche de 11 h 30 à 20 heures. Le lundi est jour de fermeture. Pour les groupes à partir de huit personnes, veuillez réserver deux jours à l'avance au 0221 47 33 80. Vous pouvez payer chez nous en espèces ou par carte."),
+ ],
+ "vocab": [("die Speisekarte", "le menu, la carte"), ("die Vorspeise", "l'entrée"), ("das Hauptgericht", "le plat principal"), ("die Sahne", "la crème"),
+           ("die Kugel", "la boule"), ("das Mittagsangebot", "l'offre du midi"), ("kostenlos", "gratuit"), ("der Ruhetag", "le jour de fermeture"),
+           ("reservieren", "réserver"), ("bar bezahlen", "payer en espèces")],
+ "questions": [
+  ("abc", "Was ist vegetarisch?", ["das Schnitzel", "die Gemüsepfanne mit Nudeln", "die Kartoffelsuppe mit Würstchen"], "b", "Qu'est-ce qui est végétarien ?", "La « Gemüsepfanne mit Nudeln (vegetarisch) »."),
+  ("abc", "Sie essen eine Tomatensuppe und ein Schnitzel. Was bezahlen Sie (ohne Getränk)?", ["19,80 €", "18,40 €", "14,90 €"], "a", "Vous mangez une soupe de tomates et une escalope. Combien payez-vous (sans boisson) ?", "4,90 € + 14,90 € = 19,80 €."),
+  ("rf", "Das Mittagsangebot gibt es auch am Samstag.", False, "L'offre du midi existe aussi le samedi.", "Seulement « von Montag bis Freitag »."),
+  ("rf", "Am Montag ist das Restaurant geschlossen.", True, "Le lundi, le restaurant est fermé.", "« Montag ist Ruhetag. »"),
+  ("abc", "Sie sind zehn Personen. Was müssen Sie machen?", ["nichts", "zwei Tage vorher reservieren", "bar bezahlen"], "b", "Vous êtes dix personnes. Que devez-vous faire ?", "« Für Gruppen ab acht Personen reservieren Sie bitte zwei Tage vorher »."),
+  ("rf", "Ein achtjähriges Kind isst am Sonntag gratis, wenn die Eltern ein Hauptgericht bestellen.", True, "Un enfant de huit ans mange gratuitement le dimanche si les parents commandent un plat principal.", "« Kinder bis 10 Jahre essen am Sonntag kostenlos »."),
+ ]
+},
+{
+ "title": "Wochenendreise nach Berlin", "type": "Reiseprogramm", "icon": "🚌",
+ "paras": [
+  ("Liebe Teilnehmerinnen und Teilnehmer der Deutschkurse,\nauch dieses Jahr organisiert unsere Sprachschule eine Reise nach Berlin. Die Reise ist eine gute Gelegenheit, Deutsch im Alltag zu sprechen und die Hauptstadt kennenzulernen. Hier ist das Programm.",
+   "Chères participantes, chers participants aux cours d'allemand,\ncette année encore, notre école de langues organise un voyage à Berlin. Le voyage est une bonne occasion de parler allemand au quotidien et de découvrir la capitale. Voici le programme."),
+  ("Freitag, 14. Juni: Wir treffen uns um 7:15 Uhr vor der Sprachschule. Der Bus fährt pünktlich um 7:30 Uhr ab. Die Fahrt dauert ungefähr fünf Stunden, mit einer Pause von 30 Minuten. Am Nachmittag kommen wir im Hotel an. Am Abend machen wir einen Spaziergang zum Brandenburger Tor.",
+   "Vendredi 14 juin : nous nous retrouvons à 7 h 15 devant l'école de langues. Le bus part à 7 h 30 précises. Le trajet dure environ cinq heures, avec une pause de 30 minutes. L'après-midi, nous arrivons à l'hôtel. Le soir, nous faisons une promenade jusqu'à la porte de Brandebourg."),
+  ("Samstag, 15. Juni: Nach dem Frühstück machen wir eine Stadtrundfahrt mit dem Schiff auf der Spree. Am Nachmittag besuchen wir das Museum für Geschichte. Der Abend ist frei: Sie können zum Beispiel ins Theater gehen oder in einem Restaurant in Kreuzberg essen.",
+   "Samedi 15 juin : après le petit-déjeuner, nous faisons un tour de la ville en bateau sur la Spree. L'après-midi, nous visitons le musée d'histoire. La soirée est libre : vous pouvez par exemple aller au théâtre ou dîner dans un restaurant à Kreuzberg."),
+  ("Sonntag, 16. Juni: Am Vormittag besuchen wir den Fernsehturm am Alexanderplatz. Von oben hat man einen fantastischen Blick über die Stadt. Um 14 Uhr fahren wir zurück. Wir sind gegen 19 Uhr wieder an der Sprachschule.",
+   "Dimanche 16 juin : dans la matinée, nous visitons la tour de télévision sur l'Alexanderplatz. D'en haut, on a une vue fantastique sur la ville. À 14 heures, nous repartons. Nous serons de retour à l'école de langues vers 19 heures."),
+  ("Preis: Die Reise kostet 189 Euro pro Person. Im Preis sind die Busfahrt, zwei Nächte im Doppelzimmer mit Frühstück, die Schifffahrt und der Eintritt ins Museum inklusive. Ein Einzelzimmer kostet 40 Euro extra. Das Mittag- und Abendessen bezahlen Sie selbst. Der Fernsehturm kostet 22,50 Euro.",
+   "Prix : le voyage coûte 189 euros par personne. Le prix comprend le trajet en bus, deux nuits en chambre double avec petit-déjeuner, la promenade en bateau et l'entrée au musée. Une chambre individuelle coûte 40 euros en plus. Vous payez vous-même le déjeuner et le dîner. La tour de télévision coûte 22,50 euros."),
+  ("Bitte melden Sie sich bis zum 31. Mai im Sekretariat an. Bringen Sie Ihren Ausweis, bequeme Schuhe und einen Regenschirm mit – in Berlin regnet es oft! Wir freuen uns auf eine schöne Reise mit Ihnen.",
+   "Inscrivez-vous au secrétariat avant le 31 mai, s'il vous plaît. Apportez votre pièce d'identité, des chaussures confortables et un parapluie – à Berlin, il pleut souvent ! Nous nous réjouissons de faire un beau voyage avec vous."),
+ ],
+ "vocab": [("die Gelegenheit", "l'occasion"), ("der Alltag", "le quotidien"), ("die Hauptstadt", "la capitale"), ("pünktlich", "à l'heure, précis"),
+           ("die Stadtrundfahrt", "le tour de la ville"), ("der Fernsehturm", "la tour de télévision"), ("der Blick", "la vue"),
+           ("der Eintritt", "l'entrée (prix)"), ("das Einzelzimmer", "la chambre individuelle"), ("bequem", "confortable")],
+ "questions": [
+  ("abc", "Wann fährt der Bus am Freitag ab?", ["um 7:15 Uhr", "um 7:30 Uhr", "um 12:30 Uhr"], "b", "À quelle heure part le bus le vendredi ?", "On se retrouve à 7 h 15, mais le bus part « pünktlich um 7:30 Uhr »."),
+  ("rf", "Am Samstagabend gibt es ein gemeinsames Programm.", False, "Le samedi soir, il y a un programme commun.", "« Der Abend ist frei. »"),
+  ("abc", "Was ist im Reisepreis nicht inklusive?", ["das Frühstück", "die Schifffahrt", "das Abendessen"], "c", "Qu'est-ce qui n'est pas compris dans le prix du voyage ?", "« Das Mittag- und Abendessen bezahlen Sie selbst. »"),
+  ("abc", "Sie möchten ein Einzelzimmer. Wie viel kostet die Reise dann?", ["189 Euro", "229 Euro", "211,50 Euro"], "b", "Vous voulez une chambre individuelle. Combien coûte alors le voyage ?", "189 € + 40 € = 229 €."),
+  ("rf", "Die Gruppe ist am Sonntagabend wieder zu Hause.", True, "Le groupe est de retour le dimanche soir.", "« Wir sind gegen 19 Uhr wieder an der Sprachschule. »"),
+  ("rf", "Man soll einen Regenschirm mitbringen.", True, "Il faut apporter un parapluie.", "« Bringen Sie … einen Regenschirm mit »."),
+ ]
+},
+{
+ "title": "Einladung zu unserer Hochzeit", "type": "Einladung", "icon": "💍",
+ "paras": [
+  ("Liebe Freunde, liebe Familie,\nwir haben eine wunderbare Nachricht: Wir heiraten! Nach fünf Jahren zusammen sagen wir endlich „Ja“. Wir möchten diesen besonderen Tag mit euch feiern und laden euch herzlich zu unserer Hochzeit ein.",
+   "Chers amis, chère famille,\nnous avons une merveilleuse nouvelle : nous nous marions ! Après cinq ans ensemble, nous disons enfin « oui ». Nous voulons fêter ce jour spécial avec vous et nous vous invitons chaleureusement à notre mariage."),
+  ("Die Trauung findet am Samstag, dem 23. August, um 13 Uhr im Standesamt am Rathausplatz statt. Danach gibt es um 14:30 Uhr einen Empfang mit Kaffee und Kuchen im Garten von Tante Martha, Rosenweg 8.",
+   "La cérémonie a lieu le samedi 23 août à 13 heures à la mairie, sur la place de l'hôtel de ville. Ensuite, à 14 h 30, il y a une réception avec café et gâteaux dans le jardin de tante Martha, 8 Rosenweg."),
+  ("Am Abend feiern wir im Restaurant Seeblick. Das Abendessen beginnt um 19 Uhr. Es gibt ein Buffet mit deutschen und kamerunischen Spezialitäten – Joseph kocht selbst das Ndolé! Danach spielt eine Band und wir tanzen bis spät in die Nacht.",
+   "Le soir, nous faisons la fête au restaurant Seeblick. Le dîner commence à 19 heures. Il y a un buffet avec des spécialités allemandes et camerounaises – Joseph prépare lui-même le ndolé ! Ensuite, un groupe joue et nous dansons jusque tard dans la nuit."),
+  ("So kommt ihr zum Restaurant: Mit dem Bus Nummer 42 bis zur Haltestelle „Am See“, dann sind es noch fünf Minuten zu Fuß. Mit dem Auto könnt ihr direkt vor dem Restaurant parken. Wer nicht fahren möchte: Um 1 Uhr nachts fährt ein Bus zurück in die Stadt.",
+   "Pour venir au restaurant : avec le bus numéro 42 jusqu'à l'arrêt « Am See », puis encore cinq minutes à pied. En voiture, vous pouvez vous garer directement devant le restaurant. Pour ceux qui ne veulent pas conduire : à 1 heure du matin, un bus repart vers la ville."),
+  ("Wir haben schon alles für unsere Wohnung. Deshalb wünschen wir uns keine Geschenke, sondern einen kleinen Beitrag für unsere Hochzeitsreise nach Kamerun. Kinder sind natürlich herzlich willkommen!",
+   "Nous avons déjà tout pour notre appartement. C'est pourquoi nous ne souhaitons pas de cadeaux, mais une petite participation pour notre voyage de noces au Cameroun. Les enfants sont bien sûr les bienvenus !"),
+  ("Bitte antwortet uns bis zum 15. Juli, ob ihr kommt, und sagt uns, ob ihr vegetarisch esst. Ihr erreicht uns unter 0157 66 21 30 oder per E-Mail.\nWir freuen uns auf euch!\nAnna und Joseph",
+   "Répondez-nous avant le 15 juillet pour nous dire si vous venez, et dites-nous si vous mangez végétarien. Vous pouvez nous joindre au 0157 66 21 30 ou par e-mail.\nNous nous réjouissons de vous voir !\nAnna et Joseph"),
+ ],
+ "vocab": [("heiraten", "se marier"), ("die Trauung", "la cérémonie de mariage"), ("das Standesamt", "l'état civil, la mairie"), ("der Empfang", "la réception"),
+           ("die Spezialität", "la spécialité"), ("die Haltestelle", "l'arrêt"), ("zu Fuß", "à pied"), ("der Beitrag", "la participation, la contribution"),
+           ("die Hochzeitsreise", "le voyage de noces"), ("antworten", "répondre")],
+ "questions": [
+  ("abc", "Wo findet die Trauung statt?", ["im Garten von Tante Martha", "im Standesamt", "im Restaurant Seeblick"], "b", "Où a lieu la cérémonie ?", "« im Standesamt am Rathausplatz »."),
+  ("abc", "Wann beginnt das Abendessen?", ["um 13 Uhr", "um 14:30 Uhr", "um 19 Uhr"], "c", "Quand commence le dîner ?", "« Das Abendessen beginnt um 19 Uhr. »"),
+  ("rf", "Vom Bus bis zum Restaurant muss man noch zu Fuß gehen.", True, "Du bus jusqu'au restaurant, il faut encore marcher.", "« dann sind es noch fünf Minuten zu Fuß »."),
+  ("rf", "Anna und Joseph möchten Geschenke für die Wohnung.", False, "Anna et Joseph veulent des cadeaux pour l'appartement.", "Ils ne veulent pas de cadeaux, mais une participation au voyage."),
+  ("rf", "Kinder dürfen nicht kommen.", False, "Les enfants ne peuvent pas venir.", "« Kinder sind natürlich herzlich willkommen! »"),
+  ("abc", "Was sollen die Gäste bis zum 15. Juli machen?", ["Geld überweisen", "antworten, ob sie kommen", "ein Hotel buchen"], "b", "Que doivent faire les invités avant le 15 juillet ?", "« Bitte antwortet uns bis zum 15. Juli, ob ihr kommt »."),
+ ]
+},
+{
+ "title": "Ihr erster Tag als Auszubildender", "type": "Informationsblatt", "icon": "🔧",
+ "paras": [
+  ("Herzlich willkommen bei der Firma Technoform GmbH! Wir freuen uns, dass Sie Ihre Ausbildung zum Mechatroniker oder zur Mechatronikerin bei uns machen. Die Ausbildung dauert dreieinhalb Jahre. Auf diesem Blatt finden Sie alle Informationen für Ihren ersten Tag.",
+   "Bienvenue dans l'entreprise Technoform GmbH ! Nous sommes heureux que vous fassiez votre formation de mécatronicien ou de mécatronicienne chez nous. La formation dure trois ans et demi. Sur cette feuille, vous trouverez toutes les informations pour votre premier jour."),
+  ("Ihr erster Arbeitstag ist Montag, der 1. September. Bitte kommen Sie um 7:30 Uhr zum Haupteingang, Gebäude A. Dort wartet Ihr Ausbilder, Herr Neumann, auf Sie. Am ersten Tag zeigt er Ihnen die Firma, die Werkstatt und Ihren Arbeitsplatz. Um 12 Uhr essen wir alle zusammen in der Kantine – die Firma lädt Sie ein.",
+   "Votre premier jour de travail est le lundi 1er septembre. Veuillez venir à 7 h 30 à l'entrée principale, bâtiment A. Votre formateur, M. Neumann, vous y attend. Le premier jour, il vous montre l'entreprise, l'atelier et votre poste de travail. À 12 heures, nous mangeons tous ensemble à la cantine – l'entreprise vous invite."),
+  ("Arbeitszeit: Sie arbeiten von Montag bis Freitag, 38 Stunden pro Woche. Die Arbeit beginnt normalerweise um 7 Uhr und endet um 15:30 Uhr. Die Mittagspause dauert 30 Minuten. Am Mittwoch und Donnerstag sind Sie nicht in der Firma, sondern in der Berufsschule.",
+   "Temps de travail : vous travaillez du lundi au vendredi, 38 heures par semaine. Le travail commence normalement à 7 heures et se termine à 15 h 30. La pause de midi dure 30 minutes. Le mercredi et le jeudi, vous n'êtes pas dans l'entreprise, mais à l'école professionnelle."),
+  ("Arbeitskleidung und Sicherheit: In der Werkstatt müssen Sie immer Arbeitskleidung und Sicherheitsschuhe tragen. Die Kleidung bekommen Sie kostenlos von der Firma. Die Sicherheitsschuhe kaufen Sie selbst, aber die Firma bezahlt 50 Euro dazu. Bitte bringen Sie Ihre Schuhgröße am ersten Tag mit.",
+   "Vêtements de travail et sécurité : à l'atelier, vous devez toujours porter des vêtements de travail et des chaussures de sécurité. L'entreprise vous donne les vêtements gratuitement. Vous achetez vous-même les chaussures de sécurité, mais l'entreprise participe à hauteur de 50 euros. Veuillez indiquer votre pointure le premier jour."),
+  ("Geld und Urlaub: Im ersten Ausbildungsjahr verdienen Sie 1.050 Euro brutto im Monat, im zweiten Jahr 1.120 Euro. Sie haben 30 Tage Urlaub im Jahr. Wenn Sie krank sind, rufen Sie bitte bis 8 Uhr Herrn Neumann an. Ab dem dritten Krankheitstag brauchen Sie eine Bescheinigung vom Arzt.",
+   "Argent et congés : la première année de formation, vous gagnez 1 050 euros bruts par mois, la deuxième année 1 120 euros. Vous avez 30 jours de congé par an. Si vous êtes malade, appelez M. Neumann avant 8 heures, s'il vous plaît. À partir du troisième jour de maladie, vous avez besoin d'un certificat médical."),
+  ("Bitte bringen Sie am ersten Tag mit: Ihren Personalausweis, Ihre Steuer-ID, die Daten Ihres Bankkontos und Ihre Krankenversicherungskarte. Bei Fragen erreichen Sie Herrn Neumann unter 0711 49 82 210.\nViel Erfolg und eine schöne Ausbildungszeit!",
+   "Veuillez apporter le premier jour : votre carte d'identité, votre numéro fiscal, les coordonnées de votre compte bancaire et votre carte d'assurance maladie. Pour toute question, vous pouvez joindre M. Neumann au 0711 49 82 210.\nBonne chance et une belle période de formation !"),
+ ],
+ "vocab": [("der Auszubildende (Azubi)", "l'apprenti"), ("der Ausbilder", "le formateur"), ("die Werkstatt", "l'atelier"), ("der Arbeitsplatz", "le poste de travail"),
+           ("die Arbeitskleidung", "les vêtements de travail"), ("die Sicherheitsschuhe", "les chaussures de sécurité"), ("brutto", "brut"),
+           ("die Bescheinigung", "l'attestation, le certificat"), ("die Steuer-ID", "le numéro fiscal"), ("die Krankenversicherung", "l'assurance maladie")],
+ "questions": [
+  ("abc", "Wie lange dauert die Ausbildung?", ["drei Jahre", "dreieinhalb Jahre", "38 Monate"], "b", "Combien de temps dure la formation ?", "« Die Ausbildung dauert dreieinhalb Jahre. »"),
+  ("rf", "Am ersten Tag beginnt die Arbeit um 7 Uhr.", False, "Le premier jour, le travail commence à 7 heures.", "Le premier jour, il faut venir à 7 h 30 à l'entrée principale."),
+  ("rf", "Am Donnerstag ist der Azubi in der Berufsschule.", True, "Le jeudi, l'apprenti est à l'école professionnelle.", "« Am Mittwoch und Donnerstag … in der Berufsschule »."),
+  ("abc", "Was bekommt man kostenlos von der Firma?", ["die Sicherheitsschuhe", "die Arbeitskleidung", "die Krankenversicherungskarte"], "b", "Que reçoit-on gratuitement de l'entreprise ?", "« Die Kleidung bekommen Sie kostenlos von der Firma. »"),
+  ("abc", "Ein Azubi ist zwei Tage krank. Was muss er machen?", ["bis 8 Uhr Herrn Neumann anrufen", "eine Bescheinigung vom Arzt bringen", "nichts"], "a", "Un apprenti est malade deux jours. Que doit-il faire ?", "Il faut appeler avant 8 heures ; le certificat n'est nécessaire qu'à partir du troisième jour."),
+  ("rf", "Im zweiten Jahr verdient man mehr Geld als im ersten Jahr.", True, "La deuxième année, on gagne plus d'argent que la première.", "1 120 € au lieu de 1 050 €."),
+ ]
+},
+{
+ "title": "Hausarztpraxis Dr. Mensah – Patienteninformation", "type": "Information", "icon": "🩺",
+ "paras": [
+  ("Liebe Patientinnen und Patienten,\nwillkommen in unserer Hausarztpraxis. Damit wir Ihnen schnell und gut helfen können, lesen Sie bitte diese Informationen.",
+   "Chères patientes, chers patients,\nbienvenue dans notre cabinet de médecine générale. Pour que nous puissions vous aider rapidement et bien, veuillez lire ces informations."),
+  ("Sprechzeiten: Montag, Dienstag und Donnerstag von 8 bis 12 Uhr und von 15 bis 18 Uhr. Mittwoch und Freitag nur von 8 bis 12 Uhr. Am Mittwochnachmittag macht Dr. Mensah Hausbesuche bei Patienten, die nicht in die Praxis kommen können.",
+   "Heures de consultation : lundi, mardi et jeudi de 8 à 12 heures et de 15 à 18 heures. Mercredi et vendredi seulement de 8 à 12 heures. Le mercredi après-midi, le Dr Mensah fait des visites à domicile chez les patients qui ne peuvent pas venir au cabinet."),
+  ("Termine: Bitte machen Sie immer einen Termin, am Telefon (0221 30 45 67) oder online auf unserer Webseite. Ohne Termin müssen Sie oft lange warten. Für Kinder unter sechs Jahren gibt es jeden Dienstag von 15 bis 16 Uhr eine besondere Kindersprechstunde.",
+   "Rendez-vous : prenez toujours un rendez-vous, par téléphone (0221 30 45 67) ou en ligne sur notre site. Sans rendez-vous, vous devez souvent attendre longtemps. Pour les enfants de moins de six ans, il y a chaque mardi de 15 à 16 heures une consultation spéciale pour enfants."),
+  ("Was Sie mitbringen müssen: Bitte bringen Sie bei jedem Besuch Ihre Versichertenkarte mit. Wenn Sie zum ersten Mal kommen, kommen Sie bitte 15 Minuten früher. Sie müssen dann einen Fragebogen über Ihre Gesundheit ausfüllen. Den Fragebogen gibt es auf Deutsch, Englisch und Französisch.",
+   "Ce que vous devez apporter : à chaque visite, apportez votre carte d'assuré. Si vous venez pour la première fois, venez 15 minutes plus tôt. Vous devez alors remplir un questionnaire sur votre santé. Le questionnaire existe en allemand, en anglais et en français."),
+  ("Rezepte und Überweisungen: Wenn Sie nur ein Rezept für Ihre Medikamente brauchen, müssen Sie nicht zum Arzt. Rufen Sie einfach an und holen Sie das Rezept am nächsten Tag an der Rezeption ab. Überweisungen zum Facharzt bekommen Sie nur nach einem Gespräch mit Dr. Mensah.",
+   "Ordonnances et lettres d'orientation : si vous avez seulement besoin d'une ordonnance pour vos médicaments, vous n'avez pas besoin de voir le médecin. Appelez simplement et venez chercher l'ordonnance le lendemain à l'accueil. Vous n'obtenez une lettre d'orientation vers un spécialiste qu'après un entretien avec le Dr Mensah."),
+  ("Notfälle: Wenn die Praxis geschlossen ist, rufen Sie den ärztlichen Bereitschaftsdienst unter 116 117 an. Bei lebensgefährlichen Notfällen, zum Beispiel bei starken Schmerzen in der Brust, rufen Sie sofort die 112 an.\nIhr Praxisteam Dr. Mensah",
+   "Urgences : quand le cabinet est fermé, appelez le service médical de garde au 116 117. En cas d'urgence vitale, par exemple de fortes douleurs dans la poitrine, appelez immédiatement le 112.\nL'équipe du cabinet du Dr Mensah"),
+ ],
+ "vocab": [("die Hausarztpraxis", "le cabinet de médecine générale"), ("die Sprechzeiten", "les heures de consultation"), ("der Hausbesuch", "la visite à domicile"),
+           ("die Versichertenkarte", "la carte d'assuré"), ("der Fragebogen", "le questionnaire"), ("das Rezept", "l'ordonnance"),
+           ("die Überweisung", "la lettre d'orientation"), ("der Facharzt", "le médecin spécialiste"), ("der Bereitschaftsdienst", "le service de garde"),
+           ("lebensgefährlich", "mortel, vital")],
+ "questions": [
+  ("abc", "Wann ist die Praxis am Freitag geöffnet?", ["von 8 bis 12 Uhr", "von 15 bis 18 Uhr", "gar nicht"], "a", "Quand le cabinet est-il ouvert le vendredi ?", "« Mittwoch und Freitag nur von 8 bis 12 Uhr. »"),
+  ("rf", "Am Mittwochnachmittag besucht der Arzt kranke Menschen zu Hause.", True, "Le mercredi après-midi, le médecin rend visite à des malades chez eux.", "« Am Mittwochnachmittag macht Dr. Mensah Hausbesuche »."),
+  ("abc", "Ihr Kind ist vier Jahre alt. Wann ist die Kindersprechstunde?", ["jeden Montag", "jeden Dienstag von 15 bis 16 Uhr", "jeden Mittwochnachmittag"], "b", "Votre enfant a quatre ans. Quand a lieu la consultation pour enfants ?", "« jeden Dienstag von 15 bis 16 Uhr »."),
+  ("rf", "Neue Patienten sollen 15 Minuten später kommen.", False, "Les nouveaux patients doivent venir 15 minutes plus tard.", "Ils doivent venir 15 minutes plus tôt (« früher »)."),
+  ("rf", "Für ein Rezept muss man immer mit dem Arzt sprechen.", False, "Pour une ordonnance, il faut toujours parler au médecin.", "Il suffit d'appeler et de venir chercher l'ordonnance le lendemain."),
+  ("abc", "Es ist Sonntag und Sie haben hohes Fieber. Welche Nummer rufen Sie an?", ["0221 30 45 67", "116 117", "die Praxis am Montag"], "b", "C'est dimanche et vous avez une forte fièvre. Quel numéro appelez-vous ?", "Cabinet fermé : le service de garde au 116 117 (le 112 est pour les urgences vitales)."),
+ ]
+},
+]
+
+
+_LESEN_VOICES = ["f", "m", "f2", "m2"]
+
+def _lesen_words(t):
+    return sum(len(re.findall(r"[A-Za-zÄÖÜäöüß]+", de)) for de, _fr in t["paras"])
+
+def _lesen_lines(n, p, tr):
+    t = LESEN_TEXTS[n]
+    de, fr = t["paras"][p]
+    return [[_LESEN_VOICES[n % 4], de.replace("\n", " "), fr.replace("\n", " ") if tr else ""]]
+
+@app.route("/tts-lesen/<int:n>/<int:p>")
+@login_required
+def tts_lesen(n, p):
+    if not TTS_OK or not (0 <= n < len(LESEN_TEXTS)) or not (0 <= p < len(LESEN_TEXTS[n]["paras"])):
+        return ("", 404)
+    tr = 1 if request.args.get("tr") == "1" else 0
+    lines = _lesen_lines(n, p, tr)
+    key = hashlib.sha1(("hoer-v1|" + json.dumps(lines, ensure_ascii=False)).encode("utf-8")).hexdigest()
+    if not os.path.exists(os.path.join(TTS_DIR, "hoer_" + key + ".mp3")) and not _tts_rate_ok(session.get("user_id")):
+        return ("", 429)
+    try:
+        path = _hoer_mp3(lines)
+    except Exception as e:
+        print("Lesen audio impossible :", str(e)[:300])
+        return ("", 502)
+    nxt = []
+    n2, p2 = n, p
+    for _ in range(2):
+        p2 += 1
+        if p2 >= len(LESEN_TEXTS[n2]["paras"]):
+            n2, p2 = n2 + 1, 0
+            if n2 >= len(LESEN_TEXTS):
+                break
+        nxt.append(_lesen_lines(n2, p2, tr))
+    if nxt:
+        def work(items=nxt):
+            for ln in items:
+                try:
+                    _hoer_mp3(ln)
+                except Exception as e:
+                    print("Préparation Lesen impossible :", str(e)[:200])
+        threading.Thread(target=work, daemon=True).start()
+    return send_file(path, mimetype="audio/mpeg", conditional=True, max_age=604800)
+
+def _lesen_playlists():
+    out = {}
+    for mode in ("tr", "de"):
+        lab = "DE+FR" if mode == "tr" else "DE"
+        for n, t in enumerate(LESEN_TEXTS):
+            out[f"Lesen {n + 1} · {t['title']} ({lab})"] = [
+                {"de": de.replace("\n", " "), "fr": fr.replace("\n", " ") if mode == "tr" else "", "rate": 1,
+                 "url": url_for("tts_lesen", n=n, p=p) + ("?tr=1" if mode == "tr" else "?tr=0")}
+                for p, (de, fr) in enumerate(t["paras"])]
+    return out
+
+LESEN_CSS = """<style>
+.ls-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 14px; }
+.ls-item { display: flex; flex-direction: column; gap: 6px; text-decoration: none; color: var(--ink); transition: transform .15s, box-shadow .15s; }
+.ls-item:hover { transform: translateY(-2px); box-shadow: 0 10px 24px rgba(0,0,0,.08); }
+.ls-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.ls-ico { font-size: 28px; }
+.ls-badge { font-size: 12px; font-weight: 700; background: var(--sky-light); color: var(--sky-dark); border-radius: 999px; padding: 3px 10px; }
+.ls-best { font-size: 12px; font-weight: 800; border-radius: 999px; padding: 3px 10px; background: rgba(46,204,113,.15); color: #1e8449; display: none; }
+.ls-meta { font-size: 13px; color: var(--muted); }
+.ls-text { font-size: 16px; line-height: 1.8; }
+.ls-para { position: relative; padding: 12px 12px 12px 48px; border-radius: 12px; margin: 6px 0; border: 1px solid transparent; transition: background .2s, border-color .2s; }
+.ls-para.playing { background: var(--sky-light); border-color: var(--sky-dark); }
+.ls-para .sim-play { top: 14px; }
+.ls-de { white-space: pre-line; }
+.ls-fr { white-space: pre-line; color: var(--muted); font-size: 14px; line-height: 1.6; margin-top: 6px; border-left: 3px solid var(--border-light); padding-left: 10px; }
+.hz-mode-de .ls-fr { display: none; }
+.ls-vocab { display: flex; flex-wrap: wrap; gap: 8px; }
+.ls-word { background: var(--input-bg); border: 1px solid var(--border-light); border-radius: 10px; padding: 6px 10px; font-size: 13px; }
+.ls-word b { color: var(--sky-dark); }
+.ls-q { border: 1px solid var(--border-light); border-radius: 12px; padding: 12px; margin: 10px 0; }
+.ls-q.ok { border-color: #2ECC71; background: rgba(46,204,113,.08); }
+.ls-q.ko { border-color: #E74C3C; background: rgba(231,76,60,.06); }
+.ls-exp { display: none; font-size: 14px; margin-top: 8px; }
+.ls-done .ls-exp { display: block; }
+.ls-nav { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-top: 16px; }
+</style>"""
+
+@app.route("/lesen-training")
+@login_required
+def lesen_training():
+    cards = ""
+    for n, t in enumerate(LESEN_TEXTS):
+        w = _lesen_words(t)
+        cards += f"""
+        <a class="card ls-item" href="{url_for('lesen_text', n=n + 1)}">
+          <div class="ls-top"><span class="ls-ico">{t['icon']}</span><span class="ls-best" data-best="{n + 1}"></span></div>
+          <span class="ls-badge" style="align-self:flex-start">{h(t['type'])}</span>
+          <h3 style="margin:0">{n + 1}. {h(t['title'])}</h3>
+          <div class="ls-meta">{w} mots · environ {max(2, round(w / 90))} min de lecture · {len(t['questions'])} questions</div>
+        </a>"""
+    pls = _lesen_playlists()
+    total_p = sum(len(t["paras"]) for t in LESEN_TEXTS)
+    body = f"""{HOER_CSS}{LESEN_CSS}
+    <div class="hz-hero">
+      <h1>Lesen-Training 📖</h1>
+      <p style="margin:6px 0 0 0;opacity:.95">Des textes longs et réalistes comme à l'examen A1 : e-mails, annonces, lettres, règlements, menus, programmes.
+      Lis, écoute le texte lu par une voix allemande, vérifie le vocabulaire et réponds aux questions. Ton meilleur score est enregistré sur ce téléphone.</p>
+    </div>
+    <div class="card hz-row" data-hz-mode-root>
+      <div><b>Traduction</b><br><small style="color:var(--muted)">Allemand seulement (comme à l'examen) ou avec la traduction française sous chaque paragraphe.</small></div>
+      {_hz_seg_html()}
+    </div>
+    <div class="hz-grid" style="margin-bottom:14px;">
+      <div class="card hz-card"><div class="hz-icon">🎯</div><h2 style="margin:0">Prüfung Lesen</h2>
+        <p>L'épreuve au format Goethe (4 Teile, 18 questions), notée sur 100.</p>
+        <a class="btn ok" href="{url_for('goethe_lesen')}">Passer l'épreuve</a></div>
+      <div class="card hz-card"><div class="hz-icon">🎧</div><h2 style="margin:0">Écouter les textes</h2>
+        <p>Les {len(LESEN_TEXTS)} textes lus paragraphe par paragraphe ({total_p} paragraphes), même écran éteint.</p>
+        <button type="button" class="btn ok" id="ls-all">▶ Écouter tous les textes</button></div>
+    </div>
+    <h2>Les textes</h2>
+    <div class="ls-list">{cards}</div>
+    {playlist_data_script({"lesen": pls})}
+    {HOER_MODE_JS}
+    <script>
+    (function(){{
+      document.querySelectorAll('[data-best]').forEach(function(el){{
+        try {{ var v = localStorage.getItem('natho_lesen_best_' + el.getAttribute('data-best'));
+          if (v !== null) {{ el.textContent = '✔ ' + v + ' %'; el.style.display = 'inline-block'; }} }} catch(e) {{}}
+      }});
+      var b = document.getElementById('ls-all');
+      if (b) b.addEventListener('click', function(){{
+        var lab = window.hzMode() === 'tr' ? 'DE+FR' : 'DE', d = (window.NATHO_PLAYLISTS || {{}}).lesen || {{}}, items = [];
+        Object.keys(d).forEach(function(k){{ if (k.slice(-(lab.length + 2)) === '(' + lab + ')') items = items.concat(d[k]); }});
+        NathoAudio.unlock(); NathoAudio.startPlaylist(items, 'Lesen : tous les textes (' + lab + ')', 0);
+      }});
+    }})();
+    </script>
+    """
+    return page(layout("Lesen-Training", body, {"is_admin": session.get("is_admin")}))
+
+LESEN_TEXT_JS = r"""<script>
+(function(){
+  var N = window.LS_N, Q = window.LS_Q || [];
+  function key(){ return 'Lesen ' + N + ' · ' + window.LS_TITLE + ' (' + (window.hzMode() === 'tr' ? 'DE+FR' : 'DE') + ')'; }
+  function items(){ var d = (window.NATHO_PLAYLISTS || {}).lesen || {}; return d[key()] || []; }
+  function play(p){ NathoAudio.unlock(); NathoAudio.startPlaylist(items(), key(), p || 0); }
+  var all = document.getElementById('ls-read'); if (all) all.addEventListener('click', function(){ play(0); });
+  document.querySelectorAll('.ls-para .sim-play').forEach(function(b){ b.addEventListener('click', function(){ play(+b.getAttribute('data-p')); }); });
+  // paragraphe en cours de lecture
+  if (window.__lsTimer) clearInterval(window.__lsTimer);
+  var last = null;
+  window.__lsTimer = setInterval(function(){
+    if (document.hidden || !window.NathoAudio || !NathoAudio.state) return;
+    if (!document.getElementById('ls-text')) { clearInterval(window.__lsTimer); return; }
+    var st = NathoAudio.state(), el = null;
+    if (st && st.title && st.title.indexOf('Lesen ' + N + ' · ') === 0) el = document.getElementById('lsp-' + st.idx);
+    if (el === last) return;
+    if (last) last.classList.remove('playing');
+    last = el; if (el) el.classList.add('playing');
+  }, 1000);
+  // correction
+  var form = document.getElementById('ls-form');
+  if (form) form.addEventListener('submit', function(e){
+    e.preventDefault();
+    var good = 0;
+    Q.forEach(function(q, i){
+      var box = document.getElementById('lsq-' + i), sel = form.querySelector('input[name="q' + i + '"]:checked');
+      var ok = !!sel && sel.value === q.a;
+      if (ok) good++;
+      box.classList.remove('ok', 'ko'); box.classList.add(ok ? 'ok' : 'ko');
+      box.querySelector('.ls-verdict').textContent = ok ? '✔ Richtig' : '✘ Falsch — richtig ist : ' + q.sol;
+    });
+    form.classList.add('ls-done');
+    var pct = Math.round(good / Q.length * 100);
+    var r = document.getElementById('ls-result');
+    r.style.display = 'block';
+    r.querySelector('.res-score').textContent = good + ' / ' + Q.length + ' = ' + pct + ' %';
+    r.querySelector('.res-score').className = 'res-score ' + (pct >= 80 ? 'res-ok' : (pct >= 60 ? 'res-mid' : 'res-bad'));
+    try { var old = parseInt(localStorage.getItem('natho_lesen_best_' + N) || '-1', 10); if (pct > old) localStorage.setItem('natho_lesen_best_' + N, pct); } catch(err) {}
+    r.scrollIntoView({behavior: 'smooth', block: 'center'});
+  });
+  var again = document.getElementById('ls-again');
+  if (again) again.addEventListener('click', function(){
+    form.reset(); form.classList.remove('ls-done');
+    document.querySelectorAll('.ls-q').forEach(function(b){ b.classList.remove('ok', 'ko'); b.querySelector('.ls-verdict').textContent = ''; });
+    document.getElementById('ls-result').style.display = 'none';
+  });
+})();
+</script>"""
+
+@app.route("/lesen/<int:n>")
+@login_required
+def lesen_text(n):
+    if not (1 <= n <= len(LESEN_TEXTS)):
+        return redirect(url_for("lesen_training"))
+    t = LESEN_TEXTS[n - 1]
+    w = _lesen_words(t)
+    paras = "".join(
+        f'<div class="ls-para" id="lsp-{p}"><button type="button" class="sim-play" data-p="{p}" title="Écouter à partir d\'ici">▶</button>'
+        f'<div class="ls-de">{h(de)}</div><div class="ls-fr">{h(fr)}</div></div>'
+        for p, (de, fr) in enumerate(t["paras"]))
+    vocab = "".join(f'<span class="ls-word"><b>{h(de)}</b> — {h(fr)} '
+                    f'{say_btn("🔊", "de", "", de.split(" (")[0], css="btn ghost", style="padding:1px 6px;font-size:11px;")}</span>'
+                    for de, fr in t["vocab"])
+    qs, qdata = "", []
+    for i, q in enumerate(t["questions"]):
+        if q[0] == "rf":
+            _k, stmt, truth, stmt_fr, expl = q
+            opts = [("r", "Richtig"), ("f", "Falsch")]
+            a = "r" if truth else "f"
+            sol = "Richtig" if truth else "Falsch"
+            title, title_fr = stmt, stmt_fr
+        else:
+            _k, ques, choices, a, ques_fr, expl = q
+            opts = [("a", "a) " + choices[0]), ("b", "b) " + choices[1]), ("c", "c) " + choices[2])]
+            sol = a + ") " + choices["abc".index(a)]
+            title, title_fr = ques, ques_fr
+        qdata.append({"a": a, "sol": sol})
+        radios = "".join(f'<label class="quiz-opt"><input type="radio" name="q{i}" value="{v}"> {h(lbl)}</label>' for v, lbl in opts)
+        qs += f"""<div class="ls-q" id="lsq-{i}"><h4 style="margin:0 0 4px 0">{i + 1}. {h(title)}</h4>
+          <div class="hz-fr">{h(title_fr)}</div>{radios}
+          <div class="ls-exp"><b class="ls-verdict"></b><br>💡 {h(expl)}</div></div>"""
+    prev_a = f'<a class="btn ghost" href="{url_for("lesen_text", n=n - 1)}">← Texte {n - 1}</a>' if n > 1 else "<span></span>"
+    next_a = f'<a class="btn" href="{url_for("lesen_text", n=n + 1)}">Texte {n + 1} →</a>' if n < len(LESEN_TEXTS) else f'<a class="btn" href="{url_for("lesen_training")}">Tous les textes</a>'
+    pls = {k: v for k, v in _lesen_playlists().items() if k.startswith(f"Lesen {n} · ")}
+    body = f"""{HOER_CSS}{LESEN_CSS}{GX_CSS}
+    <div class="hz-hero">
+      <span class="ls-badge" style="background:rgba(255,255,255,.2);color:#fff">{t['icon']} {h(t['type'])}</span>
+      <h1 style="margin-top:8px">{h(t['title'])}</h1>
+      <p style="margin:6px 0 0 0;opacity:.95">Texte {n} / {len(LESEN_TEXTS)} · {w} mots · environ {max(2, round(w / 90))} minutes · {len(t['questions'])} questions</p>
+    </div>
+    <div class="card hz-row" data-hz-mode-root>
+      {_hz_seg_html()}
+      <button type="button" class="btn ok" id="ls-read">▶ Écouter le texte</button>
+    </div>
+    <div class="card ls-text" id="ls-text" data-hz-mode-root>{paras}</div>
+    <div class="card"><h2 style="margin-top:0">📚 Wortschatz</h2><div class="ls-vocab">{vocab}</div></div>
+    <div class="card" data-hz-mode-root>
+      <h2 style="margin-top:0">✍️ Aufgaben</h2>
+      <p style="color:var(--muted);margin-top:0">Lies le texte, puis réponds. Clique sur « Corriger » pour voir tes résultats et les explications.</p>
+      <form id="ls-form">{qs}
+        <button class="btn ok" type="submit">Corriger</button>
+      </form>
+      <div id="ls-result" class="card" style="display:none;text-align:center;margin-top:12px;">
+        <p style="margin:0;color:var(--muted)">Ton résultat</p><p style="margin:6px 0"><span class="res-score"></span></p>
+        <button type="button" class="btn ghost" id="ls-again">↺ Recommencer</button>
+      </div>
+    </div>
+    <div class="ls-nav">{prev_a}{next_a}</div>
+    {playlist_data_script({"lesen": pls})}
+    <script>window.LS_N = {n}; window.LS_TITLE = {json.dumps(t['title'], ensure_ascii=False)}; window.LS_Q = {json.dumps(qdata, ensure_ascii=False)};</script>
+    {HOER_MODE_JS}
+    {LESEN_TEXT_JS}
+    """
+    return page(layout(t["title"], body, {"is_admin": session.get("is_admin")}))
+
+
+# =========================================================
+# === v5.2 : WECKRUF — réveil et rappels en allemand ===
+# L'élève programme ses rappels (heure, jours, message, page à ouvrir).
+# À l'heure dite : notification sur le téléphone (Web Push, même appli fermée si Internet est actif)
+# + écran « Weckruf » qui parle en allemand dès que NATHO est ouvert.
+# =========================================================
+try:
+    from pywebpush import webpush, WebPushException
+    PUSH_LIB = True
+except Exception:
+    webpush = None
+    WebPushException = Exception
+    PUSH_LIB = False
+try:
+    from zoneinfo import ZoneInfo
+except Exception:
+    ZoneInfo = None
+
+REMINDER_PRESETS = {
+    "wake": ("⏰ Réveil du matin", "Guten Morgen, {name}! Es ist {zeit}. Aufstehen! Heute lernst du Deutsch.",
+             "Bonjour {name} ! Il est {heure}. Debout ! Aujourd'hui, tu apprends l'allemand.", "dashboard"),
+    "study": ("📚 Heure d'étudier", "{name}, es ist {zeit}. Zeit zum Deutschlernen! Los geht's!",
+              "{name}, il est {heure}. C'est l'heure d'apprendre l'allemand ! C'est parti !", "dashboard"),
+    "courses": ("📘 Lire mes cours", "Es ist {zeit}. Lies jetzt deine Kurse, {name}!",
+                "Il est {heure}. Lis tes cours maintenant, {name} !", "dashboard"),
+    "sprechen": ("🎤 Training Sprechen", "Es ist {zeit}. Zeit für das Sprechen-Training mit Sankara und Nefertiti!",
+                 "Il est {heure}. C'est l'heure de l'entraînement Sprechen avec Sankara et Nefertiti !", "sprechen"),
+    "hoeren": ("🎧 Training Hören", "Es ist {zeit}. Spitz die Ohren, {name}: Hören-Training!",
+               "Il est {heure}. Tends l'oreille, {name} : entraînement Hören !", "hoeren"),
+    "lesen": ("📖 Training Lesen", "Es ist {zeit}. Lies heute einen langen Text, {name}!",
+              "Il est {heure}. Lis un long texte aujourd'hui, {name} !", "lesen"),
+    "vocab": ("🔤 Nouveaux mots", "Es ist {zeit}. Zehn neue Wörter warten auf dich!",
+              "Il est {heure}. Dix nouveaux mots t'attendent !", "dictionnaire"),
+    "goethe": ("🎯 Examen blanc", "Es ist {zeit}. Heute machst du eine Modellprüfung. Du schaffst das!",
+               "Il est {heure}. Aujourd'hui, tu passes un examen blanc. Tu vas y arriver !", "goethe"),
+    "custom": ("✏️ Mon message", "{texte}", "{texte}", "dashboard"),
+}
+REMINDER_ACTIONS = {
+    "dashboard": ("Mes cours (tableau de bord)", "dashboard"),
+    "sprechen": ("Simulation Sprechen", "sprechen_sim"),
+    "hoeren": ("Hören-Training", "hoeren_training"),
+    "lesen": ("Lesen-Training", "lesen_training"),
+    "playlists": ("Playlists audio", "playlists"),
+    "dictionnaire": ("Dictionnaire", "dictionnaire"),
+    "verbes": ("500 verbes", "verbes_500"),
+    "neferti": ("Neferti", "neferti"),
+    "goethe": ("Examen Goethe", "goethe"),
+}
+_DAY_DE = ["", "Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"]
+_DAY_FR = ["", "Lun", "Mar", "Mer", "Jeu", "Ven", "Sam", "Dim"]
+_DAY_ICS = ["", "MO", "TU", "WE", "TH", "FR", "SA", "SU"]
+
+def _rappel_tables(db):
+    db.execute("""CREATE TABLE IF NOT EXISTS rappels (
+        id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL, hhmm TEXT NOT NULL, days TEXT NOT NULL,
+        preset TEXT NOT NULL, texte TEXT NOT NULL DEFAULT '', action TEXT NOT NULL, tz TEXT NOT NULL DEFAULT '',
+        tzoff INTEGER NOT NULL DEFAULT 0, active INTEGER NOT NULL DEFAULT 1, last_key TEXT NOT NULL DEFAULT '',
+        snooze_at TEXT NOT NULL DEFAULT '', created_at TEXT NOT NULL)""")
+    db.execute("""CREATE TABLE IF NOT EXISTS push_subs (
+        id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL, endpoint TEXT NOT NULL UNIQUE,
+        p256dh TEXT NOT NULL, auth TEXT NOT NULL, created_at TEXT NOT NULL)""")
+
+def _de_zeit(hhmm):
+    hh, mm = (int(x) for x in hhmm.split(":"))
+    hw = "ein" if hh == 1 else _de_num(hh)
+    return f"{hw} Uhr" + (f" {_de_num(mm)}" if mm else "")
+
+def _fr_heure(hhmm):
+    hh, mm = (int(x) for x in hhmm.split(":"))
+    return f"{hh} h" + (f" {mm:02d}" if mm else "")
+
+def _rappel_message(r, name):
+    p = REMINDER_PRESETS.get(r["preset"], REMINDER_PRESETS["study"])
+    vals = {"name": name or "du", "zeit": _de_zeit(r["hhmm"]), "heure": _fr_heure(r["hhmm"]), "texte": r["texte"] or "Zeit zum Deutschlernen!"}
+    de = p[1].format(**vals)
+    fr = p[2].format(**vals)
+    if r["preset"] == "custom":
+        de = f"Es ist {vals['zeit']}. {vals['texte']}"
+        fr = f"Il est {vals['heure']}. {vals['texte']}"
+    return de, fr
+
+def _rappel_action_url(r):
+    act = REMINDER_ACTIONS.get(r["action"], REMINDER_ACTIONS["dashboard"])
+    try:
+        return url_for(act[1])
+    except Exception:
+        return "/"
+
+def _rappel_local_now(r):
+    if r["tz"] and ZoneInfo is not None:
+        try:
+            return datetime.now(ZoneInfo(r["tz"]))
+        except Exception:
+            pass
+    return datetime.utcnow() + timedelta(minutes=int(r["tzoff"] or 0))
+
+# --- clés VAPID (créées une seule fois et rangées dans DATA_DIR) ---
+_VAPID = {"pem": None, "pub": None}
+
+def _vapid_keys():
+    if _VAPID["pub"]:
+        return _VAPID["pem"], _VAPID["pub"]
+    pem_path = os.path.join(DATA_DIR, "vapid_private.pem")
+    pub_path = os.path.join(DATA_DIR, "vapid_public.txt")
+    try:
+        if not (os.path.exists(pem_path) and os.path.exists(pub_path)):
+            from cryptography.hazmat.primitives.asymmetric import ec
+            from cryptography.hazmat.primitives import serialization
+            key = ec.generate_private_key(ec.SECP256R1())
+            pem = key.private_bytes(serialization.Encoding.PEM, serialization.PrivateFormat.PKCS8, serialization.NoEncryption())
+            raw = key.public_key().public_bytes(serialization.Encoding.X962, serialization.PublicFormat.UncompressedPoint)
+            os.makedirs(DATA_DIR, exist_ok=True)
+            with open(pem_path + ".tmp", "wb") as f:
+                f.write(pem)
+            os.replace(pem_path + ".tmp", pem_path)
+            with open(pub_path + ".tmp", "w") as f:
+                f.write(base64.urlsafe_b64encode(raw).decode().rstrip("="))
+            os.replace(pub_path + ".tmp", pub_path)
+            try:
+                os.chmod(pem_path, 0o600)
+            except OSError:
+                pass
+        with open(pub_path) as f:
+            _VAPID["pub"] = f.read().strip()
+        _VAPID["pem"] = pem_path
+    except Exception as e:
+        print("Clés VAPID indisponibles :", str(e)[:200])
+        return None, None
+    return _VAPID["pem"], _VAPID["pub"]
+
+def _push_ok():
+    return PUSH_LIB and _vapid_keys()[1] is not None
+
+def _push_send(db, user_id, payload):
+    """Envoie une notification à tous les appareils de l'élève. Renvoie le nombre d'envois réussis."""
+    if not _push_ok():
+        return 0
+    pem, _pub = _vapid_keys()
+    sent = 0
+    for s in db.execute("SELECT * FROM push_subs WHERE user_id=?", (user_id,)).fetchall():
+        try:
+            webpush(subscription_info={"endpoint": s["endpoint"], "keys": {"p256dh": s["p256dh"], "auth": s["auth"]}},
+                    data=json.dumps(payload, ensure_ascii=False), vapid_private_key=pem,
+                    vapid_claims={"sub": "mailto:" + ADMIN_EMAIL}, ttl=600, timeout=10)
+            sent += 1
+        except WebPushException as e:
+            code = getattr(getattr(e, "response", None), "status_code", 0)
+            if code in (404, 410):
+                db.execute("DELETE FROM push_subs WHERE id=?", (s["id"],))
+                db.commit()
+            else:
+                print("Notification impossible :", str(e)[:200])
+        except Exception as e:
+            print("Notification impossible :", str(e)[:200])
+    return sent
+
+def _rappel_payload(r, name):
+    de, fr = _rappel_message(r, name)
+    return {"title": f"⏰ NATHO · {r['hhmm']}", "body": de + "\n🇫🇷 " + fr,
+            "url": f"/weckruf/{r['id']}", "tag": f"rappel-{r['id']}"}
+
+# --- planificateur : vérifie les rappels toutes les 20 secondes ---
+_SCHED = {"started": False}
+_SCHED_LOCK = threading.Lock()
+
+def _rappel_tick():
+    with app.app_context():
+        db = get_db()
+        _rappel_tables(db)
+        rows = db.execute("""SELECT r.*, u.name AS uname FROM rappels r JOIN users u ON u.id = r.user_id
+                             WHERE r.active=1 OR r.snooze_at != ''""").fetchall()
+        now_utc = datetime.utcnow()
+        for r in rows:
+            fire, key = False, None
+            if r["snooze_at"]:
+                try:
+                    if now_utc >= datetime.fromisoformat(r["snooze_at"]):
+                        cur = db.execute("UPDATE rappels SET snooze_at='' WHERE id=? AND snooze_at=?", (r["id"], r["snooze_at"]))
+                        db.commit()
+                        fire = cur.rowcount == 1
+                except Exception:
+                    db.execute("UPDATE rappels SET snooze_at='' WHERE id=?", (r["id"],))
+                    db.commit()
+            if not fire and r["active"]:
+                now = _rappel_local_now(r)
+                if now.strftime("%H:%M") == r["hhmm"] and str(now.isoweekday()) in r["days"]:
+                    key = now.strftime("%Y-%m-%d ") + r["hhmm"]
+                    cur = db.execute("UPDATE rappels SET last_key=? WHERE id=? AND last_key != ?", (key, r["id"], key))
+                    db.commit()
+                    fire = cur.rowcount == 1
+            if fire:
+                _push_send(db, r["user_id"], _rappel_payload(r, r["uname"]))
+
+def _rappel_loop():
+    while True:
+        try:
+            _rappel_tick()
+        except Exception as e:
+            print("Planificateur des rappels :", str(e)[:200])
+        time.sleep(20)
+
+@app.before_request
+def _rappel_scheduler_start():
+    if _SCHED["started"] or not PUSH_LIB:
+        return
+    with _SCHED_LOCK:
+        if _SCHED["started"]:
+            return
+        _SCHED["started"] = True
+        threading.Thread(target=_rappel_loop, daemon=True).start()
+
+# --- vérification dans l'appli ouverte (même sans notifications) ---
+REMINDER_JS = """<script>
+(function(){
+  if (window.__nathoRappels) return;
+  window.__nathoRappels = true;
+  var list = [], loaded = 0;
+  function load(){
+    fetch('/rappels/json', {credentials: 'same-origin', cache: 'no-store'}).then(function(r){ return r.ok ? r.json() : []; })
+      .then(function(d){ list = d || []; loaded = Date.now(); }).catch(function(){});
+  }
+  window.nathoReloadRappels = load;
+  function pad(n){ return (n < 10 ? '0' : '') + n; }
+  function check(){
+    if (Date.now() - loaded > (list.length ? 300000 : 60000)) load();
+    var d = new Date(), hm = pad(d.getHours()) + ':' + pad(d.getMinutes()), wd = String(d.getDay() || 7);
+    var day = d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+    list.forEach(function(r){
+      if (!r.active || r.hhmm !== hm || r.days.indexOf(wd) < 0) return;
+      var k = 'natho_fired_' + r.id + '_' + day + '_' + hm;
+      try { if (localStorage.getItem(k)) return; localStorage.setItem(k, '1'); } catch(e) {}
+      if (location.pathname.indexOf('/weckruf/') !== 0) location.href = '/weckruf/' + r.id + '?app=1';
+    });
+  }
+  load();
+  setInterval(check, 15000);
+})();
+</script>"""
+
+RAPPEL_CSS = """<style>
+.rp-hero { background: linear-gradient(135deg, #F39C12 0%, #E67E22 55%, #D35400 100%); color: #fff; border-radius: 18px; padding: 22px; margin-bottom: 16px; box-shadow: 0 8px 24px rgba(230,126,34,.28); }
+.rp-hero h1 { color: #fff; margin: 0; }
+.rp-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; }
+.rp-form label { display: block; font-weight: 700; margin: 12px 0 6px; }
+.rp-time { font-size: 34px; font-weight: 800; text-align: center; letter-spacing: 2px; max-width: 200px; }
+.rp-days { display: flex; gap: 6px; flex-wrap: wrap; }
+.rp-days label { margin: 0; font-weight: 700; }
+.rp-days input { display: none; }
+.rp-days span { display: inline-flex; width: 44px; height: 44px; align-items: center; justify-content: center; border-radius: 50%;
+  border: 2px solid var(--border-light); background: var(--input-bg); cursor: pointer; font-size: 13px; }
+.rp-days input:checked + span { background: #E67E22; border-color: #E67E22; color: #fff; }
+.rp-item { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.rp-clock { font-size: 30px; font-weight: 800; min-width: 96px; }
+.rp-item.off { opacity: .55; }
+.rp-body { flex: 1; min-width: 200px; }
+.rp-chips { display: flex; gap: 4px; flex-wrap: wrap; margin-top: 4px; }
+.rp-chip { font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 99px; background: var(--sky-light); color: var(--sky-dark); }
+.rp-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+.rp-actions form { margin: 0; }
+.rp-status { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.rp-dot { width: 12px; height: 12px; border-radius: 50%; background: #E74C3C; display: inline-block; }
+.rp-dot.on { background: #2ECC71; }
+.wk-wrap { min-height: 70vh; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 14px;
+  background: radial-gradient(circle at 50% 30%, #FDEBD0 0%, transparent 60%); border-radius: 24px; padding: 24px 12px; }
+.wk-clock { font-size: 76px; font-weight: 900; letter-spacing: 2px; line-height: 1; color: var(--ink); }
+.wk-bell { font-size: 64px; animation: wk-ring 1.2s infinite; display: inline-block; }
+@keyframes wk-ring { 0%,100% { transform: rotate(0); } 10% { transform: rotate(18deg); } 20% { transform: rotate(-16deg); } 30% { transform: rotate(12deg); } 40% { transform: rotate(-8deg); } 50% { transform: rotate(0); } }
+.wk-de { font-size: 22px; font-weight: 800; max-width: 620px; }
+.wk-fr { font-size: 15px; color: var(--muted); max-width: 620px; }
+.wk-btns { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+.wk-btns .btn { font-size: 17px; padding: 14px 22px; }
+@media (max-width: 560px) { .wk-clock { font-size: 60px; } .rp-clock { font-size: 26px; min-width: 80px; } }
+</style>"""
+
+@app.route("/rappels")
+@login_required
+def rappels():
+    db = get_db()
+    _rappel_tables(db)
+    uid = session["user_id"]
+    rows = db.execute("SELECT * FROM rappels WHERE user_id=? ORDER BY hhmm", (uid,)).fetchall()
+    n_subs = db.execute("SELECT COUNT(*) FROM push_subs WHERE user_id=?", (uid,)).fetchone()[0]
+    name = (db.execute("SELECT name FROM users WHERE id=?", (uid,)).fetchone() or {"name": ""})["name"]
+    items = ""
+    for r in rows:
+        de, fr = _rappel_message(r, name)
+        days = "".join(f'<span class="rp-chip">{_DAY_FR[int(d)]}</span>' for d in r["days"])
+        act = REMINDER_ACTIONS.get(r["action"], REMINDER_ACTIONS["dashboard"])[0]
+        items += f"""
+        <div class="card rp-item{'' if r['active'] else ' off'}">
+          <div class="rp-clock">{h(r['hhmm'])}</div>
+          <div class="rp-body"><b>{h(REMINDER_PRESETS.get(r['preset'], REMINDER_PRESETS['study'])[0])}</b> · ouvre : {h(act)}
+            <div style="margin-top:4px">🇩🇪 {h(de)}</div><div class="hz-fr">🇫🇷 {h(fr)}</div>
+            <div class="rp-chips">{days}</div></div>
+          <div class="rp-actions">
+            <a class="btn ghost" href="{url_for('weckruf', rid=r['id'])}?test=1" style="padding:6px 12px;font-size:13px;">▶ Tester</a>
+            <form method="post" action="{url_for('rappel_toggle', rid=r['id'])}"><button class="btn" type="submit" style="padding:6px 12px;font-size:13px;">{'⏸ Désactiver' if r['active'] else '▶ Activer'}</button></form>
+            <form method="post" action="{url_for('rappel_delete', rid=r['id'])}"><button class="btn danger" type="submit" style="padding:6px 12px;font-size:13px;">🗑</button></form>
+          </div>
+        </div>"""
+    if not items:
+        items = '<div class="card" style="text-align:center;color:var(--muted)">Aucun rappel pour le moment. Crée ton premier réveil en allemand ci-dessus ⏰</div>'
+    preset_opts = "".join(f'<option value="{k}">{h(v[0])}</option>' for k, v in REMINDER_PRESETS.items())
+    action_opts = "".join(f'<option value="{k}">{h(v[0])}</option>' for k, v in REMINDER_ACTIONS.items())
+    days_html = "".join(f'<label><input type="checkbox" name="jours" value="{d}"{" checked" if d <= 5 else ""}><span>{_DAY_FR[d]}</span></label>'
+                        for d in range(1, 8))
+    push_ok = _push_ok()
+    vapid = _vapid_keys()[1] if push_ok else ""
+    body = f"""{RAPPEL_CSS}{HOER_CSS}
+    <div class="rp-hero">
+      <h1>Weckruf ⏰ Réveil &amp; rappels</h1>
+      <p style="margin:6px 0 0 0;opacity:.95">Programme tes rappels : à l'heure choisie, NATHO te parle en allemand
+      (« Guten Morgen! Es ist sechs Uhr… ») et t'ouvre directement la bonne page : tes cours, le Sprechen, le Hören…</p>
+    </div>
+    <div class="rp-grid">
+      <form method="post" action="{url_for('rappel_add')}" class="card rp-form" id="rp-form">
+        <h2 style="margin-top:0">➕ Nouveau rappel</h2>
+        <label for="rp-heure">Heure</label>
+        <input type="time" id="rp-heure" name="heure" value="06:00" required class="rp-time">
+        <label>Jours</label>
+        <div class="rp-days">{days_html}</div>
+        <label for="rp-preset">Message</label>
+        <select name="preset" id="rp-preset">{preset_opts}</select>
+        <div id="rp-custom" style="display:none">
+          <label for="rp-texte">Ton message (lu en allemand)</label>
+          <input type="text" name="texte" id="rp-texte" maxlength="120" placeholder="Ex. : Lies die Lektion 5 und übe die Zahlen!">
+        </div>
+        <label for="rp-action">Page à ouvrir</label>
+        <select name="cible" id="rp-action">{action_opts}</select>
+        <input type="hidden" name="tz" id="rp-tz"><input type="hidden" name="tzoff" id="rp-tzoff">
+        <button class="btn ok" type="submit" style="margin-top:14px;width:100%">💾 Enregistrer le rappel</button>
+      </form>
+      <div class="card">
+        <h2 style="margin-top:0">🔔 Notifications sur ce téléphone</h2>
+        <div class="rp-status"><span class="rp-dot" id="rp-dot"></span><b id="rp-state">Vérification…</b></div>
+        <p style="font-size:14px;line-height:1.6">Active les notifications pour recevoir tes rappels <b>même quand NATHO est fermée</b>
+        (téléphone connecté à Internet). Quand NATHO est ouverte, le Weckruf sonne et parle directement.</p>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button type="button" class="btn ok" id="rp-enable">🔔 Activer les notifications</button>
+          <button type="button" class="btn ghost" id="rp-test">Envoyer un test</button>
+        </div>
+        <p style="font-size:13px;color:var(--muted);margin-top:10px">Appareils enregistrés : <b id="rp-subs">{n_subs}</b>.
+        Sur iPhone, installe d'abord NATHO sur l'écran d'accueil (iOS 16.4 ou plus récent).</p>
+        <hr style="border:0;border-top:1px solid var(--border-light);margin:14px 0">
+        <h3 style="margin:0">📅 Agenda du téléphone</h3>
+        <p style="font-size:14px;line-height:1.6;margin:6px 0">Pour une alarme qui sonne à coup sûr, ajoute aussi tes rappels à l'agenda de ton téléphone :</p>
+        <a class="btn" href="{url_for('rappels_ics')}" download="natho-rappels.ics">📥 Ajouter à mon agenda (.ics)</a>
+      </div>
+    </div>
+    <h2>Mes rappels</h2>
+    {items}
+    <script>
+    (function(){{
+      var CSRF = {json.dumps(csrf_token())}, VAPID = {json.dumps(vapid)}, PUSH = {json.dumps(bool(push_ok))};
+      try {{ document.getElementById('rp-tz').value = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; }} catch(e) {{}}
+      document.getElementById('rp-tzoff').value = String(-new Date().getTimezoneOffset());
+      var pr = document.getElementById('rp-preset'), cu = document.getElementById('rp-custom'), ac = document.getElementById('rp-action');
+      var DEF = {json.dumps({k: v[3] for k, v in REMINDER_PRESETS.items()})};
+      pr.addEventListener('change', function(){{ cu.style.display = pr.value === 'custom' ? 'block' : 'none'; if (DEF[pr.value]) ac.value = DEF[pr.value]; }});
+      var dot = document.getElementById('rp-dot'), st = document.getElementById('rp-state');
+      function setState(on, txt){{ dot.classList.toggle('on', !!on); st.textContent = txt; }}
+      function b64(s){{ s = s.replace(/-/g, '+').replace(/_/g, '/'); while (s.length % 4) s += '='; var r = atob(s), a = new Uint8Array(r.length); for (var i = 0; i < r.length; i++) a[i] = r.charCodeAt(i); return a; }}
+      function post(url, data){{ return fetch(url, {{method: 'POST', credentials: 'same-origin', headers: {{'Content-Type': 'application/json', 'X-CSRF-Token': CSRF}}, body: JSON.stringify(data || {{}})}}).then(function(r){{ return r.json(); }}); }}
+      var supported = ('serviceWorker' in navigator) && ('PushManager' in window) && ('Notification' in window);
+      function refresh(){{
+        if (!PUSH) {{ setState(false, 'Notifications non disponibles sur le serveur (voir l\\'admin).'); return; }}
+        if (!supported) {{ setState(false, 'Ce navigateur ne gère pas les notifications. Utilise Chrome ou installe NATHO.'); return; }}
+        if (Notification.permission === 'denied') {{ setState(false, 'Notifications bloquées : autorise-les dans les réglages du navigateur.'); return; }}
+        navigator.serviceWorker.ready.then(function(reg){{ return reg.pushManager.getSubscription(); }}).then(function(s){{
+          setState(!!s, s ? 'Notifications actives sur ce téléphone ✔' : 'Notifications pas encore activées sur ce téléphone.');
+        }}).catch(function(){{ setState(false, 'Notifications pas encore activées.'); }});
+      }}
+      document.getElementById('rp-enable').addEventListener('click', function(){{
+        if (!PUSH || !supported) {{ refresh(); return; }}
+        Notification.requestPermission().then(function(p){{
+          if (p !== 'granted') {{ refresh(); return; }}
+          return navigator.serviceWorker.register('/sw.js').then(function(){{ return navigator.serviceWorker.ready; }}).then(function(reg){{
+            return reg.pushManager.getSubscription().then(function(s){{ return s || reg.pushManager.subscribe({{userVisibleOnly: true, applicationServerKey: b64(VAPID)}}); }});
+          }}).then(function(sub){{ return post('/push/abonner', sub.toJSON()); }}).then(function(r){{
+            if (r && r.subs !== undefined) document.getElementById('rp-subs').textContent = r.subs;
+            refresh();
+          }});
+        }}).catch(function(e){{ setState(false, 'Activation impossible : ' + e); }});
+      }});
+      document.getElementById('rp-test').addEventListener('click', function(){{
+        post('/push/test').then(function(r){{ alert(r.sent ? 'Notification envoyée ✔ Regarde ton téléphone.' : 'Aucun appareil actif : clique d\\'abord sur « Activer les notifications ».'); }});
+      }});
+      if (window.nathoReloadRappels) window.nathoReloadRappels();
+      refresh();
+    }})();
+    </script>
+    """
+    return page(layout("Weckruf", body, {"is_admin": session.get("is_admin")}))
+
+def _rappel_owned(rid):
+    db = get_db()
+    _rappel_tables(db)
+    return db.execute("SELECT * FROM rappels WHERE id=? AND user_id=?", (rid, session["user_id"])).fetchone()
+
+@app.route("/rappels/ajouter", methods=["POST"])
+@login_required
+def rappel_add():
+    db = get_db()
+    _rappel_tables(db)
+    hhmm = (request.form.get("heure") or "").strip()
+    if not re.fullmatch(r"([01]\d|2[0-3]):[0-5]\d", hhmm):
+        flash("Heure invalide.", "danger")
+        return redirect(url_for("rappels"))
+    days = "".join(sorted({d for d in request.form.getlist("jours") if d in "1234567" and len(d) == 1}))
+    if not days:
+        flash("Choisis au moins un jour.", "danger")
+        return redirect(url_for("rappels"))
+    preset = request.form.get("preset") if request.form.get("preset") in REMINDER_PRESETS else "study"
+    # le champ ne s'appelle pas « action » : ce nom masquerait form.action dans le navigateur
+    action = request.form.get("cible") if request.form.get("cible") in REMINDER_ACTIONS else "dashboard"
+    texte = re.sub(r"\s+", " ", request.form.get("texte") or "").strip()[:120]
+    if preset == "custom" and not texte:
+        flash("Écris ton message.", "danger")
+        return redirect(url_for("rappels"))
+    tz = (request.form.get("tz") or "").strip()[:64]
+    if not re.fullmatch(r"[A-Za-z_]+(/[A-Za-z0-9_\-+]+){0,2}", tz or "x"):
+        tz = ""
+    try:
+        tzoff = max(-840, min(840, int(request.form.get("tzoff") or 0)))
+    except ValueError:
+        tzoff = 0
+    if db.execute("SELECT COUNT(*) FROM rappels WHERE user_id=?", (session["user_id"],)).fetchone()[0] >= 20:
+        flash("Maximum 20 rappels.", "warning")
+        return redirect(url_for("rappels"))
+    db.execute("""INSERT INTO rappels(user_id, hhmm, days, preset, texte, action, tz, tzoff, active, created_at)
+                  VALUES(?,?,?,?,?,?,?,?,1,?)""",
+               (session["user_id"], hhmm, days, preset, texte, action, tz, tzoff, datetime.now().strftime("%Y-%m-%d %H:%M")))
+    db.commit()
+    flash(f"⏰ Rappel enregistré pour {hhmm}.", "success")
+    return redirect(url_for("rappels"))
+
+@app.route("/rappels/<int:rid>/basculer", methods=["POST"])
+@login_required
+def rappel_toggle(rid):
+    r = _rappel_owned(rid)
+    if r:
+        db = get_db()
+        db.execute("UPDATE rappels SET active=? WHERE id=?", (0 if r["active"] else 1, rid))
+        db.commit()
+    return redirect(url_for("rappels"))
+
+@app.route("/rappels/<int:rid>/supprimer", methods=["POST"])
+@login_required
+def rappel_delete(rid):
+    if _rappel_owned(rid):
+        db = get_db()
+        db.execute("DELETE FROM rappels WHERE id=?", (rid,))
+        db.commit()
+        flash("Rappel supprimé.", "success")
+    return redirect(url_for("rappels"))
+
+@app.route("/rappels/<int:rid>/snooze", methods=["POST"])
+@login_required
+def rappel_snooze(rid):
+    r = _rappel_owned(rid)
+    if not r:
+        return jsonify({"ok": False}), 404
+    at = (datetime.utcnow() + timedelta(minutes=5)).isoformat(timespec="seconds")
+    db = get_db()
+    db.execute("UPDATE rappels SET snooze_at=? WHERE id=?", (at, rid))
+    db.commit()
+    return jsonify({"ok": True})
+
+@app.route("/rappels/json")
+def rappels_json():
+    if "user_id" not in session:
+        return jsonify([])
+    db = get_db()
+    _rappel_tables(db)
+    rows = db.execute("SELECT id, hhmm, days, active FROM rappels WHERE user_id=?", (session["user_id"],)).fetchall()
+    resp = jsonify([{"id": r["id"], "hhmm": r["hhmm"], "days": r["days"], "active": bool(r["active"])} for r in rows])
+    resp.headers["Cache-Control"] = "no-store"
+    return resp
+
+@app.route("/rappels/agenda.ics")
+@login_required
+def rappels_ics():
+    db = get_db()
+    _rappel_tables(db)
+    uid = session["user_id"]
+    name = (db.execute("SELECT name FROM users WHERE id=?", (uid,)).fetchone() or {"name": ""})["name"]
+    rows = db.execute("SELECT * FROM rappels WHERE user_id=? AND active=1", (uid,)).fetchall()
+    def esc(s):
+        return s.replace("\\", "\\\\").replace(";", "\\;").replace(",", "\\,").replace("\n", "\\n")
+    base = request.url_root.rstrip("/")
+    lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//NATHO//Weckruf//FR", "CALSCALE:GREGORIAN"]
+    today = datetime.now().strftime("%Y%m%d")
+    stamp = datetime.utcnow().strftime("%Y%m%dT%H%M%SZ")
+    for r in rows:
+        de, fr = _rappel_message(r, name)
+        start = datetime.strptime(today + r["hhmm"], "%Y%m%d%H:%M")
+        end = start + timedelta(minutes=10)
+        lines += ["BEGIN:VEVENT", f"UID:natho-rappel-{r['id']}@natho", f"DTSTAMP:{stamp}",
+                  "DTSTART:" + start.strftime("%Y%m%dT%H%M00"), "DTEND:" + end.strftime("%Y%m%dT%H%M00"),
+                  "RRULE:FREQ=WEEKLY;BYDAY=" + ",".join(_DAY_ICS[int(d)] for d in r["days"]),
+                  "SUMMARY:" + esc("⏰ NATHO – " + de), "DESCRIPTION:" + esc(fr + "\n" + base + _rappel_action_url(r)),
+                  "BEGIN:VALARM", "ACTION:DISPLAY", "DESCRIPTION:" + esc(de), "TRIGGER:PT0M", "END:VALARM", "END:VEVENT"]
+    lines.append("END:VCALENDAR")
+    def fold(line):
+        # RFC 5545 : lignes de 75 octets maximum, la suite commence par un espace
+        out, cur = [], b""
+        for ch in line:
+            b = ch.encode("utf-8")
+            if len(cur) + len(b) > (75 if not out else 74):
+                out.append(cur.decode("utf-8"))
+                cur = b""
+            cur += b
+        out.append(cur.decode("utf-8"))
+        return "\r\n ".join(out)
+    resp = make_response("\r\n".join(fold(x) for x in lines) + "\r\n")
+    resp.headers["Content-Type"] = "text/calendar; charset=utf-8"
+    resp.headers["Content-Disposition"] = "attachment; filename=natho-rappels.ics"
+    return resp
+
+@app.route("/push/abonner", methods=["POST"])
+@login_required
+def push_subscribe():
+    data = request.get_json(silent=True) or {}
+    ep = str(data.get("endpoint") or "")[:800]
+    keys = data.get("keys") or {}
+    p256, auth = str(keys.get("p256dh") or "")[:200], str(keys.get("auth") or "")[:100]
+    if not ep.startswith("https://") or not p256 or not auth:
+        return jsonify({"ok": False}), 400
+    db = get_db()
+    _rappel_tables(db)
+    db.execute("DELETE FROM push_subs WHERE endpoint=?", (ep,))
+    db.execute("INSERT INTO push_subs(user_id, endpoint, p256dh, auth, created_at) VALUES(?,?,?,?,?)",
+               (session["user_id"], ep, p256, auth, datetime.now().strftime("%Y-%m-%d %H:%M")))
+    old = db.execute("SELECT id FROM push_subs WHERE user_id=? ORDER BY id DESC LIMIT -1 OFFSET 5", (session["user_id"],)).fetchall()
+    for o in old:
+        db.execute("DELETE FROM push_subs WHERE id=?", (o["id"],))
+    db.commit()
+    n = db.execute("SELECT COUNT(*) FROM push_subs WHERE user_id=?", (session["user_id"],)).fetchone()[0]
+    return jsonify({"ok": True, "subs": n})
+
+@app.route("/push/test", methods=["POST"])
+@login_required
+def push_test():
+    if not _rate_ok("pushtest", session["user_id"], 5, 60):
+        return jsonify({"ok": False, "sent": 0}), 429
+    db = get_db()
+    _rappel_tables(db)
+    name = (db.execute("SELECT name FROM users WHERE id=?", (session["user_id"],)).fetchone() or {"name": ""})["name"]
+    n = _push_send(db, session["user_id"], {"title": "⏰ NATHO · Test", "body": f"Hallo {name}! Deine Erinnerungen funktionieren.\n🇫🇷 Tes rappels fonctionnent.",
+                                            "url": "/rappels", "tag": "natho-test"})
+    return jsonify({"ok": True, "sent": n})
+
+@app.route("/weckruf/<int:rid>")
+@login_required
+def weckruf(rid):
+    r = _rappel_owned(rid)
+    if not r:
+        return redirect(url_for("rappels"))
+    db = get_db()
+    name = (db.execute("SELECT name FROM users WHERE id=?", (session["user_id"],)).fetchone() or {"name": ""})["name"]
+    de, fr = _rappel_message(r, name)
+    go_url = _rappel_action_url(r)
+    voice = url_for("tts_line", v="f", de=de, fr=fr, tr=1)
+    act = REMINDER_ACTIONS.get(r["action"], REMINDER_ACTIONS["dashboard"])[0]
+    body = f"""{RAPPEL_CSS}
+    <div class="wk-wrap" id="wk">
+      <div class="wk-bell">⏰</div>
+      <div class="wk-clock" id="wk-clock">{h(r['hhmm'])}</div>
+      <div class="wk-de">🇩🇪 {h(de)}</div>
+      <div class="wk-fr">🇫🇷 {h(fr)}</div>
+      <button type="button" class="btn ghost" id="wk-play" style="display:none">🔊 Appuie pour entendre le Weckruf</button>
+      <div class="wk-btns">
+        <a class="btn ok" href="{h(go_url)}" id="wk-go">✔ Ich bin wach – {h(act)}</a>
+        <button type="button" class="btn" id="wk-snooze">😴 Schlummern (5 Min.)</button>
+      </div>
+      <a href="{url_for('rappels')}" style="font-size:13px;color:var(--muted)">Gérer mes rappels</a>
+    </div>
+    <script>
+    (function(){{
+      var CSRF = {json.dumps(csrf_token())};
+      function pad(n){{ return (n < 10 ? '0' : '') + n; }}
+      if (window.__wkClock) clearInterval(window.__wkClock);
+      window.__wkClock = setInterval(function(){{
+        var c = document.getElementById('wk-clock'); if (!c) {{ clearInterval(window.__wkClock); return; }}
+        var d = new Date(); c.textContent = pad(d.getHours()) + ':' + pad(d.getMinutes());
+      }}, 1000);
+      if (window.__wkAudio) {{ try {{ window.__wkAudio.pause(); }} catch(e) {{}} }}
+      var voice = new Audio({json.dumps(voice)}); window.__wkAudio = voice;
+      var rounds = 0;
+      function chime(){{
+        try {{
+          var C = window.AudioContext || window.webkitAudioContext, ctx = new C();
+          [0, 0.35, 0.7].forEach(function(t, i){{
+            var o = ctx.createOscillator(), g = ctx.createGain();
+            o.type = 'sine'; o.frequency.value = [880, 988, 1175][i];
+            g.gain.setValueAtTime(0.0001, ctx.currentTime + t); g.gain.exponentialRampToValueAtTime(0.35, ctx.currentTime + t + 0.03);
+            g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + t + 0.32);
+            o.connect(g); g.connect(ctx.destination); o.start(ctx.currentTime + t); o.stop(ctx.currentTime + t + 0.34);
+          }});
+          setTimeout(function(){{ try {{ ctx.close(); }} catch(e) {{}} }}, 1500);
+        }} catch(e) {{}}
+      }}
+      function ring(){{
+        try {{ if (window.NathoAudio) NathoAudio.stopPlaylist(); }} catch(e) {{}}
+        chime();
+        setTimeout(function(){{
+          voice.currentTime = 0;
+          var p = voice.play();
+          if (p && p.catch) p.catch(function(){{ document.getElementById('wk-play').style.display = 'inline-flex'; }});
+        }}, 1300);
+      }}
+      voice.addEventListener('error', function(){{
+        // pas de voix serveur : voix du téléphone en secours
+        try {{
+          var u = new SpeechSynthesisUtterance({json.dumps(de)}); u.lang = 'de-DE'; u.rate = 0.9;
+          speechSynthesis.cancel(); speechSynthesis.speak(u);
+        }} catch(e) {{}}
+      }});
+      voice.addEventListener('ended', function(){{ rounds++; if (rounds < 3 && document.getElementById('wk')) setTimeout(ring, 4000); }});
+      document.getElementById('wk-play').addEventListener('click', function(){{ this.style.display = 'none'; ring(); }});
+      document.getElementById('wk-go').addEventListener('click', function(){{ rounds = 9; voice.pause(); }});
+      document.getElementById('wk-snooze').addEventListener('click', function(){{
+        rounds = 9; voice.pause();
+        fetch('/rappels/{r['id']}/snooze', {{method: 'POST', credentials: 'same-origin', headers: {{'X-CSRF-Token': CSRF}}}}).catch(function(){{}});
+        this.textContent = '😴 OK, je te rappelle dans 5 minutes';
+        this.disabled = true;
+      }});
+      document.addEventListener('natho:nav', function stop(){{ rounds = 9; try {{ voice.pause(); }} catch(e) {{}} document.removeEventListener('natho:nav', stop); }});
+      ring();
+    }})();
+    </script>
+    """
+    return page(layout("Weckruf", body, {"is_admin": session.get("is_admin")}))
 
 @app.route("/playlists")
 @login_required
@@ -15020,7 +16244,9 @@ def playlists():
     n_guide = sum(len(v) for v in playlist_data_guide.values())
 
     playlist_data_hoeren = _hoer_playlists()
+    playlist_data_lesen = _lesen_playlists()
     js_payload = ({
+        "lesen": playlist_data_lesen,
         "hoeren": playlist_data_hoeren,
         "sprechen": playlist_data_sprechen,
         "verbes500": playlist_data_verbes500,
@@ -15187,6 +16413,12 @@ def playlists():
                                        f"{len(v)} exercices : question, texte, pause, réponse.", "hoeren", t,
                                        css="btn ok" if t.endswith("(DE+FR)") else "btn")
                               for t, v in playlist_data_hoeren.items()))
+    _n_ls = sum(len(v) for k, v in playlist_data_lesen.items() if k.endswith("(DE+FR)"))
+    cards_lesen = (_pl_card("Tous les textes Lesen — avec traduction 🇩🇪+🇫🇷", f"{len(LESEN_TEXTS)} textes · {_n_ls} paragraphes.", "all", "lesenfull:DE+FR")
+                   + _pl_card("Tous les textes Lesen — allemand seulement 🇩🇪", f"{len(LESEN_TEXTS)} textes lus en allemand.", "all", "lesenfull:DE", css="btn")
+                   + "".join(_pl_card(t.replace("Lesen ", "Texte ").replace(" (DE+FR)", " — avec traduction 🇩🇪+🇫🇷").replace(" (DE)", " — allemand seulement 🇩🇪"),
+                                      f"{len(v)} paragraphes.", "lesen", t, css="btn ok" if t.endswith("(DE+FR)") else "btn")
+                             for t, v in playlist_data_lesen.items()))
     cards_verbes500 = "".join(_pl_card(t.replace("500 verbes : ", ""), f"{len(v)} verbes avec leur phrase.", "verbes500", t)
                               for t, v in playlist_data_verbes500.items())
     cards_dico = "".join(_pl_card(t.replace("Dictionnaire : lettre ", "Lettre "), f"{len(v)} mots.", "dico", t)
@@ -15203,6 +16435,9 @@ def playlists():
 
     <h2 style="margin-top:30px;">🎧 Hören — écoute active <a href="/hoeren-training" style="font-size:14px;">(Prüfungsmodus · Zahlen-Drill)</a></h2>
     {cards_hoeren}
+
+    <h2 style="margin-top:30px;">📖 Lesen — textes lus à voix haute <a href="/lesen-training" style="font-size:14px;">(lire · questions)</a></h2>
+    {cards_lesen}
 
     <h2 style="margin-top:30px;">🎤 Simulation Sprechen A1 <a href="/sprechen-simulation" style="font-size:14px;">(voir le texte · nouvelle simulation)</a></h2>
     {cards_sprechen}
@@ -16061,6 +17296,11 @@ def goethe():
       <div><h3 style="margin:0">🎧 Hören-Training</h3>
       <p style="margin:4px 0 0 0;color:var(--muted);">Prüfungsmodus mit mehreren Stimmen, Zahlen-Drill (Uhrzeiten, Preise, Daten) und aktives Hören als Playlist.</p></div>
       <a href="/hoeren-training" class="btn ok">Zum Hören-Training</a>
+    </div>
+    <div class="card sim-goethe-card">
+      <div><h3 style="margin:0">📖 Lesen-Training</h3>
+      <p style="margin:4px 0 0 0;color:var(--muted);">Zehn lange, echte Texte (E-Mails, Anzeigen, Briefe, Programme) mit Wortschatz, Fragen und Vorlesen.</p></div>
+      <a href="/lesen-training" class="btn ok">Zum Lesen-Training</a>
     </div>
     <p style="margin-bottom:20px;color:var(--muted);">Start Deutsch 1 — Die Prüfung hat vier Module: Hören, Lesen, Schreiben und Sprechen.
     Jedes Modul hat 100 Punkte. Sie bekommen Ihr Ergebnis in Prozent. Bestanden ab {GX_PASS} %. Bei jeder neuen Prüfung bekommen Sie andere Aufgaben.</p>
