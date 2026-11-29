@@ -2,3 +2,4 @@ Flask
 gTTS
 gunicorn
 edge-tts
+pywebpush
