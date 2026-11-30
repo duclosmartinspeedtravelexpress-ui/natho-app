@@ -4,6 +4,7 @@
 # + Apprendre à parler + Essentiels A1 + Mode nuit + Menu mobile
 # + NOM/AKK (Nominativ vs Akkusativ) + NEFERTI (bot Sprechen)
 # v4.1 : correctifs (sécurité, playlists, progression, Goethe, Neferti, contenu)
+# v5.5 : chronomètre officiel à chaque Prüfung (envoi automatique), page Progrès = analyseur de compétences + coach Neferti
 # v5.4 : vraie traduction allemande (plusieurs services + secours), affichage PC avec menu ☰, micro sans bip
 # v5.3 : site en allemand/français, « Andere Prüfung », Neferti à mémoire, micro façon WhatsApp, réveil fiabilisé (mode réveil), 50 dialogues courts
 # v5.2 : Lesen-Training (10 longs textes A1, questions, lecture à voix haute), Weckruf (réveil et rappels en allemand, notifications), correction de l'écho
@@ -4577,7 +4578,7 @@ def _csrf_protect():
     if request.method in ("GET", "HEAD", "OPTIONS"):
         return None
     # v5.3 : traduction du site (protégée par l'en-tête X-Natho-I18n) et « Schlummern » depuis une notification (jeton signé)
-    if request.path in ("/i18n/de", "/stt") or re.fullmatch(r"/rappels/\d+/schlummern/[0-9a-f]{24}", request.path):
+    if request.path in ("/i18n/de", "/stt", "/skill/log") or re.fullmatch(r"/rappels/\d+/schlummern/[0-9a-f]{24}", request.path):
         return None
     sent = request.form.get("csrf_token") or request.headers.get("X-CSRF-Token", "")
     good = session.get("_csrf", "")
@@ -6397,7 +6398,7 @@ def layout(title, body, user=None):
             <a href="{url_for('neferti')}">Neferti 🤖</a>
             <a href="{url_for('goethe')}">Examen Goethe</a>
             <details class="nav-dd"><summary>Mon espace ▾</summary><div class="nav-dd-menu">
-              <a href="{url_for('progress')}">Progrès</a>
+              <a href="{url_for('progress')}">Progrès 📈</a>
               <a href="{url_for('rappels')}">Réveil &amp; rappels ⏰</a>
               <a href="{url_for('compte')}">Mon compte</a>
             </div></details>
@@ -6420,7 +6421,7 @@ def layout(title, body, user=None):
             <a href="{url_for('lesen_training')}">Lesen-Training 📖</a>
             <a href="{url_for('neferti')}">Neferti 🤖</a>
             <a href="{url_for('goethe')}">Examen Goethe</a>
-            <a href="{url_for('progress')}">Progrès</a>
+            <a href="{url_for('progress')}">Progrès 📈</a>
             <a href="{url_for('rappels')}">Réveil &amp; rappels ⏰</a>
             <a href="{url_for('compte')}">Mon compte</a>
             {admin_link}
@@ -6571,7 +6572,7 @@ def layout(title, body, user=None):
 <audio id="natho-audio" preload="auto" playsinline></audio>
 
 <footer>
-    © NATHO — Plateforme d'apprentissage de l'allemand A1 · v5.4<br>
+    © NATHO — Plateforme d'apprentissage de l'allemand A1 · v5.5<br>
     <a href="/politique">Politique de confidentialité</a> |
     <a href="/cgu">Conditions d'utilisation</a> |
     <a href="/mentions">Mentions légales</a>
@@ -7937,6 +7938,7 @@ def _answer_special(user_id, mem, step, heard):
                            "lerne", "studiere", "spreche", "habe", "mag", "hobby", "hobbys", "beruf") if k in tset)
     score = int(max(30, min(100, 30 + 4 * min(len(toks), 12) + 6 * min(hits, 5))))
     _save_history(user_id, "user", "", heard, heard, score)
+    _skill_log(user_id, "Sprechen", "neferti", score, "Vorstellung")
     _save_memory(user_id, "__vorst", "1")
     mem["__vorst"] = "1"
     # v5.3 : ce que Neferti a retenu de la présentation sert aux questions suivantes
@@ -8692,6 +8694,7 @@ def _answer_bank(user_id, mem, row, heard):
     score = _score_free_answer(heard, row)
     _save_history(user_id, "user", "", heard, heard, score)
     _stats_update(user_id, mem, score)
+    _skill_log(user_id, "Sprechen", "neferti", score)
     # v5.3 : Neferti analyse la réponse et retient ce que l'élève a dit
     fresh = _facts_save(user_id, mem, _facts_extract(heard)) if lang == "de" else []
     r_de, r_fr = _reaction(name, score)
@@ -14963,6 +14966,7 @@ def hoeren_pruefung():
         except Exception:
             return redirect(url_for("hoeren_pruefung"))
         session.pop("hx_horen", None)
+        tinfo = _gx_timeinfo("hx", st)
         good = [0, 0, 0]
         out = ["", "", ""]
         for ti, (bank, idxs) in enumerate(((GX_H1, t1), (GX_H2, t2), (GX_H3, t3))):
@@ -14984,7 +14988,7 @@ def hoeren_pruefung():
         _gx_save("Hören", pct, f"Prüfungsmodus · Teil 1: {good[0]}/6, Teil 2: {good[1]}/4, Teil 3: {good[2]}/5")
         body = f"""{GX_CSS}{HOER_CSS}
         {_gx_head("Hören — Ergebnis", f"Sie haben {total} von 15 Aufgaben richtig gelöst.")}
-        {_gx_verdict(pct)}
+        {_gx_verdict(pct)}{tinfo}
         <div class="card hz-row" data-hz-mode-root><div><b>Transkription</b><br><small style="color:var(--muted)">Afficher la traduction française sous chaque texte.</small></div>{_hz_seg_html()}</div>
         <div data-hz-mode-root>
         <div class="card"><h2>Teil 1 — {good[0]} / 6</h2>{out[0]}</div>
@@ -14999,7 +15003,7 @@ def hoeren_pruefung():
         return page(layout("Hören — Ergebnis", body, {"is_admin": session.get("is_admin")}))
 
     st = {"t1": _gx_pick("hx", "t1", 20, 6), "t2": _gx_pick("hx", "t2", 20, 4), "t3": _gx_pick("hx", "t3", 20, 5)}
-    session["hx_horen"] = st
+    st = _gx_begin("hx", st)
 
     def play_btn(teil, i, label):
         u = url_for("tts_hoer", mode="x", teil=teil, i=i) + "?tr=0"
@@ -15014,7 +15018,6 @@ def hoeren_pruefung():
     body = f"""{GX_CSS}{HOER_CSS}
     {_gx_head("Hören — Prüfungsmodus", "Wie in der echten Prüfung: Lesen Sie zuerst die Aufgabe. Jeder Text startet nur einmal. Teil 1 und Teil 3 hören Sie zweimal, Teil 2 nur einmal.")}
     {_gx_switch("hx", "/hoeren/pruefung")}
-    <div class="hz-timer"><span>⏱️ Zeit: <span id="hz-time">0:00</span></span><span style="font-weight:600;color:var(--muted)">ca. 20 Minuten</span></div>
     <form method="post" id="gx-form">
       {_gx_teil(1, "Kurze Gespräche", "Was ist richtig? Kreuzen Sie an: a, b oder c. Sie hören jeden Text zweimal.")}
       {html1}
@@ -15078,6 +15081,7 @@ DRILL_JS = r"""<script>
   function finish(){
     $('dz-quiz').style.display = 'none'; $('dz-end').style.display = 'block';
     var pct = Math.round(score / items.length * 100);
+    try { fetch('/skill/log', {method: 'POST', credentials: 'same-origin', headers: {'Content-Type': 'application/json', 'X-Natho-Log': '1'}, body: JSON.stringify({src: 'zahlen', score: pct, ref: 'drill'})}); } catch(err) {}
     $('dz-score').textContent = score + ' / ' + items.length + ' = ' + pct + ' %';
     $('dz-score').style.color = pct >= 80 ? '#27ae60' : (pct >= 60 ? '#F39C12' : '#E74C3C');
     var html = '';
@@ -15597,6 +15601,7 @@ LESEN_TEXT_JS = r"""<script>
     r.querySelector('.res-score').textContent = good + ' / ' + Q.length + ' = ' + pct + ' %';
     r.querySelector('.res-score').className = 'res-score ' + (pct >= 80 ? 'res-ok' : (pct >= 60 ? 'res-mid' : 'res-bad'));
     try { var old = parseInt(localStorage.getItem('natho_lesen_best_' + N) || '-1', 10); if (pct > old) localStorage.setItem('natho_lesen_best_' + N, pct); } catch(err) {}
+    try { fetch('/skill/log', {method: 'POST', credentials: 'same-origin', headers: {'Content-Type': 'application/json', 'X-Natho-Log': '1'}, body: JSON.stringify({src: 'lesen', score: pct, ref: N})}); } catch(err) {}
     r.scrollIntoView({behavior: 'smooth', block: 'center'});
   });
   var again = document.getElementById('ls-again');
@@ -16664,7 +16669,7 @@ UI_DE = {
     "Cours": "Kurse", "Vocabulaire 📖": "Wortschatz 📖", "Dialogues 🗣️": "Dialoge 🗣️", "Playlists 🎵": "Playlists 🎵",
     "Apprendre ▾": "Lernen ▾", "Parler 🗨️": "Sprechen 🗨️", "Essentiels A1": "A1-Grundlagen", "Guide 📘": "Leitfaden 📘",
     "500 verbes 🇫🇷🇩🇪": "500 Verben 🇫🇷🇩🇪", "Dictionnaire 📕": "Wörterbuch 📕", "Simulation Sprechen 🎤": "Sprechen-Simulation 🎤",
-    "Neferti 🤖": "Neferti 🤖", "Examen Goethe": "Goethe-Prüfung", "Mon espace ▾": "Mein Bereich ▾", "Progrès": "Fortschritt",
+    "Neferti 🤖": "Neferti 🤖", "Examen Goethe": "Goethe-Prüfung", "Mon espace ▾": "Mein Bereich ▾", "Progrès": "Fortschritt", "Progrès 📈": "Fortschritt 📈",
     "Réveil & rappels ⏰": "Wecker & Erinnerungen ⏰", "Mon compte": "Mein Konto", "Déconnexion": "Abmelden",
     "Connexion": "Anmelden", "Inscription": "Registrieren", "Admin": "Admin", "Menu": "Menü", "Niveaux": "Niveaus",
     "Actuel": "Aktuell", "Bientôt": "Bald", "Élémentaire": "Grundstufe", "Intermédiaire": "Mittelstufe", "Avancé": "Fortgeschritten",
@@ -17714,69 +17719,409 @@ def playlists():
     """
     return page(layout("Playlists", body, {"is_admin": session.get("is_admin")}))
 
+# =========================================================
+# === v5.5 : ANALYSEUR DE COMPÉTENCES (page « Progrès ») ===
+# Courbe d'évolution, forces et faiblesses par compétence et par Teil, niveau estimé,
+# et le coach Neferti qui donne un plan pas à pas avec des techniques d'étude.
+# =========================================================
+SKILLS = [("Hören", "horen", "#3498DB", "🎧"), ("Lesen", "lesen", "#27AE60", "📖"),
+          ("Schreiben", "schreiben", "#E67E22", "✍️"), ("Sprechen", "sprechen", "#9B59B6", "🎤")]
+TEIL_NAMES = {
+    "Hören": {1: "Teil 1 · Kurze Gespräche", 2: "Teil 2 · Durchsagen", 3: "Teil 3 · Nachrichten am Telefon"},
+    "Lesen": {1: "Teil 1 · Kurze Mitteilungen", 2: "Teil 2 · Anzeigen", 3: "Teil 3 · Schilder und Aushänge", 4: "Teil 4 · Eine Anzeige genau lesen"},
+    "Schreiben": {1: "Teil 1 · Formular", 2: "Teil 2 · Kurze Mitteilung"},
+    "Sprechen": {1: "Teil 1 · Sich vorstellen", 2: "Teil 2 · Fragen und Antworten", 3: "Teil 3 · Bitten formulieren"},
+}
+# (technique, lien, libellé du lien) pour chaque Teil
+COACH_TIPS = {
+    ("Hören", 1): ("Avant l'écoute, lis la question et les 3 réponses et souligne le mot-clé (une heure, un prix, un lieu). "
+                   "1re écoute : élimine les mauvaises réponses. 2e écoute : confirme. Entraîne les chiffres et les heures chaque jour.",
+                   "/hoeren/zahlen", "🔢 Drill des chiffres"),
+    ("Hören", 2): ("Les annonces ne passent qu'UNE fois : concentre-toi sur le quai, le numéro, l'heure et les mots « Verspätung », "
+                   "« fällt aus », « Gleis ». Écoute la playlist Hören en « allemand seulement » pendant tes trajets.",
+                   "/hoeren-training", "🎧 Hören-Training"),
+    ("Hören", 3): ("Pour un message au téléphone, demande-toi : QUI appelle, POURQUOI, QUAND et OÙ ? Note les chiffres pendant "
+                   "l'écoute, puis vérifie à la 2e écoute.", "/hoeren-training", "🎧 Hören-Training"),
+    ("Lesen", 1): ("Lis d'abord les phrases à vérifier, puis cherche dans le texte les SYNONYMES (pas les mêmes mots). "
+                   "« Richtig » seulement si le texte le dit clairement.", "/lesen-training", "📖 Lesen-Training"),
+    ("Lesen", 2): ("Pour les annonces : repère dans la situation 2 mots-clés (prix, jour, lieu, âge) et compare les deux annonces "
+                   "en 30 secondes chacune. Ne lis pas tout, cherche l'information.", "/lesen-training", "📖 Lesen-Training"),
+    ("Lesen", 3): ("Les panneaux utilisent toujours les mêmes mots : geöffnet, geschlossen, verboten, nur, ab, bis, Eingang, Ausgang. "
+                   "Apprends-les par cœur et lis chaque panneau deux fois.", "/dictionnaire", "📕 Dictionnaire"),
+    ("Lesen", 4): ("Lecture détaillée : lis la question, trouve la ligne qui y répond et compare mot par mot avec a, b et c.",
+                   "/lesen-training", "📖 Lesen-Training"),
+    ("Schreiben", 1): ("Formulaire : recopie EXACTEMENT l'information du texte (orthographe du nom, date, numéro). "
+                       "Lis l'étiquette de chaque case deux fois avant d'écrire.", "/goethe/schreiben", "✍️ Examen Schreiben"),
+    ("Schreiben", 2): ("Message : toujours la même structure → « Liebe …, » / un à deux phrases pour CHAQUE point / « Viele Grüße ». "
+                       "Vise 30 mots. Apprends 5 phrases modèles (ich möchte…, kannst du…, ich komme…, leider…, bis bald).",
+                       "/goethe/schreiben", "✍️ Examen Schreiben"),
+    ("Sprechen", 1): ("Prépare ta présentation en 7 points (Name, Alter, Land, Wohnort, Sprachen, Beruf, Hobby) et répète-la "
+                      "à voix haute jusqu'à la dire sans lire. Neferti t'écoute et te corrige.", "/neferti", "🤖 Parler avec Neferti"),
+    ("Sprechen", 2): ("Pose une VRAIE question avec le mot de la carte et un mot interrogatif : Wo…? Wann…? Was…? Wie viel…? "
+                      "Réponds par une phrase complète.", "/sprechen-simulation", "🎤 Simulation Sprechen"),
+    ("Sprechen", 3): ("Une demande polie : « Können Sie bitte … ? » ou « Ich möchte … ». Pour réagir : « Ja, gern! », "
+                      "« Natürlich! », « Tut mir leid, … ».", "/sprechen-simulation", "🎤 Simulation Sprechen"),
+}
+STUDY_METHODS = [
+    ("🔁 La répétition espacée", "Revois un mot le jour même, puis le lendemain, puis 3 jours après, puis une semaine après. C'est la méthode la plus efficace pour retenir le vocabulaire."),
+    ("🗣️ Le « shadowing »", "Écoute une phrase allemande et répète-la en même temps que la voix, avec la même mélodie. Ta prononciation et ton oreille progressent ensemble."),
+    ("⏱️ 25 minutes, puis 5 minutes de pause", "Travaille 25 minutes sans téléphone ni distraction, puis fais une pause de 5 minutes. Quatre fois de suite au maximum."),
+    ("📅 Un peu chaque jour", "20 minutes chaque jour valent mieux que 3 heures le dimanche. Programme un rappel NATHO à heure fixe."),
+    ("🧠 Apprendre en contexte", "N'apprends pas des mots seuls : apprends des phrases entières (« Ich hätte gern einen Kaffee »)."),
+    ("🎯 Passer des examens blancs", "Fais un examen blanc complet chaque semaine, en temps réel : tu t'habitues au rythme du jour J."),
+    ("📢 Parler à voix haute", "Lis tes leçons à voix haute. Le cerveau retient mieux ce que la bouche a prononcé."),
+]
+
+def _pct_parts_from_detail(detail):
+    return [{"teil": int(m.group(1)), "pct": int(round(100.0 * float(m.group(2).replace(",", ".")) / float(m.group(3))))}
+            for m in re.finditer(r"Teil (\d): ([\d.,]+)/(\d+)", detail or "")]
+
+def _analyse(user_id):
+    db = get_db()
+    _skill_tables(db)
+    exams = []
+    for r in db.execute("SELECT result_json, taken_at FROM goethe_exam WHERE user_id=? ORDER BY id", (user_id,)).fetchall():
+        try:
+            d = json.loads(r["result_json"])
+        except Exception:
+            continue
+        if d.get("total") != GX_PASS or d.get("module") not in TEIL_NAMES:
+            continue
+        exams.append({"mod": d["module"], "pct": int(d.get("pct", 0)), "date": str(r["taken_at"] or "")[:16],
+                      "parts": d.get("parts") or _pct_parts_from_detail(d.get("detail", "")),
+                      "secs": d.get("secs"), "limit": d.get("limit"), "auto": bool(d.get("auto")),
+                      "src": d.get("src") or ("hx" if "Prüfungsmodus" in str(d.get("detail", "")) else "goethe")})
+    logs = db.execute("SELECT skill, source, score, created_at FROM skill_log WHERE user_id=? ORDER BY id", (user_id,)).fetchall()
+    practice = {}
+    for l in logs:
+        if l["source"] in ("neferti", "lesen", "zahlen"):
+            practice.setdefault(l["source"], []).append(int(l["score"]))
+    n_lessons = db.execute("SELECT COUNT(*) FROM lessons").fetchone()[0]
+    done_lessons = db.execute("SELECT COUNT(*) FROM progress WHERE user_id=? AND completed=1", (user_id,)).fetchone()[0]
+    # activité des 14 derniers jours
+    days = {}
+    for e in exams:
+        days[e["date"][:10]] = days.get(e["date"][:10], 0) + 3
+    for l in logs:
+        k = str(l["created_at"] or "")[:10]
+        days[k] = days.get(k, 0) + 1
+    for r in db.execute("SELECT updated_at FROM progress WHERE user_id=? AND (completed=1 OR listened=1)", (user_id,)).fetchall():
+        k = str(r[0] or "")[:10]
+        days[k] = days.get(k, 0) + 1
+    today = datetime.utcnow().date()
+    act = [((today - timedelta(days=13 - i)).isoformat(), days.get((today - timedelta(days=13 - i)).isoformat(), 0)) for i in range(14)]
+    avg = lambda xs: (sum(xs) / len(xs)) if xs else None
+    prac_map = {"Hören": practice.get("zahlen", [])[-10:], "Lesen": practice.get("lesen", [])[-10:], "Sprechen": practice.get("neferti", [])[-30:]}
+    skills = {}
+    for name, key, color, icon in SKILLS:
+        att = [e for e in exams if e["mod"] == name]
+        sc = [e["pct"] for e in att]
+        last3, prev3 = sc[-3:], sc[-6:-3]
+        trend = (avg(last3) - avg(prev3)) if prev3 else None
+        teile = {}
+        for e in att[-5:]:
+            for p in e["parts"]:
+                teile.setdefault(p["teil"], []).append(p["pct"])
+        teil_avg = {t: round(avg(v)) for t, v in teile.items()}
+        pr = prac_map.get(name, [])
+        ex_avg, pr_avg = avg(last3), avg(pr)
+        if ex_avg is not None and pr_avg is not None:
+            est, basis = 0.75 * ex_avg + 0.25 * pr_avg, "examens + entraînement"
+        elif ex_avg is not None:
+            est, basis = ex_avg, "examens"
+        elif pr_avg is not None:
+            est, basis = 0.9 * pr_avg, "entraînement seulement"
+        else:
+            est, basis = None, ""
+        skills[name] = {"key": key, "color": color, "icon": icon, "n": len(att), "scores": sc, "last": sc[-1] if sc else None,
+                        "best": max(sc) if sc else None, "trend": trend, "teile": teil_avg,
+                        "est": None if est is None else int(round(est)), "basis": basis, "prac_n": len(pr), "prac_avg": None if pr_avg is None else int(round(pr_avg)),
+                        "auto": sum(1 for e in att[-5:] if e["auto"]),
+                        "speed": avg([e["secs"] / e["limit"] for e in att[-5:] if e.get("secs") and e.get("limit")])}
+    known = [s["est"] for s in skills.values() if s["est"] is not None]
+    ready = int(round(sum(s["est"] or 0 for s in skills.values()) / 4.0))
+    return {"exams": exams, "skills": skills, "ready": ready, "known": len(known), "act": act,
+            "lessons": (done_lessons, n_lessons), "practice": practice, "active7": sum(1 for d, n in act[-7:] if n)}
+
+def _level_label(p):
+    if p >= 80:
+        return "Prêt pour le Goethe A1 🎉", "#27AE60"
+    if p >= 60:
+        return "A1 — presque prêt", "#2ECC71"
+    if p >= 40:
+        return "A1 — en bonne progression", "#F39C12"
+    return "A1 — début du parcours", "#E74C3C"
+
+def _svg_chart(exams):
+    """Courbe d'évolution des examens (SVG fait par le serveur, aucune bibliothèque externe)."""
+    W, H, L, R, T, B = 700, 270, 40, 14, 14, 40
+    n = len(exams)
+    if not n:
+        return ""
+    X = lambda i: L + (i * (W - L - R) / max(1, n - 1) if n > 1 else (W - L - R) / 2)
+    Y = lambda v: T + (100 - v) * (H - T - B) / 100.0
+    out = [f'<svg viewBox="0 0 {W} {H}" class="pg-svg" role="img" aria-label="Courbe d\'évolution des examens">']
+    for v in range(0, 101, 20):
+        out.append(f'<line x1="{L}" x2="{W - R}" y1="{Y(v):.1f}" y2="{Y(v):.1f}" class="pg-grid"/>'
+                   f'<text x="{L - 6}" y="{Y(v) + 4:.1f}" class="pg-ax" text-anchor="end">{v}</text>')
+    out.append(f'<line x1="{L}" x2="{W - R}" y1="{Y(GX_PASS):.1f}" y2="{Y(GX_PASS):.1f}" class="pg-pass"/>'
+               f'<text x="{W - R}" y="{Y(GX_PASS) - 5:.1f}" class="pg-ax pg-pass-t" text-anchor="end">Bestanden {GX_PASS} %</text>')
+    for name, key, color, icon in SKILLS:
+        pts = [(X(i), Y(e["pct"]), e) for i, e in enumerate(exams) if e["mod"] == name]
+        if len(pts) > 1:
+            out.append(f'<polyline fill="none" stroke="{color}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" '
+                       f'points="{" ".join(f"{x:.1f},{y:.1f}" for x, y, _ in pts)}"/>')
+        for x, y, e in pts:
+            out.append(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="5" fill="{color}" stroke="#fff" stroke-width="2">'
+                       f'<title>{h(name)} · {h(e["date"])} · {e["pct"]} %{" (temps écoulé)" if e["auto"] else ""}</title></circle>')
+    idx = sorted({0, n // 2, n - 1})
+    for i in idx:
+        d = exams[i]["date"]
+        out.append(f'<text x="{X(i):.1f}" y="{H - 14}" class="pg-ax" text-anchor="middle">{h(d[8:10] + "/" + d[5:7])}</text>')
+    out.append("</svg>")
+    return "".join(out)
+
+def _svg_spark(scores, color):
+    s = scores[-8:]
+    if len(s) < 2:
+        return ""
+    W, H = 120, 34
+    pts = " ".join(f"{4 + i * (W - 8) / (len(s) - 1):.1f},{H - 4 - v * (H - 8) / 100:.1f}" for i, v in enumerate(s))
+    return f'<svg viewBox="0 0 {W} {H}" class="pg-spark"><polyline fill="none" stroke="{color}" stroke-width="2.5" points="{pts}"/></svg>'
+
+def _svg_activity(act):
+    W, H = 700, 120
+    mx = max([n for _d, n in act] + [1])
+    bw = (W - 20) / 14.0
+    out = [f'<svg viewBox="0 0 {W} {H}" class="pg-svg" role="img" aria-label="Activité des 14 derniers jours">']
+    for i, (d, n) in enumerate(act):
+        bh = 0 if not n else max(6, (H - 34) * n / mx)
+        x = 10 + i * bw
+        out.append(f'<rect x="{x + 4:.1f}" y="{H - 22 - bh:.1f}" width="{bw - 8:.1f}" height="{bh:.1f}" rx="5" class="pg-bar{" on" if n else ""}">'
+                   f'<title>{h(d)} : {n} activité(s)</title></rect>'
+                   f'<text x="{x + bw / 2:.1f}" y="{H - 6}" class="pg-ax" text-anchor="middle">{h(d[8:10])}</text>')
+    out.append("</svg>")
+    return "".join(out)
+
+def _coach_plan(a):
+    """Plan pas à pas de Neferti : les points les plus faibles d'abord, avec une technique et un lien."""
+    steps = []
+    sk = a["skills"]
+    for name, key, color, icon in SKILLS:
+        if sk[name]["n"] == 0:
+            steps.append((5, icon, f"Passe ton premier examen blanc {name}",
+                          f"Je n'ai encore aucun résultat en {name} : sans lui, je ne peux pas savoir où tu en es. Il dure {GX_LIMITS[key]} minutes, comme chez Goethe.",
+                          "Mets-toi au calme, avec des écouteurs, et fais l'examen d'une traite sans t'arrêter.", f"/goethe/{key}", f"🎯 Examen {name}"))
+    weak = []
+    for name, s in sk.items():
+        for t, p in s["teile"].items():
+            if p < 70:
+                weak.append((p, name, t))
+    weak.sort()
+    firsts, seen = [], set()
+    for w in weak:                       # d'abord le Teil le plus faible de CHAQUE module, puis les autres
+        if w[1] not in seen:
+            firsts.append(w)
+            seen.add(w[1])
+    for p, name, t in (firsts + [w for w in weak if w not in firsts])[:4]:
+        tip = COACH_TIPS.get((name, t))
+        if tip:
+            steps.append((p, sk[name]["icon"], f"Améliore {name} — {TEIL_NAMES[name][t]} ({p} %)",
+                          f"C'est un de tes points faibles : en moyenne {p} % sur tes derniers examens.", tip[0], tip[1], tip[2]))
+    for name, s in sk.items():
+        if s["auto"]:
+            steps.append((30, "⏱️", f"Gère ton temps en {name}",
+                          f"Le temps s'est terminé avant la fin {s['auto']} fois sur tes 5 derniers examens.",
+                          "Ne bloque jamais plus d'une minute sur une question : réponds, avance, et reviens à la fin. Regarde le chronomètre à chaque Teil.",
+                          f"/goethe/{s['key']}", "🎯 Refaire l'examen"))
+        elif s["speed"] is not None and s["speed"] < 0.35 and (s["est"] or 0) < 60:
+            steps.append((40, "🐢", f"Prends ton temps en {name}",
+                          "Tu termines très vite mais tes résultats sont encore faibles.",
+                          "Utilise tout le temps : relis chaque question, souligne les mots-clés et contrôle tes réponses avant d'envoyer.",
+                          f"/goethe/{s['key']}", "🎯 Refaire l'examen"))
+    nef = a["practice"].get("neferti", [])
+    if len(nef) < 20:
+        steps.append((45, "🤖", "Parle 10 minutes par jour avec Neferti",
+                      f"Tu as répondu {len(nef)} fois à Neferti. L'oral progresse surtout en parlant souvent.",
+                      "Réponds toujours par une phrase complète (sujet + verbe + complément). Si tu bloques, dis « Hilfe » pour un exemple.",
+                      "/neferti", "🤖 Neferti"))
+    done, tot = a["lessons"]
+    if tot and done / tot < 0.5:
+        steps.append((50, "📘", f"Avance dans tes leçons ({done}/{tot})",
+                      "Les leçons donnent le vocabulaire et les phrases de base de tous les modules.",
+                      "Écoute chaque leçon en mode audio, répète à voix haute, puis marque-la comme terminée.", "/dashboard", "📘 Mes cours"))
+    if a["active7"] < 4:
+        steps.append((55, "📅", "Étudie un peu chaque jour",
+                      f"Tu as étudié {a['active7']} jour(s) sur les 7 derniers jours.",
+                      "Programme un rappel NATHO à heure fixe : 20 minutes chaque jour valent mieux que 3 heures une fois par semaine.",
+                      "/rappels", "⏰ Réveil & rappels"))
+    steps.sort(key=lambda s: s[0])
+    return steps[:6]
+
+PROGRESS_CSS = """<style>
+.pg-hero { display: grid; grid-template-columns: auto 1fr; gap: 22px; align-items: center; background: linear-gradient(135deg, #1E6F99, #4AA5D0);
+  color: #fff; border-radius: 20px; padding: 22px; margin-bottom: 16px; box-shadow: 0 10px 28px rgba(30,111,153,.28); }
+.pg-hero h1, .pg-hero p { color: #fff; margin: 0; }
+.pg-ring { width: 132px; height: 132px; border-radius: 50%; display: grid; place-items: center; position: relative; }
+.pg-ring b { font-size: 34px; font-weight: 900; }
+.pg-ring small { display: block; font-size: 11px; opacity: .9; text-align: center; margin-top: -4px; }
+.pg-ring-in { width: 104px; height: 104px; border-radius: 50%; background: #1E6F99; display: grid; place-items: center; text-align: center; }
+.pg-chips { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+.pg-chip { background: rgba(255,255,255,.18); border-radius: 99px; padding: 5px 12px; font-size: 13px; font-weight: 700; }
+.pg-skills { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px; margin-bottom: 16px; }
+.pg-skill { background: var(--card-bg); border-radius: 16px; padding: 16px; border-top: 5px solid var(--c); box-shadow: 0 6px 18px rgba(74,165,208,.12); }
+.pg-skill h3 { margin: 0 0 6px 0; display: flex; justify-content: space-between; align-items: center; }
+.pg-big { font-size: 30px; font-weight: 900; color: var(--c); }
+.pg-meter { height: 9px; background: var(--sky-light); border-radius: 99px; overflow: hidden; margin: 6px 0 8px; }
+.pg-meter i { display: block; height: 100%; background: var(--c); border-radius: 99px; }
+.pg-small { font-size: 12.5px; color: var(--muted); line-height: 1.5; }
+.pg-teil { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; padding: 3px 0; border-bottom: 1px dashed var(--border-light); }
+.pg-teil b { white-space: nowrap; }
+.pg-teil b.bad { color: #E74C3C; } .pg-teil b.mid { color: #E67E22; } .pg-teil b.ok { color: #27AE60; }
+.pg-svg { width: 100%; height: auto; max-height: 330px; display: block; margin: 0 auto; }
+.pg-grid { stroke: var(--border-light); stroke-width: 1; }
+.pg-pass { stroke: #E74C3C; stroke-width: 1.5; stroke-dasharray: 6 5; }
+.pg-ax { fill: var(--muted); font-size: 12px; font-family: inherit; }
+.pg-pass-t { fill: #E74C3C; font-weight: 700; }
+.pg-bar { fill: var(--sky-light); } .pg-bar.on { fill: var(--sky-dark); }
+.pg-legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 13px; margin-top: 6px; }
+.pg-legend span::before { content: ""; display: inline-block; width: 12px; height: 12px; border-radius: 50%; background: var(--c); margin-right: 6px; vertical-align: -1px; }
+.pg-spark { width: 120px; height: 34px; }
+.pg-two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.pg-list li { margin: 6px 0; line-height: 1.5; }
+.pg-coach { display: flex; gap: 14px; align-items: flex-start; }
+.pg-coach .av { font-size: 44px; line-height: 1; }
+.pg-bubble { background: var(--sky-light); border-radius: 4px 16px 16px 16px; padding: 12px 14px; line-height: 1.55; flex: 1; }
+.pg-step { display: grid; grid-template-columns: 42px 1fr; gap: 12px; padding: 14px 0; border-bottom: 1px solid var(--border-light); }
+.pg-step:last-child { border-bottom: 0; }
+.pg-num { width: 42px; height: 42px; border-radius: 50%; background: var(--sky-dark); color: #fff; display: grid; place-items: center; font-weight: 900; font-size: 18px; }
+.pg-step h4 { margin: 0 0 4px 0; }
+.pg-tech { background: var(--input-bg); border-left: 4px solid #F39C12; border-radius: 8px; padding: 8px 10px; margin: 8px 0; font-size: 14px; line-height: 1.55; }
+.pg-method { background: linear-gradient(135deg, #FDEBD0, #FFF8EE); color: #5A3A10; border-radius: 14px; padding: 14px; }
+html[data-theme="dark"] .pg-method { background: #3A2E1C; color: #FDEBD0; }
+@media (max-width: 640px) { .pg-hero { grid-template-columns: 1fr; justify-items: center; text-align: center; } .pg-chips { justify-content: center; } .pg-two { grid-template-columns: 1fr; } }
+</style>"""
+
 @app.route("/progress")
 @login_required
 def progress():
     db = get_db()
-    rows = db.execute("""
-      SELECT l.id, l.category, l.german, l.french,
-             COALESCE(p.listened,0) as listened,
-             COALESCE(p.completed,0) as completed
-      FROM lessons l LEFT JOIN progress p
-        ON p.lesson_id=l.id AND p.user_id=?
-      ORDER BY l.category, l.order_index
-    """, (session["user_id"],)).fetchall()
-    rows_html = ""
-    for r in rows:
-        badge = '<span class="badge done">✔</span>' if r["completed"] else (
-                '<span class="badge todo">⏯</span>' if r["listened"] else '—')
-        play_btn = say_btn("▶ Écouter", "pair", r["french"], r["german"],
-                           css="btn ghost", style="padding:6px 12px;font-size:12px")
-        rows_html += f"<tr><td>{h(r['category'])}</td><td><b>{h(r['german'])}</b></td><td>{h(r['french'])}</td><td>{badge}</td><td>{play_btn}</td></tr>"
-
-    def _goethe_parse(ex):
-        try:
-            data = json.loads(ex["result_json"])
-        except Exception:
-            return "—", False, "Erreur"
-        mod = str(data.get("module", "Examen"))
-        ok = data.get("score", 0) >= max(1, data.get("total", 1))
-        detail = data.get("detail") or ("%s%%" % data["pct"] if "pct" in data else "")
-        label = ("✔ Réussi" if ok else "✘ À revoir") + (" · " + str(detail) if detail else "")
-        return mod, ok, label
-
-    g_all = db.execute("SELECT * FROM goethe_exam WHERE user_id=? ORDER BY id DESC", (session["user_id"],)).fetchall()
-    g_html = ""
-    g_stats = {}
-    for n_ex, ex in enumerate(g_all):
-        mod, ok, label = _goethe_parse(ex)
-        st = g_stats.setdefault(mod, [0, 0])
-        st[1] += 1
-        st[0] += 1 if ok else 0
-        if n_ex < 15:
-            g_html += f"<tr><td>{h(str(ex['taken_at']))}</td><td>{h(mod)}</td><td>{h(label)}</td></tr>"
-
-    if not g_html:
-        g_html = "<tr><td colspan='3'>Aucun examen Goethe passé pour le moment.</td></tr>"
-    g_stats_html = "".join(
-        f'<div class="stat"><div class="num">{a}/{b}</div><div class="lbl">{h(m)} réussis</div></div>'
-        for m, (a, b) in g_stats.items())
-    if g_stats_html:
-        g_stats_html = f'<div class="stat-grid" style="margin-bottom:14px">{g_stats_html}</div>'
-
-    body = f"""
-    <h1>Mes progrès</h1>
-    <div class="card">
-      <h2>Leçons</h2>
-      <table><thead><tr><th>Catégorie</th><th>Allemand</th><th>Français</th><th>État</th><th>Audio</th></tr></thead>
-      <tbody>{rows_html}</tbody></table>
-    </div>
-    <div class="card">
-      <h2>Mes examens Goethe</h2>
-      {g_stats_html}
-      <table><thead><tr><th>Date</th><th>Module</th><th>Résultat</th></tr></thead><tbody>{g_html}</tbody></table>
-    </div>
-    """
+    uid = session["user_id"]
+    a = _analyse(uid)
+    sk = a["skills"]
+    name = (db.execute("SELECT name FROM users WHERE id=?", (uid,)).fetchone() or {"name": ""})["name"].split(" ")[0]
+    lvl, lvl_col = _level_label(a["ready"])
+    done, tot = a["lessons"]
+    ring = (f'<div class="pg-ring" style="background:conic-gradient({lvl_col} {a["ready"] * 3.6}deg, rgba(255,255,255,.25) 0)">'
+            f'<div class="pg-ring-in"><div><b>{a["ready"]}%</b><small>prêt pour<br>l\'examen</small></div></div></div>')
+    hero = f"""<div class="pg-hero">{ring}<div>
+      <h1>Mon analyse NATHO 📈</h1>
+      <p style="font-size:18px;font-weight:800;margin-top:6px">{h(lvl)}</p>
+      <p style="opacity:.92;font-size:14px;margin-top:4px">Calcul : moyenne de tes 4 compétences Goethe (examens blancs + entraînements). Un module jamais passé compte 0 %.</p>
+      <div class="pg-chips"><span class="pg-chip">🎯 {len(a['exams'])} examen(s)</span><span class="pg-chip">📘 {done}/{tot} leçons</span>
+      <span class="pg-chip">🤖 {len(a['practice'].get('neferti', []))} réponses à Neferti</span><span class="pg-chip">📅 {a['active7']}/7 jours actifs</span></div></div></div>"""
+    cards = ""
+    for nm, key, color, icon in SKILLS:
+        s = sk[nm]
+        if s["est"] is None:
+            big, meter, info = "—", 0, f'Pas encore de résultat. <a href="/goethe/{key}">Passer l\'examen {h(nm)}</a>'
+        else:
+            big, meter = f'{s["est"]} %', s["est"]
+            tr = ""
+            if s["trend"] is not None:
+                tr = (f' · <b style="color:#27AE60">▲ +{round(s["trend"])} pts</b>' if s["trend"] > 2 else
+                      (f' · <b style="color:#E74C3C">▼ {round(s["trend"])} pts</b>' if s["trend"] < -2 else ' · ➜ stable'))
+            info = (f'{s["n"]} examen(s) · meilleur : {s["best"] if s["best"] is not None else "—"} %{tr}'
+                    + (f'<br>Entraînement : {s["prac_avg"]} % sur {s["prac_n"]} exercice(s)' if s["prac_n"] else "")
+                    + f'<br><span style="opacity:.8">Basé sur : {h(s["basis"])}</span>')
+        teile = "".join(f'<div class="pg-teil"><span>{h(TEIL_NAMES[nm][t])}</span><b class="{"ok" if p >= 75 else ("mid" if p >= 60 else "bad")}">{p} %</b></div>'
+                        for t, p in sorted(s["teile"].items()))
+        cards += f"""<div class="pg-skill" style="--c:{color}">
+          <h3><span>{icon} {h(nm)}</span>{_svg_spark(s["scores"], color)}</h3>
+          <div class="pg-big">{big}</div><div class="pg-meter"><i style="width:{meter}%"></i></div>
+          <div class="pg-small">{info}</div>{('<div style="margin-top:8px">' + teile + '</div>') if teile else ''}</div>"""
+    legend = "".join(f'<span style="--c:{c}">{icon} {h(nm)}</span>' for nm, _k, c, icon in SKILLS)
+    chart = _svg_chart(a["exams"])
+    chart_card = (f'<div class="card"><h2 style="margin-top:0">📈 Ma courbe d\'évolution</h2>{chart}<div class="pg-legend">{legend}'
+                  f'<span style="--c:#E74C3C">— — seuil de réussite ({GX_PASS} %)</span></div>'
+                  f'<p class="pg-small" style="margin-top:6px">Chaque point est un examen blanc (Goethe ou Hören-Training), du plus ancien au plus récent.</p></div>'
+                  if chart else
+                  '<div class="card"><h2 style="margin-top:0">📈 Ma courbe d\'évolution</h2><p>Ta courbe apparaîtra dès ton premier examen blanc. '
+                  '<a href="/goethe">Commencer un examen →</a></p></div>')
+    # forces et faiblesses
+    strong, weak = [], []
+    for nm, s in sk.items():
+        if s["est"] is not None:
+            if s["est"] >= 75:
+                strong.append(f'<li>{s["icon"]} <b>{h(nm)}</b> : {s["est"]} % — continue comme ça !</li>')
+            elif s["est"] < 60:
+                weak.append(f'<li>{s["icon"]} <b>{h(nm)}</b> : {s["est"]} % — sous le seuil de réussite ({GX_PASS} %).</li>')
+        for t, p in sorted(s["teile"].items()):
+            if p >= 80:
+                strong.append(f'<li>✔ {h(nm)} — {h(TEIL_NAMES[nm][t])} : {p} %</li>')
+            elif p < 60:
+                weak.append(f'<li>✘ {h(nm)} — {h(TEIL_NAMES[nm][t])} : {p} %</li>')
+    nef = a["practice"].get("neferti", [])
+    if len(nef) >= 5:
+        m = round(sum(nef[-30:]) / len(nef[-30:]))
+        (strong if m >= 75 else weak).append(f'<li>🤖 Oral avec Neferti : {m} % de moyenne sur tes {min(30, len(nef))} dernières réponses</li>')
+    if not strong:
+        strong = ['<li>Passe quelques examens blancs : je te montrerai ici tes points forts.</li>']
+    if not weak:
+        weak = ['<li>Aucun point faible détecté pour le moment 👏 (ou pas encore assez de résultats).</li>']
+    sw = f"""<div class="pg-two">
+      <div class="card" style="border-top:5px solid #27AE60"><h2 style="margin-top:0">💪 Mes forces</h2><ul class="pg-list">{''.join(strong[:8])}</ul></div>
+      <div class="card" style="border-top:5px solid #E74C3C"><h2 style="margin-top:0">🎯 À améliorer</h2><ul class="pg-list">{''.join(weak[:8])}</ul></div></div>"""
+    # coach Neferti
+    steps = _coach_plan(a)
+    method = STUDY_METHODS[datetime.utcnow().timetuple().tm_yday % len(STUDY_METHODS)]
+    if steps:
+        first = steps[0]
+        intro = (f"Bonjour {name} ! J'ai analysé tous tes résultats. Ta priorité maintenant : {first[2][:1].lower() + first[2][1:]}. "
+                 f"Voici ton plan, étape par étape. Fais-les dans l'ordre, puis reviens voir ta courbe.")
+    else:
+        intro = f"Bravo {name} ! Tous tes indicateurs sont au vert. Continue avec un examen blanc complet chaque semaine pour rester prêt·e."
+    st_html = "".join(f"""<div class="pg-step"><div class="pg-num">{i + 1}</div><div>
+          <h4>{st[1]} {h(st[2])}</h4><div class="pg-small">{h(st[3])}</div>
+          <div class="pg-tech">💡 <b>Technique :</b> {h(st[4])}</div>
+          <a class="btn ok" href="{h(st[5])}" style="padding:7px 14px;font-size:14px">{h(st[6])} →</a></div></div>""" for i, st in enumerate(steps))
+    coach = f"""<div class="card" style="border-left:5px solid #9B59B6">
+      <h2 style="margin-top:0">🤖 Le coach Neferti — ton plan pas à pas</h2>
+      <div class="pg-coach"><div class="av">👧</div><div class="pg-bubble">{h(intro)}
+        <div style="margin-top:8px">{say_btn("🔊 Écouter Neferti", "fr", intro, "", css="btn ghost", style="padding:5px 12px;font-size:13px;")}</div></div></div>
+      {st_html}
+      <div class="pg-method" style="margin-top:14px"><b>{h(method[0])}</b> — technique d'étude du jour<br>{h(method[1])}</div></div>"""
+    activity = f"""<div class="card"><h2 style="margin-top:0">📅 Mon activité (14 derniers jours)</h2>{_svg_activity(a['act'])}
+      <p class="pg-small">Chaque barre = ce que tu as fait ce jour-là (examens, exercices, leçons, réponses à Neferti).</p></div>"""
+    # historique des examens
+    rows = ""
+    for e in reversed(a["exams"][-20:]):
+        tm = f'{e["secs"] // 60}:{e["secs"] % 60:02d}' if isinstance(e.get("secs"), int) else "—"
+        rows += (f'<tr><td>{h(e["date"])}</td><td>{h(e["mod"])}{" (Training)" if e["src"] == "hx" else ""}</td>'
+                 f'<td><b class="{"res-ok" if e["pct"] >= 80 else ("res-mid" if e["pct"] >= GX_PASS else "res-bad")}">{e["pct"]} %</b></td>'
+                 f'<td>{tm}{" ⏰" if e["auto"] else ""}</td></tr>')
+    hist = (f'<div class="card"><h2 style="margin-top:0">🗂️ Mes examens</h2><table><thead><tr><th>Date</th><th>Module</th><th>Note</th><th>Temps</th></tr></thead>'
+            f'<tbody>{rows or "<tr><td colspan=4>Aucun examen pour le moment.</td></tr>"}</tbody></table>'
+            f'<p class="pg-small">⏰ = temps écoulé, examen envoyé automatiquement.</p></div>')
+    # leçons (repliées)
+    lrows = db.execute("""SELECT l.category, l.german, l.french, COALESCE(p.listened,0) AS listened, COALESCE(p.completed,0) AS completed
+                          FROM lessons l LEFT JOIN progress p ON p.lesson_id=l.id AND p.user_id=? ORDER BY l.category, l.order_index""", (uid,)).fetchall()
+    lhtml = ""
+    for r in lrows:
+        badge = '<span class="badge done">✔</span>' if r["completed"] else ('<span class="badge todo">⏯</span>' if r["listened"] else "—")
+        play = say_btn("▶", "pair", r["french"], r["german"], css="btn ghost", style="padding:4px 10px;font-size:12px")
+        lhtml += f"<tr><td>{h(r['category'])}</td><td><b>{h(r['german'])}</b></td><td>{h(r['french'])}</td><td>{badge}</td><td>{play}</td></tr>"
+    lessons = (f'<div class="card"><details><summary style="cursor:pointer;font-weight:800;font-size:18px">📘 Mes leçons — {done}/{tot} terminées</summary>'
+               f'<table style="margin-top:10px"><thead><tr><th>Catégorie</th><th>Allemand</th><th>Français</th><th>État</th><th>Audio</th></tr></thead>'
+               f'<tbody>{lhtml}</tbody></table></details></div>')
+    body = f"""{PROGRESS_CSS}{hero}
+    <div class="pg-skills">{cards}</div>
+    {chart_card}
+    {sw}
+    {coach}
+    {activity}
+    {hist}
+    {lessons}"""
     return page(layout("Progrès", body, {"is_admin": session.get("is_admin")}))
 
 # ---------------------------------------------------------
@@ -18371,10 +18716,10 @@ GX_P3 = [
 
 GX_PASS = 60  # Bestanden ab 60 %
 GX_MODULES = [
-    ("horen", "Hören", "3 Teile · 15 Aufgaben · ca. 20 Minuten", "Sie hören kurze Gespräche, Durchsagen und Nachrichten am Telefon."),
-    ("lesen", "Lesen", "4 Teile · 18 Aufgaben · ca. 25 Minuten", "Sie lesen kurze Mitteilungen, Anzeigen und Schilder."),
-    ("schreiben", "Schreiben", "2 Teile · ca. 20 Minuten", "Sie füllen ein Formular aus und schreiben eine kurze Mitteilung."),
-    ("sprechen", "Sprechen", "3 Teile · ca. 15 Minuten", "Sie stellen sich vor, stellen Fragen, antworten und formulieren Bitten."),
+    ("horen", "Hören", "3 Teile · 15 Aufgaben · 20 Minuten", "Sie hören kurze Gespräche, Durchsagen und Nachrichten am Telefon."),
+    ("lesen", "Lesen", "4 Teile · 18 Aufgaben · 25 Minuten", "Sie lesen kurze Mitteilungen, Anzeigen und Schilder."),
+    ("schreiben", "Schreiben", "2 Teile · 20 Minuten", "Sie füllen ein Formular aus und schreiben eine kurze Mitteilung."),
+    ("sprechen", "Sprechen", "3 Teile · 15 Minuten", "Sie stellen sich vor, stellen Fragen, antworten und formulieren Bitten."),
 ]
 
 def _gx_sample(n_total, k):
@@ -18395,14 +18740,179 @@ def _gx_pick(mod, part, n_total, k):
     session["gx_hist"] = hist
     return pick
 
-def _gx_switch(mod_key, url):
-    """Bandeau « Andere Prüfung » : un clic = une épreuve entièrement nouvelle."""
+# ---- v5.5 : chronomètre officiel (durées du Goethe-Zertifikat A1 « Start Deutsch 1 ») ----
+GX_LIMITS = {"horen": 20, "lesen": 25, "schreiben": 20, "sprechen": 15, "hx": 20}   # minutes
+_GX_SKEY = {"horen": "gx_horen", "lesen": "gx_lesen", "schreiben": "gx_schreiben", "sprechen": "gx_sprechen", "hx": "hx_horen"}
+
+def _gx_begin(mod, new_st):
+    """Démarre une épreuve (chrono lancé côté serveur) ou reprend celle en cours : recharger la page
+    ne remet PAS le chronomètre à zéro. « Andere Prüfung » (?neu=…) commence une nouvelle épreuve."""
+    skey = _GX_SKEY[mod]
+    old = session.get(skey)
+    lim = GX_LIMITS[mod] * 60
+    if isinstance(old, dict) and old.get("t0") and not request.args.get("neu") and time.time() - float(old["t0"]) < lim:
+        return old
     cnt = dict(session.get("gx_count") or {})
-    cnt[mod_key] = int(cnt.get(mod_key, 0)) + 1
+    cnt[mod] = int(cnt.get(mod, 0)) + 1
     session["gx_count"] = cnt
-    return (f'<div class="gx-switch"><div><b>🔀 Prüfung Nr. {cnt[mod_key]}</b>'
+    new_st["t0"] = time.time()
+    new_st["nr"] = cnt[mod]
+    session[skey] = new_st
+    return new_st
+
+def _gx_switch(mod_key, url):
+    """Bandeau « Andere Prüfung » + chronomètre officiel qui défile en haut de l'écran."""
+    st = session.get(_GX_SKEY[mod_key]) or {}
+    lim = GX_LIMITS[mod_key] * 60
+    left = max(0, int(lim - (time.time() - float(st.get("t0", time.time())))))
+    return (f'<div class="gx-switch"><div><b>🔀 Prüfung Nr. {int(st.get("nr", 1))}</b>'
             f'<span>Jede Prüfung ist anders: neue Aufgaben, neue Texte, neue Karten.</span></div>'
-            f'<a href="{url}?neu={secrets.token_hex(3)}" class="btn ok">🔀 Andere Prüfung</a></div>')
+            f'<a href="{url}?neu={secrets.token_hex(3)}" class="btn ok">🔀 Andere Prüfung</a></div>'
+            f'<div class="gx-timer" id="gx-timer" data-left="{left}" data-total="{lim}">'
+            f'<div class="gx-t-row"><span class="gx-t-ico">⏱️</span><span class="gx-t-num">{left // 60}:{left % 60:02d}</span>'
+            f'<span class="gx-t-lbl">Prüfungszeit: {GX_LIMITS[mod_key]} Minuten — wie beim Goethe-Institut</span></div>'
+            f'<div class="gx-t-bar"><i style="width:{100 * left / lim:.1f}%"></i></div></div>'
+            + GX_TIMER_JS)
+
+def _gx_timeinfo(mod, st):
+    """Temps utilisé (calculé par le serveur) + message pour la page de résultat."""
+    lim = GX_LIMITS[mod] * 60
+    t0 = (st or {}).get("t0")
+    used = int(min(lim, max(0, time.time() - float(t0)))) if t0 else None
+    late = bool(t0) and time.time() - float(t0) > lim + 5
+    auto = request.form.get("zeit_um") == "1" or late
+    g.gx_tinfo = {"secs": used, "limit": lim, "auto": auto}
+    if used is None:
+        return ""
+    msg = f'⏱️ Bearbeitungszeit: <b>{used // 60}:{used % 60:02d}</b> von {GX_LIMITS[mod]}:00 Minuten'
+    if auto:
+        msg += '<br>⏰ <b>Die Zeit war um.</b> Ihre Prüfung wurde automatisch abgegeben — nicht beantwortete Aufgaben zählen 0 Punkte.'
+    elif used < lim * 0.35:
+        msg += '<br>💡 Sie waren sehr schnell. Nutzen Sie die Zeit: Lesen Sie die Aufgaben genau und kontrollieren Sie Ihre Antworten.'
+    return f'<div class="gx-res" style="border-left:4px solid var(--sky-dark);font-size:15px;">{msg}</div>'
+
+GX_TIMER_JS = """<script>
+(function(){
+  var el = document.getElementById('gx-timer'), form = document.getElementById('gx-form');
+  if (!el) return;
+  if (window.__gxT) clearInterval(window.__gxT);
+  // petite pastille flottante : le temps reste visible même quand on descend dans l'examen
+  var old = document.getElementById('gx-t-pill'); if (old) old.remove();
+  var pill = document.createElement('div'); pill.id = 'gx-t-pill'; pill.className = 'gx-t-pill'; pill.innerHTML = '⏱️ <b></b>';
+  document.body.appendChild(pill);
+  document.addEventListener('natho:nav', function rmP(){ pill.remove(); clearInterval(window.__gxT); document.removeEventListener('natho:nav', rmP); });
+  if ('IntersectionObserver' in window) new IntersectionObserver(function(en){ pill.classList.toggle('on', !en[0].isIntersecting); }).observe(el);
+  var total = +el.getAttribute('data-total'), end = Date.now() + (+el.getAttribute('data-left')) * 1000, w5 = false, w1 = false, fired = false;
+  function pad(n){ return (n < 10 ? '0' : '') + n; }
+  function note(t){
+    var n = document.createElement('div'); n.className = 'gx-t-note'; n.textContent = t; document.body.appendChild(n);
+    try { if (navigator.vibrate) navigator.vibrate([200, 100, 200]); } catch(e) {}
+    setTimeout(function(){ n.remove(); }, 3500);
+  }
+  function stop(){
+    fired = true; clearInterval(window.__gxT); pill.remove();
+    var o = document.createElement('div'); o.className = 'gx-t-over';
+    o.innerHTML = '<div><div style="font-size:54px">⏰</div><h2>Die Zeit ist um!</h2><p>Ihre Antworten werden jetzt abgegeben …</p></div>';
+    document.body.appendChild(o);
+    var f = document.getElementById('gx-form');
+    if (!f) { setTimeout(function(){ o.remove(); }, 2500); return; }
+    var i = document.createElement('input'); i.type = 'hidden'; i.name = 'zeit_um'; i.value = '1'; f.appendChild(i);
+    setTimeout(function(){
+      document.addEventListener('natho:nav', function rm(){ o.remove(); document.removeEventListener('natho:nav', rm); });
+      if (f.requestSubmit) f.requestSubmit(); else f.submit();
+      setTimeout(function(){ if (o.isConnected) o.remove(); }, 15000);
+    }, 1500);
+  }
+  function tick(){
+    var e = document.getElementById('gx-timer');
+    if (!e) { clearInterval(window.__gxT); return; }
+    var left = Math.max(0, Math.round((end - Date.now()) / 1000));
+    e.querySelector('.gx-t-num').textContent = pill.querySelector('b').textContent = Math.floor(left / 60) + ':' + pad(left % 60);
+    pill.classList.toggle('warn', left <= 300 && left > 60); pill.classList.toggle('danger', left <= 60);
+    e.querySelector('.gx-t-bar i').style.width = (100 * left / total).toFixed(1) + '%';
+    e.classList.toggle('warn', left <= 300 && left > 60);
+    e.classList.toggle('danger', left <= 60);
+    if (left <= 300 && left > 60 && !w5) { w5 = true; note('⏳ Noch 5 Minuten!'); }
+    if (left <= 60 && left > 0 && !w1) { w1 = true; note('⚠️ Noch 1 Minute! Kontrollieren Sie Ihre Antworten.'); }
+    if (left <= 0 && !fired) stop();
+  }
+  if (form) form.addEventListener('submit', function(){ clearInterval(window.__gxT); });
+  tick(); window.__gxT = setInterval(tick, 500);
+})();
+</script>"""
+
+GX_TIMER_CSS = """
+.gx-t-pill { position: fixed; top: 68px; right: 12px; z-index: 60; background: var(--sky-dark); color: #fff; font-size: 18px; padding: 8px 14px;
+  border-radius: 999px; box-shadow: 0 6px 18px rgba(0,0,0,.25); font-variant-numeric: tabular-nums; opacity: 0; transform: translateY(-10px);
+  pointer-events: none; transition: opacity .2s, transform .2s; }
+.gx-t-pill.on { opacity: 1; transform: none; }
+.gx-t-pill.warn { background: #E67E22; } .gx-t-pill.danger { background: #E74C3C; animation: gx-pulse 1s infinite; }
+.gx-timer { position: relative; z-index: 1; background: var(--card-bg); border: 2px solid var(--sky-dark); border-radius: 14px;
+  padding: 10px 14px; margin: 0 0 14px 0; box-shadow: 0 6px 18px rgba(0,0,0,.12); }
+.gx-t-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.gx-t-ico { font-size: 22px; }
+.gx-t-num { font-size: 28px; font-weight: 900; font-variant-numeric: tabular-nums; min-width: 82px; color: var(--ink); }
+.gx-t-lbl { font-size: 13px; color: var(--muted); flex: 1; min-width: 160px; }
+.gx-t-bar { height: 7px; background: var(--sky-light); border-radius: 99px; overflow: hidden; margin-top: 8px; }
+.gx-t-bar i { display: block; height: 100%; background: var(--sky-dark); border-radius: 99px; transition: width .5s linear; }
+.gx-timer.warn { border-color: #F39C12; } .gx-timer.warn .gx-t-num { color: #E67E22; } .gx-timer.warn .gx-t-bar i { background: #F39C12; }
+.gx-timer.danger { border-color: #E74C3C; animation: gx-pulse 1s infinite; } .gx-timer.danger .gx-t-num { color: #E74C3C; } .gx-timer.danger .gx-t-bar i { background: #E74C3C; }
+@keyframes gx-pulse { 50% { box-shadow: 0 0 0 6px rgba(231,76,60,.25); } }
+.gx-t-note { position: fixed; top: 76px; left: 50%; transform: translateX(-50%); z-index: 4000; background: #E67E22; color: #fff; font-weight: 800;
+  padding: 10px 18px; border-radius: 999px; box-shadow: 0 6px 18px rgba(0,0,0,.25); }
+.gx-t-over { position: fixed; inset: 0; z-index: 4500; background: rgba(8,20,32,.75); display: flex; align-items: center; justify-content: center; text-align: center; color: #fff; }
+.gx-t-over h2 { color: #fff; margin: 8px 0; }
+@media (max-width: 800px) { .gx-timer { padding: 8px 12px; } .gx-t-num { font-size: 24px; } .gx-t-pill { top: 62px; } }
+"""
+
+# ---- v5.5 : journal des compétences (pour l'analyseur de progrès) ----
+def _skill_tables(db):
+    db.execute("""CREATE TABLE IF NOT EXISTS skill_log (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL,
+                  skill TEXT NOT NULL, source TEXT NOT NULL, score INTEGER NOT NULL, detail TEXT NOT NULL DEFAULT '',
+                  created_at TEXT DEFAULT CURRENT_TIMESTAMP)""")
+
+def _skill_log(user_id, skill, source, score, detail=""):
+    try:
+        db = get_db()
+        _skill_tables(db)
+        db.execute("INSERT INTO skill_log(user_id, skill, source, score, detail) VALUES(?,?,?,?,?)",
+                   (user_id, skill, source, int(max(0, min(100, score))), str(detail)[:300]))
+        db.commit()
+    except Exception as e:
+        print("Journal des compétences :", str(e)[:120])
+
+_SKILL_SOURCES = {"lesen": "Lesen", "zahlen": "Hören"}
+
+@app.route("/skill/log", methods=["POST"])
+@login_required
+def skill_log_route():
+    """Résultats des entraînements calculés dans le navigateur (Lesen-Training, drill des chiffres)."""
+    if request.headers.get("X-Natho-Log") != "1":
+        return jsonify({"ok": False}), 403
+    if not _rate_ok("skill", session["user_id"], 30, 60):
+        return jsonify({"ok": False}), 429
+    d = request.get_json(silent=True) or {}
+    src = str(d.get("src") or "")
+    if src not in _SKILL_SOURCES:
+        return jsonify({"ok": False}), 400
+    try:
+        score = int(d.get("score"))
+    except Exception:
+        return jsonify({"ok": False}), 400
+    _skill_log(session["user_id"], _SKILL_SOURCES[src], src, score, str(d.get("ref") or "")[:40])
+    return jsonify({"ok": True})
+
+def _gx_save(module, pct, detail):
+    # « score » = Prozent, « total » = Bestehensgrenze : so stimmt auch die Seite « Progrès » (bestanden ab 60 %)
+    extra = {"pct": pct, "detail": f"{pct} % ({detail})"}
+    ti = getattr(g, "gx_tinfo", None)
+    if ti:
+        extra.update(ti)
+    extra["src"] = "hx" if detail.startswith("Prüfungsmodus") else "goethe"
+    extra["parts"] = [{"teil": int(m.group(1)), "pct": int(round(100.0 * float(m.group(2).replace(",", ".")) / float(m.group(3))))}
+                      for m in re.finditer(r"Teil (\d): ([\d.,]+)/(\d+)", detail)]
+    _save_goethe(module, pct, GX_PASS, extra)
+    _skill_log(session["user_id"], module, extra["src"], pct, detail)
 
 def _gx_state(key):
     st = session.get("gx_" + key)
@@ -18411,9 +18921,6 @@ def _gx_state(key):
 def _gx_pct(points, total):
     return int(round(100.0 * points / total)) if total else 0
 
-def _gx_save(module, pct, detail):
-    # « score » = Prozent, « total » = Bestehensgrenze : so stimmt auch die Seite « Progrès » (bestanden ab 60 %)
-    _save_goethe(module, pct, GX_PASS, {"pct": pct, "detail": f"{pct} % ({detail})"})
 
 def _gx_results(user_id):
     """Letztes und bestes Ergebnis pro Modul (in Prozent)."""
@@ -18487,6 +18994,27 @@ GX_CSS = """<style>
   border-radius: 14px; background: linear-gradient(135deg, var(--sky-light), var(--card-bg)); border: 2px dashed var(--sky-dark); }
 .gx-switch span { display: block; font-size: 13px; color: var(--muted); margin-top: 2px; }
 .gx-switch .btn { white-space: nowrap; }
+.gx-t-pill { position: fixed; top: 68px; right: 12px; z-index: 60; background: var(--sky-dark); color: #fff; font-size: 18px; padding: 8px 14px;
+  border-radius: 999px; box-shadow: 0 6px 18px rgba(0,0,0,.25); font-variant-numeric: tabular-nums; opacity: 0; transform: translateY(-10px);
+  pointer-events: none; transition: opacity .2s, transform .2s; }
+.gx-t-pill.on { opacity: 1; transform: none; }
+.gx-t-pill.warn { background: #E67E22; } .gx-t-pill.danger { background: #E74C3C; animation: gx-pulse 1s infinite; }
+.gx-timer { position: relative; z-index: 1; background: var(--card-bg); border: 2px solid var(--sky-dark); border-radius: 14px;
+  padding: 10px 14px; margin: 0 0 14px 0; box-shadow: 0 6px 18px rgba(0,0,0,.12); }
+.gx-t-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.gx-t-ico { font-size: 22px; }
+.gx-t-num { font-size: 28px; font-weight: 900; font-variant-numeric: tabular-nums; min-width: 82px; color: var(--ink); }
+.gx-t-lbl { font-size: 13px; color: var(--muted); flex: 1; min-width: 160px; }
+.gx-t-bar { height: 7px; background: var(--sky-light); border-radius: 99px; overflow: hidden; margin-top: 8px; }
+.gx-t-bar i { display: block; height: 100%; background: var(--sky-dark); border-radius: 99px; transition: width .5s linear; }
+.gx-timer.warn { border-color: #F39C12; } .gx-timer.warn .gx-t-num { color: #E67E22; } .gx-timer.warn .gx-t-bar i { background: #F39C12; }
+.gx-timer.danger { border-color: #E74C3C; animation: gx-pulse 1s infinite; } .gx-timer.danger .gx-t-num { color: #E74C3C; } .gx-timer.danger .gx-t-bar i { background: #E74C3C; }
+@keyframes gx-pulse { 50% { box-shadow: 0 0 0 6px rgba(231,76,60,.25); } }
+.gx-t-note { position: fixed; top: 76px; left: 50%; transform: translateX(-50%); z-index: 4000; background: #E67E22; color: #fff; font-weight: 800;
+  padding: 10px 18px; border-radius: 999px; box-shadow: 0 6px 18px rgba(0,0,0,.25); }
+.gx-t-over { position: fixed; inset: 0; z-index: 4500; background: rgba(8,20,32,.75); display: flex; align-items: center; justify-content: center; text-align: center; color: #fff; }
+.gx-t-over h2 { color: #fff; margin: 8px 0; }
+@media (max-width: 800px) { .gx-timer { padding: 8px 12px; } .gx-t-num { font-size: 24px; } .gx-t-pill { top: 62px; } }
 </style>"""
 
 # Mikrofon mit manuellem Senden : die Aufnahme stoppt nie von selbst, der Text erscheint im Feld.
@@ -18588,6 +19116,7 @@ def goethe_horen():
         except Exception:
             return redirect(url_for("goethe_horen"))
         session.pop("gx_horen", None)
+        tinfo = _gx_timeinfo("horen", st)
         good = [0, 0, 0]
         out = ["", "", ""]
         num = 0
@@ -18610,7 +19139,7 @@ def goethe_horen():
         _gx_save("Hören", pct, f"Teil 1: {good[0]}/6, Teil 2: {good[1]}/4, Teil 3: {good[2]}/5")
         body = f"""{GX_CSS}
         {_gx_head("Hören — Ergebnis", f"Sie haben {total} von 15 Aufgaben richtig gelöst.")}
-        {_gx_verdict(pct)}
+        {_gx_verdict(pct)}{tinfo}
         <div class="card"><h2>Teil 1 — {good[0]} / 6</h2>{out[0]}</div>
         <div class="card"><h2>Teil 2 — {good[1]} / 4</h2>{out[1]}</div>
         <div class="card"><h2>Teil 3 — {good[2]} / 5</h2>{out[2]}</div>
@@ -18620,7 +19149,7 @@ def goethe_horen():
 
     st = {"t1": _gx_pick("horen", "t1", len(GX_H1), 6), "t2": _gx_pick("horen", "t2", len(GX_H2), 4),
           "t3": _gx_pick("horen", "t3", len(GX_H3), 5)}
-    session["gx_horen"] = st
+    st = _gx_begin("horen", st)
     play = lambda txt: say_btn("▶ Text hören", "de", "", txt, css="btn ok")
     html1 = "".join(f'<div class="gx-q"><h4>{k + 1}. {h(GX_H1[i][1])}</h4>{play(GX_H1[i][0])}{_gx_abc(f"h1_{k}", GX_H1[i][2:5])}</div>'
                     for k, i in enumerate(st["t1"]))
@@ -18629,7 +19158,7 @@ def goethe_horen():
     html3 = "".join(f'<div class="gx-q"><h4>{k + 11}. {h(GX_H3[i][1])}</h4>{play(GX_H3[i][0])}{_gx_abc(f"h3_{k}", GX_H3[i][2:5])}</div>'
                     for k, i in enumerate(st["t3"]))
     body = f"""{GX_CSS}
-    {_gx_head("Hören", "Modul Hören · 3 Teile · 15 Aufgaben · ca. 20 Minuten. Lesen Sie zuerst die Aufgabe, dann hören Sie den Text.")}
+    {_gx_head("Hören", "Modul Hören · 3 Teile · 15 Aufgaben · 20 Minuten. Lesen Sie zuerst die Aufgabe, dann hören Sie den Text.")}
     {_gx_switch("horen", "/goethe/horen")}
     <form method="post" id="gx-form">
       {_gx_teil(1, "Kurze Gespräche", "Was ist richtig? Kreuzen Sie an: a, b oder c. Sie hören jeden Text zweimal.")}
@@ -18663,6 +19192,7 @@ def goethe_lesen():
         except Exception:
             return redirect(url_for("goethe_lesen"))
         session.pop("gx_lesen", None)
+        tinfo = _gx_timeinfo("lesen", st)
         good = [0, 0, 0, 0]
         out = ["", "", "", ""]
         k = 0
@@ -18699,7 +19229,7 @@ def goethe_lesen():
         _gx_save("Lesen", pct, f"Teil 1: {good[0]}/5, Teil 2: {good[1]}/5, Teil 3: {good[2]}/5, Teil 4: {good[3]}/3")
         body = f"""{GX_CSS}
         {_gx_head("Lesen — Ergebnis", f"Sie haben {total} von 18 Aufgaben richtig gelöst.")}
-        {_gx_verdict(pct)}
+        {_gx_verdict(pct)}{tinfo}
         <div class="card"><h2>Teil 1 — {good[0]} / 5</h2>{out[0]}</div>
         <div class="card"><h2>Teil 2 — {good[1]} / 5</h2>{out[1]}</div>
         <div class="card"><h2>Teil 3 — {good[2]} / 5</h2>{out[2]}</div>
@@ -18712,7 +19242,7 @@ def goethe_lesen():
     st = {"t1": [[a, sorted(random.sample(range(3), 2))], [b, [0, 1, 2]]],
           "t2": _gx_pick("lesen", "t2", len(GX_L2), 5), "t3": _gx_pick("lesen", "t3", len(GX_L3), 5),
           "t4": _gx_pick("lesen", "t4", len(GX_L4), 1)[0]}
-    session["gx_lesen"] = st
+    st = _gx_begin("lesen", st)
     html1 = ""
     k = 0
     for i, sel in st["t1"]:
@@ -18735,7 +19265,7 @@ def goethe_lesen():
         html4 += f'<h4 style="margin-top:12px;">{k + 16}. {h(q[0])}</h4>{_gx_abc(f"l4_{k}", q[1:4])}'
     html4 += "</div>"
     body = f"""{GX_CSS}
-    {_gx_head("Lesen", "Modul Lesen · 4 Teile · 18 Aufgaben · ca. 25 Minuten.")}
+    {_gx_head("Lesen", "Modul Lesen · 4 Teile · 18 Aufgaben · 25 Minuten.")}
     {_gx_switch("lesen", "/goethe/lesen")}
     <form method="post" id="gx-form">
       {_gx_teil(1, "Kurze Mitteilungen", "Lesen Sie die beiden Texte. Sind die Sätze 1 bis 5 richtig oder falsch? Kreuzen Sie an.")}
@@ -18792,6 +19322,7 @@ def goethe_schreiben():
         except Exception:
             return redirect(url_for("goethe_schreiben"))
         session.pop("gx_schreiben", None)
+        tinfo = _gx_timeinfo("schreiben", st)
         p1 = 0
         out1 = ""
         for k, (label, accepted) in enumerate(f1[1]):
@@ -18814,7 +19345,7 @@ def goethe_schreiben():
         _gx_save("Schreiben", pct, f"Teil 1: {p1}/5, Teil 2: {p2}/10")
         body = f"""{GX_CSS}
         {_gx_head("Schreiben — Ergebnis", f"Sie haben {p1 + p2} von 15 Punkten erreicht.")}
-        {_gx_verdict(pct)}
+        {_gx_verdict(pct)}{tinfo}
         <div class="card"><h2>Teil 1 — {p1} / 5</h2>{out1}</div>
         <div class="card"><h2>Teil 2 — {p2} / 10</h2>{out2}
           <p style="color:var(--muted);margin-top:10px;">Hinweis: Die automatische Korrektur prüft Inhalt, Anrede, Gruß und Länge.
@@ -18824,13 +19355,13 @@ def goethe_schreiben():
         return _gx_page("Schreiben — Ergebnis", body)
 
     st = {"t1": _gx_pick("schreiben", "t1", len(GX_S1), 1)[0], "t2": _gx_pick("schreiben", "t2", len(GX_S2), 1)[0]}
-    session["gx_schreiben"] = st
+    st = _gx_begin("schreiben", st)
     f1, m2 = GX_S1[st["t1"]], GX_S2[st["t2"]]
     fields = "".join(f'<label for="s1_{k}">{k + 1}. {h(label)}</label><input type="text" name="s1_{k}" id="s1_{k}" maxlength="80" autocomplete="off">'
                      for k, (label, _acc) in enumerate(f1[1]))
     points = "".join(f"<li>{h(p)}</li>" for p in m2[1])
     body = f"""{GX_CSS}
-    {_gx_head("Schreiben", "Modul Schreiben · 2 Teile · ca. 20 Minuten.")}
+    {_gx_head("Schreiben", "Modul Schreiben · 2 Teile · 20 Minuten.")}
     {_gx_switch("schreiben", "/goethe/schreiben")}
     <form method="post" id="gx-form">
       {_gx_teil(1, "Formular", "Lesen Sie den Text. Im Formular fehlen fünf Informationen. Schreiben Sie die Informationen in das Formular.")}
@@ -18890,6 +19421,7 @@ def goethe_sprechen():
         except Exception:
             return redirect(url_for("goethe_sprechen"))
         session.pop("gx_sprechen", None)
+        tinfo = _gx_timeinfo("sprechen", st)
         get = lambda name: re.sub(r"\s+", " ", request.form.get(name, "")).strip()[:600]
         chk = lambda v: "✔" if v >= 0.99 else ("◐" if v > 0 else "✘")
 
@@ -18956,7 +19488,7 @@ def goethe_sprechen():
         _gx_save("Sprechen", pct, f"Teil 1: {fmt(p1)}/3, Teil 2: {fmt(p2)}/6, Teil 3: {fmt(p3)}/6")
         body = f"""{GX_CSS}
         {_gx_head("Sprechen — Ergebnis", f"Sie haben {fmt(p1 + p2 + p3)} von 15 Punkten erreicht.")}
-        {_gx_verdict(pct)}
+        {_gx_verdict(pct)}{tinfo}
         <div class="card"><h2>Teil 1 — {fmt(p1)} / 3</h2>{out1}</div>
         <div class="card"><h2>Teil 2 — {fmt(p2)} / 6</h2>{out2}</div>
         <div class="card"><h2>Teil 3 — {fmt(p3)} / 6</h2>{out3}
@@ -18968,7 +19500,7 @@ def goethe_sprechen():
 
     st = {"w": _gx_pick("sprechen", "w", len(GX_P1_WORDS), 1)[0], "n": _gx_pick("sprechen", "n", len(GX_P1_NUMBERS), 1)[0],
           "t2": _gx_pick("sprechen", "t2", len(GX_P2), 2), "t3": _gx_pick("sprechen", "t3", len(GX_P3), 2)}
-    session["gx_sprechen"] = st
+    st = _gx_begin("sprechen", st)
 
     def answer_box(name, rows=2, hint="Ihre Antwort ..."):
         return (f'<div style="display:flex;gap:10px;align-items:center;margin-top:8px;">'
@@ -18993,7 +19525,7 @@ def goethe_sprechen():
                   f'<h4>a) Formulieren Sie eine Bitte mit dieser Karte.</h4>{answer_box(f"p3_b{k}")}'
                   f'<h4 style="margin-top:12px;">b) Ihr Partner bittet: „{h(c[2])}“ {listen(c[2])}</h4>{answer_box(f"p3_r{k}")}</div>')
     body = f"""{GX_CSS}
-    {_gx_head("Sprechen", "Modul Sprechen · 3 Teile · ca. 15 Minuten. Klicken Sie auf das Mikrofon und sprechen Sie Deutsch. Klicken Sie noch einmal: Die Aufnahme stoppt. Sie können Ihre Antwort auch schreiben.")}
+    {_gx_head("Sprechen", "Modul Sprechen · 3 Teile · 15 Minuten. Klicken Sie auf das Mikrofon und sprechen Sie Deutsch. Klicken Sie noch einmal: Die Aufnahme stoppt. Sie können Ihre Antwort auch schreiben.")}
     {_gx_switch("sprechen", "/goethe/sprechen")}
     <form method="post" id="gx-form">
       {_gx_teil(1, "Sich vorstellen", "Stellen Sie sich vor. Dann buchstabieren Sie ein Wort und sagen eine Telefonnummer.")}
