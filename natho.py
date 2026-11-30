@@ -4,6 +4,7 @@
 # + Apprendre à parler + Essentiels A1 + Mode nuit + Menu mobile
 # + NOM/AKK (Nominativ vs Akkusativ) + NEFERTI (bot Sprechen)
 # v4.1 : correctifs (sécurité, playlists, progression, Goethe, Neferti, contenu)
+# v5.4 : vraie traduction allemande (plusieurs services + secours), affichage PC avec menu ☰, micro sans bip
 # v5.3 : site en allemand/français, « Andere Prüfung », Neferti à mémoire, micro façon WhatsApp, réveil fiabilisé (mode réveil), 50 dialogues courts
 # v5.2 : Lesen-Training (10 longs textes A1, questions, lecture à voix haute), Weckruf (réveil et rappels en allemand, notifications), correction de l'écho
 # v5.1 : Hören-Training — Prüfungsmodus à plusieurs voix (écoutes limitées), Zahlen-Drill, écoute active en playlist, traduction au choix
@@ -4576,7 +4577,7 @@ def _csrf_protect():
     if request.method in ("GET", "HEAD", "OPTIONS"):
         return None
     # v5.3 : traduction du site (protégée par l'en-tête X-Natho-I18n) et « Schlummern » depuis une notification (jeton signé)
-    if request.path == "/i18n/de" or re.fullmatch(r"/rappels/\d+/schlummern/[0-9a-f]{24}", request.path):
+    if request.path in ("/i18n/de", "/stt") or re.fullmatch(r"/rappels/\d+/schlummern/[0-9a-f]{24}", request.path):
         return None
     sent = request.form.get("csrf_token") or request.headers.get("X-CSRF-Token", "")
     good = session.get("_csrf", "")
@@ -4596,7 +4597,7 @@ _CSP = ("default-src 'self'; "
         "style-src 'self' 'unsafe-inline'; "
         "img-src 'self' data:; "
         "media-src 'self' blob: data:; "
-        "connect-src 'self'; "
+        "connect-src 'self' https://translate.googleapis.com; "
         "font-src 'self' data:; "
         "object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'")
 
@@ -6311,6 +6312,20 @@ NAV53_CSS = """<style>
   .lang-toggle small { display: none; }
 }
 @media (max-width: 360px) { .nav a.brand { font-size: 13px; letter-spacing: 0; } }
+/* v5.4 : sur PC aussi, une seule ligne propre et tout le menu dans ☰ (plus de liens qui débordent à droite) */
+.sidebar { display: none !important; }
+body, body.no-sidebar { margin-left: 0 !important; }
+.nav, body.no-sidebar .nav { margin-left: 0 !important; flex-wrap: nowrap; }
+.nav-links.member { display: none !important; }
+.mobile-menu-btn { display: inline-flex !important; align-items: center; justify-content: center; margin-left: 0; }
+.nav-tools { flex-wrap: nowrap; }
+.mobile-drawer { width: 330px; right: -350px; overflow-y: auto; }
+.drawer-back { position: fixed; inset: 0; background: rgba(8,20,32,.45); z-index: 150; opacity: 0; pointer-events: none; transition: opacity .25s; }
+.drawer-back.on { opacity: 1; pointer-events: auto; }
+@media (min-width: 801px) {
+  .nav { padding: 12px 28px; }
+  .container { max-width: 1080px; }
+}
 </style>"""
 
 THEME_MOBILE_JS = r"""
@@ -6333,13 +6348,19 @@ THEME_MOBILE_JS = r"""
   try { saved = localStorage.getItem('natho_theme'); } catch(e){}
   applyTheme(saved === 'dark' ? 'dark' : 'light');
 
+  function drawerBack(on){
+    var b = document.getElementById('drawer-back');
+    if (!b) { b = document.createElement('div'); b.id = 'drawer-back'; b.className = 'drawer-back'; b.onclick = function(){ window.closeMobileMenu(); }; document.body.appendChild(b); }
+    b.classList.toggle('on', !!on);
+  }
   window.openMobileMenu = function(){
     var d = document.getElementById('mobile-drawer');
-    if (d) d.classList.add('open');
+    if (d) { d.classList.add('open'); drawerBack(true); }
   };
   window.closeMobileMenu = function(){
     var d = document.getElementById('mobile-drawer');
     if (d) d.classList.remove('open');
+    drawerBack(false);
   };
   document.addEventListener('click', function(e){
     document.querySelectorAll('.nav-dd[open]').forEach(function(d){
@@ -6435,7 +6456,7 @@ def layout(title, body, user=None):
         </div>
         """
 
-    body_class = "" if show_sidebar else "no-sidebar"
+    body_class = "no-sidebar"   # v5.4 : plus de barre latérale fixe sur PC, tout est dans le menu ☰ comme sur le téléphone
 
     theme_btn = '<button class="theme-toggle" onclick="toggleTheme()" title="Mode nuit">🌙</button>'
     # v5.3 : bouton de langue juste après le mode nuit/clair : tout le site en allemand ou en français
@@ -6550,7 +6571,7 @@ def layout(title, body, user=None):
 <audio id="natho-audio" preload="auto" playsinline></audio>
 
 <footer>
-    © NATHO — Plateforme d'apprentissage de l'allemand A1 · v5.3<br>
+    © NATHO — Plateforme d'apprentissage de l'allemand A1 · v5.4<br>
     <a href="/politique">Politique de confidentialité</a> |
     <a href="/cgu">Conditions d'utilisation</a> |
     <a href="/mentions">Mentions légales</a>
@@ -6737,6 +6758,9 @@ def admin_tts_test():
     else:
         results.append('<div class="flash warning">ℹ️ edge-tts n\'est pas installé : la simulation Sprechen utilisera une seule voix. Ajoute <code>edge-tts</code> dans requirements.txt.</div>')
     # v5.3 : traduction automatique du site
+    results.append('<div class="flash ' + ("success" if _STT_STATE["ok"] or not _STT_STATE["err"] else "warning") + '">🎤 Micro sans bip : '
+                   + (f'{_STT_STATE["ok"]} transcription(s) réussie(s)' if _STT_STATE["ok"] else "pas encore utilisé depuis le démarrage")
+                   + ((' — ⚠️ dernière erreur : ' + h(_STT_STATE["err"])) if _STT_STATE["err"] else '') + '.</div>')
     results.append('<div class="flash success">✔ Traduction du site : ' + str(len(UI_DE)) + ' textes relus à la main + traduction automatique gardée en mémoire'
                    + ((' — ⚠️ dernière erreur : ' + h(_I18N_STATE["err"])) if _I18N_STATE["err"] else '') + '.</div>')
     # v5.2 : notifications du Weckruf
@@ -8407,7 +8431,9 @@ def neferti():
                  paused: "Le micro s'est arrêté. Vérifie ta réponse puis touche ➤ (ou maintiens 🎤 pour continuer).",
                  fatal: "⚠️ Micro indisponible ou refusé. Autorise le micro, ou écris ta réponse.",
                  cancel: "Enregistrement annulé.", empty: "Je n'ai rien entendu. Réessaie en parlant près du micro.",
-                 nosr: "⚠️ La reconnaissance vocale ne marche pas ici (utilise Chrome). Écris ta réponse puis touche ➤."};
+                 nosr: "⚠️ La reconnaissance vocale ne marche pas ici (utilise Chrome). Écris ta réponse puis touche ➤.",
+                 busy: "⏳ Neferti écoute ta phrase…", short: "Trop court : maintiens 🎤 pendant toute ta phrase.",
+                 sttfail: "⚠️ Je n'ai pas pu transcrire ta voix (connexion). Réessaie, ou écris ta réponse."};
       var micBar = window.NathoMic ? NathoMic.bar({button: micBtn, input: inpEl, recBox: document.getElementById('nm-rec'),
         timeEl: document.getElementById('nm-time'), liveEl: document.getElementById('nm-live'), cancelEl: document.getElementById('nm-cancel'), lang: 'de-DE',
         onSend: function(t){ nefertiSend(t); },
@@ -16677,39 +16703,92 @@ def _i18n_table(db):
     db.execute("CREATE TABLE IF NOT EXISTS i18n_cache (src TEXT PRIMARY KEY, de TEXT NOT NULL, created_at TEXT NOT NULL)")
 
 _I18N_MEM = {}
-_I18N_SEM = threading.Semaphore(3)
-_I18N_STATE = {"fail_until": 0.0, "err": ""}
+_I18N_SEM = threading.Semaphore(4)
+_I18N_STATE = {"fail_until": 0.0, "err": "", "ok": 0, "src": ""}
+_I18N_UA = "Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Mobile Safari/537.36"
 
-def _gt_call(text):
-    """Traduction automatique FR → DE (service gratuit de Google Traduction)."""
-    url = "https://translate.googleapis.com/translate_a/single?client=gtx&sl=fr&tl=de&dt=t"
-    hdr = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36",
-           "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8"}
-    req = urllib.request.Request(url, data=urllib.parse.urlencode({"q": text}).encode("utf-8"), method="POST", headers=hdr)
+def _gt_get(url):
+    req = urllib.request.Request(url, headers={"User-Agent": _I18N_UA, "Accept": "*/*"})
     with _I18N_SEM:
-        with urllib.request.urlopen(req, timeout=12) as resp:
-            data = json.loads(resp.read().decode("utf-8"))
+        with urllib.request.urlopen(req, timeout=10) as resp:
+            return resp.read().decode("utf-8")
+
+def _gt_gtx(host, text):
+    q = urllib.parse.quote(text, safe="")
+    data = json.loads(_gt_get(f"https://{host}/translate_a/single?client=gtx&sl=fr&tl=de&dt=t&q={q}"))
     return "".join(seg[0] for seg in (data[0] or []) if seg and isinstance(seg[0], str))
 
+def _gt_dict(text):
+    q = urllib.parse.quote(text, safe="")
+    data = json.loads(_gt_get(f"https://clients5.google.com/translate_a/t?client=dict-chrome-ex&sl=fr&tl=de&q={q}"))
+    while isinstance(data, list) and data and isinstance(data[0], list):
+        data = data[0]
+    return data[0] if isinstance(data, list) and data and isinstance(data[0], str) else ""
+
+def _gt_rpc(text):
+    """Même service que la voix intégrée (translate.google.com), méthode « MkEWBc »."""
+    inner = json.dumps([[text, "fr", "de", True], [None]])
+    body = urllib.parse.urlencode({"f.req": json.dumps([[["MkEWBc", inner, None, "generic"]]])}).encode("utf-8")
+    req = urllib.request.Request("https://translate.google.com/_/TranslateWebserverUi/data/batchexecute?rpcids=MkEWBc&rt=c",
+                                 data=body, method="POST", headers={"User-Agent": _I18N_UA, "Referer": "https://translate.google.com/",
+                                 "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8"})
+    with _I18N_SEM:
+        with urllib.request.urlopen(req, timeout=12) as resp:
+            raw = resp.read().decode("utf-8")
+    for line in raw.splitlines():
+        if "MkEWBc" in line and line.lstrip().startswith("["):
+            arr = json.loads(line)
+            res = json.loads(arr[0][2])
+            segs = res[1][0][0][5]
+            return " ".join(sg[0] for sg in segs if sg and isinstance(sg[0], str)).replace(" \n ", "\n")
+    raise ValueError("réponse inattendue")
+
+_GT_ENGINES = [("gtx", lambda t: _gt_gtx("translate.googleapis.com", t)), ("gtx2", lambda t: _gt_gtx("translate.google.com", t)),
+               ("dict", _gt_dict), ("rpc", _gt_rpc)]
+
+def _gt_call(text):
+    """Traduction automatique FR → DE : essaie plusieurs portes du service Google, garde celle qui marche."""
+    errs = []
+    order = sorted(_GT_ENGINES, key=lambda e: e[0] != _I18N_STATE.get("src"))
+    for name, fn in order:
+        if name in ("dict", "rpc") and "\n" in text:
+            continue                      # ces deux portes ne gardent pas les retours à la ligne
+        try:
+            out = fn(text)
+            if out and out.strip():
+                _I18N_STATE["src"] = name
+                _I18N_STATE["ok"] += 1
+                return out
+            errs.append(name + ": vide")
+        except Exception as e:
+            errs.append(f"{name}: {str(e)[:80]}")
+    raise RuntimeError(" | ".join(errs) or "aucune porte")
+
 def _gt_batch(texts):
-    """Traduit plusieurs textes en un seul appel (séparés par des retours à la ligne)."""
+    """Traduit plusieurs textes en un seul appel (séparés par des retours à la ligne), sinon un par un."""
     if time.time() < _I18N_STATE["fail_until"]:
         return [None] * len(texts)
     try:
-        if len(texts) == 1:
-            return [_gt_call(texts[0]).strip()]
-        out = _gt_call("\n".join(texts)).split("\n")
-        if len(out) == len(texts):
-            return [o.strip() for o in out]
-        return [(_gt_call(t) or "").strip() for t in texts]
+        if len(texts) > 1:
+            try:
+                out = _gt_call("\n".join(texts)).split("\n")
+                if len(out) == len(texts):
+                    return [o.strip() for o in out]
+            except Exception:
+                pass
+        res = []
+        for t in texts:
+            res.append((_gt_call(t) or "").strip() or None)
+        return res
     except Exception as e:
-        _I18N_STATE["err"] = str(e)[:200]
-        _I18N_STATE["fail_until"] = time.time() + 60
+        _I18N_STATE["err"] = str(e)[:300]
+        _I18N_STATE["fail_until"] = time.time() + 20
         print("Traduction automatique indisponible :", _I18N_STATE["err"])
         return [None] * len(texts)
 
-def i18n_translate(texts):
-    """Liste de textes français → liste de traductions allemandes (None si impossible pour l'instant)."""
+def i18n_translate(texts, budget=18.0):
+    """Liste de textes français → liste de traductions allemandes (None si pas encore possible : le navigateur réessaie)."""
+    t_end = time.time() + budget
     db = get_db()
     _i18n_table(db)
     res = [None] * len(texts)
@@ -16729,27 +16808,29 @@ def i18n_translate(texts):
             for r in db.execute("SELECT src, de FROM i18n_cache WHERE src IN (%s)" % ",".join("?" * len(part)), part).fetchall():
                 found[r["src"]] = r["de"]
         missing = [t for t in uniq if t not in found]
-        batch, size = [], 0
-        def flush(b):
-            for src, de in zip(b, _gt_batch(b)):
+        batches, batch, size = [], [], 0
+        for t in missing:
+            if batch and (size + len(t) > 1500 or len(batch) >= 25):
+                batches.append(batch)
+                batch, size = [], 0
+            batch.append(t)
+            size += len(t) + 1
+        if batch:
+            batches.append(batch)
+        for bt in batches:
+            if time.time() > t_end:
+                break                     # le reste sera demandé au prochain passage (pas de blocage du serveur)
+            for src, de in zip(bt, _gt_batch(bt)):
                 if de:
                     found[src] = de
                     db.execute("INSERT OR REPLACE INTO i18n_cache(src, de, created_at) VALUES(?,?,?)",
                                (src, de, datetime.now().strftime("%Y-%m-%d %H:%M")))
             db.commit()
-        for t in missing:
-            if batch and (size + len(t) > 3500 or len(batch) >= 60):
-                flush(batch)
-                batch, size = [], 0
-            batch.append(t)
-            size += len(t) + 1
-        if batch:
-            flush(batch)
         for i in todo:
             de = found.get(texts[i])
             if de:
                 res[i] = de
-                if len(_I18N_MEM) < 20000:
+                if len(_I18N_MEM) < 30000:
                     _I18N_MEM[texts[i]] = de
     return res
 
@@ -16768,13 +16849,39 @@ def i18n_de():
     resp.headers["Cache-Control"] = "no-store"
     return resp
 
-I18N_JS = """<script>
+I18N_JS = """<style>
+#i18n-toast { position: fixed; left: 50%; top: 70px; transform: translateX(-50%) translateY(-20px); z-index: 4000; background: #0F2A3F; color: #fff;
+  padding: 9px 16px; border-radius: 999px; font-weight: 700; font-size: 14px; box-shadow: 0 6px 18px rgba(0,0,0,.25); opacity: 0;
+  pointer-events: none; transition: opacity .25s, transform .25s; }
+#i18n-toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+</style>
+<script>
 (function(){
   if (window.NathoI18n) return;
   var DICT = __DICT__, SKIP = __SKIP__;
   var lang = 'fr';
   try { lang = localStorage.getItem('natho_lang') === 'de' ? 'de' : 'fr'; } catch(e) {}
   var orig = new Map(), done = new WeakMap(), cache = {}, queue = [], busy = false, timer = null, obs = null;
+  var LS = 'natho_i18n_v2', saveT = null, nTodo = 0, nDone = 0;
+  // les traductions déjà reçues sont gardées dans le téléphone : la page suivante s'affiche tout de suite en allemand
+  try { cache = JSON.parse(localStorage.getItem(LS) || '{}') || {}; } catch(e) { cache = {}; }
+  function save(){
+    clearTimeout(saveT);
+    saveT = setTimeout(function(){
+      try { var j = JSON.stringify(cache); if (j.length > 1800000) { cache = {}; j = '{}'; } localStorage.setItem(LS, j); } catch(e) {}
+    }, 800);
+  }
+  function toast(txt, hide){
+    var t = document.getElementById('i18n-toast');
+    if (!t) { t = document.createElement('div'); t.id = 'i18n-toast'; t.setAttribute('translate', 'no'); document.body.appendChild(t); }
+    t.textContent = txt; t.className = 'show';
+    clearTimeout(t.__h); if (hide) t.__h = setTimeout(function(){ t.className = ''; }, 2200);
+  }
+  function progress(){
+    if (lang !== 'de' || !nTodo) return;
+    if (nDone >= nTodo) { toast('✔ Seite auf Deutsch', true); nTodo = nDone = 0; }
+    else toast('🇩🇪 Übersetzung … ' + Math.min(99, Math.round(100 * nDone / nTodo)) + ' %');
+  }
   var FR = /\\b(je|tu|nous|vous|les|des|une|est|et|pour|dans|avec|sur|pas|que|qui|ton|ta|tes|ton|mon|ma|mes|votre|vos|du|au|aux|ce|cette|ces|il|elle|ils|sont|être|avoir|peux|veux|fais|clique|écoute|choisis|ici|tous|toutes|tout|plus|très|aussi|mais|ou|où|si|sans|chaque|déjà|encore|leçon|cours|mot|mots|phrase|phrases|réponse|question|questions|examen|semaine|jour|jours|heure|minutes|allemand|français)\\b|[éèêàùçœâîôû]/i;
   var DE = /\\b(ich|du|wir|ihr|sie|und|der|die|das|den|dem|ist|nicht|bitte|danke|mit|für|auf|ein|eine|einen|zu|von|bei|aus|nach|wie|was|wo|wer|hören|lesen|sprechen|schreiben|prüfung|teil|aufgabe|aufgaben)\\b|[äöüß]/i;
   function looksFrench(s){
@@ -16815,7 +16922,7 @@ I18N_JS = """<script>
       var tr = DICT[s] || cache[s];
       if (tr) { apply(node, s, tr); return; }
       var near = 0; try { var r = node.parentElement.getBoundingClientRect(); near = r.top < innerHeight * 2 ? 0 : 1; } catch(e) {}
-      queue.push({s: s, near: near, f: function(de){ if (node.nodeValue === v) apply(node, s, de); }});
+      queue.push({s: s, near: near, n: 0, f: function(de){ if (node.nodeValue === v) apply(node, s, de); }}); nTodo++;
     });
     if (root.querySelectorAll) root.querySelectorAll('[placeholder],[title]').forEach(function(el){
       if (skipEl(el.parentElement) && el.tagName !== 'INPUT' && el.tagName !== 'TEXTAREA') return;
@@ -16823,21 +16930,46 @@ I18N_JS = """<script>
     });
     pump();
   }
+  // secours : si le serveur ne peut pas traduire, le téléphone demande directement à Google Traduction
+  function direct(texts){
+    var chunks = [], cur = [], len = 0;
+    texts.forEach(function(t){ var l = encodeURIComponent(t).length + 3; if (cur.length && len + l > 1700) { chunks.push(cur); cur = []; len = 0; } cur.push(t); len += l; });
+    if (cur.length) chunks.push(cur);
+    return Promise.all(chunks.map(function(c){
+      return fetch('https://translate.googleapis.com/translate_a/single?client=gtx&sl=fr&tl=de&dt=t&q=' + encodeURIComponent(c.join('\\n')))
+        .then(function(r){ return r.json(); })
+        .then(function(j){
+          var out = (j[0] || []).map(function(sg){ return sg[0] || ''; }).join('').split('\\n');
+          if (out.length === c.length) c.forEach(function(t, i){ if (out[i].trim()) cache[t] = out[i].trim(); });
+        }).catch(function(){});
+    }));
+  }
   function pump(){
     if (busy || !queue.length) return;
     queue.sort(function(a, b){ return (a.near || 0) - (b.near || 0); });
-    var part = queue.splice(0, 120), texts = [], seen = {};
-    part.forEach(function(q){ if (!seen[q.s]) { seen[q.s] = 1; texts.push(q.s); } });
+    var part = queue.splice(0, 60), texts = [], seen = {};
+    part.forEach(function(q){ if (!seen[q.s] && !cache[q.s]) { seen[q.s] = 1; texts.push(q.s); } });
     busy = true;
-    fetch('/i18n/de', {method: 'POST', credentials: 'same-origin', headers: {'Content-Type': 'application/json', 'X-Natho-I18n': '1'},
-                       body: JSON.stringify({t: texts})})
-      .then(function(r){ return r.ok ? r.json() : {d: []}; })
-      .then(function(d){
+    var ask = texts.length ? fetch('/i18n/de', {method: 'POST', credentials: 'same-origin', headers: {'Content-Type': 'application/json', 'X-Natho-I18n': '1'},
+                       body: JSON.stringify({t: texts})}).then(function(r){ return r.ok ? r.json() : {d: []}; }).catch(function(){ return {d: []}; })
+                           : Promise.resolve({d: []});
+    ask.then(function(d){
         (d.d || []).forEach(function(de, i){ if (de) cache[texts[i]] = de; });
-        part.forEach(function(q){ if (cache[q.s] && lang === 'de') q.f(cache[q.s]); });
+        var miss = texts.filter(function(t){ return !cache[t]; });
+        return miss.length ? direct(miss) : null;
+      })
+      .then(function(){
+        var retry = [];
+        part.forEach(function(q){
+          if (cache[q.s]) { if (lang === 'de') q.f(cache[q.s]); nDone++; }
+          else if ((q.n || 0) < 3) { q.n = (q.n || 0) + 1; retry.push(q); }
+          else nDone++;
+        });
+        save(); progress();
+        if (retry.length) setTimeout(function(){ queue = queue.concat(retry); pump(); }, 4000);
       })
       .catch(function(){})
-      .then(function(){ busy = false; if (queue.length) setTimeout(pump, 50); });
+      .then(function(){ busy = false; if (queue.length) setTimeout(pump, 30); });
   }
   function title(){
     if (lang !== 'de') return;
@@ -16886,7 +17018,8 @@ I18N_JS = """<script>
       try { localStorage.setItem('natho_lang', lang); } catch(e) {}
       document.cookie = 'natho_lang=' + lang + ';path=/;max-age=31536000;SameSite=Lax';
       syncBtn();
-      if (lang === 'de') { scan(document.body); title(); observe(); } else { restore(); location.reload(); }
+      if (lang === 'de') { toast('🇩🇪 Übersetzung …'); scan(document.body); title(); observe(); if (!nTodo) toast('✔ Seite auf Deutsch', true); }
+      else { restore(); toast('🇫🇷 Français', true); location.reload(); }
     },
     refresh: function(){ syncBtn(); if (lang === 'de') { scan(document.body); title(); observe(); } }
   };
@@ -16898,7 +17031,7 @@ I18N_JS = I18N_JS.replace("__DICT__", json.dumps(UI_DE, ensure_ascii=False)).rep
 
 
 # =========================================================
-# === v5.3 : MICRO façon WhatsApp ===
+# === v5.3 / v5.4 : MICRO façon WhatsApp, sans bip ===
 # - maintenir 🎤 = parler, relâcher = envoyer ; glisser vers la gauche = annuler
 # - toucher 🎤 une fois = micro verrouillé : on parle librement, on envoie avec ➤ quand on a TOUT dit
 # - une seule session d'écoute continue : plus de relance à chaque petite pause (c'était la cause
@@ -16979,6 +17112,78 @@ NATHO_MIC_JS = r"""<script>
       if (rec) { rec.onresult = null; rec.onend = null; rec.onerror = null; try { rec.abort(); } catch(e) {} rec = null; }
     };
   }
+  // v5.4 : enregistreur SANS BIP — le téléphone enregistre la voix lui-même (comme un message vocal),
+  // puis le serveur NATHO la fait transcrire. Même interface que Session (start / stop / abort).
+  var canRec = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && (window.AudioContext || window.webkitAudioContext));
+  var sttFails = 0;
+  try { sttFails = +sessionStorage.getItem('natho_stt_fail') || 0; } catch(e) {}
+  function toPcm16(bufs, sr){
+    var n = 0; bufs.forEach(function(b){ n += b.length; });
+    var all = new Float32Array(n), o = 0; bufs.forEach(function(b){ all.set(b, o); o += b.length; });
+    var ratio = sr / 16000, len = Math.floor(n / ratio), out = new Int16Array(len);
+    for (var i = 0; i < len; i++) {
+      var a = Math.floor(i * ratio), z = Math.min(n, Math.floor((i + 1) * ratio)), sum = 0, c = 0;
+      for (var k = a; k < z; k++) { sum += all[k]; c++; }
+      var v = c ? sum / c : 0; v = Math.max(-1, Math.min(1, v));
+      out[i] = v < 0 ? v * 0x8000 : v * 0x7FFF;
+    }
+    return out;
+  }
+  function Rec(opt){
+    var self = this, stream = null, ctx = null, src = null, proc = null, bufs = [], rate = 48000, on = false;
+    self.base = (opt.base || '').trim();
+    self.silent = true;
+    self.text = function(){ return self.base; };
+    function release(){
+      try { if (proc) { proc.onaudioprocess = null; proc.disconnect(); } if (src) src.disconnect(); } catch(e) {}
+      if (stream) stream.getTracks().forEach(function(t){ t.stop(); });
+      if (ctx) { try { ctx.close(); } catch(e) {} }
+      stream = ctx = src = proc = null;
+    }
+    self.start = function(){
+      on = true;
+      navigator.mediaDevices.getUserMedia({audio: {echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1}})
+        .then(function(st){
+          if (!on) { st.getTracks().forEach(function(t){ t.stop(); }); return; }
+          stream = st;
+          var C = window.AudioContext || window.webkitAudioContext; ctx = new C(); rate = ctx.sampleRate;
+          src = ctx.createMediaStreamSource(st); proc = ctx.createScriptProcessor(4096, 1, 1);
+          proc.onaudioprocess = function(e){
+            if (!on) return;
+            var d = e.inputBuffer.getChannelData(0); bufs.push(new Float32Array(d));
+            var m = 0; for (var i = 0; i < d.length; i += 32) { var v = Math.abs(d[i]); if (v > m) m = v; }
+            if (opt.onLevel) opt.onLevel(m);
+          };
+          src.connect(proc); proc.connect(ctx.destination);
+        })
+        .catch(function(){ on = false; if (opt.onEnd) opt.onEnd(self.base, 'not-allowed'); });
+      return true;
+    };
+    self.active = function(){ return on; };
+    self.abort = function(){ on = false; bufs = []; release(); };
+    self.stop = function(cb){
+      on = false;
+      var data = bufs, sr = rate; bufs = []; release();
+      var pcm = toPcm16(data, sr);
+      if (pcm.length < 16000 * 0.4) { if (cb) cb(self.base, 'short'); return; }
+      if (opt.onBusy) opt.onBusy();
+      fetch('/stt?lang=' + encodeURIComponent(opt.lang || 'de-DE'), {method: 'POST', credentials: 'same-origin',
+             headers: {'Content-Type': 'application/octet-stream', 'X-Natho-Stt': '1'}, body: pcm.buffer})
+        .then(function(r){ return r.json().then(function(j){ return {ok: r.ok, j: j}; }); })
+        .then(function(x){
+          if (!x.ok) throw new Error('stt');
+          sttFails = 0; try { sessionStorage.removeItem('natho_stt_fail'); } catch(e) {}
+          var t = (x.j.text || '').trim();
+          if (cb) cb((self.base + ' ' + t).trim(), t ? '' : 'empty');
+        })
+        .catch(function(){
+          sttFails++; try { sessionStorage.setItem('natho_stt_fail', String(sttFails)); } catch(e) {}
+          if (cb) cb(self.base, 'stt');
+        });
+    };
+  }
+  // silencieux si possible ; micro de Chrome (avec bip) seulement si la transcription du serveur a échoué 2 fois
+  function make(opt){ return (canRec && sttFails < 2) ? new Rec(opt) : new Session(opt); }
   function quiet(){
     try { if (window.speechSynthesis) speechSynthesis.cancel(); } catch(e) {}
     try { if (window.NathoAudio && NathoAudio.stopPlaylist) NathoAudio.stopPlaylist(); } catch(e) {}
@@ -16995,15 +17200,22 @@ NATHO_MIC_JS = r"""<script>
       recBox.classList.toggle('on', st !== 'idle');
       if (o.onState) o.onState(st);
     }
+    var BARS = '▁▂▃▄▅▆▇█', lv = [];
     function begin(){
-      if (!SR) { if (o.onMsg) o.onMsg('nosr'); input.focus(); return false; }
+      if (!SR && !canRec) { if (o.onMsg) o.onMsg('nosr'); input.focus(); return false; }
       quiet();
-      s = new Session({lang: o.lang || 'de-DE', base: input.value,
+      lv = [];
+      s = make({lang: o.lang || 'de-DE', base: input.value,
         onText: function(t){ liveEl.textContent = t || '…'; input.value = t; },
+        onLevel: function(m){ lv.push(BARS[Math.min(7, Math.floor(Math.min(1, m * 3) * 8))]); if (lv.length > 28) lv.shift(); liveEl.textContent = lv.join(''); },
+        onBusy: function(){ if (o.onMsg) o.onMsg('busy'); },
         onEnd: function(t, fatal){ if (st !== 'idle' && !sending) { st = 'idle'; stopTick(); icon(); if (o.onMsg) o.onMsg(fatal ? 'fatal' : 'paused'); } }});
       if (!s.start()) { if (o.onMsg) o.onMsg('fatal'); return false; }
-      t0 = Date.now(); liveEl.textContent = '…'; timeEl.textContent = '0:00';
-      tick = setInterval(function(){ timeEl.textContent = fmt(Date.now() - t0); }, 250);
+      t0 = Date.now(); liveEl.textContent = s.silent ? '🎙️' : '…'; timeEl.textContent = '0:00';
+      tick = setInterval(function(){
+        timeEl.textContent = fmt(Date.now() - t0);
+        if (Date.now() - t0 > 60000 && st !== 'idle') finish(!o.noSend);   // 1 minute au maximum, comme un message vocal
+      }, 250);
       try { if (navigator.vibrate) navigator.vibrate(30); } catch(e) {}
       return true;
     }
@@ -17014,12 +17226,13 @@ NATHO_MIC_JS = r"""<script>
       sending = true; stopTick();
       var cur = s; s = null;
       btn.disabled = true;
-      cur.stop(function(t){
+      cur.stop(function(t, err){
         sending = false; btn.disabled = false; st = 'idle';
         input.value = t;
         icon();
+        if (err === 'stt') { if (o.onMsg) o.onMsg('sttfail'); return; }
         if (send && t.trim()) { o.onSend(t.trim()); input.value = ''; icon(); }
-        else if (o.onMsg) o.onMsg(send ? 'empty' : 'kept');
+        else if (o.onMsg) o.onMsg(send ? (err === 'short' ? 'short' : 'empty') : 'kept');
       });
     }
     function cancel(){
@@ -17063,7 +17276,7 @@ NATHO_MIC_JS = r"""<script>
     icon();
     return {cancel: cancel, finish: finish, state: function(){ return st; }};
   }
-  window.NathoMic = {supported: !!SR, Session: Session, bar: bar, quiet: quiet};
+  window.NathoMic = {supported: !!SR || canRec, Session: Session, Rec: Rec, make: make, bar: bar, quiet: quiet, silent: function(){ return canRec && sttFails < 2; }};
 })();
 </script>"""
 
@@ -17077,7 +17290,7 @@ NATHO_MIC_CSS = """<style>
 .nm-dot { width: 12px; height: 12px; border-radius: 50%; background: #E74C3C; flex-shrink: 0; animation: nm-blink 1s infinite; }
 @keyframes nm-blink { 50% { opacity: .2; } }
 .nm-time { font-weight: 800; font-variant-numeric: tabular-nums; flex-shrink: 0; }
-.nm-live { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--muted); direction: rtl; text-align: left; }
+.nm-live { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #E74C3C; direction: rtl; text-align: left; letter-spacing: 1px; }
 .nm-x { background: none; border: none; font-size: 20px; cursor: pointer; padding: 4px; flex-shrink: 0; }
 .nm-btn { width: 58px; height: 58px; border-radius: 50%; border: none; background: #25A45B; color: #fff; font-size: 24px; cursor: pointer; flex-shrink: 0;
   box-shadow: 0 4px 12px rgba(37,164,91,.35); touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; transition: transform .15s; }
@@ -17087,6 +17300,125 @@ NATHO_MIC_CSS = """<style>
 .nm-hint { font-size: 12.5px; color: var(--muted); margin-top: 8px; line-height: 1.5; }
 .gx-mic.rec { background: #E74C3C !important; color: #fff; }
 </style>"""
+
+
+# =========================================================
+# === v5.4 : reconnaissance vocale SANS BIP ===
+# Le téléphone enregistre ta voix lui-même (comme un message vocal WhatsApp : aucun bip),
+# puis NATHO l'envoie au service de reconnaissance de Google (le même que celui de Chrome)
+# et récupère le texte. Si ce service ne répond pas, NATHO revient tout seul au micro de Chrome.
+# =========================================================
+_STT_KEY = "AIzaSyBOti4mM-6x9WDnZIjIeyEU21OpBXqWBgw"   # clé publique du projet Chromium (utilisée aussi par la bibliothèque SpeechRecognition)
+_STT_STATE = {"ok": 0, "err": "", "last": 0.0}
+
+def _crc8(data):
+    crc = 0
+    for b in data:
+        crc ^= b
+        for _ in range(8):
+            crc = ((crc << 1) ^ 0x07) & 0xFF if crc & 0x80 else (crc << 1) & 0xFF
+    return crc
+
+_CRC16_TAB = []
+for _i in range(256):
+    _c = _i << 8
+    for _ in range(8):
+        _c = ((_c << 1) ^ 0x8005) & 0xFFFF if _c & 0x8000 else (_c << 1) & 0xFFFF
+    _CRC16_TAB.append(_c)
+
+def _crc16(data):
+    crc = 0
+    for b in data:
+        crc = ((crc << 8) & 0xFFFF) ^ _CRC16_TAB[((crc >> 8) ^ b) & 0xFF]
+    return crc
+
+def _utf8_num(n):
+    if n < 0x80:
+        return bytes([n])
+    out, limit, nb = [], 0x3F, 0
+    while n > limit:
+        out.insert(0, 0x80 | (n & 0x3F))
+        n >>= 6
+        nb += 1
+        limit >>= 1
+    first = ((0xFF << (7 - nb)) & 0xFF) | n
+    return bytes([first] + out)
+
+def _flac_encode(pcm_le, rate=16000):
+    """PCM 16 bits mono (little-endian) → FLAC (sous-trames « verbatim », sans compression : simple et sûr)."""
+    import struct, array
+    samples = array.array("h")
+    samples.frombytes(pcm_le[: len(pcm_le) // 2 * 2])
+    if struct.pack("=h", 1) == b"\x01\x00":
+        samples.byteswap()                      # FLAC stocke les échantillons en big-endian
+    be = samples.tobytes()
+    total = len(samples)
+    bs = 4096
+    info = struct.pack(">HH", bs, bs) + b"\x00\x00\x00" + b"\x00\x00\x00"
+    info += ((rate << 44) | (0 << 41) | (15 << 36) | total).to_bytes(8, "big") + b"\x00" * 16
+    out = bytearray(b"fLaC" + bytes([0x80, 0, 0, 34]) + info)
+    for fi, start in enumerate(range(0, total, bs)):
+        n = min(bs, total - start)
+        hdr = bytearray([0xFF, 0xF8, (0b0111 << 4) | 0b0101, 0b00001000]) + _utf8_num(fi) + (n - 1).to_bytes(2, "big")
+        hdr.append(_crc8(hdr))
+        frame = hdr + bytes([0x02]) + be[start * 2:(start + n) * 2]
+        out += frame + _crc16(frame).to_bytes(2, "big")
+    return bytes(out)
+
+def _stt_google(flac, lang):
+    errs = []
+    for base in ("https://www.google.com", "http://www.google.com"):
+        url = f"{base}/speech-api/v2/recognize?client=chromium&lang={lang}&key={_STT_KEY}&pFilter=0&output=json"
+        req = urllib.request.Request(url, data=flac, method="POST", headers={
+            "Content-Type": "audio/x-flac; rate=16000",
+            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36"})
+        try:
+            with urllib.request.urlopen(req, timeout=20) as resp:
+                raw = resp.read().decode("utf-8", "replace")
+        except Exception as e:
+            errs.append(str(e)[:120])
+            continue
+        for line in raw.splitlines():
+            line = line.strip()
+            if not line:
+                continue
+            try:
+                j = json.loads(line)
+            except Exception:
+                continue
+            for res in j.get("result") or []:
+                alts = res.get("alternative") or []
+                if alts:
+                    best = max(alts, key=lambda a: a.get("confidence", 0))
+                    return (best.get("transcript") or "").strip()
+        return ""                               # rien compris (silence)
+    raise RuntimeError(" | ".join(errs))
+
+@app.route("/stt", methods=["POST"])
+@login_required
+def stt():
+    # pas de jeton de formulaire (rien n'est modifié) ; l'en-tête X-Natho-Stt est obligatoire (un autre site ne peut pas l'envoyer)
+    if request.headers.get("X-Natho-Stt") != "1":
+        return jsonify({"error": "forbidden"}), 403
+    if not _rate_ok("stt", session["user_id"], 40, 60):
+        return jsonify({"error": "Doucement : attends quelques secondes."}), 429
+    raw = request.get_data(cache=False)[: 16000 * 2 * 65]
+    lang = request.args.get("lang", "de-DE")
+    if lang not in ("de-DE", "fr-FR", "en-US"):
+        lang = "de-DE"
+    if len(raw) < 16000 * 2 * 0.3:
+        return jsonify({"text": ""})
+    try:
+        text = _stt_google(_flac_encode(raw), lang)
+    except Exception as e:
+        _STT_STATE["err"] = str(e)[:300]
+        print("Reconnaissance vocale indisponible :", _STT_STATE["err"])
+        return jsonify({"error": "stt"}), 502
+    _STT_STATE["ok"] += 1
+    _STT_STATE["last"] = time.time()
+    if text:
+        text = text[:1].upper() + text[1:]
+    return jsonify({"text": text[:500]})
 
 @app.route("/playlists")
 @login_required
@@ -18161,17 +18493,28 @@ GX_CSS = """<style>
 GX_MIC_JS = r"""<script>
 (function(){
   // v5.3 : toucher 🎤 = parler aussi longtemps qu'on veut ; toucher ⏹ = arrêter. Le texte s'écrit dans le champ.
-  var cur = null, curBtn = null;
-  function off(){ if (curBtn) { curBtn.classList.remove('listening', 'rec'); curBtn.textContent = '🎤'; } curBtn = null; }
-  function stop(){ if (cur) { var c = cur; cur = null; c.stop(); } off(); }
+  var cur = null, curBtn = null, busy = false;
+  function off(){ if (curBtn) { curBtn.classList.remove('listening', 'rec'); curBtn.textContent = '🎤'; curBtn.style.boxShadow = ''; } curBtn = null; }
+  function stop(){
+    if (!cur) { off(); return; }
+    var c = cur, b = curBtn, tg = document.getElementById(b.getAttribute('data-target')); cur = null;
+    b.classList.remove('rec'); b.style.boxShadow = ''; b.textContent = '⏳'; busy = true;
+    c.stop(function(t, err){
+      busy = false; b.classList.remove('listening'); b.textContent = '🎤'; if (curBtn === b) curBtn = null;
+      if (t) tg.value = t;
+      if (err === 'stt') tg.placeholder = 'Die Spracherkennung hat nicht geklappt. Bitte noch einmal versuchen oder schreiben.';
+    });
+  }
   document.querySelectorAll('.gx-mic').forEach(function(btn){
     var target = document.getElementById(btn.getAttribute('data-target'));
     btn.addEventListener('click', function(){
       if (!window.NathoMic || !NathoMic.supported) { target.placeholder = 'Spracherkennung hier nicht verfügbar (bitte Chrome benutzen). Schreiben Sie Ihre Antwort.'; target.focus(); return; }
       if (curBtn === btn) { stop(); return; }
+      if (busy) return;
       stop();
       NathoMic.quiet();
-      var s = new NathoMic.Session({lang: 'de-DE', base: target.value,
+      var s = NathoMic.make({lang: 'de-DE', base: target.value,
+        onLevel: function(m){ btn.style.boxShadow = '0 0 0 ' + Math.round(4 + Math.min(1, m * 3) * 14) + 'px rgba(231,76,60,.25)'; },
         onText: function(t){ target.value = t; },
         onEnd: function(t, fatal){ if (cur === s) { cur = null; off(); } if (fatal) target.placeholder = 'Mikrofon nicht verfügbar. Bitte schreiben Sie Ihre Antwort.'; }});
       if (!s.start()) return;
