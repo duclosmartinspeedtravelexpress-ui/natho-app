@@ -3,3 +3,4 @@ gTTS
 gunicorn
 edge-tts
 pywebpush
+tzdata
