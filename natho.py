@@ -4,6 +4,7 @@
 # + Apprendre à parler + Essentiels A1 + Mode nuit + Menu mobile
 # + NOM/AKK (Nominativ vs Akkusativ) + NEFERTI (bot Sprechen)
 # v4.1 : correctifs (sécurité, playlists, progression, Goethe, Neferti, contenu)
+# v5.3 : site en allemand/français, « Andere Prüfung », Neferti à mémoire, micro façon WhatsApp, réveil fiabilisé (mode réveil), 50 dialogues courts
 # v5.2 : Lesen-Training (10 longs textes A1, questions, lecture à voix haute), Weckruf (réveil et rappels en allemand, notifications), correction de l'écho
 # v5.1 : Hören-Training — Prüfungsmodus à plusieurs voix (écoutes limitées), Zahlen-Drill, écoute active en playlist, traduction au choix
 # v5.0 : Simulation Sprechen A1 (Teil 1, 2, 3) à 3 voix — Herr Wagner, Sankara et Nefertiti — avec 50 ou 10 cartes chacun, traduction au choix, playlist
@@ -410,606 +411,407 @@ NUMBER_WORDS = [
 
 
 # --- Dialogues (50 × 10 répliques, tous différents) ---
+# v5.3 : 50 dialogues COURTS de niveau A1, 50 thèmes tous différents
 DIALOGUES_DATA = [
-    ("Au supermarché", [
-        ("A", "Entschuldigung, ich suche Reis. Wo finde ich den?", "Excusez-moi, je cherche du riz. Où puis-je en trouver ?"),
-        ("B", "Reis steht in Gang vier, im untersten Regal.", "Le riz est dans l'allée quatre, sur l'étagère du bas."),
-        ("A", "Haben Sie auch Mehl? Ich möchte heute Abend einen Kuchen backen.", "Avez-vous aussi de la farine ? Je veux faire un gâteau ce soir."),
-        ("B", "Mehl finden Sie in Gang drei, gleich neben dem Zucker.", "La farine se trouve dans l'allée trois, juste à côté du sucre."),
-        ("A", "Ist der Zucker im Angebot? Da hängt ein gelbes Schild.", "Le sucre est-il en promotion ? Il y a une étiquette jaune."),
-        ("B", "Ja, die Packung kostet nur neunundachtzig Cent, aber nur bis Samstag.", "Oui, le paquet ne coûte que quatre-vingt-neuf centimes, mais seulement jusqu'à samedi."),
-        ("A", "Dann nehme ich gleich zwei. Wo sind denn die Eier?", "Alors j'en prends deux tout de suite. Et où sont les œufs ?"),
-        ("B", "Im Kühlregal ganz hinten, links neben der Butter.", "Au rayon frais tout au fond, à gauche à côté du beurre."),
-        ("A", "Prima, jetzt habe ich alles von meiner Einkaufsliste.", "Super, j'ai maintenant tout ce qui était sur ma liste de courses."),
-        ("B", "Dann wünsche ich Ihnen viel Spaß beim Backen!", "Alors je vous souhaite beaucoup de plaisir à faire votre gâteau !"),
-    ]),
-    ("À la gare", [
-        ("A", "Verzeihung, mein Zug nach Köln steht nicht mehr auf der Anzeigetafel.", "Pardon, mon train pour Cologne n'apparaît plus sur le panneau d'affichage."),
-        ("B", "Der ist leider ausgefallen. Aber um 16:45 Uhr fährt ein Ersatzzug.", "Il a malheureusement été supprimé. Mais un train de remplacement part à 16h45."),
-        ("A", "Von welchem Gleis fährt der Ersatzzug ab?", "De quelle voie part le train de remplacement ?"),
-        ("B", "Von Gleis neun. Nehmen Sie den Aufzug dort drüben.", "De la voie neuf. Prenez l'ascenseur là-bas."),
-        ("A", "Ich habe eine Reservierung. Gilt sie auch für den Ersatzzug?", "J'ai une réservation. Est-elle aussi valable pour le train de remplacement ?"),
-        ("B", "Ja, aber einen festen Sitzplatz bekommen Sie leider nicht.", "Oui, mais vous n'aurez malheureusement pas de place assise attribuée."),
-        ("A", "Dann komme ich später an. Verpasse ich meinen Anschluss in Köln?", "Alors j'arriverai plus tard. Vais-je rater ma correspondance à Cologne ?"),
-        ("B", "Nein, der Zug nach Bonn wartet fünf Minuten auf Anschlussreisende.", "Non, le train pour Bonn attend cinq minutes les voyageurs en correspondance."),
-        ("A", "Dann kaufe ich mir noch schnell eine Zeitung für die Fahrt.", "Alors j'achète vite un journal pour le trajet."),
-        ("B", "Beeilen Sie sich, der Ersatzzug steht schon am Bahnsteig!", "Dépêchez-vous, le train de remplacement est déjà à quai !"),
-    ]),
-    ("Au café", [
-        ("A", "Na, was darf es heute sein?", "Alors, qu'est-ce que ce sera aujourd'hui ?"),
-        ("B", "Einen Cappuccino mit Hafermilch, bitte. Haben Sie die auch?", "Un cappuccino au lait d'avoine, s'il vous plaît. En avez-vous aussi ?"),
-        ("A", "Klar, die haben wir. Trinken Sie hier oder nehmen Sie ihn mit?", "Bien sûr, nous en avons. Vous le buvez ici ou vous l'emportez ?"),
-        ("B", "Ich bleibe hier. Ich warte auf eine Freundin.", "Je reste ici. J'attends une amie."),
-        ("A", "Dann bringe ich ihn Ihnen an den Tisch. Möchten Sie dazu etwas essen?", "Alors je vous l'apporte à la table. Voulez-vous manger quelque chose avec ?"),
-        ("B", "Was ist das für ein Gebäck in der Vitrine?", "Qu'est-ce que c'est que cette pâtisserie dans la vitrine ?"),
-        ("A", "Das ist Apfelstrudel, noch warm, mit Vanillesoße.", "C'est du strudel aux pommes, encore chaud, avec de la sauce vanille."),
-        ("B", "Oh, lecker! Dann bitte zwei Stück, meine Freundin kommt gleich.", "Oh, délicieux ! Alors deux parts, s'il vous plaît, mon amie arrive bientôt."),
-        ("A", "Zwei Strudel und einen Cappuccino. Was trinkt Ihre Freundin?", "Deux strudels et un cappuccino. Que boit votre amie ?"),
-        ("B", "Das weiß ich noch nicht. Wenn sie zu spät kommt, esse ich beide Stücke allein!", "Je ne sais pas encore. Si elle arrive trop tard, je mangerai les deux parts tout seul !"),
-    ]),
-    ("Au restaurant", [
-        ("A", "Guten Abend, wir haben einen Tisch auf den Namen Okoye reserviert.", "Bonsoir, nous avons réservé une table au nom d'Okoye."),
-        ("B", "Ja, bitte folgen Sie mir. Ihr Tisch steht gleich am Fenster.", "Oui, suivez-moi, s'il vous plaît. Votre table est juste près de la fenêtre."),
-        ("A", "Ich bin Vegetarier. Gibt es ein Gericht ohne Fleisch?", "Je suis végétarien. Y a-t-il un plat sans viande ?"),
-        ("B", "Die Gemüselasagne ist sehr beliebt, sie enthält kein Fleisch.", "Les lasagnes aux légumes sont très appréciées, elles ne contiennent pas de viande."),
-        ("A", "Dann nehme ich die Lasagne, und meine Frau isst das Schnitzel mit Pommes.", "Alors je prends les lasagnes, et ma femme mange l'escalope avec des frites."),
-        ("B", "Sehr gern. Was darf ich Ihnen zu trinken bringen?", "Très volontiers. Que puis-je vous apporter à boire ?"),
-        ("A", "Ein stilles Wasser und eine Apfelschorle, bitte.", "Une eau plate et un jus de pomme pétillant, s'il vous plaît."),
-        ("B", "Ich hoffe, es hat Ihnen geschmeckt. Möchten Sie noch einen Nachtisch?", "J'espère que vous avez bien mangé. Voulez-vous encore un dessert ?"),
-        ("A", "Es war ausgezeichnet, aber wir sind satt. Wir möchten bitte zahlen.", "C'était excellent, mais nous n'avons plus faim. Nous voudrions payer, s'il vous plaît."),
-        ("B", "Das macht achtundvierzig Euro. Ich wünsche Ihnen noch einen schönen Abend!", "Cela fait quarante-huit euros. Je vous souhaite une très bonne soirée !"),
-    ]),
-    ("À la boulangerie", [
-        ("A", "Guten Morgen, Frau Bauer! Sind die Brezeln schon fertig?", "Bonjour, Madame Bauer ! Les bretzels sont-ils déjà prêts ?"),
-        ("B", "Noch nicht, sie kommen erst in fünf Minuten aus dem Ofen.", "Pas encore, ils ne sortent du four que dans cinq minutes."),
-        ("A", "Kein Problem, ich warte. Ich möchte übrigens auch eine Torte bestellen.", "Pas de problème, j'attends. Je voudrais d'ailleurs aussi commander un gâteau."),
-        ("B", "Gern. Für wann brauchen Sie die Torte?", "Volontiers. Pour quand avez-vous besoin du gâteau ?"),
-        ("A", "Für Samstagmittag. Mein Sohn wird sechs Jahre alt.", "Pour samedi midi. Mon fils va avoir six ans."),
-        ("B", "Wie schön! Soll ich 'Alles Gute' mit Schokolade darauf schreiben?", "Comme c'est beau ! Dois-je écrire « Alles Gute » dessus avec du chocolat ?"),
-        ("A", "Ja, und bitte mit Sahne und Erdbeeren.", "Oui, et avec de la crème et des fraises, s'il vous plaît."),
-        ("B", "Gut, ich schreibe es auf: Erdbeertorte für Samstag, zwölf Uhr.", "Bien, je le note : gâteau aux fraises pour samedi, douze heures."),
-        ("A", "Meine Frau holt sie am Samstag ab. Ich muss leider arbeiten.", "Ma femme viendra le chercher samedi. Je dois malheureusement travailler."),
-        ("B", "Die Torte ist rechtzeitig fertig, das verspreche ich Ihnen. Und da kommen schon Ihre Brezeln!", "Le gâteau sera prêt à temps, je vous le promets. Et voilà déjà vos bretzels !"),
-    ]),
-    ("Au marché", [
-        ("A", "Hi! Sind die Mangos schon reif?", "Salut ! Les mangues sont-elles déjà mûres ?"),
-        ("B", "Ja, probieren Sie ein Stück. Die sind süß wie Zucker!", "Oui, goûtez un morceau. Elles sont sucrées comme du sucre !"),
-        ("A", "Mmh, wirklich köstlich! Was kostet das Kilo?", "Mmh, vraiment délicieux ! Combien coûte le kilo ?"),
-        ("B", "Vier Euro das Kilo, aber heute bekommen Sie drei Kilo für zehn Euro.", "Quatre euros le kilo, mais aujourd'hui vous avez trois kilos pour dix euros."),
-        ("A", "Das ist ein guter Preis. Haben Sie auch frischen Ingwer?", "C'est un bon prix. Avez-vous aussi du gingembre frais ?"),
-        ("B", "Ja, dort im Korb. Wie viel brauchen Sie?", "Oui, là dans le panier. Combien vous en faut-il ?"),
-        ("A", "Nur ein kleines Stück. Heute Abend koche ich Hähnchen mit Ingwer.", "Juste un petit morceau. Ce soir je cuisine du poulet au gingembre."),
-        ("B", "Hier, das Stück schenke ich Ihnen. Sie sind heute mein erster Kunde.", "Tenez, je vous offre ce morceau. Vous êtes mon premier client aujourd'hui."),
-        ("A", "Das ist aber nett von Ihnen! Dann komme ich nächsten Samstag wieder.", "C'est vraiment gentil de votre part ! Alors je reviendrai samedi prochain."),
-        ("B", "Machen Sie das! Dann habe ich frische Papayas für Sie.", "Faites donc ça ! J'aurai alors des papayes fraîches pour vous."),
-    ]),
-    ("À la pharmacie", [
-        ("A", "Ich habe eine Frage: Was hilft gegen Mückenstiche?", "J'ai une question : qu'est-ce qui aide contre les piqûres de moustiques ?"),
-        ("B", "Haben Sie viele Stiche? Wo jucken sie am meisten?", "Avez-vous beaucoup de piqûres ? Où est-ce que ça gratte le plus ?"),
-        ("A", "An den Armen und an den Beinen. Heute Nacht habe ich kaum geschlafen.", "Aux bras et aux jambes. Cette nuit, j'ai à peine dormi."),
-        ("B", "Dann empfehle ich Ihnen diese Salbe. Sie kühlt, und der Juckreiz wird schwächer.", "Alors je vous recommande cette pommade. Elle rafraîchit et les démangeaisons diminuent."),
-        ("A", "Muss ich sie auf die ganze Haut auftragen?", "Dois-je l'appliquer sur toute la peau ?"),
-        ("B", "Nein, nur auf die Stiche, zweimal am Tag. Und nicht kratzen!", "Non, seulement sur les piqûres, deux fois par jour. Et ne grattez pas !"),
-        ("A", "Gibt es auch etwas, das die Mücken fernhält?", "Existe-t-il aussi quelque chose qui éloigne les moustiques ?"),
-        ("B", "Ja, dieses Spray. Sprühen Sie es abends auf die Haut.", "Oui, ce spray. Vaporisez-le le soir sur la peau."),
-        ("A", "Ich nehme beides. Hat das Spray Nebenwirkungen?", "Je prends les deux. Ce spray a-t-il des effets secondaires ?"),
-        ("B", "Keine Sorge. Mit Spray und Salbe schlafen Sie heute Nacht endlich ruhig.", "Pas de souci. Avec le spray et la pommade, vous dormirez enfin tranquillement cette nuit."),
-    ]),
-    ("Chez le médecin", [
-        ("A", "Guten Tag, Herr Weber. Was fehlt Ihnen?", "Bonjour, Monsieur Weber. Qu'est-ce qui ne va pas ?"),
-        ("B", "Mein Rücken tut seit Montag sehr weh, Frau Doktor.", "J'ai très mal au dos depuis lundi, docteur."),
-        ("A", "Haben Sie etwas Schweres getragen?", "Avez-vous porté quelque chose de lourd ?"),
-        ("B", "Ja, ich bin am Wochenende umgezogen und habe viele Kartons getragen.", "Oui, j'ai déménagé ce week-end et j'ai porté beaucoup de cartons."),
-        ("A", "Bitte beugen Sie sich nach vorn. Tut das weh?", "Penchez-vous en avant, s'il vous plaît. Est-ce que ça fait mal ?"),
-        ("B", "Aua, ja! Genau hier unten links.", "Aïe, oui ! Exactement ici en bas à gauche."),
-        ("A", "Es ist nichts gebrochen, aber der Muskel ist verspannt. Ich schreibe Sie eine Woche krank.", "Rien n'est cassé, mais le muscle est contracté. Je vous mets en arrêt maladie pour une semaine."),
-        ("B", "Eine Woche? Kann ich nicht trotzdem arbeiten?", "Une semaine ? Ne puis-je pas travailler quand même ?"),
-        ("A", "Nein, schonen Sie den Rücken. Danach verschreibe ich Ihnen Krankengymnastik.", "Non, ménagez votre dos. Ensuite je vous prescris de la kinésithérapie."),
-        ("B", "Na gut. Dann lasse ich die restlichen Kartons eben noch ein paar Wochen stehen!", "Eh bien, tant pis. Alors je laisse les cartons restants là encore quelques semaines !"),
-    ]),
-    ("Réserver une chambre d'hôtel", [
-        ("A", "Gibt es bei Ihnen über Pfingsten noch ein Familienzimmer?", "Avez-vous encore une chambre familiale pour la Pentecôte ?"),
-        ("B", "Moment, ich schaue im Computer nach. Für wie viele Personen?", "Un instant, je regarde sur l'ordinateur. Pour combien de personnes ?"),
-        ("A", "Für zwei Erwachsene und ein Kind. Wir bringen auch unseren Hund mit.", "Pour deux adultes et un enfant. Nous amenons aussi notre chien."),
-        ("B", "Hunde sind bei uns erlaubt, das kostet zehn Euro extra pro Nacht.", "Les chiens sont acceptés chez nous, cela coûte dix euros de plus par nuit."),
-        ("A", "Das ist in Ordnung. Haben Sie auch einen Parkplatz?", "C'est d'accord. Avez-vous aussi un parking ?"),
-        ("B", "Ja, hinter dem Haus. Der Parkplatz ist im Preis inbegriffen.", "Oui, derrière la maison. Le parking est compris dans le prix."),
-        ("A", "Und was kostet das Familienzimmer insgesamt für drei Nächte?", "Et combien coûte la chambre familiale au total pour trois nuits ?"),
-        ("B", "Zweihundertachtzig Euro. Wir brauchen eine Anzahlung von fünfzig Euro.", "Deux cent quatre-vingts euros. Il nous faut un acompte de cinquante euros."),
-        ("A", "Kann ich die Reservierung stornieren, wenn jemand von uns krank wird?", "Puis-je annuler la réservation si l'un de nous tombe malade ?"),
-        ("B", "Bis zwei Tage vorher ist die Stornierung kostenlos. Wir freuen uns auf Sie und Ihren Hund!", "Jusqu'à deux jours avant, l'annulation est gratuite. Nous nous réjouissons de vous accueillir, vous et votre chien !"),
-    ]),
-    ("Arrivée à l'hôtel", [
-        ("A", "Guten Abend, ich bin Samuel Ndongo. Mein Flug hatte Verspätung. Ist mein Zimmer noch frei?", "Bonsoir, je suis Samuel Ndongo. Mon vol a eu du retard. Ma chambre est-elle encore libre ?"),
-        ("B", "Aber natürlich, Herr Ndongo. Sie haben Zimmer 214 im zweiten Stock. Hier ist Ihre Schlüsselkarte.", "Mais bien sûr, Monsieur Ndongo. Vous avez la chambre 214 au deuxième étage. Voici votre carte-clé."),
-        ("A", "Wie funktioniert die Karte? Muss ich sie in die Tür stecken?", "Comment fonctionne la carte ? Dois-je l'insérer dans la porte ?"),
-        ("B", "Nein, halten Sie sie einfach vor das Schloss, dann leuchtet es grün.", "Non, approchez-la simplement de la serrure, elle s'allume alors en vert."),
-        ("A", "Entschuldigung, ich bin's noch einmal. In meinem Zimmer ist es eiskalt.", "Excusez-moi, c'est encore moi. Dans ma chambre il fait un froid glacial."),
-        ("B", "Oh, das tut mir leid. Ich gebe Ihnen sofort ein anderes Zimmer.", "Oh, je suis désolé. Je vous donne tout de suite une autre chambre."),
-        ("A", "Ist das neue Zimmer ruhig? Ich muss morgen früh fit sein.", "La nouvelle chambre est-elle calme ? Je dois être en forme demain matin."),
-        ("B", "Ja, es liegt zum Hof hin, da ist es ganz still. Außerdem bringe ich Ihnen eine zweite Decke.", "Oui, elle donne sur la cour, il y règne un grand calme. De plus, je vous apporte une deuxième couverture."),
-        ("A", "Das ist sehr freundlich. Gibt es um diese Uhrzeit noch etwas Warmes zu essen?", "C'est très aimable. Y a-t-il encore quelque chose de chaud à manger à cette heure-ci ?"),
-        ("B", "Die Küche ist schon geschlossen, aber ich lasse Ihnen eine Suppe aufs Zimmer bringen. Schlafen Sie gut!", "La cuisine est déjà fermée, mais je vous fais monter une soupe dans la chambre. Dormez bien !"),
-    ]),
-    ("Départ de l'hôtel", [
-        ("A", "Darf ich meinen Koffer noch bis heute Abend hierlassen?", "Puis-je laisser ma valise ici jusqu'à ce soir ?"),
-        ("B", "Natürlich, dafür haben wir einen Gepäckraum. Haben Sie schon ausgecheckt?", "Bien sûr, nous avons une consigne pour cela. Avez-vous déjà fait votre check-out ?"),
-        ("A", "Ja, die Rechnung ist bezahlt. Aber ich habe mein Ladekabel im Zimmer vergessen!", "Oui, la note est réglée. Mais j'ai oublié mon chargeur dans la chambre !"),
-        ("B", "Welche Zimmernummer hatten Sie? Ich rufe das Zimmermädchen an.", "Quel était votre numéro de chambre ? J'appelle la femme de chambre."),
-        ("A", "Zimmer 305. Das Kabel steckt neben dem Bett in der Steckdose.", "Chambre 305. Le câble est branché à côté du lit, dans la prise."),
-        ("B", "Das Zimmermädchen hat es gefunden. Ich lege es zu Ihrem Gepäck.", "La femme de chambre l'a trouvé. Je le mets avec vos bagages."),
-        ("A", "Wunderbar. Mein Zug fährt erst am Abend. Was kann ich hier noch besichtigen?", "Merveilleux. Mon train ne part que ce soir. Que puis-je encore visiter ici ?"),
-        ("B", "Gehen Sie zur Burg. Sie liegt nur zehn Minuten entfernt, und der Blick ist toll.", "Allez au château fort. Il n'est qu'à dix minutes d'ici et la vue est superbe."),
-        ("A", "Bis wann hat die Burg geöffnet?", "Jusqu'à quand le château est-il ouvert ?"),
-        ("B", "Bis siebzehn Uhr. Danach können Sie bei uns noch ein Bier trinken, bevor Ihr Zug fährt.", "Jusqu'à dix-sept heures. Ensuite vous pourrez boire une bière chez nous avant le départ de votre train."),
-    ]),
-    ("À l'aéroport", [
-        ("A", "Haben Sie Flüssigkeiten im Handgepäck? Die müssen in den durchsichtigen Beutel.", "Avez-vous des liquides dans votre bagage à main ? Ils doivent aller dans le sachet transparent."),
-        ("B", "Nur eine kleine Flasche Wasser und Zahnpasta.", "Seulement une petite bouteille d'eau et du dentifrice."),
-        ("A", "Wasser ist leider nicht erlaubt. Bitte trinken Sie es oder werfen Sie die Flasche weg.", "L'eau n'est malheureusement pas autorisée. Buvez-la ou jetez la bouteille, s'il vous plaît."),
-        ("B", "Ach so, das wusste ich nicht. Muss ich auch den Laptop aus der Tasche nehmen?", "Ah bon, je ne le savais pas. Dois-je aussi sortir l'ordinateur portable du sac ?"),
-        ("A", "Ja, Laptop und Jacke bitte in die graue Schale. Auch den Gürtel.", "Oui, l'ordinateur et la veste dans le bac gris, s'il vous plaît. Et la ceinture aussi."),
-        ("B", "Und die Schuhe? Soll ich sie ausziehen?", "Et les chaussures ? Dois-je les enlever ?"),
-        ("A", "Nur wenn der Detektor piept. Gehen Sie jetzt bitte durch den Scanner.", "Seulement si le détecteur sonne. Passez maintenant dans le scanner, s'il vous plaît."),
-        ("B", "Er hat gepiept! Was habe ich falsch gemacht?", "Il a sonné ! Qu'ai-je fait de travers ?"),
-        ("A", "Haben Sie Münzen in der Hosentasche? Legen Sie sie bitte in die Schale.", "Avez-vous des pièces dans la poche de votre pantalon ? Mettez-les dans le bac, s'il vous plaît."),
-        ("B", "Stimmt, zehn Euro in Münzen! Das nächste Mal fliege ich ohne Kleingeld.", "C'est vrai, dix euros en pièces ! La prochaine fois, je voyagerai sans monnaie."),
-    ]),
-    ("Dans le bus", [
-        ("A", "Sagen Sie, fährt die Linie zwölf auch am Sonntag?", "Dites, la ligne douze circule-t-elle aussi le dimanche ?"),
-        ("B", "Ja, aber am Wochenende nur alle zwanzig Minuten. Schauen Sie auf den Fahrplan.", "Oui, mais le week-end seulement toutes les vingt minutes. Regardez l'horaire."),
-        ("A", "Ich habe nur eine Tageskarte. Gilt sie auch hier im Bus?", "Je n'ai qu'un billet journée. Est-il aussi valable dans ce bus ?"),
-        ("B", "Ja, Sie müssen sie nur beim Einsteigen entwerten.", "Oui, il suffit de le valider en montant."),
-        ("A", "Wie bitte? Was heißt entwerten?", "Pardon ? Que veut dire « entwerten » ?"),
-        ("B", "Sie stecken die Karte in den kleinen Kasten dort. Dann stempelt er das Datum.", "Vous glissez la carte dans la petite boîte là-bas. Elle imprime alors la date."),
-        ("A", "Aha, jetzt verstehe ich. Gestern habe ich das vergessen und musste eine Strafe zahlen.", "Ah, maintenant je comprends. Hier je l'ai oublié et j'ai dû payer une amende."),
-        ("B", "Autsch! Das waren bestimmt sechzig Euro.", "Aïe ! Ça faisait sûrement soixante euros."),
-        ("A", "Ja, genau sechzig Euro! Heute passe ich besser auf.", "Oui, exactement soixante euros ! Aujourd'hui je fais plus attention."),
-        ("B", "Dann kann ja nichts mehr schiefgehen. In zehn Minuten sind wir am Ziel.", "Alors plus rien ne peut mal tourner. Dans dix minutes nous serons arrivés."),
-    ]),
-    ("Dans le métro", [
-        ("A", "Mensch, Lena, die U-Bahn ist heute aber voll!", "Mince, Lena, le métro est vraiment plein aujourd'hui !"),
-        ("B", "Kein Wunder, im Stadion ist heute ein Konzert. Alle wollen dorthin.", "Pas étonnant, il y a un concert au stade aujourd'hui. Tout le monde veut y aller."),
-        ("A", "Müssen wir umsteigen, oder fährt diese Linie direkt?", "Devons-nous changer, ou cette ligne va-t-elle directement ?"),
-        ("B", "Wir fahren direkt bis zur Endstation. Danach laufen wir noch zehn Minuten.", "Nous allons directement jusqu'au terminus. Ensuite nous marchons encore dix minutes."),
-        ("A", "Hast du die Eintrittskarten im Handy, oder hast du sie ausgedruckt?", "Les billets d'entrée sont-ils dans ton téléphone, ou les as-tu imprimés ?"),
-        ("B", "Im Handy. Aber mein Akku ist fast leer!", "Dans mon téléphone. Mais ma batterie est presque vide !"),
-        ("A", "Ich habe eine Powerbank im Rucksack. Die kannst du benutzen.", "J'ai une batterie externe dans mon sac à dos. Tu peux l'utiliser."),
-        ("B", "Du rettest mich! Hör mal, die Durchsage: Wegen einer Störung hält die Bahn kurz.", "Tu me sauves ! Écoute l'annonce : à cause d'un incident, la rame s'arrête brièvement."),
-        ("A", "Hoffentlich dauert das nicht lange. Das Konzert beginnt um acht.", "J'espère que ça ne durera pas longtemps. Le concert commence à huit heures."),
-        ("B", "Keine Angst, wir sind früh dran. Nach dem Konzert nehmen wir ein Taxi, versprochen!", "N'aie pas peur, nous sommes en avance. Après le concert nous prendrons un taxi, promis !"),
-    ]),
-    ("En taxi", [
-        ("A", "Servus! Zum Messegelände, bitte, Eingang Nord.", "Salut ! Au parc des expositions, s'il vous plaît, entrée nord."),
-        ("B", "Alles klar. Fahren Sie zur Messe? Heute ist dort sicher viel los.", "Entendu. Vous allez au salon ? Il y aura sûrement beaucoup de monde aujourd'hui."),
-        ("A", "Ja, ich habe dort um neun Uhr einen Termin. Schaffen wir das?", "Oui, j'ai rendez-vous là-bas à neuf heures. Y arriverons-nous ?"),
-        ("B", "Normalerweise ja, aber auf der Hauptstraße ist eine Baustelle. Ich nehme einen Umweg.", "Normalement oui, mais il y a un chantier sur la rue principale. Je prends un détour."),
-        ("A", "Wird der Umweg viel teurer?", "Le détour sera-t-il beaucoup plus cher ?"),
-        ("B", "Nein, der Taxameter läuft nach Zeit und Strecke. Es kostet vielleicht zwei Euro mehr.", "Non, le taximètre compte selon le temps et la distance. Cela coûtera peut-être deux euros de plus."),
-        ("A", "Das ist in Ordnung. Wie viele Minuten sind es noch?", "C'est d'accord. Combien de minutes reste-t-il ?"),
-        ("B", "Ungefähr zwölf. Sehen Sie, jetzt ist die Straße wieder frei.", "Environ douze. Voyez, la route est de nouveau dégagée."),
-        ("A", "Prima, dann bin ich sogar zu früh. Kann ich eine Quittung bekommen? Mein Chef bezahlt die Fahrt.", "Super, alors je serai même en avance. Puis-je avoir un reçu ? Mon patron paie la course."),
-        ("B", "Natürlich, hier ist sie. Und viel Erfolg auf der Messe, verkaufen Sie viel!", "Bien sûr, la voici. Et bon succès au salon, vendez beaucoup !"),
-    ]),
-    ("Demander son chemin", [
-        ("A", "Entschuldigen Sie, ich habe mich verlaufen. Kennen Sie das Stadtmuseum?", "Excusez-moi, je me suis perdu. Connaissez-vous le musée municipal ?"),
-        ("B", "Aber ja! Sie sind schon ganz nah. Gehen Sie bis zur Ampel.", "Mais oui ! Vous en êtes tout près. Allez jusqu'au feu."),
-        ("A", "Bis zur Ampel dort vorn? Und dann links oder rechts?", "Jusqu'au feu là-devant ? Et ensuite à gauche ou à droite ?"),
-        ("B", "Dort biegen Sie links ab und gehen über die Brücke.", "Là vous tournez à gauche et traversez le pont."),
-        ("A", "Über die Brücke ... Und danach?", "Sur le pont... Et après ?"),
-        ("B", "Danach sehen Sie links einen großen Platz mit einem Brunnen.", "Ensuite vous voyez à gauche une grande place avec une fontaine."),
-        ("A", "Ist das Museum direkt am Platz?", "Le musée est-il directement sur la place ?"),
-        ("B", "Ja, es liegt dem Brunnen gegenüber. Das Gebäude ist grau und hat rote Fenster.", "Oui, il se trouve en face de la fontaine. Le bâtiment est gris et a des fenêtres rouges."),
-        ("A", "Super, das finde ich! Wie weit ist es ungefähr?", "Super, je le trouverai ! À quelle distance est-ce environ ?"),
-        ("B", "Nur etwa zehn Minuten. Sie können es wirklich nicht verfehlen.", "Seulement dix minutes environ. Vous ne pouvez vraiment pas le rater."),
+    ("Dire bonjour", [
+        ("A", "Guten Morgen!", "Bonjour !"),
+        ("B", "Guten Morgen! Wie geht es Ihnen?", "Bonjour ! Comment allez-vous ?"),
+        ("A", "Gut, danke. Und Ihnen?", "Bien, merci. Et vous ?"),
+        ("B", "Auch gut, danke.", "Bien aussi, merci."),
+        ("A", "Einen schönen Tag noch!", "Bonne journée !"),
+        ("B", "Danke, gleichfalls!", "Merci, vous aussi !"),
     ]),
     ("Se présenter", [
-        ("A", "Hi, ich bin Fatou. Ist hier noch ein Platz frei?", "Salut, je suis Fatou. Y a-t-il encore une place libre ici ?"),
-        ("B", "Klar, setz dich! Ich bin Paul. Bist du zum ersten Mal beim Sprachcafé?", "Bien sûr, assieds-toi ! Je suis Paul. Est-ce ta première fois au café des langues ?"),
-        ("A", "Ja, zum ersten Mal. Ich komme aus Yaoundé und lerne seit drei Monaten Deutsch.", "Oui, la première fois. Je viens de Yaoundé et j'apprends l'allemand depuis trois mois."),
-        ("B", "Dein Deutsch ist schon sehr gut! Ich lerne Französisch, deshalb können wir beide üben.", "Ton allemand est déjà très bon ! J'apprends le français, donc nous pouvons tous les deux nous entraîner."),
-        ("A", "Super, dann üben wir zusammen! Was machst du in deiner Freizeit, Paul?", "Super, alors nous nous entraînons ensemble ! Que fais-tu pendant ton temps libre, Paul ?"),
-        ("B", "Ich spiele Gitarre und fahre gern Rad. Und du?", "Je joue de la guitare et j'aime faire du vélo. Et toi ?"),
-        ("A", "Ich tanze gern und koche. Mein Lieblingsessen ist Ndolé.", "J'aime danser et cuisiner. Mon plat préféré est le ndolé."),
-        ("B", "Ndolé? Das kenne ich nicht. Was ist das?", "Du ndolé ? Je ne connais pas. Qu'est-ce que c'est ?"),
-        ("A", "Ein Gericht mit Bitterblättern, Erdnüssen und Fisch. Sehr lecker!", "Un plat avec des feuilles amères, des arachides et du poisson. Très bon !"),
-        ("B", "Das klingt toll! Hast du Lust, es mir nach dem Kurs einmal zu kochen?", "Ça a l'air génial ! As-tu envie de me le cuisiner un jour après le cours ?"),
+        ("A", "Hallo! Ich heiße Paul. Und du?", "Salut ! Je m'appelle Paul. Et toi ?"),
+        ("B", "Ich bin Amina.", "Je suis Amina."),
+        ("A", "Freut mich, Amina.", "Enchanté, Amina."),
+        ("B", "Freut mich auch.", "Enchantée aussi."),
+        ("A", "Bist du neu hier?", "Tu es nouvelle ici ?"),
+        ("B", "Ja, seit Montag.", "Oui, depuis lundi."),
     ]),
-    ("Rencontrer un voisin", [
-        ("A", "Ach, Sie sind der neue Nachbar von nebenan! Ich bin Frau Hoffmann.", "Ah, vous êtes le nouveau voisin d'à côté ! Je suis Madame Hoffmann."),
-        ("B", "Freut mich, Frau Hoffmann. Ich heiße Ibrahim und bin gestern eingezogen.", "Enchanté, Madame Hoffmann. Je m'appelle Ibrahim et j'ai emménagé hier."),
-        ("A", "Dann erkläre ich Ihnen kurz die Hausordnung. Der Müll wird bei uns getrennt.", "Alors je vous explique brièvement le règlement de l'immeuble. Chez nous, les déchets sont triés."),
-        ("B", "Getrennt? Wie funktioniert das genau?", "Triés ? Comment ça marche exactement ?"),
-        ("A", "Papier in die blaue Tonne, Plastik in die gelbe und Essensreste in die braune.", "Le papier dans la poubelle bleue, le plastique dans la jaune et les restes de nourriture dans la marron."),
-        ("B", "Und wo stehen die Mülltonnen?", "Et où se trouvent les poubelles ?"),
-        ("A", "Im Hof, hinter dem Haus. Die Waschküche ist im Keller, den Schlüssel bekommen Sie vom Hausmeister.", "Dans la cour, derrière l'immeuble. La buanderie est à la cave, vous obtenez la clé auprès du concierge."),
-        ("B", "Gibt es Ruhezeiten? Ich möchte Sie nicht stören.", "Y a-t-il des heures de silence ? Je ne veux pas vous déranger."),
-        ("A", "Ja, mittags von zwölf bis drei und abends nach zehn Uhr soll es leise sein.", "Oui, à midi de douze à trois heures et le soir après dix heures, il faut être silencieux."),
-        ("B", "Verstanden, ich merke es mir. Nächste Woche lade ich Sie zur Einweihung auf ein Stück Kuchen ein.", "Compris, je m'en souviendrai. La semaine prochaine je vous invite à pendre la crémaillère autour d'une part de gâteau."),
+    ("Le pays d'origine", [
+        ("A", "Woher kommst du?", "D'où viens-tu ?"),
+        ("B", "Ich komme aus Kamerun.", "Je viens du Cameroun."),
+        ("A", "Aus welcher Stadt?", "De quelle ville ?"),
+        ("B", "Aus Douala. Und du?", "De Douala. Et toi ?"),
+        ("A", "Ich komme aus Österreich, aus Wien.", "Je viens d'Autriche, de Vienne."),
+        ("B", "Wien ist sehr schön!", "Vienne est très belle !"),
     ]),
-    ("Au téléphone : un rendez-vous", [
-        ("A", "Zahnarztpraxis Dr. Braun, mein Name ist Keller. Wie kann ich helfen?", "Cabinet dentaire du docteur Braun, je m'appelle Keller. Comment puis-je vous aider ?"),
-        ("B", "Guten Tag, ich möchte einen Termin zur Kontrolle ausmachen.", "Bonjour, je voudrais prendre rendez-vous pour un contrôle."),
-        ("A", "Waren Sie schon einmal bei uns?", "Êtes-vous déjà venu chez nous ?"),
-        ("B", "Nein, ich bin neu hier und habe seit einer Woche Zahnschmerzen.", "Non, je suis nouveau ici et j'ai mal aux dents depuis une semaine."),
-        ("A", "Dann kommen Sie am besten morgen. Um 8:15 Uhr oder um 14 Uhr?", "Alors venez de préférence demain. À 8h15 ou à 14 heures ?"),
-        ("B", "Um 14 Uhr passt besser. Morgens muss ich arbeiten.", "14 heures me convient mieux. Le matin je dois travailler."),
-        ("A", "Gut. Wie ist Ihr Nachname? Bitte buchstabieren Sie ihn.", "Bien. Quel est votre nom de famille ? Épelez-le, s'il vous plaît."),
-        ("B", "Ndiaye: N wie Nordpol, D wie Dora, I wie Ida, A wie Anton, Y wie Ypsilon, E wie Emil.", "Ndiaye : N comme Nordpol, D comme Dora, I comme Ida, A comme Anton, Y comme Ypsilon, E comme Emil (alphabet d'épellation allemand)."),
-        ("A", "Bringen Sie bitte Ihre Krankenkassenkarte mit, und kommen Sie zehn Minuten früher.", "Apportez votre carte d'assurance maladie, s'il vous plaît, et venez dix minutes plus tôt."),
-        ("B", "Mache ich. Hoffentlich muss der Zahn nicht raus!", "Je le ferai. J'espère qu'il ne faudra pas arracher la dent !"),
+    ("Les langues", [
+        ("A", "Welche Sprachen sprichst du?", "Quelles langues parles-tu ?"),
+        ("B", "Französisch und Englisch.", "Français et anglais."),
+        ("A", "Und Deutsch?", "Et l'allemand ?"),
+        ("B", "Ein bisschen. Ich lerne noch.", "Un peu. J'apprends encore."),
+        ("A", "Du sprichst schon gut!", "Tu parles déjà bien !"),
+        ("B", "Danke, das ist nett.", "Merci, c'est gentil."),
     ]),
-    ("Au téléphone : en retard", [
-        ("A", "Schmidt, guten Morgen.", "Schmidt, bonjour."),
-        ("B", "Hier ist Amadou, Frau Schmidt. Mein Zug hat Verspätung, ich komme später.", "C'est Amadou, Madame Schmidt. Mon train a du retard, j'arriverai plus tard."),
-        ("A", "Wie viel später denn? Um neun Uhr haben wir den Kundentermin.", "Combien de retard exactement ? À neuf heures nous avons le rendez-vous avec le client."),
-        ("B", "Wahrscheinlich eine Dreiviertelstunde. Wir stehen schon seit zwanzig Minuten auf freier Strecke.", "Probablement trois quarts d'heure. Nous sommes arrêtés en pleine voie depuis vingt minutes."),
-        ("A", "Hm, das ist schwierig. Haben Sie die Unterlagen für den Kunden dabei?", "Hm, c'est compliqué. Avez-vous les documents pour le client avec vous ?"),
-        ("B", "Ja, sie sind in meinem Rucksack. Ich kann sie aber auch per E-Mail schicken.", "Oui, ils sont dans mon sac à dos. Mais je peux aussi les envoyer par e-mail."),
-        ("A", "Schicken Sie sie mir bitte sofort. Dann übernehme ich die Präsentation.", "Envoyez-les-moi tout de suite, s'il vous plaît. Alors je me charge de la présentation."),
-        ("B", "Mach ich sofort. In zwei Minuten haben Sie die Datei im Postfach.", "Je le fais tout de suite. Dans deux minutes vous aurez le fichier dans votre boîte mail."),
-        ("A", "Gut. Und fahren Sie in Zukunft bitte einen Zug früher.", "Bien. Et à l'avenir prenez un train plus tôt, s'il vous plaît."),
-        ("B", "Das verspreche ich Ihnen. Beim nächsten Mal bin ich eine Stunde früher da!", "Je vous le promets. La prochaine fois je serai là une heure plus tôt !"),
+    ("Le métier", [
+        ("A", "Was bist du von Beruf?", "Quel est ton métier ?"),
+        ("B", "Ich bin Krankenpfleger.", "Je suis infirmier."),
+        ("A", "Wo arbeitest du?", "Où travailles-tu ?"),
+        ("B", "Im Krankenhaus. Und du?", "À l'hôpital. Et toi ?"),
+        ("A", "Ich bin Mechaniker.", "Je suis mécanicien."),
+        ("B", "Das ist ein guter Beruf.", "C'est un bon métier."),
     ]),
-    ("À la banque", [
-        ("A", "Wie kann ich Geld an meine Mutter nach Kamerun überweisen?", "Comment puis-je envoyer de l'argent à ma mère au Cameroun ?"),
-        ("B", "Das geht per Auslandsüberweisung. Haben Sie die Kontodaten Ihrer Mutter?", "Cela se fait par virement international. Avez-vous les coordonnées bancaires de votre mère ?"),
-        ("A", "Ich habe nur den Namen und die Kontonummer, aber keine IBAN.", "J'ai seulement le nom et le numéro de compte, mais pas d'IBAN."),
-        ("B", "Ohne IBAN und BIC geht es leider nicht. Können Sie Ihre Mutter kurz anrufen?", "Sans IBAN et BIC, ce n'est malheureusement pas possible. Pouvez-vous appeler brièvement votre mère ?"),
-        ("A", "Moment ... Sie schickt mir die Nummern per Nachricht. Hier sind sie.", "Un instant... Elle m'envoie les numéros par message. Les voici."),
-        ("B", "Sehr gut. Wie viel möchten Sie überweisen?", "Très bien. Combien voulez-vous virer ?"),
-        ("A", "Zweihundert Euro. Was kostet das an Gebühren?", "Deux cents euros. Combien cela coûte-t-il en frais ?"),
-        ("B", "Die Gebühr beträgt fünfzehn Euro. Den Wechselkurs sehen Sie auf diesem Zettel.", "Les frais s'élèvent à quinze euros. Vous voyez le taux de change sur ce papier."),
-        ("A", "Wann kommt das Geld in Kamerun an?", "Quand l'argent arrive-t-il au Cameroun ?"),
-        ("B", "In der Regel nach zwei bis drei Werktagen, also spätestens am Donnerstag.", "En règle générale après deux à trois jours ouvrables, donc au plus tard jeudi."),
+    ("La famille", [
+        ("A", "Hast du Geschwister?", "As-tu des frères et sœurs ?"),
+        ("B", "Ja, einen Bruder und zwei Schwestern.", "Oui, un frère et deux sœurs."),
+        ("A", "Wie alt ist dein Bruder?", "Quel âge a ton frère ?"),
+        ("B", "Er ist zwölf.", "Il a douze ans."),
+        ("A", "Und deine Eltern?", "Et tes parents ?"),
+        ("B", "Sie wohnen in Yaoundé.", "Ils habitent à Yaoundé."),
     ]),
-    ("À la poste", [
-        ("A", "Eine Bewerbung per Einschreiben, bitte. Wie funktioniert das?", "Une candidature en recommandé, s'il vous plaît. Comment ça marche ?"),
-        ("B", "Dann brauche ich den Brief. Ist er schon in einem Umschlag?", "Alors il me faut la lettre. Est-elle déjà dans une enveloppe ?"),
-        ("A", "Ja, hier. Wie muss ich die Adresse schreiben?", "Oui, voici. Comment dois-je écrire l'adresse ?"),
-        ("B", "Links oben steht der Absender, rechts unten der Empfänger mit der Postleitzahl.", "En haut à gauche, l'expéditeur, en bas à droite, le destinataire avec le code postal."),
-        ("A", "Die Firma sitzt in Leipzig. Die Postleitzahl ist null-vier-eins-null-neun.", "L'entreprise est à Leipzig. Le code postal est zéro-quatre-un-zéro-neuf."),
-        ("B", "Gut. Möchten Sie einen Rückschein? Dann bekommen Sie eine Bestätigung, dass der Brief angekommen ist.", "Bien. Voulez-vous un accusé de réception ? Vous aurez ainsi la confirmation que la lettre est arrivée."),
-        ("A", "Ja, bitte. Was kostet das alles zusammen?", "Oui, s'il vous plaît. Combien cela coûte-t-il en tout ?"),
-        ("B", "Das Einschreiben kostet vier Euro, der Rückschein noch einmal einen Euro fünfzig extra.", "Le recommandé coûte quatre euros, l'accusé de réception un euro cinquante de plus."),
-        ("A", "Bis wann ist der Brief in Leipzig? Die Frist endet am Freitag.", "Quand la lettre sera-t-elle à Leipzig ? Le délai se termine vendredi."),
-        ("B", "Morgen oder übermorgen. Dann drücke ich Ihnen die Daumen für die Stelle!", "Demain ou après-demain. Alors je croise les doigts pour vous pour ce poste !"),
+    ("L'anniversaire", [
+        ("A", "Wann hast du Geburtstag?", "Quand est ton anniversaire ?"),
+        ("B", "Am zehnten Mai.", "Le dix mai."),
+        ("A", "Das ist ja morgen!", "Mais c'est demain !"),
+        ("B", "Ja, ich mache eine kleine Party.", "Oui, je fais une petite fête."),
+        ("A", "Toll! Wie alt wirst du?", "Génial ! Quel âge vas-tu avoir ?"),
+        ("B", "Ich werde zwanzig.", "Je vais avoir vingt ans."),
     ]),
-    ("Au magasin de vêtements", [
-        ("A", "Schauen Sie, diesen Pullover habe ich gestern gekauft, aber er ist zu eng.", "Regardez, j'ai acheté ce pull hier, mais il est trop serré."),
-        ("B", "Haben Sie den Kassenzettel noch? Dann können Sie ihn umtauschen.", "Avez-vous encore le ticket de caisse ? Alors vous pouvez l'échanger."),
-        ("A", "Ja, hier ist er. Gibt es den Pullover auch eine Größe größer?", "Oui, le voici. Y a-t-il ce pull aussi en une taille au-dessus ?"),
-        ("B", "Ich sehe nach. In Grau haben wir Größe L, in Blau leider nicht mehr.", "Je regarde. En gris nous avons la taille L, en bleu malheureusement plus."),
-        ("A", "Grau ist mir zu langweilig. Haben Sie ihn vielleicht in Grün?", "Le gris est trop ennuyeux pour moi. L'avez-vous peut-être en vert ?"),
-        ("B", "Grün haben wir nur noch in M. Möchten Sie lieber einen Gutschein?", "Le vert, nous ne l'avons plus qu'en M. Préférez-vous un bon d'achat ?"),
-        ("A", "Wofür gilt der Gutschein?", "Pour quoi ce bon est-il valable ?"),
-        ("B", "Sie können ihn ein Jahr lang im ganzen Geschäft benutzen, auch für Hosen oder Schuhe.", "Vous pouvez l'utiliser pendant un an dans tout le magasin, aussi pour des pantalons ou des chaussures."),
-        ("A", "Dann nehme ich den Gutschein. Die Schuhe dort sind sowieso viel schöner als der Pullover.", "Alors je prends le bon. Ces chaussures là-bas sont de toute façon bien plus belles que le pull."),
-        ("B", "Probieren Sie die Schuhe aber diesmal vor dem Kauf an!", "Mais essayez les chaussures avant de les acheter, cette fois !"),
-    ]),
-    ("Au magasin de téléphones", [
-        ("A", "Hallo, ich brauche eine deutsche SIM-Karte. Welche Tarife haben Sie?", "Bonjour, il me faut une carte SIM allemande. Quels forfaits avez-vous ?"),
-        ("B", "Möchten Sie einen Vertrag oder eine Prepaid-Karte?", "Voulez-vous un contrat ou une carte prépayée ?"),
-        ("A", "Ich bleibe nur sechs Monate hier. Was ist besser?", "Je ne reste ici que six mois. Qu'est-ce qui est mieux ?"),
-        ("B", "Dann empfehle ich Prepaid. Da gibt es keinen Vertrag, und Sie können jederzeit wechseln.", "Alors je recommande la prépayée. Il n'y a pas de contrat et vous pouvez changer à tout moment."),
-        ("A", "Wie viel Datenvolumen bekomme ich?", "Combien de données mobiles ai-je ?"),
-        ("B", "Zehn Gigabyte für fünfzehn Euro im Monat. Telefonieren in Deutschland ist inklusive.", "Dix gigaoctets pour quinze euros par mois. Les appels en Allemagne sont inclus."),
-        ("A", "Ich telefoniere viel mit meiner Familie in Kamerun. Geht das auch?", "J'appelle beaucoup ma famille au Cameroun. Est-ce possible aussi ?"),
-        ("B", "Das kostet extra. Aber mit WhatsApp telefonieren Sie über das Datenvolumen.", "Cela coûte en plus. Mais avec WhatsApp vous appelez avec vos données mobiles."),
-        ("A", "Ach so, das ist praktisch. Wie lade ich das Guthaben auf?", "Ah bon, c'est pratique. Comment recharger mon crédit ?"),
-        ("B", "Ganz einfach: im Supermarkt an der Kasse oder per App. Dann kann Ihre Familie Sie bald anrufen.", "Très simple : au supermarché à la caisse ou par appli. Alors votre famille pourra bientôt vous appeler."),
-    ]),
-    ("À la bibliothèque", [
-        ("A", "Leider sind meine Bücher seit einer Woche überfällig. Was muss ich jetzt tun?", "Malheureusement mes livres sont en retard depuis une semaine. Que dois-je faire maintenant ?"),
-        ("B", "Das ist nicht schlimm. Die Mahngebühr beträgt zehn Cent pro Tag und Buch.", "Ce n'est pas grave. La pénalité de retard est de dix centimes par jour et par livre."),
-        ("A", "Ich habe drei Bücher. Wie viel muss ich bezahlen?", "J'ai trois livres. Combien dois-je payer ?"),
-        ("B", "Drei Bücher, sieben Tage: Das macht zwei Euro zehn.", "Trois livres, sept jours : cela fait deux euros dix."),
-        ("A", "Hier, bitte. Kann ich ein Buch noch einmal verlängern? Ich bin nicht fertig.", "Tenez. Puis-je encore renouveler un livre ? Je n'ai pas fini."),
-        ("B", "Ja, einmal. Das geht auch online mit Ihrer Kundennummer.", "Oui, une fois. Cela se fait aussi en ligne avec votre numéro de client."),
-        ("A", "Gut. Und gibt es hier einen ruhigen Platz zum Lernen?", "Bien. Et y a-t-il ici un endroit calme pour étudier ?"),
-        ("B", "Im Lesesaal im ersten Stock. Dort darf man nicht telefonieren und nicht essen.", "Dans la salle de lecture au premier étage. On n'y a le droit ni de téléphoner ni de manger."),
-        ("A", "Ich muss auch ein paar Seiten kopieren. Gibt es einen Kopierer?", "Je dois aussi photocopier quelques pages. Y a-t-il une photocopieuse ?"),
-        ("B", "Ja, neben dem Eingang. Aber bitte bringen Sie die Bücher nächstes Mal pünktlich zurück!", "Oui, à côté de l'entrée. Mais rapportez les livres à temps la prochaine fois, s'il vous plaît !"),
-    ]),
-    ("Au cours d'allemand", [
-        ("A", "Moin! Hast du die Hausaufgabe schon gemacht?", "Salut ! As-tu déjà fait les devoirs ?"),
-        ("B", "Nein, die Artikel machen mich verrückt. Warum heißt es der Tisch, aber die Lampe?", "Non, les articles me rendent fou. Pourquoi dit-on « der Tisch » mais « die Lampe » ?"),
-        ("A", "Dafür gibt es keine feste Regel. Du musst jedes Wort mit dem Artikel lernen.", "Il n'y a pas de règle fixe pour ça. Il faut apprendre chaque mot avec son article."),
-        ("B", "Das ist so anstrengend! Wie lernst du die Wörter?", "C'est tellement fatigant ! Comment apprends-tu les mots ?"),
-        ("A", "Ich klebe kleine Zettel an alle Dinge in meiner Wohnung.", "Je colle de petits papiers sur toutes les choses de mon appartement."),
-        ("B", "Die Idee ist gut! Dann sehe ich die Artikel jeden Tag.", "Bonne idée ! Alors je vois les articles tous les jours."),
-        ("A", "Genau. Und vor der Prüfung nächste Woche fragen wir uns gegenseitig ab.", "Exactement. Et avant l'examen de la semaine prochaine, nous nous interrogeons mutuellement."),
-        ("B", "Ich habe Angst vor dem mündlichen Teil.", "J'ai peur de l'épreuve orale."),
-        ("A", "Du sprichst doch schon gut! Du musst nur keine Angst vor Fehlern haben.", "Mais tu parles déjà bien ! Il ne faut juste pas avoir peur des erreurs."),
-        ("B", "Dann lernen wir ab heute jeden Abend zusammen. Einverstanden?", "Alors nous apprenons ensemble tous les soirs à partir d'aujourd'hui. D'accord ?"),
-    ]),
-    ("À l'université", [
-        ("A", "Hast du kurz Zeit? Ich verstehe meinen Stundenplan nicht.", "As-tu un instant ? Je ne comprends pas mon emploi du temps."),
-        ("B", "Klar. Zeig mal. Hier steht die Vorlesung, das ist der große Hörsaal.", "Bien sûr. Montre. Ici c'est le cours magistral, dans le grand amphithéâtre."),
-        ("A", "Und was ist ein Seminar? Ist das etwas anderes?", "Et qu'est-ce qu'un séminaire ? Est-ce différent ?"),
-        ("B", "Ja, im Seminar sind wir weniger Leute, und wir diskutieren. Du musst dort ein Referat halten.", "Oui, au séminaire nous sommes moins nombreux et nous discutons. Tu dois y faire un exposé."),
-        ("A", "Ein Referat? Ich muss vor allen sprechen? Das ist schwierig für mich!", "Un exposé ? Je dois parler devant tout le monde ? C'est difficile pour moi !"),
-        ("B", "Keine Sorge, das macht jeder einmal im Semester. Mit Notizen geht es gut.", "Pas de souci, tout le monde le fait une fois par semestre. Avec des notes, ça se passe bien."),
-        ("A", "Wo bekomme ich meinen Studentenausweis?", "Où puis-je obtenir ma carte d'étudiant ?"),
-        ("B", "Im Sekretariat, Zimmer 12. Mit dem Ausweis isst du auch billiger in der Mensa.", "Au secrétariat, salle 12. Avec la carte, tu manges aussi moins cher au restaurant universitaire."),
-        ("A", "Sehr gut! Gibt es dort auch vegetarisches Essen?", "Très bien ! Y a-t-il aussi des repas végétariens là-bas ?"),
-        ("B", "Klar! Treffen wir uns um halb eins vor der Mensa? Dann zeige ich es dir.", "Bien sûr ! On se retrouve à midi et demi devant le restaurant universitaire ? Je te le montrerai."),
-    ]),
-    ("Un entretien d'embauche", [
-        ("A", "Guten Tag, Herr Okafor. Schön, dass Sie gekommen sind. Bitte setzen Sie sich.", "Bonjour, Monsieur Okafor. Je suis contente que vous soyez venu. Asseyez-vous, je vous prie."),
-        ("B", "Guten Tag, Frau Lange. Ich freue mich über die Einladung.", "Bonjour, Madame Lange. Je suis heureux de cette invitation."),
-        ("A", "Wo haben Sie bisher gearbeitet?", "Où avez-vous travaillé jusqu'à présent ?"),
-        ("B", "Ich habe drei Jahre in einem Hotel in Douala gearbeitet, an der Rezeption.", "J'ai travaillé trois ans dans un hôtel à Douala, à la réception."),
-        ("A", "Was waren dort Ihre Aufgaben?", "Quelles étaient vos tâches là-bas ?"),
-        ("B", "Ich habe Gäste begrüßt, Zimmer gebucht und Beschwerden bearbeitet.", "J'ai accueilli les clients, réservé des chambres et traité les réclamations."),
-        ("A", "Warum möchten Sie jetzt bei uns arbeiten?", "Pourquoi voulez-vous maintenant travailler chez nous ?"),
-        ("B", "Weil ich in Deutschland neue Erfahrungen sammeln und mein Deutsch verbessern möchte.", "Parce que je veux acquérir de nouvelles expériences en Allemagne et améliorer mon allemand."),
-        ("A", "Die Probezeit dauert sechs Monate, und das Gehalt liegt bei zweitausend Euro brutto.", "La période d'essai dure six mois et le salaire est de deux mille euros brut."),
-        ("B", "Das klingt gut. Ich warte gespannt auf Ihren Anruf.", "Cela me convient. J'attends votre appel avec impatience."),
-    ]),
-    ("Au bureau", [
-        ("A", "Willkommen im Team, Herr Diallo! Das hier ist Ihr Schreibtisch.", "Bienvenue dans l'équipe, Monsieur Diallo ! Voici votre bureau."),
-        ("B", "Vielen Dank, Frau Klein. Der Platz am Fenster gefällt mir sehr.", "Merci beaucoup, Madame Klein. La place près de la fenêtre me plaît beaucoup."),
-        ("A", "Hier ist Ihre Zugangskarte. Damit öffnen Sie die Haustür und das Büro.", "Voici votre badge d'accès. Avec lui vous ouvrez la porte d'entrée et le bureau."),
-        ("B", "Und wie bekomme ich meinen Computer-Zugang?", "Et comment obtiens-je mon accès à l'ordinateur ?"),
-        ("A", "Die IT schickt Ihnen heute die Daten per E-Mail. Übrigens: Hier duzen wir uns alle.", "Le service informatique vous envoie vos identifiants par e-mail aujourd'hui. D'ailleurs, ici nous nous tutoyons tous."),
-        ("B", "Gern. Dann bin ich Moussa. Wann ist die Mittagspause?", "Volontiers. Alors je suis Moussa. Quand est la pause de midi ?"),
-        ("A", "Von zwölf bis eins. Ich bin Sabine. Wir essen meistens in der Kantine.", "De midi à une heure. Je suis Sabine. Nous mangeons le plus souvent à la cantine."),
-        ("B", "Gibt es dort auch Essen ohne Schweinefleisch? Ich esse kein Schweinefleisch.", "Y a-t-il aussi des repas sans porc là-bas ? Je ne mange pas de porc."),
-        ("A", "Ja, jeden Tag gibt es ein Gericht ohne Schwein und ein vegetarisches.", "Oui, chaque jour il y a un plat sans porc et un végétarien."),
-        ("B", "Das ist super. Dann komme ich heute gern mit euch in die Kantine.", "C'est super. Alors je viens volontiers avec vous à la cantine aujourd'hui."),
-    ]),
-    ("Visiter un appartement", [
-        ("A", "Darf ich beim Rundgang Fotos machen? Ich möchte sie meiner Frau schicken.", "Puis-je prendre des photos pendant la visite ? Je voudrais les envoyer à ma femme."),
-        ("B", "Aber sicher. Das hier ist die Einbauküche. Herd und Kühlschrank sind im Preis dabei.", "Bien sûr. Voici la cuisine équipée. La cuisinière et le réfrigérateur sont compris dans le prix."),
-        ("A", "Das ist praktisch. Wie wird die Wohnung geheizt?", "C'est pratique. Comment l'appartement est-il chauffé ?"),
-        ("B", "Mit einer Zentralheizung. Das Warmwasser ist inklusive.", "Avec un chauffage central. L'eau chaude est incluse."),
-        ("A", "Dürfen wir ein Haustier haben? Wir haben eine kleine Katze.", "Avons-nous le droit d'avoir un animal ? Nous avons une petite chatte."),
-        ("B", "Katzen sind kein Problem.", "Les chats ne posent pas de problème."),
-        ("A", "Gibt es einen Kellerraum und einen Platz für unsere Fahrräder?", "Y a-t-il une cave et un endroit pour nos vélos ?"),
-        ("B", "Ja, jede Wohnung hat einen Kellerraum, und die Fahrräder stehen im Hof unter dem Dach.", "Oui, chaque logement a une cave, et les vélos sont rangés dans la cour sous un auvent."),
-        ("A", "Wie hoch ist die Kaution?", "À combien s'élève la caution ?"),
-        ("B", "Drei Monatsmieten, also eintausendachthundert Euro. Soll ich Ihnen den Mietvertrag per E-Mail schicken?", "Trois mois de loyer, soit mille huit cents euros. Dois-je vous envoyer le contrat de location par e-mail ?"),
-    ]),
-    ("Une fête", [
-        ("A", "Schön dich zu sehen! Komm rein, die Party hat schon angefangen.", "Content de te voir ! Entre, la fête a déjà commencé."),
-        ("B", "Entschuldige die Verspätung. Ich habe einen Kuchen mitgebracht.", "Excuse mon retard. J'ai apporté un gâteau."),
-        ("A", "Oh, super! Stell ihn auf den Tisch in der Küche. Möchtest du was zu trinken?", "Oh, super ! Pose-le sur la table de la cuisine. Veux-tu boire quelque chose ?"),
-        ("B", "Hast du Limonade? Ich muss später noch fahren.", "As-tu de la limonade ? Je dois encore conduire plus tard."),
-        ("A", "Klar, im Kühlschrank. Und nimm dir ruhig Chips, die sind ganz frisch.", "Bien sûr, au frigo. Et sers-toi des chips, ils sont tout frais."),
-        ("B", "Wer sind die vielen Leute? Ich kenne fast niemanden.", "Qui sont tous ces gens ? Je ne connais presque personne."),
-        ("A", "Das sind meine Kollegen und ein paar Nachbarn. Ich stelle dich gleich vor.", "Ce sont mes collègues et quelques voisins. Je te présente tout de suite."),
-        ("B", "Die Musik ist ziemlich laut. Beschweren sich die Nachbarn nicht?", "La musique est assez forte. Les voisins ne se plaignent-ils pas ?"),
-        ("A", "Nein, sie sind ja selbst da! Hör mal, jetzt läuft dein Lieblingslied.", "Non, ils sont là eux-mêmes ! Écoute, voilà ta chanson préférée."),
-        ("B", "Dann trinken wir auf die Nachbarn: Prost! Und jetzt tanzen wir!", "Alors buvons aux voisins : santé ! Et maintenant, dansons !"),
-    ]),
-    ("Un anniversaire", [
-        ("A", "Psst! Nächsten Freitag hat Lena Geburtstag. Wir machen eine Überraschung.", "Chut ! Vendredi prochain, c'est l'anniversaire de Lena. Nous préparons une surprise."),
-        ("B", "Gute Idee! Wo werden wir feiern?", "Bonne idée ! Où allons-nous fêter ça ?"),
-        ("A", "Bei mir zu Hause. Lena wird denken, dass wir nur zusammen essen gehen.", "Chez moi. Lena va penser que nous allons seulement dîner ensemble."),
-        ("B", "Und wer backt die Torte?", "Et qui fait le gâteau ?"),
-        ("A", "Ich backe sie selbst, eine Schokoladentorte mit fünfundzwanzig Kerzen.", "Je le fais moi-même, un gâteau au chocolat avec vingt-cinq bougies."),
-        ("B", "Dann bringe ich die Getränke und die Musik mit.", "Alors j'apporte les boissons et la musique."),
-        ("A", "Hast du schon ein Geschenk für sie?", "As-tu déjà un cadeau pour elle ?"),
-        ("B", "Ja, einen roten Schal. Sie friert im Winter immer.", "Oui, une écharpe rouge. Elle a toujours froid en hiver."),
-        ("A", "Perfekt. Wir laden auch ihre Schwester ein. Aber niemand darf Lena etwas verraten!", "Parfait. Nous invitons aussi sa sœur. Mais personne ne doit rien révéler à Lena !"),
-        ("B", "Abgemacht, ich sage kein Wort. Mein Mund bleibt zu!", "Entendu, je ne dis pas un mot. Ma bouche reste fermée !"),
-    ]),
-    ("Une invitation à dîner", [
-        ("A", "Haben Sie am Samstag schon etwas vor, Herr Weber?", "Avez-vous déjà quelque chose de prévu samedi, Monsieur Weber ?"),
-        ("B", "Am Samstag? Nein, bisher noch nicht. Warum fragen Sie?", "Samedi ? Non, pas encore. Pourquoi demandez-vous ?"),
-        ("A", "Meine Frau und ich möchten Sie und Ihre Frau zum Abendessen einladen.", "Ma femme et moi aimerions vous inviter, vous et votre épouse, à dîner."),
-        ("B", "Das ist sehr freundlich! Um wie viel Uhr sollen wir kommen?", "C'est très aimable ! À quelle heure devons-nous venir ?"),
-        ("A", "Kommen Sie bitte um halb acht, dann essen wir um acht.", "Venez à dix-neuf heures trente, s'il vous plaît, nous mangerons à vingt heures."),
-        ("B", "Meine Frau hat leider eine Erdnussallergie. Ist das ein Problem?", "Ma femme a malheureusement une allergie aux arachides. Est-ce un problème ?"),
-        ("A", "Kein Problem, ich koche ohne Erdnüsse. Mögen Sie Fisch?", "Pas de problème, je cuisine sans arachides. Aimez-vous le poisson ?"),
-        ("B", "Ja, sehr gern, besonders gegrillten Fisch.", "Oui, beaucoup, surtout le poisson grillé."),
-        ("A", "Perfekt, dann gibt es Fisch mit Kartoffeln und Salat. Zum Nachtisch gibt es Obst.", "Parfait, alors il y aura du poisson avec des pommes de terre et de la salade. En dessert, des fruits."),
-        ("B", "Wunderbar. Wir bringen Blumen und eine Flasche Saft mit. Bis Samstag!", "Merveilleux. Nous apportons des fleurs et une bouteille de jus. À samedi !"),
-    ]),
-    ("Au cinéma", [
-        ("A", "Gibt es den neuen Film auch im Original mit Untertiteln?", "Le nouveau film existe-t-il aussi en version originale sous-titrée ?"),
-        ("B", "Ja, aber nur in der Spätvorstellung um zweiundzwanzig Uhr fünfzehn.", "Oui, mais seulement à la séance tardive de vingt-deux heures quinze."),
-        ("A", "Das ist ein bisschen spät. Läuft er auch am Nachmittag auf Deutsch?", "C'est un peu tard. Passe-t-il aussi l'après-midi en allemand ?"),
-        ("B", "Ja, um sechzehn Uhr, aber dann ist er synchronisiert.", "Oui, à seize heures, mais il est alors doublé."),
-        ("A", "Ich verstehe noch nicht alles. Dann nehme ich die Spätvorstellung.", "Je ne comprends pas encore tout. Alors je prends la séance tardive."),
-        ("B", "Gut. Wie viele Karten möchten Sie, und welche Reihe?", "Bien. Combien de billets voulez-vous, et quel rang ?"),
-        ("A", "Eine Karte, bitte, in der Mitte, nicht zu nah an der Leinwand.", "Un billet, s'il vous plaît, au milieu, pas trop près de l'écran."),
-        ("B", "Reihe zehn, Platz acht ist frei. Das kostet neun Euro fünfzig, für Studenten acht Euro.", "Rang dix, la place huit est libre. Cela coûte neuf euros cinquante, huit euros pour les étudiants."),
-        ("A", "Ich bin Student. Hier ist mein Ausweis.", "Je suis étudiant. Voici ma carte."),
-        ("B", "Dann sind es acht Euro. Wollen Sie dazu noch Popcorn? Das große Menü ist heute günstiger.", "Alors ça fait huit euros. Voulez-vous aussi du pop-corn ? Le grand menu est moins cher aujourd'hui."),
-    ]),
-    ("Au stade", [
-        ("A", "Los, beeil dich, der Anpfiff ist in fünf Minuten!", "Allez, dépêche-toi, le coup d'envoi est dans cinq minutes !"),
-        ("B", "Ich komme ja schon! Ich habe meinen Fanschal nicht gefunden.", "J'arrive ! Je n'ai pas trouvé mon écharpe de supporter."),
-        ("A", "Egal. Hast du die Tickets? Wir haben Stehplätze in der Kurve.", "Peu importe. As-tu les billets ? Nous avons des places debout dans le virage."),
-        ("B", "Hier, beide Tickets. Siehst du, die Spieler laufen schon auf den Rasen!", "Voici, les deux billets. Tu vois, les joueurs entrent déjà sur la pelouse !"),
-        ("A", "Unsere Mannschaft spielt heute gegen den Tabellenführer.", "Notre équipe joue aujourd'hui contre le leader du classement."),
-        ("B", "Dann wird es schwer. Aber wir haben den besseren Torwart.", "Alors ce sera dur. Mais nous avons le meilleur gardien."),
-        ("A", "Foul! Der Schiedsrichter pfeift Elfmeter!", "Faute ! L'arbitre siffle un penalty !"),
-        ("B", "Elfmeter für uns! Der Kapitän nimmt Anlauf ... und Tor!", "Penalty pour nous ! Le capitaine prend son élan... et but !"),
-        ("A", "Wahnsinn, wir führen! Ich schreie so laut, dass ich kaum noch sprechen kann.", "C'est de la folie, nous menons ! Je crie si fort que je peux à peine parler."),
-        ("B", "Ich auch! Morgen sind wir beide heiser.", "Moi aussi ! Demain nous serons tous les deux enroués."),
-    ]),
-    ("À la plage", [
-        ("A", "Schau mal, die rote Flagge! Heute dürfen wir nicht ins Wasser.", "Regarde, le drapeau rouge ! Aujourd'hui nous n'avons pas le droit d'aller dans l'eau."),
-        ("B", "Warum nicht? Das Meer sieht doch ganz ruhig aus.", "Pourquoi pas ? La mer a pourtant l'air très calme."),
-        ("A", "Die Wellen sind gefährlich, hat der Rettungsschwimmer gesagt. Es gibt starke Strömungen.", "Les vagues sont dangereuses, a dit le maître-nageur. Il y a de forts courants."),
-        ("B", "Schade. Dann bauen wir eine Sandburg.", "Dommage. Alors construisons un château de sable."),
-        ("A", "Gute Idee. Ich hole Eimer und Schaufel aus der Tasche.", "Bonne idée. Je sors le seau et la pelle du sac."),
-        ("B", "Sieh mal, hier liegen so viele Muscheln! Die sammle ich für die Burg.", "Regarde, il y a tellement de coquillages ici ! Je les ramasse pour le château."),
-        ("A", "Hast du dich schon eingecremt? Die Sonne ist heute stark.", "T'es-tu déjà mis de la crème ? Le soleil est fort aujourd'hui."),
-        ("B", "Ja, vor einer Stunde. Du auch? Dein Rücken ist schon ganz rot.", "Oui, il y a une heure. Et toi ? Ton dos est déjà tout rouge."),
-        ("A", "Oh nein, dann gehe ich lieber unter den Sonnenschirm.", "Oh non, alors je vais plutôt sous le parasol."),
-        ("B", "Gut. Aber wir müssen schnell sein, sonst kommt die Flut vor der Burg!", "Bien. Mais nous devons faire vite, sinon la marée montante arrive avant le château !"),
+    ("Demander l'heure", [
+        ("A", "Entschuldigung, wie spät ist es?", "Excusez-moi, quelle heure est-il ?"),
+        ("B", "Es ist halb neun.", "Il est huit heures et demie."),
+        ("A", "Oh, schon so spät!", "Oh, déjà si tard !"),
+        ("B", "Haben Sie einen Termin?", "Vous avez un rendez-vous ?"),
+        ("A", "Ja, um neun Uhr.", "Oui, à neuf heures."),
+        ("B", "Dann viel Glück!", "Alors bonne chance !"),
     ]),
     ("Le temps qu'il fait", [
-        ("A", "Sieh mal aus dem Fenster: Es schneit!", "Regarde par la fenêtre : il neige !"),
-        ("B", "Du freust dich ja wie ein Kind! Hast du noch nie Schnee gesehen?", "Tu te réjouis comme un enfant ! N'as-tu jamais vu de neige ?"),
-        ("A", "Nein, in Kamerun gibt es keinen Schnee. Ich muss ihn unbedingt anfassen.", "Non, au Cameroun il n'y a pas de neige. Il faut absolument que je la touche."),
-        ("B", "Dann zieh dich warm an. Draußen sind es minus drei Grad.", "Alors habille-toi chaudement. Dehors il fait moins trois degrés."),
-        ("A", "Minus drei? Brr! Ich habe keine Mütze und keine Handschuhe.", "Moins trois ? Brr ! Je n'ai ni bonnet ni gants."),
-        ("B", "Du kannst meine alten nehmen. Und nimm den dicken Schal.", "Tu peux prendre mes vieux. Et prends la grosse écharpe."),
-        ("A", "Das ist lieb von dir! Ist es auf den Straßen nicht glatt?", "C'est gentil de ta part ! Les rues ne sont-elles pas glissantes ?"),
-        ("B", "Doch, es gibt Glatteis. Geh langsam und mach kleine Schritte.", "Si, il y a du verglas. Marche lentement et fais de petits pas."),
-        ("A", "Wie ein Pinguin! Und was machen die Leute im Winter sonst?", "Comme un pingouin ! Et que font les gens d'autre en hiver ?"),
-        ("B", "Sie fahren Schlitten und trinken heißen Tee. Du wirst den Winter lieben!", "Ils font de la luge et boivent du thé chaud. Tu vas adorer l'hiver !"),
+        ("A", "Wie ist das Wetter heute?", "Quel temps fait-il aujourd'hui ?"),
+        ("B", "Es ist sonnig und warm.", "Il fait beau et chaud."),
+        ("A", "Und morgen?", "Et demain ?"),
+        ("B", "Morgen regnet es.", "Demain, il pleut."),
+        ("A", "Dann nehme ich einen Regenschirm.", "Alors je prends un parapluie."),
+        ("B", "Gute Idee!", "Bonne idée !"),
     ]),
-    ("Projets de vacances", [
-        ("A", "Wohin sollen wir im Herbst fahren? Ich habe zwei Wochen Urlaub.", "Où devrions-nous aller en automne ? J'ai deux semaines de congé."),
-        ("B", "Ich möchte gern nach Berlin fahren. Dort gibt es viele Sehenswürdigkeiten.", "J'aimerais aller à Berlin. Il y a beaucoup de monuments à visiter là-bas."),
-        ("A", "Berlin ist teuer. Wo können wir übernachten?", "Berlin est cher. Où pouvons-nous dormir ?"),
-        ("B", "In einer Jugendherberge. Dort kostet ein Bett nur zwanzig Euro pro Nacht.", "Dans une auberge de jeunesse. Un lit n'y coûte que vingt euros par nuit."),
-        ("A", "Und womit fahren wir? Der Zug ist billiger als das Flugzeug.", "Et avec quoi voyageons-nous ? Le train est moins cher que l'avion."),
-        ("B", "Mit dem Zug. Ich habe im Reiseführer gelesen, dass die Fahrt sechs Stunden dauert.", "En train. J'ai lu dans le guide de voyage que le trajet dure six heures."),
-        ("A", "Was möchtest du dort unbedingt sehen?", "Qu'est-ce que tu veux absolument voir là-bas ?"),
-        ("B", "Das Brandenburger Tor und die Reste der Mauer. Und du?", "La porte de Brandebourg et les vestiges du Mur. Et toi ?"),
-        ("A", "Ich will auf den Fernsehturm. Wenn das Wetter schön ist, sieht man die ganze Stadt.", "Je veux monter à la tour de télévision. Quand il fait beau, on voit toute la ville."),
-        ("B", "Dann buchen wir morgen die Tickets, und im Oktober geht es los!", "Alors nous réservons les billets demain, et en octobre nous partons !"),
+    ("Au café", [
+        ("A", "Was möchten Sie trinken?", "Que voulez-vous boire ?"),
+        ("B", "Einen Kaffee mit Milch, bitte.", "Un café au lait, s'il vous plaît."),
+        ("A", "Möchten Sie auch Kuchen?", "Voulez-vous aussi du gâteau ?"),
+        ("B", "Nein, danke. Was kostet das?", "Non, merci. Combien ça coûte ?"),
+        ("A", "Zwei Euro fünfzig.", "Deux euros cinquante."),
+        ("B", "Hier, bitte. Stimmt so.", "Voilà. Gardez la monnaie."),
     ]),
-    ("Bagages perdus", [
-        ("A", "Mein Koffer ist nicht auf dem Gepäckband angekommen.", "Ma valise n'est pas arrivée sur le tapis à bagages."),
-        ("B", "Das tut mir leid. Mit welchem Flug sind Sie angekommen?", "Je suis désolé. Avec quel vol êtes-vous arrivé ?"),
-        ("A", "Mit dem Flug aus Douala, um sechs Uhr morgens.", "Avec le vol de Douala, à six heures du matin."),
-        ("B", "Bitte füllen Sie dieses Formular aus. Beschreiben Sie auch den Inhalt Ihres Koffers.", "Veuillez remplir ce formulaire. Décrivez aussi le contenu de votre valise."),
-        ("A", "Es sind Kleidung, Schuhe und ein Laptop darin. Außerdem hängt ein gelber Anhänger am Griff.", "Il y a des vêtements, des chaussures et un ordinateur portable dedans. De plus, une étiquette jaune est accrochée à la poignée."),
-        ("B", "Das hilft uns sehr. Wo wohnen Sie in Deutschland?", "Cela nous aide beaucoup. Où logez-vous en Allemagne ?"),
-        ("A", "Im Hotel Linde in Frankfurt, bis Sonntag.", "À l'hôtel Linde à Francfort, jusqu'à dimanche."),
-        ("B", "Wir liefern den Koffer ins Hotel, sobald wir ihn gefunden haben.", "Nous livrons la valise à l'hôtel dès que nous l'aurons trouvée."),
-        ("A", "Und was mache ich bis dahin? Ich habe keine Zahnbürste und keine Kleidung.", "Et que fais-je d'ici là ? Je n'ai ni brosse à dents ni vêtements."),
-        ("B", "Wir geben Ihnen ein Notfallpaket und fünfzig Euro für das Nötigste. Spätestens in vierundzwanzig Stunden melden wir uns.", "Nous vous donnons un kit de dépannage et cinquante euros pour le strict nécessaire. Nous vous contactons dans vingt-quatre heures au plus tard."),
+    ("À la boulangerie", [
+        ("A", "Guten Tag! Was darf es sein?", "Bonjour ! Qu'est-ce que ce sera ?"),
+        ("B", "Vier Brötchen, bitte.", "Quatre petits pains, s'il vous plaît."),
+        ("A", "Sonst noch etwas?", "Autre chose ?"),
+        ("B", "Ja, ein Brot.", "Oui, un pain."),
+        ("A", "Das macht drei Euro.", "Ça fait trois euros."),
+        ("B", "Bitte schön.", "Voilà."),
     ]),
-    ("Objet trouvé", [
-        ("A", "Ich habe eine Geldbörse auf der Parkbank gefunden. Was soll ich tun?", "J'ai trouvé un porte-monnaie sur un banc du parc. Que dois-je faire ?"),
-        ("B", "Dann sind Sie hier richtig, das ist das Fundbüro. Wo haben Sie sie gefunden?", "Alors vous êtes au bon endroit, ici c'est le bureau des objets trouvés. Où l'avez-vous trouvé ?"),
-        ("A", "Im Stadtpark, neben dem Spielplatz, heute Morgen um acht.", "Dans le parc municipal, à côté de l'aire de jeux, ce matin à huit heures."),
-        ("B", "Ist Geld drin? Wir müssen den Inhalt gemeinsam zählen.", "Y a-t-il de l'argent dedans ? Nous devons compter le contenu ensemble."),
-        ("A", "Ja, etwa vierzig Euro, eine Bankkarte und ein Führerschein.", "Oui, environ quarante euros, une carte bancaire et un permis de conduire."),
-        ("B", "Sehr gut, dann finden wir den Besitzer sicher. Der Führerschein hat ja eine Adresse.", "Très bien, alors nous trouverons sûrement le propriétaire. Le permis comporte une adresse."),
-        ("A", "Bekommt der Besitzer die Geldbörse sofort?", "Le propriétaire récupère-t-il le porte-monnaie tout de suite ?"),
-        ("B", "Wir rufen ihn heute noch an. Er kann sie morgen abholen.", "Nous l'appelons aujourd'hui encore. Il peut venir le chercher demain."),
-        ("A", "Gibt es eigentlich einen Finderlohn?", "Y a-t-il d'ailleurs une récompense pour celui qui trouve ?"),
-        ("B", "Ja, aber nur, wenn der Besitzer es möchte. Auf jeden Fall war das sehr ehrlich von Ihnen.", "Oui, mais seulement si le propriétaire le souhaite. En tout cas, c'était très honnête de votre part."),
+    ("Au supermarché", [
+        ("A", "Entschuldigung, wo ist die Milch?", "Excusez-moi, où est le lait ?"),
+        ("B", "Dort hinten, links.", "Là-bas au fond, à gauche."),
+        ("A", "Und wo finde ich Reis?", "Et où je trouve du riz ?"),
+        ("B", "In Gang drei.", "Dans l'allée trois."),
+        ("A", "Vielen Dank!", "Merci beaucoup !"),
+        ("B", "Gern geschehen.", "Avec plaisir."),
     ]),
-    ("Déclarer un vol", [
-        ("A", "Mein Fahrrad ist weg! Ich habe es um acht Uhr vor dem Bahnhof angeschlossen.", "Mon vélo a disparu ! Je l'avais attaché à huit heures devant la gare."),
-        ("B", "Beruhigen Sie sich bitte. Ich nehme eine Anzeige auf. Wie sieht das Fahrrad aus?", "Calmez-vous, s'il vous plaît. Je prends votre plainte. À quoi ressemble le vélo ?"),
-        ("A", "Es ist ein grünes Mountainbike mit einem schwarzen Sattel und einer Klingel.", "C'est un VTT vert avec une selle noire et une sonnette."),
-        ("B", "Kennen Sie die Rahmennummer? Sie steht normalerweise unten am Rahmen.", "Connaissez-vous le numéro de cadre ? Il se trouve normalement en bas du cadre."),
-        ("A", "Die habe ich zu Hause aufgeschrieben. Ich kann sie morgen bringen.", "Je l'ai notée chez moi. Je peux l'apporter demain."),
-        ("B", "Gut. Was für ein Schloss hatten Sie?", "Bien. Quel genre d'antivol aviez-vous ?"),
-        ("A", "Ein Kettenschloss. Ich verstehe nicht, wie man das aufbrechen kann!", "Un antivol à chaîne. Je ne comprends pas comment on peut le forcer !"),
-        ("B", "Leider kommen solche Fälle oft vor. Waren Sie versichert?", "Malheureusement ce genre de cas arrive souvent. Étiez-vous assuré ?"),
-        ("A", "Ja, ich habe eine Hausratversicherung. Brauche ich ein Dokument von Ihnen?", "Oui, j'ai une assurance habitation. Ai-je besoin d'un document de votre part ?"),
-        ("B", "Ja, die Anzeige mit der Aktennummer. Hier ist sie. Wir melden uns, wenn wir das Rad finden.", "Oui, la plainte avec le numéro de dossier. La voici. Nous vous contactons si nous retrouvons le vélo."),
+    ("Au marché : les fruits", [
+        ("A", "Was kosten die Bananen?", "Combien coûtent les bananes ?"),
+        ("B", "Ein Kilo kostet zwei Euro.", "Un kilo coûte deux euros."),
+        ("A", "Ich nehme ein Kilo.", "J'en prends un kilo."),
+        ("B", "Möchten Sie auch Äpfel?", "Voulez-vous aussi des pommes ?"),
+        ("A", "Ja, drei Äpfel, bitte.", "Oui, trois pommes, s'il vous plaît."),
+        ("B", "Zusammen drei Euro.", "En tout, trois euros."),
     ]),
-    ("Chez le coiffeur", [
-        ("A", "Wie hätten Sie es heute gern? Wieder wie beim letzten Mal?", "Comment le voulez-vous aujourd'hui ? Comme la dernière fois ?"),
-        ("B", "Nein, diesmal an den Seiten etwas kürzer und oben nur ein bisschen.", "Non, cette fois un peu plus court sur les côtés et seulement un petit peu sur le dessus."),
-        ("A", "Soll ich den Bart auch trimmen?", "Dois-je aussi tailler la barbe ?"),
-        ("B", "Ja, bitte. Aber nicht zu kurz. Meine Frau mag ihn so.", "Oui, s'il vous plaît. Mais pas trop court. Ma femme l'aime ainsi."),
-        ("A", "Dann nehme ich nur die Ränder weg. Soll ich den Nacken rasieren?", "Alors je ne retire que les bords. Dois-je raser la nuque ?"),
-        ("B", "Ja, mit dem Rasierer, aber vorsichtig. Das letzte Mal hat es gebrannt.", "Oui, au rasoir, mais avec précaution. La dernière fois, ça a brûlé."),
-        ("A", "Keine Sorge, ich arbeite langsam. Ist das Wasser warm genug?", "Pas d'inquiétude, je travaille lentement. L'eau est-elle assez chaude ?"),
-        ("B", "Ja, es ist perfekt. Hier ist es viel gemütlicher als bei meinem alten Friseur.", "Oui, elle est parfaite. Ici c'est bien plus agréable que chez mon ancien coiffeur."),
-        ("A", "So, fertig! Schauen Sie in den Spiegel. Gefällt es Ihnen?", "Voilà, terminé ! Regardez dans le miroir. Cela vous plaît-il ?"),
-        ("B", "Wunderbar, ich sehe zehn Jahre jünger aus! Dann zahle ich gern den Preis für zwei Schnitte.", "Merveilleux, j'ai l'air dix ans plus jeune ! Alors je paie volontiers le prix de deux coupes."),
-    ]),
-    ("À la caisse du supermarché", [
-        ("A", "Bitte legen Sie Ihre Sachen auf das Band.", "Posez vos affaires sur le tapis, s'il vous plaît."),
-        ("B", "Moment, ich habe noch Pfandflaschen dabei. Kann ich die hier abgeben?", "Un instant, j'ai encore des bouteilles consignées avec moi. Puis-je les rendre ici ?"),
-        ("A", "Ja, stellen Sie sie in den Automaten dort drüben. Er druckt Ihnen einen Pfandbon.", "Oui, mettez-les dans la machine là-bas. Elle vous imprime un bon de consigne."),
-        ("B", "Gut, hier ist der Bon. Kann ich ihn gleich einlösen?", "Bien, voici le bon. Puis-je l'utiliser tout de suite ?"),
-        ("A", "Natürlich. Dann sind es achtzehn Euro sechzig, minus ein Euro fünfzig Pfand: siebzehn Euro zehn.", "Bien sûr. Alors cela fait dix-huit euros soixante, moins un euro cinquante de consigne : dix-sept euros dix."),
-        ("B", "Ich habe auch einen Rabattcoupon für Joghurt. Gilt er noch?", "J'ai aussi un coupon de réduction pour des yaourts. Est-il encore valable ?"),
-        ("A", "Bis heute, er ist also noch gültig. Ich ziehe zwanzig Cent ab. Wie möchten Sie zahlen?", "Jusqu'à aujourd'hui, donc il est encore valable. Je déduis vingt centimes. Comment voulez-vous payer ?"),
-        ("B", "Bar. Ich habe genau zwanzig Euro, das reicht doch?", "En espèces. J'ai exactement vingt euros, cela suffit, non ?"),
-        ("A", "Ja, und ich gebe Ihnen drei Euro zehn zurück. Brauchen Sie eine Tüte?", "Oui, et je vous rends trois euros dix. Avez-vous besoin d'un sac ?"),
-        ("B", "Nein, ich habe meine Stofftasche dabei. Schönen Feierabend noch!", "Non, j'ai mon sac en tissu avec moi. Bonne fin de journée !"),
+    ("Au restaurant", [
+        ("A", "Die Speisekarte, bitte.", "La carte, s'il vous plaît."),
+        ("B", "Hier, bitte. Was möchten Sie?", "Voici. Que désirez-vous ?"),
+        ("A", "Ich nehme den Fisch mit Reis.", "Je prends le poisson avec du riz."),
+        ("B", "Und zu trinken?", "Et comme boisson ?"),
+        ("A", "Ein Wasser, bitte.", "Une eau, s'il vous plaît."),
+        ("B", "Kommt sofort.", "Ça arrive tout de suite."),
     ]),
     ("Commander une pizza", [
-        ("A", "Eine Pizza Margherita, bitte, aber ohne Oliven.", "Une pizza Margherita, s'il vous plaît, mais sans olives."),
-        ("B", "Kein Problem. Möchten Sie sie hier essen oder zum Mitnehmen?", "Pas de problème. Voulez-vous la manger ici ou à emporter ?"),
-        ("A", "Zum Mitnehmen. Gibt es die Pizza auch halb-halb? Meine Tochter mag Salami.", "À emporter. Peut-on avoir la pizza moitié-moitié ? Ma fille aime le salami."),
-        ("B", "Ja, halb Margherita, halb Salami. Wollen Sie extra Käse?", "Oui, moitié Margherita, moitié salami. Voulez-vous du fromage en plus ?"),
-        ("A", "Nein, aber mit Knoblauchsoße, bitte. Wie viel kostet das?", "Non, mais avec de la sauce à l'ail, s'il vous plaît. Combien cela coûte-t-il ?"),
-        ("B", "Neun Euro fünfzig, die Soße kostet fünfzig Cent extra.", "Neuf euros cinquante, la sauce coûte cinquante centimes de plus."),
-        ("A", "Okay. Wie lange muss ich warten? Wir haben großen Hunger.", "D'accord. Combien de temps dois-je attendre ? Nous avons très faim."),
-        ("B", "Der Ofen ist heiß, es dauert nur zehn Minuten. Setzen Sie sich so lange auf die Bank.", "Le four est chaud, cela ne prend que dix minutes. Asseyez-vous en attendant sur le banc."),
-        ("A", "Gut. Haben Sie auch etwas Süßes, zum Beispiel Tiramisu?", "Bien. Avez-vous aussi quelque chose de sucré, par exemple du tiramisu ?"),
-        ("B", "Tiramisu haben wir leider nicht, aber frisches Eis. Soll ich Ihnen zwei Kugeln einpacken?", "Du tiramisu, nous n'en avons malheureusement pas, mais de la glace fraîche. Dois-je vous emballer deux boules ?"),
+        ("A", "Pizza Roma, guten Abend!", "Pizza Roma, bonsoir !"),
+        ("B", "Ich möchte eine Pizza Margherita.", "Je voudrais une pizza Margherita."),
+        ("A", "Groß oder klein?", "Grande ou petite ?"),
+        ("B", "Groß, bitte. Wie lange dauert es?", "Grande, s'il vous plaît. Ça prend combien de temps ?"),
+        ("A", "Dreißig Minuten.", "Trente minutes."),
+        ("B", "Gut, danke!", "D'accord, merci !"),
     ]),
-    ("Une livraison", [
-        ("A", "Lieferservice Hartmann! Sie haben ein Sofa bestellt, richtig?", "Service de livraison Hartmann ! Vous avez commandé un canapé, c'est bien ça ?"),
-        ("B", "Ja, genau. Es ist ziemlich groß. Kommt es überhaupt durch die Tür?", "Oui, exactement. Il est assez grand. Passe-t-il seulement par la porte ?"),
-        ("A", "Wir probieren es. Wohnen Sie im dritten Stock? Gibt es einen Aufzug?", "Nous essayons. Habitez-vous au troisième étage ? Y a-t-il un ascenseur ?"),
-        ("B", "Leider nein, nur eine enge Treppe.", "Malheureusement non, seulement un escalier étroit."),
-        ("A", "Dann tragen wir es zu zweit. Bitte machen Sie den Flur frei.", "Alors nous le portons à deux. Dégagez le couloir, s'il vous plaît."),
-        ("B", "Sofort, ich räume die Schuhe weg. Das Sofa kommt ins Wohnzimmer, ans Fenster.", "Tout de suite, je range les chaussures. Le canapé va dans le salon, près de la fenêtre."),
-        ("A", "Geschafft! Das war knapp, aber es passt.", "Ça y est ! C'était juste, mais ça passe."),
-        ("B", "Es sieht toll aus! Nehmen Sie die Folie bitte wieder mit?", "Il est superbe ! Emportez-vous le film plastique, s'il vous plaît ?"),
-        ("A", "Klar, die entsorgen wir. Bitte unterschreiben Sie noch den Lieferschein.", "Bien sûr, nous la jetons. Signez encore le bon de livraison, s'il vous plaît."),
-        ("B", "Hier, bitte. Jetzt probiere ich es sofort aus, ich setze mich gleich drauf!", "Voici. Maintenant je l'essaie tout de suite, je m'assieds dessus !"),
+    ("Acheter un vêtement", [
+        ("A", "Ich suche eine Jacke.", "Je cherche une veste."),
+        ("B", "Welche Größe haben Sie?", "Quelle taille faites-vous ?"),
+        ("A", "Größe M.", "Taille M."),
+        ("B", "Hier ist eine Jacke in M.", "Voici une veste en M."),
+        ("A", "Kann ich sie anprobieren?", "Je peux l'essayer ?"),
+        ("B", "Ja, die Kabine ist dort.", "Oui, la cabine est là-bas."),
     ]),
-    ("Le wifi à la maison", [
-        ("A", "Mein Internet geht seit heute Morgen nicht mehr. Kannst du mir helfen?", "Mon internet ne marche plus depuis ce matin. Peux-tu m'aider ?"),
-        ("B", "Klar. Leuchtet an deinem Router das grüne Lämpchen?", "Bien sûr. Le petit voyant vert de ton routeur est-il allumé ?"),
-        ("A", "Nein, es blinkt rot. Was bedeutet das?", "Non, il clignote en rouge. Qu'est-ce que ça veut dire ?"),
-        ("B", "Das heißt, der Router hat keine Verbindung. Hast du das Kabel kontrolliert?", "Cela veut dire que le routeur n'a pas de connexion. As-tu vérifié le câble ?"),
-        ("A", "Ja, das Kabel steckt fest in der Wand. Es sitzt noch richtig.", "Oui, le câble est bien enfoncé dans le mur. Il est encore bien en place."),
-        ("B", "Dann zieh den Stecker aus der Steckdose, warte eine Minute und steck ihn wieder ein.", "Alors débranche la prise du secteur, attends une minute et rebranche-la."),
-        ("A", "Okay, ich warte ... So, jetzt blinkt es grün. Ist das gut?", "D'accord, j'attends... Voilà, maintenant il clignote en vert. Est-ce bon signe ?"),
-        ("B", "Ja, gleich ist es fertig. Dein Handy sollte sich automatisch verbinden.", "Oui, c'est bientôt prêt. Ton téléphone devrait se connecter automatiquement."),
-        ("A", "Es funktioniert! Ich kann wieder Videos sehen. Wie hast du das gemacht?", "Ça marche ! Je peux de nouveau regarder des vidéos. Comment as-tu fait ?"),
-        ("B", "Das ist ein alter Trick: Ausschalten und wieder einschalten, das hilft fast immer.", "C'est une vieille astuce : éteindre et rallumer, ça aide presque toujours."),
+    ("Choisir une couleur", [
+        ("A", "Wie findest du das T-Shirt?", "Comment trouves-tu ce t-shirt ?"),
+        ("B", "Schön! Aber ich mag Blau lieber.", "Joli ! Mais je préfère le bleu."),
+        ("A", "Es gibt es auch in Blau.", "Il existe aussi en bleu."),
+        ("B", "Super! Was kostet es?", "Super ! Combien coûte-t-il ?"),
+        ("A", "Nur zehn Euro.", "Seulement dix euros."),
+        ("B", "Dann kaufe ich es.", "Alors je l'achète."),
     ]),
-    ("Présenter ses parents", [
-        ("A", "Willst du meine Eltern sehen? Hier ist ein Foto vom letzten Weihnachtsfest.", "Veux-tu voir mes parents ? Voici une photo du dernier Noël."),
-        ("B", "Wie schön! Das ist deine Mutter, oder? Ihr seht euch sehr ähnlich.", "Comme c'est beau ! C'est ta mère, n'est-ce pas ? Vous vous ressemblez beaucoup."),
-        ("A", "Ja, sie heißt Marie. Sie arbeitet als Krankenschwester im Krankenhaus.", "Oui, elle s'appelle Marie. Elle travaille comme infirmière à l'hôpital."),
-        ("B", "Und dein Vater? Was macht er beruflich?", "Et ton père ? Que fait-il comme métier ?"),
-        ("A", "Er ist Lehrer. Er hat dreißig Jahre Mathematik unterrichtet, jetzt ist er in Rente.", "Il est enseignant. Il a enseigné les mathématiques pendant trente ans, maintenant il est à la retraite."),
-        ("B", "Das ist ein langes Berufsleben! Wohnen deine Eltern noch in Kamerun?", "C'est une longue vie professionnelle ! Tes parents habitent-ils toujours au Cameroun ?"),
-        ("A", "Ja, in Bafoussam, in einem kleinen Haus mit Garten. Sie bauen Gemüse an.", "Oui, à Bafoussam, dans une petite maison avec jardin. Ils cultivent des légumes."),
-        ("B", "Besuchen sie dich manchmal in Deutschland?", "Viennent-ils parfois te rendre visite en Allemagne ?"),
-        ("A", "Noch nie, aber nächsten Sommer kommen sie zum ersten Mal. Ich habe schon die Tickets gekauft.", "Jamais encore, mais l'été prochain ils viennent pour la première fois. J'ai déjà acheté les billets."),
-        ("B", "Das ist toll! Darf ich deine Eltern dann auch kennenlernen?", "C'est génial ! Pourrai-je alors aussi faire la connaissance de tes parents ?"),
+    ("Demander son chemin", [
+        ("A", "Entschuldigung, wo ist der Bahnhof?", "Excusez-moi, où est la gare ?"),
+        ("B", "Gehen Sie geradeaus.", "Allez tout droit."),
+        ("A", "Und dann?", "Et ensuite ?"),
+        ("B", "Dann die zweite Straße rechts.", "Puis la deuxième rue à droite."),
+        ("A", "Ist das weit?", "C'est loin ?"),
+        ("B", "Nein, nur fünf Minuten.", "Non, seulement cinq minutes."),
     ]),
-    ("Acheter un billet de train", [
-        ("A", "Bitte, können Sie mir kurz helfen? Ich verstehe den Fahrkartenautomaten nicht.", "S'il vous plaît, pouvez-vous m'aider un instant ? Je ne comprends pas le distributeur de billets."),
-        ("B", "Gern. Wohin möchten Sie denn fahren?", "Volontiers. Où voulez-vous donc aller ?"),
-        ("A", "Nach Freiburg, morgen früh. Aber es soll möglichst billig sein.", "À Fribourg, demain matin. Mais ça doit être le moins cher possible."),
-        ("B", "Dann drücken Sie auf 'Sparpreis'. Der ist günstiger, aber Sie müssen genau diesen Zug nehmen.", "Alors appuyez sur « Sparpreis ». Il est moins cher, mais vous devez prendre exactement ce train."),
-        ("A", "Das ist kein Problem. Welche Uhrzeit nehme ich?", "Ce n'est pas un problème. Quelle heure dois-je choisir ?"),
-        ("B", "Die Verbindung um 8:05 Uhr ist gut. Sie kommen um 11:30 Uhr an.", "La liaison de 8h05 est bien. Vous arrivez à 11h30."),
-        ("A", "Und wie viel kostet das? Ich sehe auf dem Bildschirm einunddreißig Euro.", "Et combien cela coûte-t-il ? Je vois trente et un euros à l'écran."),
-        ("B", "Genau. Wollen Sie mit Münzen oder mit Karte zahlen?", "Exactement. Voulez-vous payer avec des pièces ou par carte ?"),
-        ("A", "Ich habe nur Scheine. Nimmt der Automat Geldscheine?", "Je n'ai que des billets. Le distributeur accepte-t-il les billets de banque ?"),
-        ("B", "Ja, stecken Sie den Schein in den Schlitz rechts. Dann kommt das Ticket unten heraus.", "Oui, glissez le billet dans la fente à droite. Le ticket sort ensuite en bas."),
+    ("À la gare : un billet", [
+        ("A", "Eine Fahrkarte nach Berlin, bitte.", "Un billet pour Berlin, s'il vous plaît."),
+        ("B", "Einfach oder hin und zurück?", "Aller simple ou aller-retour ?"),
+        ("A", "Hin und zurück.", "Aller-retour."),
+        ("B", "Das kostet sechzig Euro.", "Ça coûte soixante euros."),
+        ("A", "Von welchem Gleis fährt der Zug?", "De quel quai part le train ?"),
+        ("B", "Von Gleis vier.", "Du quai quatre."),
     ]),
-    ("Louer un vélo", [
-        ("A", "Hi, habt ihr auch Elektroräder? Ich habe heute einen weiten Weg vor mir.", "Salut, avez-vous aussi des vélos électriques ? J'ai un long trajet à faire aujourd'hui."),
-        ("B", "Klar! Wir haben E-Bikes mit einem starken Akku. Wohin soll es denn gehen?", "Bien sûr ! Nous avons des vélos électriques avec une batterie puissante. Où voulez-vous aller ?"),
-        ("A", "Zum Schloss Neuenburg, das sind ungefähr fünfundvierzig Kilometer hin und zurück.", "Au château de Neuenburg, cela fait environ quarante-cinq kilomètres aller-retour."),
-        ("B", "Das schafft der Akku locker. Er hält bis zu achtzig Kilometer.", "La batterie y arrive sans problème. Elle tient jusqu'à quatre-vingts kilomètres."),
-        ("A", "Super! Was kostet ein E-Bike für einen halben Tag?", "Super ! Combien coûte un vélo électrique pour une demi-journée ?"),
-        ("B", "Fünfundzwanzig Euro. Dazu kommt eine Kaution von hundert Euro, die Sie am Abend zurückbekommen.", "Vingt-cinq euros. S'y ajoute une caution de cent euros que vous récupérez le soir."),
-        ("A", "Gibt es ein Schloss und einen Helm dazu?", "Y a-t-il aussi un antivol et un casque ?"),
-        ("B", "Beides ist dabei. Der Helm hängt am Lenker.", "Les deux sont compris. Le casque est accroché au guidon."),
-        ("A", "Wie schalte ich die Unterstützung ein?", "Comment activer l'assistance ?"),
-        ("B", "Mit dem Knopf links am Lenker. Fahren Sie vorsichtig und vergessen Sie die Pause nicht!", "Avec le bouton à gauche sur le guidon. Roulez prudemment et n'oubliez pas de faire une pause !"),
+    ("Dans le bus", [
+        ("A", "Fährt dieser Bus zum Zentrum?", "Ce bus va-t-il au centre ?"),
+        ("B", "Ja, Linie fünf.", "Oui, ligne cinq."),
+        ("A", "Wo muss ich aussteigen?", "Où dois-je descendre ?"),
+        ("B", "An der dritten Haltestelle.", "Au troisième arrêt."),
+        ("A", "Danke schön!", "Merci beaucoup !"),
+        ("B", "Bitte!", "De rien !"),
     ]),
-    ("Au camping", [
-        ("A", "Kannst du mir kurz helfen? Mein Zelt steht ganz schief.", "Peux-tu m'aider un instant ? Ma tente est complètement de travers."),
-        ("B", "Klar, ich komme. Du hast die Heringe nicht tief genug in den Boden geschlagen.", "Bien sûr, j'arrive. Tu n'as pas assez enfoncé les piquets dans le sol."),
-        ("A", "Ich habe keinen Hammer dabei. Kann ich deinen benutzen?", "Je n'ai pas de marteau. Puis-je utiliser le tien ?"),
-        ("B", "Hier, bitte. Schlag sie schräg in den Boden, dann halten sie besser.", "Tiens. Enfonce-les en biais dans le sol, ils tiendront mieux."),
-        ("A", "Jetzt steht es gerade! Und wo kann ich mein Wasser holen?", "Maintenant elle est droite ! Et où puis-je aller chercher de l'eau ?"),
-        ("B", "Am Waschhaus, hinter der Rezeption. Das Wasser ist dort Trinkwasser.", "Au bloc sanitaire, derrière la réception. L'eau y est potable."),
-        ("A", "Ab wann ist hier Nachtruhe? Ich möchte morgen früh wandern.", "À partir de quand le silence est-il de rigueur ici ? Je voudrais partir en randonnée demain matin."),
-        ("B", "Ab zweiundzwanzig Uhr. Dann sind alle Gäste leise.", "À partir de vingt-deux heures. Alors tous les clients font silence."),
-        ("A", "Gut. Hoffentlich regnet es heute Nacht nicht.", "Bien. J'espère qu'il ne pleuvra pas cette nuit."),
-        ("B", "Der Wetterbericht sagt: trocken. Morgen früh zeige ich dir den Weg zum Aussichtsturm.", "La météo dit : temps sec. Demain matin je te montrerai le chemin vers la tour panoramique."),
+    ("En taxi", [
+        ("A", "Zum Hotel Sonne, bitte.", "À l'hôtel Sonne, s'il vous plaît."),
+        ("B", "Gern. Ist das Ihr Koffer?", "Volontiers. C'est votre valise ?"),
+        ("A", "Ja. Wie lange fahren wir?", "Oui. Combien de temps de trajet ?"),
+        ("B", "Etwa zehn Minuten.", "Environ dix minutes."),
+        ("A", "Was kostet die Fahrt?", "Combien coûte la course ?"),
+        ("B", "Ungefähr fünfzehn Euro.", "Environ quinze euros."),
+    ]),
+    ("À l'aéroport", [
+        ("A", "Ihren Pass, bitte.", "Votre passeport, s'il vous plaît."),
+        ("B", "Hier, bitte.", "Le voici."),
+        ("A", "Haben Sie Gepäck?", "Avez-vous des bagages ?"),
+        ("B", "Ja, einen Koffer.", "Oui, une valise."),
+        ("A", "Ihr Flug geht von Gate zwölf.", "Votre vol part de la porte douze."),
+        ("B", "Danke, auf Wiedersehen!", "Merci, au revoir !"),
+    ]),
+    ("À l'hôtel", [
+        ("A", "Guten Abend, ich habe ein Zimmer reserviert.", "Bonsoir, j'ai réservé une chambre."),
+        ("B", "Wie ist Ihr Name, bitte?", "Quel est votre nom, s'il vous plaît ?"),
+        ("A", "Mbarga.", "Mbarga."),
+        ("B", "Ja, Zimmer zweihundertzehn.", "Oui, chambre deux cent dix."),
+        ("A", "Wann gibt es Frühstück?", "À quelle heure est le petit-déjeuner ?"),
+        ("B", "Von sieben bis zehn Uhr.", "De sept à dix heures."),
+    ]),
+    ("Chez le médecin", [
+        ("A", "Was fehlt Ihnen?", "Qu'est-ce qui ne va pas ?"),
+        ("B", "Ich habe Kopfschmerzen.", "J'ai mal à la tête."),
+        ("A", "Haben Sie auch Fieber?", "Avez-vous aussi de la fièvre ?"),
+        ("B", "Ja, ein bisschen.", "Oui, un peu."),
+        ("A", "Bleiben Sie zwei Tage im Bett.", "Restez deux jours au lit."),
+        ("B", "Gut, danke, Herr Doktor.", "D'accord, merci, docteur."),
+    ]),
+    ("À la pharmacie", [
+        ("A", "Ich brauche etwas gegen Husten.", "J'ai besoin de quelque chose contre la toux."),
+        ("B", "Hier ist ein Saft.", "Voici un sirop."),
+        ("A", "Wie oft nehme ich ihn?", "Je le prends combien de fois ?"),
+        ("B", "Dreimal am Tag.", "Trois fois par jour."),
+        ("A", "Was kostet er?", "Combien coûte-t-il ?"),
+        ("B", "Sieben Euro.", "Sept euros."),
+    ]),
+    ("Appeler un ami", [
+        ("A", "Hallo, hier ist Lena!", "Allô, c'est Lena !"),
+        ("B", "Hallo Lena! Wie geht's?", "Salut Lena ! Ça va ?"),
+        ("A", "Gut! Hast du heute Zeit?", "Bien ! Tu as du temps aujourd'hui ?"),
+        ("B", "Ja, am Nachmittag.", "Oui, l'après-midi."),
+        ("A", "Gehen wir in den Park?", "On va au parc ?"),
+        ("B", "Gern! Bis später!", "Volontiers ! À plus tard !"),
+    ]),
+    ("Prendre rendez-vous", [
+        ("A", "Ich möchte einen Termin, bitte.", "Je voudrais un rendez-vous, s'il vous plaît."),
+        ("B", "Geht es am Dienstag?", "Mardi, ça vous va ?"),
+        ("A", "Nein, da arbeite ich.", "Non, je travaille ce jour-là."),
+        ("B", "Und am Donnerstag um zehn?", "Et jeudi à dix heures ?"),
+        ("A", "Ja, das passt.", "Oui, ça me va."),
+        ("B", "Gut, bis Donnerstag!", "Bien, à jeudi !"),
+    ]),
+    ("Au cours d'allemand", [
+        ("A", "Wie sagt man « merci » auf Deutsch?", "Comment dit-on « merci » en allemand ?"),
+        ("B", "Man sagt « danke ».", "On dit « danke »."),
+        ("A", "Können Sie das bitte wiederholen?", "Pouvez-vous répéter, s'il vous plaît ?"),
+        ("B", "Danke. D-A-N-K-E.", "Danke. D-A-N-K-E."),
+        ("A", "Jetzt verstehe ich.", "Maintenant je comprends."),
+        ("B", "Sehr gut!", "Très bien !"),
+    ]),
+    ("À la bibliothèque", [
+        ("A", "Ich möchte dieses Buch ausleihen.", "Je voudrais emprunter ce livre."),
+        ("B", "Haben Sie einen Ausweis?", "Avez-vous une carte ?"),
+        ("A", "Ja, hier.", "Oui, la voici."),
+        ("B", "Sie haben drei Wochen Zeit.", "Vous avez trois semaines."),
+        ("A", "Und wenn ich es länger brauche?", "Et si j'en ai besoin plus longtemps ?"),
+        ("B", "Dann rufen Sie uns an.", "Alors appelez-nous."),
+    ]),
+    ("Le premier jour au travail", [
+        ("A", "Herzlich willkommen in der Firma!", "Bienvenue dans l'entreprise !"),
+        ("B", "Danke! Wo ist mein Platz?", "Merci ! Où est ma place ?"),
+        ("A", "Hier, am Fenster.", "Ici, près de la fenêtre."),
+        ("B", "Wann ist die Mittagspause?", "Quand est la pause de midi ?"),
+        ("A", "Um zwölf Uhr.", "À midi."),
+        ("B", "Super, danke für die Hilfe.", "Super, merci pour l'aide."),
+    ]),
+    ("Chercher un appartement", [
+        ("A", "Ist die Wohnung noch frei?", "L'appartement est-il encore libre ?"),
+        ("B", "Ja. Sie hat zwei Zimmer.", "Oui. Il a deux pièces."),
+        ("A", "Wie hoch ist die Miete?", "Combien coûte le loyer ?"),
+        ("B", "Fünfhundert Euro im Monat.", "Cinq cents euros par mois."),
+        ("A", "Kann ich sie heute sehen?", "Je peux le voir aujourd'hui ?"),
+        ("B", "Ja, um sechzehn Uhr.", "Oui, à seize heures."),
+    ]),
+    ("Le nouveau voisin", [
+        ("A", "Hallo! Ich wohne jetzt nebenan.", "Bonjour ! J'habite maintenant à côté."),
+        ("B", "Oh, willkommen! Ich bin Frau Weber.", "Oh, bienvenue ! Je suis Mme Weber."),
+        ("A", "Ich bin Jean. Freut mich.", "Je suis Jean. Enchanté."),
+        ("B", "Brauchen Sie Hilfe?", "Avez-vous besoin d'aide ?"),
+        ("A", "Nein, danke, alles gut.", "Non, merci, tout va bien."),
+        ("B", "Dann bis bald!", "Alors à bientôt !"),
+    ]),
+    ("Les loisirs", [
+        ("A", "Was machst du gern in der Freizeit?", "Qu'aimes-tu faire pendant ton temps libre ?"),
+        ("B", "Ich lese gern und höre Musik.", "J'aime lire et écouter de la musique."),
+        ("A", "Welche Musik?", "Quelle musique ?"),
+        ("B", "Makossa und Pop.", "Du makossa et de la pop."),
+        ("A", "Ich tanze gern zu Makossa!", "J'aime danser sur du makossa !"),
+        ("B", "Cool!", "Cool !"),
+    ]),
+    ("Le sport", [
+        ("A", "Spielst du Fußball?", "Tu joues au foot ?"),
+        ("B", "Ja, jeden Samstag.", "Oui, chaque samedi."),
+        ("A", "Wo spielst du?", "Où joues-tu ?"),
+        ("B", "Im Park. Kommst du mit?", "Au parc. Tu viens ?"),
+        ("A", "Gern! Um wie viel Uhr?", "Volontiers ! À quelle heure ?"),
+        ("B", "Um zehn Uhr.", "À dix heures."),
+    ]),
+    ("Le week-end", [
+        ("A", "Was machst du am Wochenende?", "Que fais-tu ce week-end ?"),
+        ("B", "Ich besuche meine Oma.", "Je rends visite à ma grand-mère."),
+        ("A", "Wo wohnt sie?", "Où habite-t-elle ?"),
+        ("B", "In Kribi, am Meer.", "À Kribi, au bord de la mer."),
+        ("A", "Wie schön!", "Comme c'est beau !"),
+        ("B", "Ja, ich freue mich.", "Oui, je m'en réjouis."),
+    ]),
+    ("Les vacances", [
+        ("A", "Wohin fährst du in den Ferien?", "Où vas-tu pendant les vacances ?"),
+        ("B", "Nach Deutschland.", "En Allemagne."),
+        ("A", "Wie lange bleibst du?", "Combien de temps restes-tu ?"),
+        ("B", "Zwei Wochen.", "Deux semaines."),
+        ("A", "Fliegst du?", "Tu prends l'avion ?"),
+        ("B", "Ja, ich fliege am Montag.", "Oui, je pars en avion lundi."),
+    ]),
+    ("Une invitation", [
+        ("A", "Ich mache am Freitag eine Party.", "Je fais une fête vendredi."),
+        ("B", "Super! Um wie viel Uhr?", "Super ! À quelle heure ?"),
+        ("A", "Um acht Uhr abends.", "À huit heures du soir."),
+        ("B", "Soll ich etwas mitbringen?", "Je dois apporter quelque chose ?"),
+        ("A", "Vielleicht etwas zu trinken.", "Peut-être quelque chose à boire."),
+        ("B", "Okay, ich komme gern!", "D'accord, je viens avec plaisir !"),
+    ]),
+    ("Au cinéma", [
+        ("A", "Zwei Karten für den Film, bitte.", "Deux places pour le film, s'il vous plaît."),
+        ("B", "Für zwanzig Uhr?", "Pour vingt heures ?"),
+        ("A", "Ja, genau.", "Oui, exactement."),
+        ("B", "Das macht achtzehn Euro.", "Ça fait dix-huit euros."),
+        ("A", "Wie lange dauert der Film?", "Combien de temps dure le film ?"),
+        ("B", "Zwei Stunden.", "Deux heures."),
+    ]),
+    ("À la banque", [
+        ("A", "Ich möchte ein Konto eröffnen.", "Je voudrais ouvrir un compte."),
+        ("B", "Haben Sie Ihren Pass dabei?", "Vous avez votre passeport sur vous ?"),
+        ("A", "Ja, hier ist er.", "Oui, le voici."),
+        ("B", "Und Ihre Adresse?", "Et votre adresse ?"),
+        ("A", "Bahnhofstraße acht, Köln.", "Bahnhofstraße huit, Cologne."),
+        ("B", "Danke. Unterschreiben Sie bitte hier.", "Merci. Signez ici, s'il vous plaît."),
+    ]),
+    ("À la poste", [
+        ("A", "Ich möchte diesen Brief nach Kamerun schicken.", "Je voudrais envoyer cette lettre au Cameroun."),
+        ("B", "Das kostet ein Euro zehn.", "Ça coûte un euro dix."),
+        ("A", "Wie lange braucht der Brief?", "Combien de temps met la lettre ?"),
+        ("B", "Etwa eine Woche.", "Environ une semaine."),
+        ("A", "Gut. Und eine Briefmarke, bitte.", "Bien. Et un timbre, s'il vous plaît."),
+        ("B", "Hier, bitte.", "Voilà."),
+    ]),
+    ("Le petit-déjeuner", [
+        ("A", "Was isst du zum Frühstück?", "Que manges-tu au petit-déjeuner ?"),
+        ("B", "Brot mit Butter und ein Ei.", "Du pain avec du beurre et un œuf."),
+        ("A", "Trinkst du Kaffee?", "Tu bois du café ?"),
+        ("B", "Nein, ich trinke Tee.", "Non, je bois du thé."),
+        ("A", "Ich esse am Morgen nur Obst.", "Le matin, je mange seulement des fruits."),
+        ("B", "Das ist gesund!", "C'est sain !"),
+    ]),
+    ("Les animaux", [
+        ("A", "Hast du ein Haustier?", "As-tu un animal de compagnie ?"),
+        ("B", "Ja, eine Katze.", "Oui, un chat."),
+        ("A", "Wie heißt sie?", "Comment s'appelle-t-il ?"),
+        ("B", "Sie heißt Mimi.", "Il s'appelle Mimi."),
+        ("A", "Ich habe einen Hund.", "J'ai un chien."),
+        ("B", "Hunde mag ich auch!", "J'aime aussi les chiens !"),
+    ]),
+    ("Ma chambre", [
+        ("A", "Wie ist dein Zimmer?", "Comment est ta chambre ?"),
+        ("B", "Klein, aber hell.", "Petite, mais lumineuse."),
+        ("A", "Was ist in deinem Zimmer?", "Qu'y a-t-il dans ta chambre ?"),
+        ("B", "Ein Bett, ein Tisch und ein Schrank.", "Un lit, une table et une armoire."),
+        ("A", "Hast du einen Balkon?", "As-tu un balcon ?"),
+        ("B", "Nein, leider nicht.", "Non, malheureusement pas."),
+    ]),
+    ("Faire la cuisine", [
+        ("A", "Was kochst du heute?", "Que cuisines-tu aujourd'hui ?"),
+        ("B", "Hähnchen mit Reis.", "Du poulet avec du riz."),
+        ("A", "Lecker! Kann ich helfen?", "Miam ! Je peux aider ?"),
+        ("B", "Ja, schneide bitte die Zwiebeln.", "Oui, coupe les oignons, s'il te plaît."),
+        ("A", "Okay. Wann essen wir?", "D'accord. Quand mangeons-nous ?"),
+        ("B", "In einer Stunde.", "Dans une heure."),
+    ]),
+    ("Arriver en retard", [
+        ("A", "Entschuldigung, ich bin zu spät.", "Pardon, je suis en retard."),
+        ("B", "Was ist passiert?", "Que s'est-il passé ?"),
+        ("A", "Der Bus ist nicht gekommen.", "Le bus n'est pas venu."),
+        ("B", "Kein Problem.", "Pas de problème."),
+        ("A", "Es tut mir wirklich leid.", "Je suis vraiment désolé."),
+        ("B", "Schon gut. Setz dich.", "Ce n'est rien. Assieds-toi."),
+    ]),
+    ("Donner son numéro", [
+        ("A", "Wie ist deine Telefonnummer?", "Quel est ton numéro de téléphone ?"),
+        ("B", "Null, eins, fünf, zwei, drei, vier.", "Zéro, un, cinq, deux, trois, quatre."),
+        ("A", "Noch einmal, bitte.", "Encore une fois, s'il te plaît."),
+        ("B", "Null, eins, fünf, zwei, drei, vier.", "Zéro, un, cinq, deux, trois, quatre."),
+        ("A", "Danke! Ich rufe dich an.", "Merci ! Je t'appelle."),
+        ("B", "Super!", "Super !"),
+    ]),
+    ("Épeler son nom", [
+        ("A", "Wie heißen Sie?", "Comment vous appelez-vous ?"),
+        ("B", "Ich heiße Ngono.", "Je m'appelle Ngono."),
+        ("A", "Wie schreibt man das?", "Comment ça s'écrit ?"),
+        ("B", "N-G-O-N-O.", "N-G-O-N-O."),
+        ("A", "Und Ihr Vorname?", "Et votre prénom ?"),
+        ("B", "Marie, wie in Frankreich.", "Marie, comme en France."),
+    ]),
+    ("Chez le coiffeur", [
+        ("A", "Ich möchte die Haare kurz, bitte.", "Je voudrais les cheveux courts, s'il vous plaît."),
+        ("B", "Wie kurz?", "Courts comment ?"),
+        ("A", "Nur zwei Zentimeter weg.", "Seulement deux centimètres en moins."),
+        ("B", "Gern. Möchten Sie einen Kaffee?", "Volontiers. Voulez-vous un café ?"),
+        ("A", "Nein, danke.", "Non, merci."),
+        ("B", "So, fertig! Gefällt es Ihnen?", "Voilà, c'est fini ! Ça vous plaît ?"),
+    ]),
+    ("Au zoo", [
+        ("A", "Schau mal, die Elefanten!", "Regarde, les éléphants !"),
+        ("B", "Sie sind so groß!", "Ils sont si grands !"),
+        ("A", "Wo sind die Löwen?", "Où sont les lions ?"),
+        ("B", "Da drüben, neben den Affen.", "Là-bas, à côté des singes."),
+        ("A", "Komm, wir gehen hin!", "Viens, on y va !"),
+        ("B", "Ja, schnell!", "Oui, vite !"),
+    ]),
+    ("Dire au revoir", [
+        ("A", "Ich muss jetzt gehen.", "Je dois partir maintenant."),
+        ("B", "Schade! Es war schön.", "Dommage ! C'était bien."),
+        ("A", "Ja, danke für alles.", "Oui, merci pour tout."),
+        ("B", "Bis nächste Woche?", "À la semaine prochaine ?"),
+        ("A", "Ja, bis dann!", "Oui, à plus !"),
+        ("B", "Tschüss! Gute Reise!", "Salut ! Bon voyage !"),
     ]),
 ]
 
@@ -4773,6 +4575,9 @@ def page(html):
 def _csrf_protect():
     if request.method in ("GET", "HEAD", "OPTIONS"):
         return None
+    # v5.3 : traduction du site (protégée par l'en-tête X-Natho-I18n) et « Schlummern » depuis une notification (jeton signé)
+    if request.path == "/i18n/de" or re.fullmatch(r"/rappels/\d+/schlummern/[0-9a-f]{24}", request.path):
+        return None
     sent = request.form.get("csrf_token") or request.headers.get("X-CSRF-Token", "")
     good = session.get("_csrf", "")
     if good and sent and hmac.compare_digest(str(sent), str(good)):
@@ -6011,7 +5816,7 @@ AUDIO_JS = r"""
       navigator.mediaSession.metadata = new MediaMetadata({
         title: item.de,
         artist: item.fr,
-        album: listTitle || 'NATHO · Deutsch A1',
+        album: listTitle || 'NATHO Deutsch',
         artwork: [
           { src: '/icon-192.png', sizes: '192x192', type: 'image/png' },
           { src: '/icon-512.png', sizes: '512x512', type: 'image/png' }
@@ -6297,6 +6102,8 @@ AUDIO_JS = r"""
     }
   }
 
+  window.nathoGo = function (url) { go(url, { credentials: 'same-origin', cache: 'no-cache' }, true); };
+
   function shouldNav(a, e) {
     if (!a || !a.href) return false;
     if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return false;
@@ -6475,6 +6282,37 @@ NEFERTI_JS = r"""
 })();
 """
 
+NAV53_CSS = """<style>
+/* v5.3 : en-tête sur une seule ligne, nom cliquable, bouton de langue */
+.nav { gap: 10px; }
+.nav a.brand { color: #fff; text-decoration: none; margin-left: 0; opacity: 1; min-width: 0; flex: 0 1 auto; }
+.nav a.brand:hover { text-decoration: none; opacity: .9; }
+.nav a.brand span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.nav-right { display: flex; align-items: center; gap: 8px; flex-shrink: 0; margin-left: auto; }
+.nav-tools { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.lang-toggle { background: rgba(255,255,255,0.2); color: #fff; border: none; border-radius: 8px; cursor: pointer; height: 36px;
+  padding: 0 9px; font-size: 16px; display: inline-flex; align-items: center; gap: 3px; font-weight: 800; }
+.lang-toggle small { font-size: 11px; letter-spacing: .5px; }
+.lang-toggle:hover { background: rgba(255,255,255,0.35); }
+@media (max-width: 800px) {
+  .nav { flex-wrap: nowrap !important; padding: 8px 10px !important; gap: 6px; }
+  .nav > .nav-right { width: auto !important; flex-wrap: nowrap; gap: 5px; }
+  .nav-tools { flex-wrap: nowrap; gap: 5px; }
+  .nav a.brand { font-size: 15px; gap: 6px; flex: 1 1 auto; letter-spacing: .5px; }
+  .nav a.brand img { width: 24px; height: 24px; }
+  .theme-toggle { margin-left: 0; padding: 0; width: 36px; height: 36px; }
+  .mobile-menu-btn { margin-left: 0; width: 38px; height: 38px; font-size: 20px; }
+  .lang-toggle { padding: 0 6px; }
+  .apk-btn { padding: 6px 9px; font-size: 12px; }
+}
+@media (max-width: 430px) {
+  .apk-btn { font-size: 0 !important; padding: 7px 9px !important; }
+  .apk-btn::first-letter { font-size: 16px; }
+  .lang-toggle small { display: none; }
+}
+@media (max-width: 360px) { .nav a.brand { font-size: 13px; letter-spacing: 0; } }
+</style>"""
+
 THEME_MOBILE_JS = r"""
 <script>
 (function(){
@@ -6600,6 +6438,12 @@ def layout(title, body, user=None):
     body_class = "" if show_sidebar else "no-sidebar"
 
     theme_btn = '<button class="theme-toggle" onclick="toggleTheme()" title="Mode nuit">🌙</button>'
+    # v5.3 : bouton de langue juste après le mode nuit/clair : tout le site en allemand ou en français
+    site_de = request.cookies.get("natho_lang") == "de"
+    lang_btn = (f'<button type="button" class="lang-toggle" onclick="NathoI18n.toggle()" translate="no" '
+                f'title="{"Auf Französisch anzeigen" if site_de else "Afficher le site en allemand"}">'
+                f'{"🇫🇷<small>FR</small>" if site_de else "🇩🇪<small>DE</small>"}</button>')
+    home_url = url_for("dashboard") if user else url_for("index")
     mobile_btn = '<button class="mobile-menu-btn" onclick="openMobileMenu()" title="Menu">☰</button>' if show_sidebar else ''
 
     mobile_drawer = ""
@@ -6633,7 +6477,7 @@ def layout(title, body, user=None):
         apk_btn += f'<a class="apk-btn apk-missing" href="{url_for("admin")}#apk" title="Ajouter l\'APK">📱 Ajouter l\'APK</a>'
 
     return f"""
-<!doctype html><html lang="fr"><head>
+<!doctype html><html lang="{'de' if site_de else 'fr'}"><head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>NATHO — {h(str(title))}</title>
@@ -6644,7 +6488,10 @@ def layout(title, body, user=None):
 <script>if ('serviceWorker' in navigator) {{ window.addEventListener('load', function(){{ navigator.serviceWorker.register('/sw.js').catch(function(){{}}); }}); }}</script>
 {INSTALL_JS}
 {REMINDER_JS}
+{I18N_JS}
+{NATHO_MIC_JS}
 {BASE_CSS}
+{NAV53_CSS}
 </head><body class="{body_class}">
 
 <div id="side-wrap">
@@ -6653,9 +6500,8 @@ def layout(title, body, user=None):
 </div>
 
 <div class="nav">
-  <div class="brand"><img src="{FAVICON_SVG}" width="28" height="28" style="border-radius:6px;"> NATHO · Deutsch A1</div>
-  {apk_btn}
-  <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">{nav_links} {theme_btn} {mobile_btn}</div>
+  <a class="brand" href="{home_url}" translate="no" title="Accueil"><img src="{FAVICON_SVG}" width="28" height="28" style="border-radius:6px;" alt=""> <span>NATHO Deutsch</span></a>
+  <div class="nav-right">{apk_btn}<div class="nav-tools">{nav_links} {theme_btn} {lang_btn} {mobile_btn}</div></div>
 </div>
 <div class="container">
   {flashes}
@@ -6704,7 +6550,7 @@ def layout(title, body, user=None):
 <audio id="natho-audio" preload="auto" playsinline></audio>
 
 <footer>
-    © NATHO — Plateforme d'apprentissage de l'allemand A1 · v5.2<br>
+    © NATHO — Plateforme d'apprentissage de l'allemand A1 · v5.3<br>
     <a href="/politique">Politique de confidentialité</a> |
     <a href="/cgu">Conditions d'utilisation</a> |
     <a href="/mentions">Mentions légales</a>
@@ -6890,6 +6736,9 @@ def admin_tts_test():
                 results.append(f'<div class="flash danger">✘ Voix {h(SIM_SPEAKERS[key]["name"])} : échec — {h(str(e))[:300]}</div>')
     else:
         results.append('<div class="flash warning">ℹ️ edge-tts n\'est pas installé : la simulation Sprechen utilisera une seule voix. Ajoute <code>edge-tts</code> dans requirements.txt.</div>')
+    # v5.3 : traduction automatique du site
+    results.append('<div class="flash success">✔ Traduction du site : ' + str(len(UI_DE)) + ' textes relus à la main + traduction automatique gardée en mémoire'
+                   + ((' — ⚠️ dernière erreur : ' + h(_I18N_STATE["err"])) if _I18N_STATE["err"] else '') + '.</div>')
     # v5.2 : notifications du Weckruf
     if _push_ok():
         results.append('<div class="flash success">✔ Notifications Weckruf : prêtes (pywebpush + clés VAPID).</div>')
@@ -7437,7 +7286,7 @@ def dialogues():
             <div style="margin-bottom:10px; padding:10px; border-radius:10px; background:{color};">
                 <div style="font-size:11px; font-weight:bold; color:#5B7A90;">{speaker}</div>
                 <div style="font-size:16px; font-weight:bold; color:#0F2A3F;">{h(l['de'])}</div>
-                <div style="font-size:13px; color:#5B7A90;">{h(l['fr'])}</div>
+                <div class="fr" style="font-size:13px; color:#5B7A90;">{h(l['fr'])}</div>
             </div>
             """
 
@@ -7851,7 +7700,7 @@ def _bank_row(bid):
         return None
     return get_db().execute("SELECT * FROM neferti_bank WHERE id=?", (bid,)).fetchone()
 
-def _bank_pick(db, user_id, cat, lvl, last_cat):
+def _bank_pick(db, user_id, cat, lvl, last_cat, mem=None):
     """Choisit une question PAS ENCORE posée (niveau adapté, thème alterné). Retourne (ligne, boucle_terminée)."""
     def candidates():
         q = "SELECT * FROM neferti_bank WHERE id NOT IN (SELECT bank_id FROM neferti_asked WHERE user_id=?)"
@@ -7874,6 +7723,12 @@ def _bank_pick(db, user_id, cat, lvl, last_cat):
     if not rows:
         return None, False
     pool = [r for r in rows if r["lvl"] == lvl] or [r for r in rows if abs(r["lvl"] - lvl) == 1] or rows
+    if mem:
+        # v5.3 : Neferti ne redemande pas ce qu'elle sait déjà (ville, pays, âge, métier…)
+        pats = [p for k, p in _KNOWN_Q.items() if mem.get("__du_" + k)]
+        if pats:
+            rx = re.compile("|".join(pats), re.I)
+            pool = [r for r in pool if not rx.search(r["q_de"])] or pool
     if not cat and last_cat:
         other = [r for r in pool if r["cat"] != last_cat]
         pool = other or pool
@@ -7891,12 +7746,13 @@ def _lvl(mem):
 def _bank_payload(row, prefix_de="", prefix_fr=""):
     de = (prefix_de + " " + row["q_de"]).strip()
     fr = (prefix_fr + " " + row["q_fr"]).strip()
-    return {"neferti_de": de, "neferti_fr": fr, "step_key": "bank:%d" % row["id"], "category": row["cat"],
+    step = row["step_key"] if isinstance(row, dict) else "bank:%d" % row["id"]
+    return {"neferti_de": de, "neferti_fr": fr, "step_key": step, "category": row["cat"],
             "model_de": row["a_de"], "model_fr": row["a_fr"], "lvl": row["lvl"]}
 
 def _next_bank(db, user_id, mem, prefix_de="", prefix_fr=""):
     """Tire la prochaine question et mémorise l'étape. Retourne le payload."""
-    row, wrapped = _bank_pick(db, user_id, mem.get("__cat", ""), _lvl(mem), mem.get("__lastcat", ""))
+    row, wrapped = _bank_pick(db, user_id, mem.get("__cat", ""), _lvl(mem), mem.get("__lastcat", ""), mem)
     if row is None:
         return None
     if wrapped:
@@ -8059,12 +7915,287 @@ def _answer_special(user_id, mem, step, heard):
     _save_history(user_id, "user", "", heard, heard, score)
     _save_memory(user_id, "__vorst", "1")
     mem["__vorst"] = "1"
-    pl = _next_bank(db, user_id, mem,
-                    f"Danke für deine Vorstellung, {name}! Jetzt kenne ich dich besser. Los geht's mit den Fragen!",
-                    f"Merci pour ta présentation, {name} ! Maintenant je te connais mieux. C'est parti pour les questions !")
+    # v5.3 : ce que Neferti a retenu de la présentation sert aux questions suivantes
+    fresh = _facts_save(user_id, mem, _facts_extract(heard))
+    noted_de = " ".join(mem["__du_" + k] for k in fresh[:3])
+    pl = _next_question(db, user_id, mem,
+                        f"Danke für deine Vorstellung, {name}! " + (f"Ich merke mir: {noted_de} " if noted_de else "") + "Jetzt kenne ich dich besser.",
+                        f"Merci pour ta présentation, {name} ! " + ("J'ai bien retenu ce que tu m'as dit. " if noted_de else "") + "Maintenant je te connais mieux.",
+                        fresh)
     if pl is None:
         pl = _scenario_payload(_get_scenario("free_1"))
     return finish(pl, score)
+
+# ---- v5.3 : mémoire intelligente -------------------------------------------------
+# Neferti analyse chaque réponse, retient les faits (ville, pays, âge, métier, loisirs, plats, famille…)
+# et s'en sert pour poser la question SUIVANTE sur ce que l'élève vient de dire. Chaque question de suivi
+# n'est posée qu'une seule fois ; les questions de la banque dont elle connaît déjà la réponse sont sautées.
+_FACT_LABEL = {"ville": "Ville", "pays": "Pays", "age": "Âge", "metier": "Métier", "etudes": "Études", "langues": "Langues",
+               "famille": "Famille", "animal": "Animal", "loisirs": "Loisirs", "plat": "Plat préféré", "boisson": "Boisson",
+               "transport": "Transport", "souhait": "Projet", "aime": "Aime", "naime": "N'aime pas", "situation": "Situation"}
+_FACT_KEYS = list(_FACT_LABEL)
+_CUT_RE = re.compile(r"\s+(?:und|aber|weil|denn|oder|dass|wenn|sondern|jeden|jede|jedes|oft|immer|manchmal|sehr|auch|mit\s+(?:meinem|meiner|meinen|dem|der|den))\b|[.,!?;:]", re.I)
+_BAD_VALUE = {"einer", "einem", "einen", "eine", "ein", "der", "die", "das", "dem", "den", "meiner", "meinem", "meinen", "nicht",
+              "kein", "keine", "hier", "da", "dort", "jetzt", "ja", "nein", "gut", "so"}
+_JOBS = ("student", "studentin", "schüler", "schülerin", "lehrer", "lehrerin", "arzt", "ärztin", "krankenpfleger", "krankenschwester",
+         "pfleger", "pflegerin", "ingenieur", "ingenieurin", "informatiker", "informatikerin", "mechaniker", "mechanikerin",
+         "mechatroniker", "mechatronikerin", "elektroniker", "elektronikerin", "elektriker", "elektrikerin", "verkäufer", "verkäuferin",
+         "fahrer", "fahrerin", "händler", "händlerin", "friseur", "friseurin", "polizist", "polizistin", "koch", "köchin", "bäcker",
+         "bäckerin", "programmierer", "programmiererin", "entwickler", "entwicklerin", "kellner", "kellnerin", "sekretär", "sekretärin",
+         "buchhalter", "buchhalterin", "architekt", "architektin", "journalist", "journalistin", "musiker", "musikerin", "bauer",
+         "bäuerin", "schneider", "schneiderin", "anwalt", "anwältin", "apotheker", "apothekerin", "auszubildender", "azubi",
+         "hausfrau", "hausmann", "rentner", "rentnerin", "unternehmer", "unternehmerin", "trader", "designer", "designerin")
+_FAMILY = ("bruder", "brüder", "schwester", "schwestern", "geschwister", "kind", "kinder", "sohn", "söhne", "tochter", "töchter",
+           "frau", "mann", "eltern", "cousin", "cousine", "onkel", "tante", "oma", "opa", "neffe", "nichte")
+_PETS = ("hund", "katze", "vogel", "fisch", "fische", "hamster", "kaninchen", "papagei", "pferd", "schildkröte", "hühner", "huhn", "ziege")
+
+def _cut(v, maxw=4):
+    v = _CUT_RE.split(" " + v.strip(), 1)[0].strip()
+    return " ".join(v.split()[:maxw])
+
+def _cap(w):
+    return w[:1].upper() + w[1:]
+
+def _du(clause):
+    """« ich spiele gern Fußball » → « Du spielst gern Fußball. »"""
+    toks = clause.strip().rstrip(".!?").split()
+    if len(toks) < 2 or toks[0].lower() != "ich":
+        return ""
+    verb = _ECHO_VERBS.get(toks[1].lower())
+    if not verb:
+        return ""
+    rest = [_ECHO_POSS.get(t.lower(), t) for t in toks[2:]]
+    return ("Du " + verb + " " + " ".join(rest)).strip() + "."
+
+def _facts_extract(heard):
+    """Faits tirés d'une réponse : {clé: (valeur à afficher, phrase « Du … » pour la question suivante)}."""
+    out = {}
+    text = re.sub(r"\s+", " ", heard or "").strip()
+    # « Ich komme aus Kamerun und wohne in Yaoundé » → deux phrases avec « ich »
+    text = re.sub(r"(?i)\b(?:und|aber)\s+(?=(?:wohne|lebe|komme|bin|habe|arbeite|spreche|lerne|spiele|studiere|esse|trinke|fahre|mag|möchte|tanze|singe|koche|lese)\b)",
+                  ". ich ", text)
+    clauses = re.split(r"[.!?;]+|,\s*(?=ich\b)|\s+(?:und|aber|denn|weil)\s+(?=ich\b)", text, flags=re.I)
+    for c in clauses:
+        c = c.strip()
+        m = re.match(r"(?i)ich\s+(\w+)\s*(.*)$", c)
+        if not m:
+            m2 = re.match(r"(?i)(mein|meine)\s+(lieblingsessen|lieblingsgetränk|hobby|hobbys|lieblingsfarbe|lieblingssport)\s+(?:ist|sind)\s+(.+)$", c)
+            if m2:
+                what, val = m2.group(2).lower(), _cut(m2.group(3), 4)
+                if val and val.lower() not in _BAD_VALUE:
+                    key = {"lieblingsessen": "plat", "lieblingsgetränk": "boisson", "lieblingsfarbe": "aime", "lieblingssport": "loisirs"}.get(what, "loisirs")
+                    out[key] = (val, f"{'Deine' if m2.group(1).lower() == 'meine' else 'Dein'} {_cap(what)} {'sind' if what == 'hobbys' else 'ist'} {val}.")
+            continue
+        verb, rest = m.group(1).lower(), m.group(2)
+        du = _du(c if len(c.split()) <= 10 else " ".join(c.split()[:10]))
+        if verb in ("wohne", "lebe"):
+            mm = re.match(r"(?i)(?:jetzt\s+|seit\s+\S+\s+\S+\s+|schon\s+)?in\s+(?:der\s+stadt\s+)?([\wÀ-ÿ\-]+(?:\s+[A-ZÄÖÜ][\wÀ-ÿ\-]+)?)", rest)
+            if mm and mm.group(1).split()[0].lower() not in _BAD_VALUE:
+                v = _cap(_cut(mm.group(1), 2))
+                out["ville"] = (v, f"Du wohnst in {v}.")
+        elif verb == "komme" and re.match(r"(?i)aus\b", rest):
+            mm = re.match(r"(?i)aus\s+(?:dem\s+|der\s+|den\s+)?([\wÀ-ÿ\-]+)", rest)
+            if mm and mm.group(1).lower() not in _BAD_VALUE:
+                v = _cap(mm.group(1))
+                art = re.match(r"(?i)aus\s+(dem|der|den)\s", rest)
+                out["pays"] = (v, f"Du kommst aus {(art.group(1).lower() + ' ') if art else ''}{v}.")
+        elif verb == "bin":
+            ma = re.match(r"(?i)(\d{1,2}|[a-zäöüß]+(?:und[a-zäöüß]+)?)\s+jahre?\s+alt", rest)
+            if ma:
+                out["age"] = (ma.group(1), f"Du bist {ma.group(1)} Jahre alt.")
+                continue
+            mj = re.match(r"(?i)(?:von\s+beruf\s+)?(?:ein\s+|eine\s+)?([\wÀ-ÿ\-]+)", rest)
+            if mj and mj.group(1).lower() in _JOBS:
+                v = _cap(mj.group(1))
+                out["metier"] = (v, f"Du bist {v}.")
+            elif re.match(r"(?i)(verheiratet|ledig|single|geschieden|verlobt)\b", rest):
+                v = re.match(r"(?i)(\w+)", rest).group(1).lower()
+                out["situation"] = (v, f"Du bist {v}.")
+        elif verb == "arbeite":
+            mj = re.match(r"(?i)als\s+([\wÀ-ÿ\-]+)", rest)
+            if mj:
+                v = _cap(mj.group(1))
+                out["metier"] = (v, f"Du arbeitest als {v}.")
+        elif verb == "studiere" and rest:
+            v = _cut(rest, 3)
+            if v and v.split()[0].lower() not in _BAD_VALUE:
+                out["etudes"] = (v, du or f"Du studierst {v}.")
+        elif verb == "spreche" and rest:
+            v = " ".join(re.split(r"[.!?;:]|\s+(?:aber|weil|denn)\b", re.sub(r"(?i)^(sehr gut|gut|ein bisschen|etwas)\s+", "", rest), 1)[0].split()[:6])
+            if v:
+                out["langues"] = (v, f"Du sprichst {v}.")
+        elif verb == "habe":
+            # « einen Hund und zwei Schwestern » : chaque partie est analysée
+            for part in re.split(r"\s+und\s+", re.split(r"[.,!?;:]|\s+(?:aber|weil|denn)\b", rest, 1)[0]):
+                part = part.strip()
+                toks = re.findall(r"[a-zäöüß]+", part.lower())
+                if not toks or re.match(r"(?i)(kein|keine|keinen)\b", part):
+                    continue
+                v = " ".join(part.split()[:4])
+                if any(t in _PETS for t in toks) and "animal" not in out:
+                    out["animal"] = (v, f"Du hast {v}.")
+                elif any(t in _FAMILY for t in toks):
+                    prev = out.get("famille", ("", ""))[0]
+                    v2 = (prev + " und " + v) if prev else v
+                    out["famille"] = (v2, f"Du hast {v2}.")
+        elif verb in ("esse", "trinke") and re.search(r"(?i)\bgern(?:e)?\b", rest):
+            v = _cut(re.split(r"(?i)\bgerne?\b", rest, 1)[1], 3)
+            if v and v.split()[0].lower() not in _BAD_VALUE:
+                key = "plat" if verb == "esse" else "boisson"
+                out[key] = (v, f"Du {'isst' if verb == 'esse' else 'trinkst'} gern {v}.")
+        elif verb == "fahre" and re.match(r"(?i)(?:jeden\s+tag\s+)?mit\s+(dem|der)\s+", rest):
+            mm = re.match(r"(?i)(?:jeden\s+tag\s+)?mit\s+(dem|der)\s+([\wÀ-ÿ\-]+)", rest)
+            v = _cap(mm.group(2))
+            out["transport"] = (v, f"Du fährst mit {mm.group(1).lower()} {v}.")
+        elif verb in ("möchte", "will") and rest:
+            v = _cut(rest, 6)
+            if len(v.split()) >= 2:
+                out["souhait"] = (v, f"Du {'möchtest' if verb == 'möchte' else 'willst'} {v}.")
+        elif verb == "mag" and rest:
+            if re.match(r"(?i)(kein|keine|keinen|nicht)\b", rest):
+                v = _cut(re.sub(r"(?i)^(kein|keine|keinen|nicht)\s+", "", rest), 3)
+                if v:
+                    out["naime"] = (v, f"Du magst {rest.split()[0].lower()} {v}.")
+            else:
+                v = _cut(rest, 3)
+                if v and v.split()[0].lower() not in _BAD_VALUE:
+                    out["aime"] = (v, f"Du magst {v}.")
+        elif verb in _ECHO_VERBS and re.search(r"(?i)\bgerne?\b", rest) and du:
+            after = re.split(r"(?i)\bgerne?\b", rest, 1)[1].strip()
+            obj = _cut(after, 3)
+            if obj and obj.split()[0].lower() in ("ins", "in", "zum", "zur", "am", "an", "auf"):
+                v = obj
+            elif obj and obj.split()[0].lower() not in _BAD_VALUE:
+                v = _cap(obj)
+            else:
+                v = _cap(verb + "n") if verb.endswith("e") else _cap(verb)
+            short = _du("ich " + verb + " gern " + after) or du
+            out["loisirs"] = (v, short if len(short.split()) <= 9 else f"Du {_ECHO_VERBS[verb]} gern {v}.")
+    return out
+
+# Questions de suivi : (allemand, français, exemple de réponse DE, exemple FR, mots-clés). {du} = ce que l'élève a dit, {v} = la valeur.
+_FU = {
+    "ville": [("{du} Wie ist das Wetter in {v}?", "Tu habites à {v}. Quel temps fait-il à {v} ?", "In {v} ist es warm und sonnig.", "À {v}, il fait chaud et beau.", "warm,sonnig,regen,kalt,heiß,wetter"),
+              ("{du} Was kann man in {v} machen?", "Tu habites à {v}. Que peut-on faire à {v} ?", "In {v} kann man auf den Markt gehen und Freunde treffen.", "À {v}, on peut aller au marché et voir des amis.", "kann,man,markt,park,kino,strand"),
+              ("{du} Wohnst du gern dort? Warum?", "Tu habites à {v}. Tu aimes y vivre ? Pourquoi ?", "Ja, ich wohne gern dort, weil die Leute nett sind.", "Oui, j'aime y vivre parce que les gens sont gentils.", "gern,weil,nett,schön"),
+              ("{du} Wie lange wohnst du schon in {v}?", "Tu habites à {v}. Depuis combien de temps ?", "Ich wohne schon fünf Jahre in {v}.", "J'habite à {v} depuis cinq ans.", "jahre,seit,schon,monate")],
+    "pays": [("{du} Was isst man gern in {v}?", "Tu viens de {v}. Que mange-t-on volontiers là-bas ?", "In {v} isst man gern Reis, Fisch und Kochbananen.", "Là-bas, on mange volontiers du riz, du poisson et des plantains.", "isst,essen,reis,fisch"),
+             ("{du} Welche Sprachen spricht man dort?", "Tu viens de {v}. Quelles langues y parle-t-on ?", "Man spricht dort Französisch und Englisch.", "On y parle français et anglais.", "spricht,französisch,englisch,sprache"),
+             ("{du} Wie ist das Wetter dort im Dezember?", "Tu viens de {v}. Quel temps fait-il là-bas en décembre ?", "Im Dezember ist es dort heiß und trocken.", "En décembre, il y fait chaud et sec.", "heiß,warm,trocken,regen,kalt"),
+             ("{du} Was ist typisch für {v}?", "Tu viens de {v}. Qu'est-ce qui est typique de {v} ?", "Typisch sind die Musik, das Essen und der Fußball.", "La musique, la cuisine et le football sont typiques.", "typisch,musik,essen,fußball")],
+    "age": [("{du} Wann hast du Geburtstag?", "Tu as {v} ans. Quand est ton anniversaire ?", "Ich habe im Mai Geburtstag.", "Mon anniversaire est en mai.", "geburtstag,januar,februar,märz,april,mai,juni,juli,august,september,oktober,november,dezember"),
+            ("{du} Wie feierst du deinen Geburtstag?", "Tu as {v} ans. Comment fêtes-tu ton anniversaire ?", "Ich feiere mit meiner Familie und meinen Freunden.", "Je le fête avec ma famille et mes amis.", "feiere,familie,freunden,party,kuchen")],
+    "metier": [("{du} Was machst du bei der Arbeit?", "Ton métier : {v}. Que fais-tu au travail ?", "Ich helfe den Leuten und schreibe E-Mails.", "J'aide les gens et j'écris des e-mails.", "helfe,arbeite,mache,schreibe"),
+               ("{du} Wann beginnt dein Arbeitstag?", "Ton métier : {v}. À quelle heure commence ta journée ?", "Mein Arbeitstag beginnt um acht Uhr.", "Ma journée commence à huit heures.", "uhr,beginnt,morgen,acht"),
+               ("{du} Gefällt dir das? Warum?", "Ton métier : {v}. Ça te plaît ? Pourquoi ?", "Ja, es gefällt mir, weil es interessant ist.", "Oui, ça me plaît parce que c'est intéressant.", "gefällt,weil,interessant,gern")],
+    "etudes": [("{du} Was lernst du dort am liebsten?", "Tu étudies : {v}. Qu'aimes-tu le plus y apprendre ?", "Am liebsten lerne ich Informatik.", "Ce que je préfère apprendre, c'est l'informatique.", "liebsten,lerne,gern"),
+               ("{du} Wie viele Stunden lernst du pro Tag?", "Tu étudies : {v}. Combien d'heures étudies-tu par jour ?", "Ich lerne drei Stunden pro Tag.", "J'étudie trois heures par jour.", "stunden,tag,lerne")],
+    "langues": [("{du} Welche Sprache sprichst du am liebsten?", "Tu parles : {v}. Quelle langue préfères-tu parler ?", "Am liebsten spreche ich Französisch.", "Je préfère parler français.", "liebsten,spreche,sprache"),
+                ("{du} Warum lernst du Deutsch?", "Tu parles : {v}. Pourquoi apprends-tu l'allemand ?", "Ich lerne Deutsch, weil ich in Deutschland arbeiten möchte.", "J'apprends l'allemand parce que je veux travailler en Allemagne.", "weil,deutschland,arbeiten,möchte,studieren")],
+    "famille": [("{du} Erzähl mir ein bisschen über deine Familie!", "Ta famille : {v}. Parle-moi un peu de ta famille !", "Meine Familie ist groß. Wir wohnen in Douala.", "Ma famille est grande. Nous habitons à Douala.", "familie,groß,klein,wohnen"),
+                ("{du} Was macht ihr gern zusammen?", "Ta famille : {v}. Qu'aimez-vous faire ensemble ?", "Wir essen gern zusammen und sehen fern.", "Nous aimons manger ensemble et regarder la télé.", "zusammen,essen,gern,spielen")],
+    "animal": [("{du} Wie heißt dein Tier?", "Ton animal : {v}. Comment s'appelle-t-il ?", "Mein Hund heißt Rex.", "Mon chien s'appelle Rex.", "heißt"),
+               ("{du} Spielst du oft mit deinem Tier?", "Ton animal : {v}. Tu joues souvent avec lui ?", "Ja, ich spiele jeden Tag mit ihm.", "Oui, je joue avec lui tous les jours.", "spiele,jeden,oft,tag")],
+    "loisirs": [("{du} Wie oft machst du das?", "Ton loisir : « {v} ». Tu le fais souvent ?", "Ich mache das zweimal pro Woche.", "Je le fais deux fois par semaine.", "woche,jeden,oft,mal,tag"),
+                ("{du} Mit wem machst du das?", "Ton loisir : « {v} ». Avec qui le fais-tu ?", "Ich mache das mit meinen Freunden.", "Je le fais avec mes amis.", "mit,freunden,bruder,schwester,allein"),
+                ("{du} Seit wann machst du das?", "Ton loisir : « {v} ». Depuis quand le fais-tu ?", "Ich mache das seit drei Jahren.", "Je le fais depuis trois ans.", "seit,jahren,kind"),
+                ("{du} Wo machst du das am liebsten?", "Ton loisir : « {v} ». Où préfères-tu le faire ?", "Am liebsten mache ich das im Park.", "Je préfère le faire au parc.", "liebsten,park,zu hause,draußen")],
+    "plat": [("{du} Kannst du das selbst kochen?", "Ton plat préféré : « {v} ». Tu sais le cuisiner ?", "Ja, ich kann es kochen. Meine Mutter hat es mir gezeigt.", "Oui, je sais le cuisiner. Ma mère me l'a montré.", "kann,kochen,ja,nein"),
+             ("{du} Wie oft isst du das?", "Ton plat préféré : « {v} ». Tu en manges souvent ?", "Ich esse das jeden Sonntag.", "J'en mange tous les dimanches.", "jeden,oft,woche,sonntag")],
+    "boisson": [("{du} Trinkst du das jeden Tag?", "Ta boisson : « {v} ». Tu en bois tous les jours ?", "Ja, ich trinke das jeden Morgen.", "Oui, j'en bois chaque matin.", "jeden,tag,morgen,ja,nein"),
+                ("{du} Was trinkst du am Abend?", "Ta boisson : « {v} ». Que bois-tu le soir ?", "Am Abend trinke ich Wasser oder Tee.", "Le soir, je bois de l'eau ou du thé.", "trinke,wasser,tee,abend")],
+    "transport": [("{du} Wie lange brauchst du zur Arbeit oder zur Schule?", "Tu te déplaces en « {v} ». Combien de temps mets-tu pour aller au travail ou à l'école ?", "Ich brauche zwanzig Minuten.", "Je mets vingt minutes.", "minuten,stunde,brauche"),
+                  ("{du} Was kostet eine Fahrt?", "Tu te déplaces en « {v} ». Combien coûte un trajet ?", "Eine Fahrt kostet zweihundert Franc.", "Un trajet coûte deux cents francs.", "kostet,franc,euro")],
+    "souhait": [("{du} Warum?", "Ton projet : « {v} ». Pourquoi ?", "Weil ich dort eine Ausbildung machen möchte.", "Parce que je veux y faire une formation.", "weil,möchte,ausbildung,arbeit"),
+                ("{du} Wann möchtest du das machen?", "Ton projet : « {v} ». Quand veux-tu le faire ?", "Ich möchte das nächstes Jahr machen.", "Je veux le faire l'année prochaine.", "jahr,nächstes,bald,monat")],
+    "aime": [("{du} Warum magst du das?", "Tu aimes « {v} ». Pourquoi ?", "Ich mag das, weil es schön ist.", "J'aime ça parce que c'est beau.", "weil,schön,lecker,gut")],
+    "naime": [("{du} Was magst du lieber?", "Tu n'aimes pas « {v} ». Que préfères-tu ?", "Ich mag lieber Obst.", "Je préfère les fruits.", "lieber,mag")],
+}
+_KNOWN_Q = {"ville": r"\bwo wohnst du\b", "pays": r"\bwoher kommst du\b", "age": r"\bwie alt bist du\b",
+            "metier": r"\b(was bist du von beruf|was machst du beruflich|als was arbeitest du)\b",
+            "langues": r"\bwelche sprachen sprichst du\b", "animal": r"\bhast du (ein )?haustier", "famille": r"\bhast du geschwister\b"}
+
+def _facts_save(user_id, mem, facts):
+    """Enregistre les faits ; renvoie les clés vraiment nouvelles."""
+    fresh = []
+    for k, (v, du) in facts.items():
+        lab = _FACT_LABEL[k]
+        if k == "loisirs" and mem.get(lab) and v.lower() not in mem[lab].lower():
+            v_all = (mem[lab] + ", " + v)[-120:]
+        else:
+            v_all = v
+        if mem.get(lab) != v_all or mem.get("__du_" + k) != du:
+            fresh.append(k)
+        _save_memory(user_id, lab, v_all)
+        _save_memory(user_id, "__du_" + k, du)
+        _save_memory(user_id, "__fv_" + k, v)
+        mem[lab], mem["__du_" + k], mem["__fv_" + k] = v_all, du, v
+    return fresh
+
+def _fu_row(mem, step):
+    """Reconstruit une question de suivi « fu:clé:n » à partir de la mémoire."""
+    try:
+        _p, k, i = step.split(":")
+        i = int(i)
+        tpl = _FU[k][i]
+    except Exception:
+        return None
+    v, du = mem.get("__fv_" + k, ""), mem.get("__du_" + k, "")
+    if not v or not du:
+        return None
+    f = lambda s: s.replace("{du}", du).replace("{v}", v)
+    return {"id": 0, "step_key": step, "cat": "🧠 Neferti se souvient", "lvl": _lvl(mem),
+            "q_de": f(tpl[0]), "q_fr": f(tpl[1]), "a_de": f(tpl[2]), "a_fr": f(tpl[3]), "kw": tpl[4]}
+
+def _next_question(db, user_id, mem, prefix_de="", prefix_fr="", fresh=()):
+    """Question suivante : d'abord une question sur ce que l'élève VIENT de dire, parfois un souvenir plus ancien,
+    sinon une question de la banque (jamais deux fois la même)."""
+    used = set(x for x in (mem.get("__fu") or "").split(",") if x)
+    def cands(keys):
+        return [f"fu:{k}:{i}" for k in keys if mem.get("__du_" + k) for i in range(len(_FU.get(k, []))) if f"{k}:{i}" not in used]
+    known = [k for k in _FACT_KEYS if mem.get("__du_" + k)]
+    c_new = cands([k for k in fresh if k in _FU])
+    n = int(mem.get("__n", "0") or 0)
+    pick, recall = None, False
+    if c_new:
+        pick = random.choice(c_new)
+    elif known and n % 3 == 2:
+        c_old = cands(known)
+        if c_old:
+            pick, recall = random.choice(c_old), True
+    if pick:
+        row = _fu_row(mem, pick)
+        du = mem.get("__du_" + pick.split(":")[1], "")
+        if row and du and du in prefix_de:
+            row["q_de"] = row["q_de"].replace(du, "", 1).strip()   # déjà dit juste avant : pas de répétition
+        if row:
+            used.add(pick[3:])
+            _save_memory(user_id, "__fu", ",".join(sorted(used))[-3000:])
+            mem["__fu"] = ",".join(sorted(used))
+            if recall:
+                prefix_de = (prefix_de + " Ich erinnere mich an etwas:").strip()
+                prefix_fr = (prefix_fr + " Je me souviens de quelque chose :").strip()
+            pl = _bank_payload(row, prefix_de, prefix_fr)
+            _save_memory(user_id, "__step", pl["step_key"])
+            mem["__step"] = pl["step_key"]
+            _save_memory(user_id, "__tryl", "0")
+            _save_memory(user_id, "__trys", "0")
+            return pl
+    return _next_bank(db, user_id, mem, prefix_de, prefix_fr)
+
+def _no_repeat(user_id, mem, key, options):
+    """Choisit une formule différente de la précédente (réactions, transitions)."""
+    last = mem.get(key, "")
+    pool = [o for o in options if o[0] != last] or options
+    o = random.choice(pool)
+    _save_memory(user_id, key, o[0])
+    mem[key] = o[0]
+    return o
+
+def _account_first_name(user_id):
+    r = get_db().execute("SELECT name FROM users WHERE id=?", (user_id,)).fetchone()
+    nm = (r["name"] if r else "") or ""
+    return _cap_name(nm.split()[0])[:40] if nm.split() else ""
 
 def _bank_cats(db):
     return [r[0] for r in db.execute("SELECT cat FROM neferti_bank GROUP BY cat ORDER BY MIN(id)").fetchall()]
@@ -8084,6 +8215,10 @@ def neferti():
         start = _sp_payload(step, mem)
     elif step.startswith("bank:") and mode == "bank":
         row = _bank_row(step[5:])
+        if row:
+            start = _bank_payload(row)
+    elif step.startswith("fu:") and mode == "bank":
+        row = _fu_row(mem, step)
         if row:
             start = _bank_payload(row)
     elif step and not step.startswith("bank:") and (mode == "guided" or step == "intro_1"):
@@ -8146,11 +8281,12 @@ def neferti():
     n_done = int(mem.get("__n", "0") or 0)
     lvl_now = _lvl(mem)
     visible_mem = {k: v for k, v in mem.items() if not k.startswith("__")}
-    rows_mem = "".join(f"<tr><td>{h(k)}</td><td><b>{h(v)}</b></td></tr>" for k, v in visible_mem.items())
+    rows_mem = "".join(f"<tr><td>{h('Prénom' if k == 'name' else k)}</td><td><b>{h(v)}</b></td></tr>" for k, v in visible_mem.items())
     rows_mem += f"<tr><td>réponses données</td><td><b>{n_done}</b></td></tr><tr><td>niveau actuel</td><td><b>{lvl_now} / 3</b></td></tr>"
     mem_html = ('<div class="card" style="margin-top:14px;"><h3>🧠 Ce que Neferti sait de toi</h3>'
                 '<table><thead><tr><th>Info</th><th>Valeur</th></tr></thead><tbody>' + rows_mem + '</tbody></table>'
-                '<p style="color:var(--muted);font-size:13px;margin-top:8px;">Ton prénom est gardé pour toujours, même après « Recommencer ».</p></div>')
+                '<p style="color:var(--muted);font-size:13px;margin-top:8px;">Neferti retient ce que tu lui dis (ville, métier, loisirs, famille…) et te pose '
+                'ensuite des questions sur TA vie. « Recommencer à zéro » efface tout.</p></div>')
 
     body = """
     <div class="neferti-header">
@@ -8183,23 +8319,23 @@ def neferti():
       </div>
     </div>
 
-    <div class="neferti-status" id="neferti-status">Clique sur le micro 🎤, réponds en allemand, puis clique sur « Envoyer ».</div>
+    <div class="neferti-status" id="neferti-status">Maintiens 🎤 pour parler à Neferti, relâche pour envoyer.</div>
     <div class="neferti-status" id="neferti-progress" style="margin-top:-4px;opacity:.85;">@@PROGRESS@@</div>
-
-    <div class="neferti-controls">
-      <button class="mic-btn" id="mic-btn" title="Parler à Neferti">🎤</button>
+    @@MIC_CSS@@
+    <div class="nm-bar">
+      <div class="nm-field">
+        <input type="text" id="neferti-text-input" placeholder="Écris ta réponse ou maintiens 🎤…" maxlength="500" autocomplete="off" enterkeyhint="send">
+        <div class="nm-rec" id="nm-rec"><span class="nm-dot"></span><span class="nm-time" id="nm-time">0:00</span><span class="nm-live" id="nm-live">…</span><button type="button" class="nm-x" id="nm-cancel" title="Annuler">🗑</button></div>
+      </div>
+      <button type="button" class="nm-btn" id="mic-btn" aria-label="Parler à Neferti">🎤</button>
     </div>
-
-    <div class="neferti-inputs">
-      <input type="text" id="neferti-text-input" placeholder="Ta réponse apparaît ici (tu peux aussi l'écrire)…" maxlength="500" autocomplete="off">
-      <button class="btn ok" onclick="nefertiSendText()">📨 Envoyer</button>
-    </div>
+    <div class="nm-hint">🎤 <b>Maintiens</b> pour parler, <b>relâche</b> pour envoyer · <b>Touche</b> une fois : parle aussi longtemps que tu veux, puis <b>➤</b> quand tu as fini · glisse vers la gauche ou 🗑 pour annuler.</div>
 
     <div class="card neferti-actions" style="margin-top:14px;">
       <button class="btn ghost" onclick="nefertiRepeat()">🔊 Répéter</button>
       <button class="btn ghost" onclick="nefertiExample()">💡 Exemple de réponse</button>
       <button class="btn ghost" onclick="nefertiSkip()">⏭ Autre question</button>
-      <button class="btn ghost" onclick="nefertiRestart()">🔄 Recommencer à zéro</button>
+      <button class="btn ghost" id="nef-restart" onclick="nefertiRestart(this)">🔄 Recommencer à zéro</button>
       <div id="neferti-example" class="neferti-example" style="display:none;"></div>
     </div>
 
@@ -8208,12 +8344,13 @@ def neferti():
     <div class="card" style="margin-top:14px;">
       <h3>💡 Comment utiliser Neferti</h3>
       <ul style="padding-left:20px;line-height:1.8;color:var(--muted);font-size:14px;">
-        <li>Clique sur <b>🎤</b> puis réponds <b>en allemand</b> avec une phrase complète. Chrome ou Edge conseillé.</li>
-        <li>Le micro <b>ne coupe plus tout seul</b> : prends ton temps, ta réponse s'écrit dans la case. Quand tu as fini, clique sur <b>📨 Envoyer</b>.</li>
+        <li>Comme sur WhatsApp : <b>maintiens 🎤</b> pendant que tu parles, <b>relâche</b> pour envoyer. Ou <b>touche 🎤 une fois</b> : parle aussi longtemps que tu veux, puis touche <b>➤</b> quand tu as TOUT dit.</li>
+        <li>Tu peux aussi écrire ta réponse et toucher <b>➤</b>. Chrome conseillé.</li>
         <li>Neferti ne répète jamais la même question tant qu'il en reste ; le niveau s'adapte à tes réponses.</li>
         <li>Bloqué ? Dis « <b>Hilfe</b> » (exemple), « <b>weiter</b> » (autre question) ou « <b>noch einmal</b> » (répéter).</li>
         <li>Tu peux aussi lui poser des questions : « Wie heißt du? », « Wie geht es dir? ».</li>
-        <li>« Recommencer à zéro » efface toute la conversation ; seul ton <b>prénom</b> est conservé, et Neferti ne repose pas les questions déjà posées.</li>
+        <li>Neferti <b>retient</b> tes réponses (ta ville, ton métier, tes loisirs…) et te pose la question suivante sur ce que tu viens de dire.</li>
+        <li>« Recommencer à zéro » efface <b>tout</b> (conversation, mémoire, progression) ; Neferti te salue ensuite par ton prénom et te redemande de te présenter.</li>
       </ul>
     </div>
 
@@ -8233,7 +8370,7 @@ def neferti():
       chatEl.scrollTop = chatEl.scrollHeight;
       if (window.NefertiSay) window.NefertiSay(lastDe);
 
-      if (!window.NefertiSupported) {
+      if (!(window.SpeechRecognition || window.webkitSpeechRecognition)) {
         statusEl.textContent = "⚠️ La reconnaissance vocale n'est pas supportée sur ce navigateur. Utilise Chrome ou Edge, ou tape ta réponse en bas.";
       }
 
@@ -8264,86 +8401,26 @@ def neferti():
         if (window.NefertiSay) window.NefertiSay(data.neferti_de);
       }
 
-      // --- Micro à ENVOI MANUEL : l'enregistrement ne coupe jamais tout seul. ---
-      // Le texte entendu s'écrit dans la case ; l'élève clique lui-même sur « Envoyer ».
-      var SRx = window.SpeechRecognition || window.webkitSpeechRecognition;
+      // --- v5.3 : micro façon WhatsApp (maintenir = parler, relâcher = envoyer ; toucher = micro verrouillé, ➤ = envoyer) ---
       var inpEl = document.getElementById('neferti-text-input');
-      var rec = null, recOn = false, recBase = '', recSess = '';
-      var isAndroid = /Android/i.test(navigator.userAgent || '');
-      function recText(){ return (recBase + ' ' + recSess).replace(/ +/g, ' ').trim(); }
-      function recUi(on){
-        if (on) { micBtn.classList.add('listening'); avatar.classList.add('listening'); micBtn.textContent = '⏹'; }
-        else { micBtn.classList.remove('listening'); avatar.classList.remove('listening'); micBtn.textContent = '🎤'; }
-      }
-      function recStartSession(){
-        rec = new SRx();
-        rec.lang = 'de-DE';
-        rec.continuous = !isAndroid;
-        rec.interimResults = !isAndroid;
-        rec.maxAlternatives = 1;
-        rec.onresult = function(ev){
-          var s = '';
-          for (var i = 0; i < ev.results.length; i++) {
-            if (ev.results[i][0] && ev.results[i][0].transcript) s += ev.results[i][0].transcript + ' ';
-          }
-          recSess = s;
-          inpEl.value = recText().slice(0, 500);
-        };
-        rec.onerror = function(ev){
-          if (ev.error === 'not-allowed' || ev.error === 'service-not-allowed' || ev.error === 'audio-capture') {
-            recOn = false; recUi(false);
-            statusEl.textContent = "⚠️ Micro indisponible ou refusé. Autorise le micro, ou écris ta réponse dans la case.";
-          }
-        };
-        rec.onend = function(){
-          // le navigateur a coupé (silence) : on garde le texte et on RELANCE tant que l'élève n'a pas arrêté
-          recBase = recText(); recSess = '';
-          if (recOn) {
-            try { recStartSession(); }
-            catch(e) { recOn = false; recUi(false); statusEl.textContent = "Micro arrêté. Clique sur 🎤 pour continuer, ou sur « Envoyer »."; }
-          }
-        };
-        rec.start();
-      }
-      function recKill(){
-        recOn = false; recUi(false);
-        if (rec) {
-          rec.onresult = null; rec.onend = null; rec.onerror = null;
-          try { rec.abort(); } catch(e){}
-          rec = null;
-        }
-        recBase = ''; recSess = '';
-      }
-      micBtn.addEventListener('click', function(){
-        if (!SRx) {
-          alert("Reconnaissance vocale non supportée. Utilise Chrome ou Edge, ou tape ta réponse en bas.");
-          return;
-        }
-        if (recOn) {
-          // deuxième clic = pause (rien n'est envoyé)
-          recOn = false; recUi(false);
-          if (rec) { try { rec.stop(); } catch(e){} }
-          statusEl.textContent = "⏸️ Micro en pause. Vérifie ta réponse dans la case, puis clique sur « Envoyer » (ou sur 🎤 pour continuer).";
-          return;
-        }
-        recOn = true; recBase = inpEl.value.trim(); recSess = '';
-        recUi(true);
-        statusEl.textContent = "🎙️ Neferti t'écoute… Prends ton temps. Quand tu as fini, clique sur « Envoyer ».";
-        try { recStartSession(); }
-        catch(e) { recOn = false; recUi(false); statusEl.textContent = "⚠️ Impossible de démarrer le micro. Réessaie."; }
-      });
-
+      var MSG = {lock: "🎙️ Micro verrouillé : parle librement. Quand tu as TOUT dit, touche ➤ pour envoyer.",
+                 paused: "Le micro s'est arrêté. Vérifie ta réponse puis touche ➤ (ou maintiens 🎤 pour continuer).",
+                 fatal: "⚠️ Micro indisponible ou refusé. Autorise le micro, ou écris ta réponse.",
+                 cancel: "Enregistrement annulé.", empty: "Je n'ai rien entendu. Réessaie en parlant près du micro.",
+                 nosr: "⚠️ La reconnaissance vocale ne marche pas ici (utilise Chrome). Écris ta réponse puis touche ➤."};
+      var micBar = window.NathoMic ? NathoMic.bar({button: micBtn, input: inpEl, recBox: document.getElementById('nm-rec'),
+        timeEl: document.getElementById('nm-time'), liveEl: document.getElementById('nm-live'), cancelEl: document.getElementById('nm-cancel'), lang: 'de-DE',
+        onSend: function(t){ nefertiSend(t); },
+        onState: function(st){ avatar.classList.toggle('listening', st !== 'idle'); if (st === 'hold') statusEl.textContent = "🎙️ Neferti t'écoute… relâche pour envoyer (glisse ← pour annuler)."; },
+        onMsg: function(k){ if (MSG[k]) statusEl.textContent = MSG[k]; }}) : null;
       window.nefertiSendText = function(){
-        var inp = document.getElementById('neferti-text-input');
-        recKill();
-        var v = inp.value.trim();
-        if (!v) { statusEl.textContent = "Dis ou écris d'abord ta réponse, puis clique sur « Envoyer »."; return; }
-        inp.value = '';
+        if (micBar && micBar.state() !== 'idle') { micBar.finish(true); return; }
+        var v = inpEl.value.trim();
+        if (!v) { statusEl.textContent = "Dis ou écris d'abord ta réponse."; return; }
+        inpEl.value = ''; inpEl.dispatchEvent(new Event('input'));
         nefertiSend(v);
       };
-      document.getElementById('neferti-text-input').addEventListener('keydown', function(e){
-        if (e.key === 'Enter') { e.preventDefault(); window.nefertiSendText(); }
-      });
+      inpEl.addEventListener('keydown', function(e){ if (e.key === 'Enter') { e.preventDefault(); window.nefertiSendText(); } });
 
       window.nefertiRepeat = function(){ if (window.NefertiSay) window.NefertiSay(lastDe); };
 
@@ -8379,9 +8456,20 @@ def neferti():
         });
       };
 
-      window.nefertiRestart = function(){
-        if (!confirm("Recommencer à zéro ?\\n\\nToute la conversation, ta progression et la mémoire de Neferti seront effacées.\\nSeul ton prénom est conservé.")) return;
-        post('/neferti/reset', {}).then(function(){ window.location.reload(); });
+      // v5.3 : confirmation dans la page (les fenêtres confirm() ne marchent pas dans toutes les applis Android)
+      window.nefertiRestart = function(btn){
+        btn = btn || document.getElementById('nef-restart');
+        if (!btn.classList.contains('armed')) {
+          btn.classList.add('armed'); btn.textContent = '⚠️ Touche encore pour TOUT effacer';
+          btn.style.borderColor = '#E74C3C'; btn.style.color = '#E74C3C';
+          setTimeout(function(){ if (btn.isConnected) { btn.classList.remove('armed'); btn.textContent = '🔄 Recommencer à zéro'; btn.style.borderColor = ''; btn.style.color = ''; } }, 5000);
+          return;
+        }
+        btn.disabled = true; btn.textContent = '⏳ Neferti efface tout…';
+        if (micBar) micBar.cancel();
+        post('/neferti/reset', {}).then(function(){
+          if (window.nathoGo) window.nathoGo('/neferti'); else window.location.reload();
+        }).catch(function(){ btn.disabled = false; btn.textContent = '🔄 Recommencer à zéro'; statusEl.textContent = "⚠️ Erreur réseau. Réessaie."; });
       };
 
       function nefertiSend(text){
@@ -8417,7 +8505,7 @@ def neferti():
         "@@NBANK@@": str(n_bank), "@@MODE_BANK@@": " selected" if mode != "guided" else "",
         "@@MODE_GUIDED@@": " selected" if mode == "guided" else "", "@@CAT_OPTS@@": cat_opts,
         "@@HIST@@": hist_html, "@@START_DE@@": h(start["neferti_de"]), "@@START_FR@@": h(start["neferti_fr"]),
-        "@@PROGRESS@@": h(progress), "@@MEM@@": mem_html,
+        "@@PROGRESS@@": h(progress), "@@MEM@@": mem_html, "@@MIC_CSS@@": NATHO_MIC_CSS,
         "@@J_STEP@@": _json_for_script(start["step_key"]), "@@J_CAT@@": _json_for_script(start["category"]),
         "@@J_CSRF@@": _json_for_script(csrf_token()),
         "@@J_MODEL@@": _json_for_script({"de": start.get("model_de", ""), "fr": start.get("model_fr", "")}),
@@ -8429,7 +8517,7 @@ def neferti():
 
 def _progress_text(db, user_id, mem, pl):
     n = int(mem.get("__n", "0") or 0)
-    if str(pl.get("step_key", "")).startswith("bank:"):
+    if str(pl.get("step_key", "")).startswith(("bank:", "fu:")):
         done = db.execute("SELECT COUNT(*) FROM neferti_asked WHERE user_id=?", (user_id,)).fetchone()[0]
         total = db.execute("SELECT COUNT(*) FROM neferti_bank").fetchone()[0]
         return f"Thème : {pl['category']} · Niveau {_lvl(mem)}/3 · {n} réponses données · {done}/{total} questions vues"
@@ -8578,13 +8666,19 @@ def _answer_bank(user_id, mem, row, heard):
     score = _score_free_answer(heard, row)
     _save_history(user_id, "user", "", heard, heard, score)
     _stats_update(user_id, mem, score)
+    # v5.3 : Neferti analyse la réponse et retient ce que l'élève a dit
+    fresh = _facts_save(user_id, mem, _facts_extract(heard)) if lang == "de" else []
     r_de, r_fr = _reaction(name, score)
-    echo = _echo(heard)
-    if echo and score >= 40:
-        r_de += " Ach so: " + echo
-        r_fr += " Ah, d'accord : " + echo
-    t_de, t_fr = random.choice(_TRANSITIONS)
-    pl = _next_bank(db, user_id, mem, f"{r_de} {t_de}", f"{r_fr} {t_fr}")
+    if fresh:
+        r_de += " Das merke ich mir!"
+        r_fr += " C'est noté, je m'en souviendrai !"
+    else:
+        echo = _echo(heard)
+        if echo and score >= 40:
+            r_de += " Ach so: " + echo
+            r_fr += " Ah, d'accord : " + echo
+    t_de, t_fr = _no_repeat(user_id, mem, "__lastt", _TRANSITIONS)
+    pl = _next_question(db, user_id, mem, f"{r_de} {t_de}", f"{r_fr} {t_fr}", fresh)
     if pl is None:
         pl = _scenario_payload(_get_scenario("free_1"))
     _save_history(user_id, "neferti", pl["neferti_fr"], pl["neferti_de"])
@@ -8611,6 +8705,10 @@ def neferti_answer():
 
     if step.startswith("sp:") and mode == "bank" and mem.get("name"):
         return _answer_special(user_id, mem, step, heard)
+    if step.startswith("fu:") and mode == "bank":
+        row = _fu_row(mem, step)
+        if row:
+            return _answer_bank(user_id, mem, row, heard)
     if step.startswith("bank:"):
         row = _bank_row(step[5:])
         if row and mode == "bank":
@@ -8693,20 +8791,21 @@ def neferti_set():
 @app.route("/neferti/reset", methods=["POST"])
 @login_required
 def neferti_reset():
-    """Recommence À ZÉRO : efface la conversation, la progression et la mémoire.
-    Seul le PRÉNOM est conservé (pour toujours). La liste des questions déjà posées est gardée
-    (invisible) pour que Neferti ne repose JAMAIS deux fois la même question, et la présentation
-    (Vorstellung) n'est pas redemandée."""
+    """v5.3 : Recommence VRAIMENT à zéro : conversation, progression, mémoire (faits retenus, présentation,
+    niveau, thème) — TOUT est effacé. Neferti salue ensuite l'élève par son prénom (celui qu'il lui avait donné,
+    sinon celui de son compte) et lui redemande de se présenter. Seule la liste invisible des questions déjà
+    posées est gardée, pour que Neferti ne repose jamais la même question."""
     user_id = session["user_id"]
     db = get_db()
     name_row = db.execute("SELECT mem_value FROM neferti_memory WHERE user_id=? AND mem_key='name'", (user_id,)).fetchone()
+    name = (name_row[0] if name_row and name_row[0] else "") or _account_first_name(user_id)
     db.execute("DELETE FROM neferti_history WHERE user_id=?", (user_id,))
-    db.execute("DELETE FROM neferti_memory WHERE user_id=? AND mem_key NOT IN ('name', '__vorst')", (user_id,))
-    if name_row and name_row[0]:
-        db.execute("INSERT OR REPLACE INTO neferti_memory(user_id, mem_key, mem_value) VALUES(?,?,?)",
-                   (user_id, "__fresh", "1"))
+    db.execute("DELETE FROM neferti_memory WHERE user_id=?", (user_id,))
+    if name:
+        db.execute("INSERT OR REPLACE INTO neferti_memory(user_id, mem_key, mem_value) VALUES(?,?,?)", (user_id, "name", name))
+        db.execute("INSERT OR REPLACE INTO neferti_memory(user_id, mem_key, mem_value) VALUES(?,?,?)", (user_id, "__fresh", "1"))
     db.commit()
-    return jsonify({"ok": True, "name_kept": bool(name_row and name_row[0])})
+    return jsonify({"ok": True, "name": name})
 
 
 # =========================================================
@@ -9948,11 +10047,15 @@ def app_service_worker():
           "self.addEventListener('fetch', function(e){ });\n"
           # v5.2 : Weckruf — notification même quand NATHO est fermée
           "self.addEventListener('push', function(e){ var d = {}; try { d = e.data ? e.data.json() : {}; } catch(x) { d = {body: e.data ? e.data.text() : ''}; }\n"
-          "  e.waitUntil(self.registration.showNotification(d.title || 'NATHO', {body: d.body || '', tag: d.tag || 'natho', renotify: true,\n"
-          "    requireInteraction: true, vibrate: [400, 200, 400, 200, 800], icon: '/icon-192.png', badge: '/icon-192.png', data: {url: d.url || '/'}})); });\n"
-          "self.addEventListener('notificationclick', function(e){ e.notification.close(); var u = (e.notification.data && e.notification.data.url) || '/';\n"
+          "  var acts = d.snooze ? [{action: 'wach', title: '✔ Ich bin wach'}, {action: 'snooze', title: '😴 5 Min.'}] : [];\n"
+          "  e.waitUntil(self.registration.showNotification(d.title || 'NATHO', {body: d.body || '', tag: d.tag || 'natho', renotify: true, actions: acts,\n"
+          "    requireInteraction: true, vibrate: [600, 250, 600, 250, 1200, 250, 600], icon: '/icon-192.png', badge: '/icon-192.png',\n"
+          "    data: {url: d.url || '/', snooze: d.snooze || ''}})); });\n"
+          "self.addEventListener('notificationclick', function(e){ e.notification.close(); var dd = e.notification.data || {}, u = dd.url || '/';\n"
+          "  if (e.action === 'snooze' && dd.snooze) { e.waitUntil(fetch(dd.snooze, {method: 'POST', credentials: 'include'}).catch(function(){})); return; }\n"
           "  e.waitUntil(self.clients.matchAll({type: 'window', includeUncontrolled: true}).then(function(cs){\n"
-          "    for (var i = 0; i < cs.length; i++) { if ('navigate' in cs[i]) { return cs[i].navigate(u).then(function(c){ return c && c.focus(); }); } }\n"
+          "    for (var i = 0; i < cs.length; i++) { if ('navigate' in cs[i]) { var c = cs[i];\n"
+          "      return c.navigate(u).then(function(w){ return (w || c).focus(); }).catch(function(){ return self.clients.openWindow(u); }); } }\n"
           "    return self.clients.openWindow(u); })); });\n")
     resp = make_response(js)
     resp.headers["Content-Type"] = "application/javascript; charset=utf-8"
@@ -14869,7 +14972,7 @@ def hoeren_pruefung():
         """
         return page(layout("Hören — Ergebnis", body, {"is_admin": session.get("is_admin")}))
 
-    st = {"t1": random.sample(range(20), 6), "t2": random.sample(range(20), 4), "t3": random.sample(range(20), 5)}
+    st = {"t1": _gx_pick("hx", "t1", 20, 6), "t2": _gx_pick("hx", "t2", 20, 4), "t3": _gx_pick("hx", "t3", 20, 5)}
     session["hx_horen"] = st
 
     def play_btn(teil, i, label):
@@ -14884,6 +14987,7 @@ def hoeren_pruefung():
                     for k, i in enumerate(st["t3"]))
     body = f"""{GX_CSS}{HOER_CSS}
     {_gx_head("Hören — Prüfungsmodus", "Wie in der echten Prüfung: Lesen Sie zuerst die Aufgabe. Jeder Text startet nur einmal. Teil 1 und Teil 3 hören Sie zweimal, Teil 2 nur einmal.")}
+    {_gx_switch("hx", "/hoeren/pruefung")}
     <div class="hz-timer"><span>⏱️ Zeit: <span id="hz-time">0:00</span></span><span style="font-weight:600;color:var(--muted)">ca. 20 Minuten</span></div>
     <form method="post" id="gx-form">
       {_gx_teil(1, "Kurze Gespräche", "Was ist richtig? Kreuzen Sie an: a, b oder c. Sie hören jeden Text zweimal.")}
@@ -15545,8 +15649,9 @@ def lesen_text(n):
     return page(layout(t["title"], body, {"is_admin": session.get("is_admin")}))
 
 
+
 # =========================================================
-# === v5.2 : WECKRUF — réveil et rappels en allemand ===
+# === v5.2 + v5.3 : WECKRUF — réveil et rappels en allemand ===
 # L'élève programme ses rappels (heure, jours, message, page à ouvrir).
 # À l'heure dite : notification sur le téléphone (Web Push, même appli fermée si Internet est actif)
 # + écran « Weckruf » qui parle en allemand dès que NATHO est ouvert.
@@ -15597,6 +15702,7 @@ _DAY_DE = ["", "Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"]
 _DAY_FR = ["", "Lun", "Mar", "Mer", "Jeu", "Ven", "Sam", "Dim"]
 _DAY_ICS = ["", "MO", "TU", "WE", "TH", "FR", "SA", "SU"]
 
+
 def _rappel_tables(db):
     db.execute("""CREATE TABLE IF NOT EXISTS rappels (
         id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL, hhmm TEXT NOT NULL, days TEXT NOT NULL,
@@ -15606,6 +15712,16 @@ def _rappel_tables(db):
     db.execute("""CREATE TABLE IF NOT EXISTS push_subs (
         id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL, endpoint TEXT NOT NULL UNIQUE,
         p256dh TEXT NOT NULL, auth TEXT NOT NULL, created_at TEXT NOT NULL)""")
+    # v5.3 : journal du dernier envoi (affiché à l'élève pour comprendre pourquoi ça n'a pas sonné)
+    if not _RAPPEL_COLS.get("ok"):
+        cols = {r[1] for r in db.execute("PRAGMA table_info(rappels)").fetchall()}
+        for c in ("last_sent", "last_err"):
+            if c not in cols:
+                db.execute(f"ALTER TABLE rappels ADD COLUMN {c} TEXT NOT NULL DEFAULT ''")
+        db.commit()
+        _RAPPEL_COLS["ok"] = True
+
+_RAPPEL_COLS = {}
 
 def _de_zeit(hhmm):
     hh, mm = (int(x) for x in hhmm.split(":"))
@@ -15636,10 +15752,14 @@ def _rappel_action_url(r):
 def _rappel_local_now(r):
     if r["tz"] and ZoneInfo is not None:
         try:
-            return datetime.now(ZoneInfo(r["tz"]))
+            return datetime.now(ZoneInfo(r["tz"])).replace(tzinfo=None)
         except Exception:
             pass
     return datetime.utcnow() + timedelta(minutes=int(r["tzoff"] or 0))
+
+def _snooze_token(rid, uid):
+    return hmac.new(app.secret_key.encode() if isinstance(app.secret_key, str) else app.secret_key,
+                    f"snooze:{rid}:{uid}".encode(), hashlib.sha256).hexdigest()[:24]
 
 # --- clés VAPID (créées une seule fois et rangées dans DATA_DIR) ---
 _VAPID = {"pem": None, "pub": None}
@@ -15678,39 +15798,67 @@ def _vapid_keys():
 def _push_ok():
     return PUSH_LIB and _vapid_keys()[1] is not None
 
+_PUSH_ERR = {}
+
 def _push_send(db, user_id, payload):
-    """Envoie une notification à tous les appareils de l'élève. Renvoie le nombre d'envois réussis."""
+    """Envoie une notification à tous les appareils de l'élève. Renvoie le nombre d'envois réussis
+    (la dernière erreur est gardée dans _PUSH_ERR[user_id])."""
+    _PUSH_ERR.pop(user_id, None)
     if not _push_ok():
+        _PUSH_ERR[user_id] = "pywebpush absent du serveur"
         return 0
     pem, _pub = _vapid_keys()
     sent = 0
-    for s in db.execute("SELECT * FROM push_subs WHERE user_id=?", (user_id,)).fetchall():
+    subs = db.execute("SELECT * FROM push_subs WHERE user_id=?", (user_id,)).fetchall()
+    if not subs:
+        _PUSH_ERR[user_id] = "aucun téléphone n'a activé les notifications"
+    for s in subs:
         try:
             webpush(subscription_info={"endpoint": s["endpoint"], "keys": {"p256dh": s["p256dh"], "auth": s["auth"]}},
                     data=json.dumps(payload, ensure_ascii=False), vapid_private_key=pem,
-                    vapid_claims={"sub": "mailto:" + ADMIN_EMAIL}, ttl=600, timeout=10)
+                    vapid_claims={"sub": "mailto:" + ADMIN_EMAIL}, ttl=900, timeout=10,
+                    headers={"Urgency": "high"})
             sent += 1
         except WebPushException as e:
             code = getattr(getattr(e, "response", None), "status_code", 0)
             if code in (404, 410):
                 db.execute("DELETE FROM push_subs WHERE id=?", (s["id"],))
                 db.commit()
+                _PUSH_ERR[user_id] = "abonnement expiré : réactive les notifications"
             else:
+                _PUSH_ERR[user_id] = str(e)[:160]
                 print("Notification impossible :", str(e)[:200])
         except Exception as e:
+            _PUSH_ERR[user_id] = str(e)[:160]
             print("Notification impossible :", str(e)[:200])
     return sent
 
 def _rappel_payload(r, name):
     de, fr = _rappel_message(r, name)
     return {"title": f"⏰ NATHO · {r['hhmm']}", "body": de + "\n🇫🇷 " + fr,
-            "url": f"/weckruf/{r['id']}", "tag": f"rappel-{r['id']}"}
+            "url": f"/weckruf/{r['id']}", "tag": f"rappel-{r['id']}",
+            "snooze": f"/rappels/{r['id']}/schlummern/{_snooze_token(r['id'], r['user_id'])}"}
 
-# --- planificateur : vérifie les rappels toutes les 20 secondes ---
-_SCHED = {"started": False}
+# --- planificateur : vérifie les rappels toutes les 15 secondes ---
+_SCHED = {"started": False, "tick": 0.0}
 _SCHED_LOCK = threading.Lock()
+RAPPEL_CATCHUP_MIN = 10   # un rappel manqué (serveur occupé, redémarrage) part encore jusqu'à 10 minutes après
+
+def _rappel_due(r, now):
+    """Clé de l'occurrence à déclencher maintenant, ou None."""
+    try:
+        hh, mm = (int(x) for x in r["hhmm"].split(":"))
+    except Exception:
+        return None
+    for back in (0, 1):   # aujourd'hui, ou hier (rappel à 23h59 rattrapé après minuit)
+        t = (now - timedelta(days=back)).replace(hour=hh, minute=mm, second=0, microsecond=0)
+        diff = (now - t).total_seconds()
+        if 0 <= diff <= RAPPEL_CATCHUP_MIN * 60 and str(t.isoweekday()) in r["days"]:
+            return t.strftime("%Y-%m-%d %H:%M")
+    return None
 
 def _rappel_tick():
+    _SCHED["tick"] = time.time()
     with app.app_context():
         db = get_db()
         _rappel_tables(db)
@@ -15718,7 +15866,7 @@ def _rappel_tick():
                              WHERE r.active=1 OR r.snooze_at != ''""").fetchall()
         now_utc = datetime.utcnow()
         for r in rows:
-            fire, key = False, None
+            fire = False
             if r["snooze_at"]:
                 try:
                     if now_utc >= datetime.fromisoformat(r["snooze_at"]):
@@ -15729,14 +15877,19 @@ def _rappel_tick():
                     db.execute("UPDATE rappels SET snooze_at='' WHERE id=?", (r["id"],))
                     db.commit()
             if not fire and r["active"]:
-                now = _rappel_local_now(r)
-                if now.strftime("%H:%M") == r["hhmm"] and str(now.isoweekday()) in r["days"]:
-                    key = now.strftime("%Y-%m-%d ") + r["hhmm"]
+                key = _rappel_due(r, _rappel_local_now(r))
+                if key:
+                    # réservation atomique : un seul worker gunicorn envoie la notification
                     cur = db.execute("UPDATE rappels SET last_key=? WHERE id=? AND last_key != ?", (key, r["id"], key))
                     db.commit()
                     fire = cur.rowcount == 1
             if fire:
-                _push_send(db, r["user_id"], _rappel_payload(r, r["uname"]))
+                n = _push_send(db, r["user_id"], _rappel_payload(r, r["uname"]))
+                stamp = _rappel_local_now(r).strftime("%d/%m %H:%M")
+                db.execute("UPDATE rappels SET last_sent=?, last_err=? WHERE id=?",
+                           (f"{stamp} · envoyé à {n} appareil(s)" if n else f"{stamp} · pas envoyé",
+                            "" if n else _PUSH_ERR.get(r["user_id"], ""), r["id"]))
+                db.commit()
 
 def _rappel_loop():
     while True:
@@ -15744,10 +15897,9 @@ def _rappel_loop():
             _rappel_tick()
         except Exception as e:
             print("Planificateur des rappels :", str(e)[:200])
-        time.sleep(20)
+        time.sleep(15)
 
-@app.before_request
-def _rappel_scheduler_start():
+def _rappel_scheduler_kick():
     if _SCHED["started"] or not PUSH_LIB:
         return
     with _SCHED_LOCK:
@@ -15756,31 +15908,155 @@ def _rappel_scheduler_start():
         _SCHED["started"] = True
         threading.Thread(target=_rappel_loop, daemon=True).start()
 
-# --- vérification dans l'appli ouverte (même sans notifications) ---
+@app.before_request
+def _rappel_scheduler_start():
+    _rappel_scheduler_kick()
+
+# --- sons du réveil, fabriqués par le serveur (aucun fichier externe) ---
+_WAV_CACHE = {}
+
+def _wav(samples, rate):
+    import struct
+    data = struct.pack("<%dh" % len(samples), *samples)
+    return (b"RIFF" + struct.pack("<I", 36 + len(data)) + b"WAVEfmt " + struct.pack("<IHHIIHH", 16, 1, 1, rate, rate * 2, 2, 16)
+            + b"data" + struct.pack("<I", len(data)) + data)
+
+def _wav_sonnerie():
+    """Sonnerie de réveil (≈ 2,6 s) : trois bips montants, deux fois."""
+    import math
+    rate, out = 22050, []
+    def tone(freq, dur, vol=0.75):
+        n = int(rate * dur)
+        for i in range(n):
+            env = min(1.0, i / (rate * 0.008), (n - i) / (rate * 0.02))
+            out.append(int(32767 * vol * env * (0.8 * math.sin(2 * math.pi * freq * i / rate) + 0.2 * math.sin(4 * math.pi * freq * i / rate))))
+    def gap(dur):
+        out.extend([0] * int(rate * dur))
+    for _ in range(2):
+        tone(880, 0.16); gap(0.07); tone(1047, 0.16); gap(0.07); tone(1319, 0.32); gap(0.5)
+    return _wav(out, rate)
+
+def _wav_veille():
+    """Son de veille presque muet (30 Hz, très faible) : garde NATHO éveillée écran éteint, comme une appli de musique."""
+    import math
+    rate = 8000
+    return _wav([int(40 * math.sin(2 * math.pi * 30 * i / rate)) for i in range(rate * 12)], rate)
+
+@app.route("/weckruf/son/<kind>.wav")
+def weckruf_son(kind):
+    if kind not in ("sonnerie", "veille"):
+        return ("", 404)
+    if kind not in _WAV_CACHE:
+        _WAV_CACHE[kind] = _wav_sonnerie() if kind == "sonnerie" else _wav_veille()
+    resp = make_response(_WAV_CACHE[kind])
+    resp.headers["Content-Type"] = "audio/wav"
+    resp.headers["Cache-Control"] = "public, max-age=604800"
+    return resp
+
+# --- dans l'appli ouverte : la sonnerie part toute seule, même sans notifications ---
 REMINDER_JS = """<script>
 (function(){
   if (window.__nathoRappels) return;
   window.__nathoRappels = true;
-  var list = [], loaded = 0;
+  var list = [], tests = [], loaded = 0, ctx = null;
+  // Le navigateur bloque le son tant qu'on n'a pas touché l'écran : au premier toucher, on « déverrouille » le son.
+  function unlock(){
+    try { if (!ctx) { var C = window.AudioContext || window.webkitAudioContext; ctx = new C(); }
+          if (ctx.state === 'suspended') ctx.resume();
+          var b = ctx.createBuffer(1, 1, 22050), s = ctx.createBufferSource(); s.buffer = b; s.connect(ctx.destination); s.start(0); } catch(e) {}
+  }
+  ['pointerdown', 'keydown', 'touchend'].forEach(function(ev){ document.addEventListener(ev, unlock, {capture: true, passive: true}); });
+  function pad(n){ return (n < 10 ? '0' : '') + n; }
   function load(){
-    fetch('/rappels/json', {credentials: 'same-origin', cache: 'no-store'}).then(function(r){ return r.ok ? r.json() : []; })
-      .then(function(d){ list = d || []; loaded = Date.now(); }).catch(function(){});
+    var tz = ''; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch(e) {}
+    fetch('/rappels/json?tz=' + encodeURIComponent(tz) + '&off=' + (-new Date().getTimezoneOffset()), {credentials: 'same-origin', cache: 'no-store'})
+      .then(function(r){ return r.ok ? r.json() : {}; })
+      .then(function(d){ list = (d && d.list) || []; tests = (d && d.tests) || []; loaded = Date.now(); check(); }).catch(function(){});
   }
   window.nathoReloadRappels = load;
-  function pad(n){ return (n < 10 ? '0' : '') + n; }
-  function check(){
-    if (Date.now() - loaded > (list.length ? 300000 : 60000)) load();
-    var d = new Date(), hm = pad(d.getHours()) + ':' + pad(d.getMinutes()), wd = String(d.getDay() || 7);
-    var day = d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
-    list.forEach(function(r){
-      if (!r.active || r.hhmm !== hm || r.days.indexOf(wd) < 0) return;
-      var k = 'natho_fired_' + r.id + '_' + day + '_' + hm;
-      try { if (localStorage.getItem(k)) return; localStorage.setItem(k, '1'); } catch(e) {}
-      if (location.pathname.indexOf('/weckruf/') !== 0) location.href = '/weckruf/' + r.id + '?app=1';
-    });
+  function due(r, now){
+    var p = r.hhmm.split(':');
+    for (var back = 0; back < 2; back++) {
+      var t = new Date(now.getTime() - back * 86400000); t.setHours(+p[0], +p[1], 0, 0);
+      var diff = (now - t) / 60000;
+      if (diff >= 0 && diff <= 15 && r.days.indexOf(String(t.getDay() || 7)) >= 0)
+        return 'natho_fired_' + r.id + '_' + t.getFullYear() + pad(t.getMonth() + 1) + pad(t.getDate()) + '_' + r.hhmm;
+    }
+    return null;
   }
+  function once(k){ try { if (localStorage.getItem(k)) return false; localStorage.setItem(k, '1'); } catch(e) {} return true; }
+  function check(){
+    if (Date.now() - loaded > (list.length ? 300000 : 60000)) { loaded = Date.now(); load(); return; }
+    var now = new Date();
+    list.forEach(function(r){ if (!r.active) return; var k = due(r, now); if (k && once(k)) fire(r.id); });
+    tests.forEach(function(t){ if (Date.now() >= t.at && Date.now() - t.at < 900000 && once('natho_test_' + t.id + '_' + t.at)) fire(t.id); });
+  }
+  window.nathoRappelCheck = check;
+  // --- la sonnerie : bips + voix allemande, en boucle jusqu'à « Ich bin wach » ---
+  var A = {audio: null, own: false, seq: [], i: 0, on: false, stopAt: 0, data: null};
+  function next(){
+    if (!A.on) return;
+    if (Date.now() > A.stopAt) { stopAlarm(); return; }
+    var src = A.seq[A.i % A.seq.length]; A.i++;
+    A.audio.loop = false; A.audio.src = src;
+    var p = A.audio.play();
+    if (p && p.catch) p.catch(function(){ var b = document.getElementById('wk-unlock'); if (b) b.style.display = 'inline-flex'; });
+  }
+  function startAlarm(data, audio){
+    stopAlarm();
+    try { if (window.NathoAudio) NathoAudio.stopPlaylist(); } catch(e) {}
+    A.own = !audio; A.audio = audio || new Audio(); A.data = data; A.on = true; A.i = 0; A.stopAt = Date.now() + 8 * 60000;
+    A.seq = ['/weckruf/son/sonnerie.wav', data.voice, '/weckruf/son/sonnerie.wav'];
+    A.audio.onended = function(){ setTimeout(next, 600); };
+    A.audio.onerror = function(){
+      if (!A.on) return;
+      if (A.audio.src.indexOf('/tts-line') >= 0) { try { var u = new SpeechSynthesisUtterance(data.de); u.lang = 'de-DE'; speechSynthesis.speak(u); } catch(e) {} }
+      setTimeout(next, 2500);
+    };
+    try { if (navigator.vibrate) navigator.vibrate([600, 300, 600, 300, 1200]); } catch(e) {}
+    if ('mediaSession' in navigator) { try { navigator.mediaSession.metadata = new MediaMetadata({title: '⏰ ' + data.hhmm + ' — Weckruf', artist: 'NATHO', album: data.de}); } catch(e) {} }
+    next();
+  }
+  function stopAlarm(){
+    A.on = false;
+    if (A.audio) { A.audio.onended = null; A.audio.onerror = null; try { A.audio.pause(); } catch(e) {} }
+    try { if (navigator.vibrate) navigator.vibrate(0); speechSynthesis.cancel(); } catch(e) {}
+  }
+  window.NathoAlarm = {start: startAlarm, stop: stopAlarm, unlock: function(){ unlock(); if (A.on) { A.i = Math.max(0, A.i - 1); next(); } }};
+  function overlay(d){
+    var o = document.getElementById('wk-overlay'); if (o) o.remove();
+    o = document.createElement('div'); o.id = 'wk-overlay'; o.className = 'wk-overlay';
+    function esc(s){ return String(s).replace(/[&<>"]/g, function(c){ return {'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]; }); }
+    o.innerHTML = '<div class="wk-wrap"><div class="wk-bell">⏰</div><div class="wk-clock">' + esc(d.hhmm) + '</div>'
+      + '<div class="wk-de">🇩🇪 ' + esc(d.de) + '</div><div class="wk-fr">🇫🇷 ' + esc(d.fr) + '</div>'
+      + '<button type="button" class="btn ghost" id="wk-unlock" style="display:none">🔊 Appuie pour entendre la sonnerie</button>'
+      + '<div class="wk-btns"><a class="btn ok" id="wk-go-o" href="' + esc(d.go) + '">✔ Ich bin wach – ' + esc(d.act) + '</a>'
+      + '<button type="button" class="btn" id="wk-snooze-o">😴 Schlummern (5 Min.)</button></div></div>';
+    document.body.appendChild(o);
+    o.querySelector('#wk-unlock').onclick = function(){ this.style.display = 'none'; window.NathoAlarm.unlock(); };
+    o.querySelector('#wk-go-o').onclick = function(){ stopAlarm(); o.remove(); };
+    o.querySelector('#wk-snooze-o').onclick = function(){
+      stopAlarm(); fetch(d.snooze, {method: 'POST', credentials: 'same-origin'}).catch(function(){});
+      this.textContent = '😴 Je te rappelle dans 5 minutes'; this.disabled = true; setTimeout(function(){ o.remove(); }, 1500);
+    };
+  }
+  function fire(id){
+    fetch('/weckruf/' + id + '/info', {credentials: 'same-origin', cache: 'no-store'}).then(function(r){ return r.ok ? r.json() : null; }).then(function(d){
+      if (!d) return;
+      if (typeof window.NathoWeckruf === 'function') { window.NathoWeckruf(d); return; }   // mode réveil (écran éteint)
+      if (location.pathname === '/weckruf/' + id) return;
+      overlay(d); startAlarm(d);
+      if (document.hidden && 'serviceWorker' in navigator && window.Notification && Notification.permission === 'granted') {
+        navigator.serviceWorker.ready.then(function(reg){ reg.showNotification('⏰ NATHO · ' + d.hhmm, {body: d.de, tag: 'rappel-' + id, renotify: true, requireInteraction: true, vibrate: [600, 300, 600], data: {url: '/weckruf/' + id}}); }).catch(function(){});
+      }
+    }).catch(function(){});
+  }
+  window.NathoRappelOverlay = overlay;
+  document.addEventListener('visibilitychange', function(){ if (!document.hidden) check(); });
+  window.addEventListener('focus', check);
+  window.addEventListener('pageshow', check);
   load();
-  setInterval(check, 15000);
+  setInterval(check, 10000);
 })();
 </script>"""
 
@@ -15805,10 +16081,22 @@ RAPPEL_CSS = """<style>
 .rp-actions { display: flex; gap: 6px; flex-wrap: wrap; }
 .rp-actions form { margin: 0; }
 .rp-status { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
-.rp-dot { width: 12px; height: 12px; border-radius: 50%; background: #E74C3C; display: inline-block; }
+.rp-dot { width: 12px; height: 12px; border-radius: 50%; background: #E74C3C; display: inline-block; flex-shrink: 0; }
 .rp-dot.on { background: #2ECC71; }
+.rp-dot.mid { background: #F39C12; }
+.rp-log { font-size: 12px; color: var(--muted); margin-top: 4px; }
+.rp-log.err { color: #E74C3C; }
+.rp-diag { list-style: none; padding: 0; margin: 8px 0 0 0; }
+.rp-diag li { display: flex; gap: 10px; align-items: flex-start; padding: 7px 0; border-bottom: 1px dashed var(--border-light); font-size: 14px; line-height: 1.45; }
+.rp-diag li .rp-dot { margin-top: 4px; }
+.rp-msg { font-size: 14px; margin-top: 8px; min-height: 1em; }
+.rp-night { background: linear-gradient(135deg, #1B2A49, #2C3E70); color: #fff; border-radius: 18px; padding: 18px; display: flex; gap: 14px; align-items: center; justify-content: space-between; flex-wrap: wrap; margin-bottom: 14px; }
+.rp-night h2, .rp-night p { color: #fff; margin: 0; }
 .wk-wrap { min-height: 70vh; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 14px;
   background: radial-gradient(circle at 50% 30%, #FDEBD0 0%, transparent 60%); border-radius: 24px; padding: 24px 12px; }
+html[data-theme="dark"] .wk-wrap { background: radial-gradient(circle at 50% 30%, #4A3A22 0%, transparent 62%); }
+.wk-overlay { position: fixed; inset: 0; z-index: 3000; background: var(--bg-gradient, #F0F8FF); overflow-y: auto; display: flex; align-items: center; justify-content: center; padding: 16px; }
+.wk-overlay .wk-wrap { width: 100%; max-width: 640px; }
 .wk-clock { font-size: 76px; font-weight: 900; letter-spacing: 2px; line-height: 1; color: var(--ink); }
 .wk-bell { font-size: 64px; animation: wk-ring 1.2s infinite; display: inline-block; }
 @keyframes wk-ring { 0%,100% { transform: rotate(0); } 10% { transform: rotate(18deg); } 20% { transform: rotate(-16deg); } 30% { transform: rotate(12deg); } 40% { transform: rotate(-8deg); } 50% { transform: rotate(0); } }
@@ -15816,7 +16104,12 @@ RAPPEL_CSS = """<style>
 .wk-fr { font-size: 15px; color: var(--muted); max-width: 620px; }
 .wk-btns { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
 .wk-btns .btn { font-size: 17px; padding: 14px 22px; }
-@media (max-width: 560px) { .wk-clock { font-size: 60px; } .rp-clock { font-size: 26px; min-width: 80px; } }
+.wn-wrap { min-height: 72vh; background: #0B1426; color: #E8EEF9; border-radius: 24px; padding: 28px 16px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; text-align: center; }
+.wn-clock { font-size: 84px; font-weight: 900; letter-spacing: 3px; line-height: 1; color: #FDEBD0; font-variant-numeric: tabular-nums; }
+.wn-next { font-size: 18px; font-weight: 700; color: #F5B041; }
+.wn-wrap p { color: #AFC1DB; max-width: 520px; line-height: 1.6; margin: 0; }
+.wn-on { display: inline-flex; gap: 8px; align-items: center; font-weight: 700; color: #7DCEA0; }
+@media (max-width: 560px) { .wk-clock { font-size: 60px; } .rp-clock { font-size: 26px; min-width: 80px; } .wn-clock { font-size: 64px; } }
 </style>"""
 
 @app.route("/rappels")
@@ -15833,14 +16126,18 @@ def rappels():
         de, fr = _rappel_message(r, name)
         days = "".join(f'<span class="rp-chip">{_DAY_FR[int(d)]}</span>' for d in r["days"])
         act = REMINDER_ACTIONS.get(r["action"], REMINDER_ACTIONS["dashboard"])[0]
+        log = ""
+        if r["last_sent"]:
+            log = f'<div class="rp-log{" err" if r["last_err"] else ""}">Dernier envoi : {h(r["last_sent"])}{(" — " + h(r["last_err"])) if r["last_err"] else ""}</div>'
         items += f"""
         <div class="card rp-item{'' if r['active'] else ' off'}">
           <div class="rp-clock">{h(r['hhmm'])}</div>
           <div class="rp-body"><b>{h(REMINDER_PRESETS.get(r['preset'], REMINDER_PRESETS['study'])[0])}</b> · ouvre : {h(act)}
             <div style="margin-top:4px">🇩🇪 {h(de)}</div><div class="hz-fr">🇫🇷 {h(fr)}</div>
-            <div class="rp-chips">{days}</div></div>
+            <div class="rp-chips">{days}</div>{log}</div>
           <div class="rp-actions">
-            <a class="btn ghost" href="{url_for('weckruf', rid=r['id'])}?test=1" style="padding:6px 12px;font-size:13px;">▶ Tester</a>
+            <a class="btn ghost" href="{url_for('weckruf', rid=r['id'])}?test=1" style="padding:6px 12px;font-size:13px;">▶ Écouter</a>
+            <button type="button" class="btn ghost rp-test1" data-id="{r['id']}" style="padding:6px 12px;font-size:13px;">🧪 Test dans 1 min</button>
             <form method="post" action="{url_for('rappel_toggle', rid=r['id'])}"><button class="btn" type="submit" style="padding:6px 12px;font-size:13px;">{'⏸ Désactiver' if r['active'] else '▶ Activer'}</button></form>
             <form method="post" action="{url_for('rappel_delete', rid=r['id'])}"><button class="btn danger" type="submit" style="padding:6px 12px;font-size:13px;">🗑</button></form>
           </div>
@@ -15853,11 +16150,22 @@ def rappels():
                         for d in range(1, 8))
     push_ok = _push_ok()
     vapid = _vapid_keys()[1] if push_ok else ""
+    sched_ok = PUSH_LIB and _SCHED["started"] and time.time() - _SCHED["tick"] < 90
+    srv_txt = ("Serveur : notifications prêtes ✔" if push_ok else
+               "Serveur : notifications inactives — l'administrateur doit ajouter « pywebpush » dans requirements.txt.")
+    sch_txt = ("Planificateur actif ✔ (vérifie les rappels toutes les 15 secondes)" if sched_ok else
+               ("Planificateur en démarrage…" if PUSH_LIB else "Planificateur arrêté (pywebpush absent)"))
     body = f"""{RAPPEL_CSS}{HOER_CSS}
     <div class="rp-hero">
       <h1>Weckruf ⏰ Réveil &amp; rappels</h1>
-      <p style="margin:6px 0 0 0;opacity:.95">Programme tes rappels : à l'heure choisie, NATHO te parle en allemand
+      <p style="margin:6px 0 0 0;opacity:.95">Programme tes rappels : à l'heure choisie, NATHO sonne, te parle en allemand
       (« Guten Morgen! Es ist sechs Uhr… ») et t'ouvre directement la bonne page : tes cours, le Sprechen, le Hören…</p>
+    </div>
+    <div class="rp-night">
+      <div><h2>🌙 Mode réveil</h2>
+      <p style="opacity:.9;font-size:14px;margin-top:4px">Pour être réveillé·e <b>même écran éteint</b> : avant de dormir, ouvre le mode réveil
+      et laisse NATHO ouverte (comme une appli de musique). À l'heure, la sonnerie et la voix allemande démarrent.</p></div>
+      <a class="btn ok" href="{url_for('weckruf_nacht')}">🌙 Ouvrir le mode réveil</a>
     </div>
     <div class="rp-grid">
       <form method="post" action="{url_for('rappel_add')}" class="card rp-form" id="rp-form">
@@ -15878,19 +16186,24 @@ def rappels():
         <button class="btn ok" type="submit" style="margin-top:14px;width:100%">💾 Enregistrer le rappel</button>
       </form>
       <div class="card">
-        <h2 style="margin-top:0">🔔 Notifications sur ce téléphone</h2>
-        <div class="rp-status"><span class="rp-dot" id="rp-dot"></span><b id="rp-state">Vérification…</b></div>
-        <p style="font-size:14px;line-height:1.6">Active les notifications pour recevoir tes rappels <b>même quand NATHO est fermée</b>
-        (téléphone connecté à Internet). Quand NATHO est ouverte, le Weckruf sonne et parle directement.</p>
-        <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <h2 style="margin-top:0">🩺 Est-ce que mes rappels vont sonner ?</h2>
+        <ul class="rp-diag">
+          <li><span class="rp-dot{' on' if push_ok else ''}"></span><span>{h(srv_txt)}</span></li>
+          <li><span class="rp-dot{' on' if sched_ok else (' mid' if PUSH_LIB else '')}"></span><span>{h(sch_txt)}</span></li>
+          <li><span class="rp-dot" id="rp-dot"></span><span id="rp-state">Ce téléphone : vérification…</span></li>
+          <li><span class="rp-dot on"></span><span>NATHO ouverte : la sonnerie part toute seule (et rattrape un rappel manqué de moins de 15 minutes).</span></li>
+        </ul>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
           <button type="button" class="btn ok" id="rp-enable">🔔 Activer les notifications</button>
-          <button type="button" class="btn ghost" id="rp-test">Envoyer un test</button>
+          <button type="button" class="btn ghost" id="rp-test">Envoyer un test maintenant</button>
         </div>
+        <div class="rp-msg" id="rp-msg"></div>
         <p style="font-size:13px;color:var(--muted);margin-top:10px">Appareils enregistrés : <b id="rp-subs">{n_subs}</b>.
+        Sur Android : réglages → Applications → Chrome (et NATHO) → Notifications <b>autorisées</b> et Batterie <b>non restreinte</b>.
         Sur iPhone, installe d'abord NATHO sur l'écran d'accueil (iOS 16.4 ou plus récent).</p>
         <hr style="border:0;border-top:1px solid var(--border-light);margin:14px 0">
         <h3 style="margin:0">📅 Agenda du téléphone</h3>
-        <p style="font-size:14px;line-height:1.6;margin:6px 0">Pour une alarme qui sonne à coup sûr, ajoute aussi tes rappels à l'agenda de ton téléphone :</p>
+        <p style="font-size:14px;line-height:1.6;margin:6px 0">En plus, tu peux ajouter tes rappels à l'agenda de ton téléphone (il affiche une alerte à l'heure) :</p>
         <a class="btn" href="{url_for('rappels_ics')}" download="natho-rappels.ics">📥 Ajouter à mon agenda (.ics)</a>
       </div>
     </div>
@@ -15904,33 +16217,46 @@ def rappels():
       var pr = document.getElementById('rp-preset'), cu = document.getElementById('rp-custom'), ac = document.getElementById('rp-action');
       var DEF = {json.dumps({k: v[3] for k, v in REMINDER_PRESETS.items()})};
       pr.addEventListener('change', function(){{ cu.style.display = pr.value === 'custom' ? 'block' : 'none'; if (DEF[pr.value]) ac.value = DEF[pr.value]; }});
-      var dot = document.getElementById('rp-dot'), st = document.getElementById('rp-state');
-      function setState(on, txt){{ dot.classList.toggle('on', !!on); st.textContent = txt; }}
+      var dot = document.getElementById('rp-dot'), st = document.getElementById('rp-state'), msg = document.getElementById('rp-msg');
+      function setState(on, txt){{ dot.classList.toggle('on', !!on); st.textContent = 'Ce téléphone : ' + txt; }}
+      function say(txt, ok){{ msg.textContent = txt; msg.style.color = ok ? 'var(--ok, #27AE60)' : '#E74C3C'; }}
       function b64(s){{ s = s.replace(/-/g, '+').replace(/_/g, '/'); while (s.length % 4) s += '='; var r = atob(s), a = new Uint8Array(r.length); for (var i = 0; i < r.length; i++) a[i] = r.charCodeAt(i); return a; }}
       function post(url, data){{ return fetch(url, {{method: 'POST', credentials: 'same-origin', headers: {{'Content-Type': 'application/json', 'X-CSRF-Token': CSRF}}, body: JSON.stringify(data || {{}})}}).then(function(r){{ return r.json(); }}); }}
       var supported = ('serviceWorker' in navigator) && ('PushManager' in window) && ('Notification' in window);
       function refresh(){{
-        if (!PUSH) {{ setState(false, 'Notifications non disponibles sur le serveur (voir l\\'admin).'); return; }}
-        if (!supported) {{ setState(false, 'Ce navigateur ne gère pas les notifications. Utilise Chrome ou installe NATHO.'); return; }}
-        if (Notification.permission === 'denied') {{ setState(false, 'Notifications bloquées : autorise-les dans les réglages du navigateur.'); return; }}
+        if (!PUSH) {{ setState(false, 'notifications impossibles tant que le serveur n\\'a pas pywebpush.'); return; }}
+        if (!supported) {{ setState(false, 'ce navigateur ne gère pas les notifications. Utilise Chrome ou installe NATHO.'); return; }}
+        if (Notification.permission === 'denied') {{ setState(false, 'notifications BLOQUÉES. Autorise-les dans les réglages de Chrome (cadenas 🔒 → Notifications).'); return; }}
         navigator.serviceWorker.ready.then(function(reg){{ return reg.pushManager.getSubscription(); }}).then(function(s){{
-          setState(!!s, s ? 'Notifications actives sur ce téléphone ✔' : 'Notifications pas encore activées sur ce téléphone.');
-        }}).catch(function(){{ setState(false, 'Notifications pas encore activées.'); }});
+          setState(!!s, s ? 'notifications actives ✔' : 'notifications pas encore activées → clique sur « Activer les notifications ».');
+        }}).catch(function(){{ setState(false, 'notifications pas encore activées.'); }});
       }}
       document.getElementById('rp-enable').addEventListener('click', function(){{
-        if (!PUSH || !supported) {{ refresh(); return; }}
+        if (!PUSH || !supported) {{ refresh(); say('Impossible sur ce téléphone ou ce serveur : voir les points rouges ci-dessus.', false); return; }}
         Notification.requestPermission().then(function(p){{
-          if (p !== 'granted') {{ refresh(); return; }}
+          if (p !== 'granted') {{ refresh(); say('Tu n\\'as pas autorisé les notifications.', false); return; }}
           return navigator.serviceWorker.register('/sw.js').then(function(){{ return navigator.serviceWorker.ready; }}).then(function(reg){{
             return reg.pushManager.getSubscription().then(function(s){{ return s || reg.pushManager.subscribe({{userVisibleOnly: true, applicationServerKey: b64(VAPID)}}); }});
           }}).then(function(sub){{ return post('/push/abonner', sub.toJSON()); }}).then(function(r){{
             if (r && r.subs !== undefined) document.getElementById('rp-subs').textContent = r.subs;
-            refresh();
+            refresh(); say('Notifications activées ✔ Fais un « Test dans 1 min » et éteins l\\'écran pour vérifier.', true);
           }});
-        }}).catch(function(e){{ setState(false, 'Activation impossible : ' + e); }});
+        }}).catch(function(e){{ setState(false, 'activation impossible : ' + e); }});
       }});
       document.getElementById('rp-test').addEventListener('click', function(){{
-        post('/push/test').then(function(r){{ alert(r.sent ? 'Notification envoyée ✔ Regarde ton téléphone.' : 'Aucun appareil actif : clique d\\'abord sur « Activer les notifications ».'); }});
+        post('/push/test').then(function(r){{
+          say(r.sent ? 'Notification envoyée ✔ Regarde ton téléphone.' : ('Pas envoyée : ' + (r.err || 'clique d\\'abord sur « Activer les notifications ».')), !!r.sent);
+        }}).catch(function(){{ say('Erreur réseau.', false); }});
+      }});
+      document.querySelectorAll('.rp-test1').forEach(function(b){{
+        b.addEventListener('click', function(){{
+          post('/rappels/' + b.getAttribute('data-id') + '/test').then(function(r){{
+            if (!r.ok) {{ say('Test impossible.', false); return; }}
+            b.textContent = '⏳ Sonne vers ' + r.at; b.disabled = true;
+            say('Test programmé ✔ Dans 1 minute : la sonnerie part ici si NATHO reste ouverte, et une notification arrive si tu éteins l\\'écran.', true);
+            if (window.nathoReloadRappels) window.nathoReloadRappels();
+          }});
+        }});
       }});
       if (window.nathoReloadRappels) window.nathoReloadRappels();
       refresh();
@@ -16001,26 +16327,73 @@ def rappel_delete(rid):
         flash("Rappel supprimé.", "success")
     return redirect(url_for("rappels"))
 
+def _rappel_set_snooze(rid, minutes):
+    at = (datetime.utcnow() + timedelta(minutes=minutes)).replace(microsecond=0)
+    db = get_db()
+    db.execute("UPDATE rappels SET snooze_at=? WHERE id=?", (at.isoformat(timespec="seconds"), rid))
+    db.commit()
+    return at
+
 @app.route("/rappels/<int:rid>/snooze", methods=["POST"])
 @login_required
 def rappel_snooze(rid):
-    r = _rappel_owned(rid)
-    if not r:
+    if not _rappel_owned(rid):
         return jsonify({"ok": False}), 404
-    at = (datetime.utcnow() + timedelta(minutes=5)).isoformat(timespec="seconds")
-    db = get_db()
-    db.execute("UPDATE rappels SET snooze_at=? WHERE id=?", (at, rid))
-    db.commit()
+    _rappel_set_snooze(rid, 5)
     return jsonify({"ok": True})
+
+@app.route("/rappels/<int:rid>/schlummern/<tok>", methods=["POST"])
+def rappel_snooze_token(rid, tok):
+    """« Schlummern » depuis la notification (le service worker n'a pas de jeton CSRF : jeton signé à la place)."""
+    db = get_db()
+    _rappel_tables(db)
+    r = db.execute("SELECT id, user_id FROM rappels WHERE id=?", (rid,)).fetchone()
+    if not r or not hmac.compare_digest(tok, _snooze_token(r["id"], r["user_id"])):
+        return jsonify({"ok": False}), 404
+    _rappel_set_snooze(rid, 5)
+    return jsonify({"ok": True})
+
+@app.route("/rappels/<int:rid>/test", methods=["POST"])
+@login_required
+def rappel_test(rid):
+    """Fait sonner ce rappel dans 1 minute (notification + sonnerie dans l'appli) pour vérifier que tout marche."""
+    r = _rappel_owned(rid)
+    if not r or not _rate_ok("rptest", session["user_id"], 6, 300):
+        return jsonify({"ok": False}), 404
+    at = _rappel_set_snooze(rid, 1)
+    local = _rappel_local_now(r) + (at - datetime.utcnow())
+    return jsonify({"ok": True, "at": local.strftime("%H:%M")})
 
 @app.route("/rappels/json")
 def rappels_json():
     if "user_id" not in session:
-        return jsonify([])
+        return jsonify({"list": [], "tests": []})
     db = get_db()
     _rappel_tables(db)
-    rows = db.execute("SELECT id, hhmm, days, active FROM rappels WHERE user_id=?", (session["user_id"],)).fetchall()
-    resp = jsonify([{"id": r["id"], "hhmm": r["hhmm"], "days": r["days"], "active": bool(r["active"])} for r in rows])
+    uid = session["user_id"]
+    # v5.3 : le téléphone envoie son fuseau horaire : les rappels sonnent à SON heure (Douala, Berlin…)
+    tz = (request.args.get("tz") or "").strip()[:64]
+    try:
+        off = max(-840, min(840, int(request.args.get("off", "x"))))
+    except ValueError:
+        off = None
+    if off is not None:
+        if not re.fullmatch(r"[A-Za-z_]+(/[A-Za-z0-9_\-+]+){0,2}", tz or "x"):
+            tz = ""
+        if db.execute("SELECT 1 FROM rappels WHERE user_id=? AND (tz != ? OR tzoff != ?) LIMIT 1", (uid, tz, off)).fetchone():
+            db.execute("UPDATE rappels SET tz=?, tzoff=? WHERE user_id=?", (tz, off, uid))
+            db.commit()
+    rows = db.execute("SELECT id, hhmm, days, active, snooze_at FROM rappels WHERE user_id=?", (uid,)).fetchall()
+    tests = []
+    for r in rows:
+        if r["snooze_at"]:
+            try:
+                at = datetime.fromisoformat(r["snooze_at"])
+                tests.append({"id": r["id"], "at": int((at - datetime(1970, 1, 1)).total_seconds() * 1000)})
+            except Exception:
+                pass
+    resp = jsonify({"list": [{"id": r["id"], "hhmm": r["hhmm"], "days": r["days"], "active": bool(r["active"])} for r in rows],
+                    "tests": tests})
     resp.headers["Cache-Control"] = "no-store"
     return resp
 
@@ -16089,13 +16462,31 @@ def push_subscribe():
 @login_required
 def push_test():
     if not _rate_ok("pushtest", session["user_id"], 5, 60):
-        return jsonify({"ok": False, "sent": 0}), 429
+        return jsonify({"ok": False, "sent": 0, "err": "attends une minute"}), 429
     db = get_db()
     _rappel_tables(db)
     name = (db.execute("SELECT name FROM users WHERE id=?", (session["user_id"],)).fetchone() or {"name": ""})["name"]
     n = _push_send(db, session["user_id"], {"title": "⏰ NATHO · Test", "body": f"Hallo {name}! Deine Erinnerungen funktionieren.\n🇫🇷 Tes rappels fonctionnent.",
                                             "url": "/rappels", "tag": "natho-test"})
-    return jsonify({"ok": True, "sent": n})
+    return jsonify({"ok": True, "sent": n, "err": _PUSH_ERR.get(session["user_id"], "")})
+
+def _weckruf_data(r, name):
+    de, fr = _rappel_message(r, name)
+    return {"id": r["id"], "hhmm": r["hhmm"], "de": de, "fr": fr, "go": _rappel_action_url(r),
+            "act": REMINDER_ACTIONS.get(r["action"], REMINDER_ACTIONS["dashboard"])[0],
+            "voice": url_for("tts_line", v="f", de=de, fr=fr, tr=1),
+            "snooze": url_for("rappel_snooze_token", rid=r["id"], tok=_snooze_token(r["id"], r["user_id"]))}
+
+@app.route("/weckruf/<int:rid>/info")
+@login_required
+def weckruf_info(rid):
+    r = _rappel_owned(rid)
+    if not r:
+        return jsonify({}), 404
+    name = (get_db().execute("SELECT name FROM users WHERE id=?", (session["user_id"],)).fetchone() or {"name": ""})["name"]
+    resp = jsonify(_weckruf_data(r, name))
+    resp.headers["Cache-Control"] = "no-store"
+    return resp
 
 @app.route("/weckruf/<int:rid>")
 @login_required
@@ -16105,79 +16496,597 @@ def weckruf(rid):
         return redirect(url_for("rappels"))
     db = get_db()
     name = (db.execute("SELECT name FROM users WHERE id=?", (session["user_id"],)).fetchone() or {"name": ""})["name"]
-    de, fr = _rappel_message(r, name)
-    go_url = _rappel_action_url(r)
-    voice = url_for("tts_line", v="f", de=de, fr=fr, tr=1)
-    act = REMINDER_ACTIONS.get(r["action"], REMINDER_ACTIONS["dashboard"])[0]
+    d = _weckruf_data(r, name)
     body = f"""{RAPPEL_CSS}
     <div class="wk-wrap" id="wk">
       <div class="wk-bell">⏰</div>
       <div class="wk-clock" id="wk-clock">{h(r['hhmm'])}</div>
-      <div class="wk-de">🇩🇪 {h(de)}</div>
-      <div class="wk-fr">🇫🇷 {h(fr)}</div>
-      <button type="button" class="btn ghost" id="wk-play" style="display:none">🔊 Appuie pour entendre le Weckruf</button>
+      <div class="wk-de">🇩🇪 {h(d['de'])}</div>
+      <div class="wk-fr">🇫🇷 {h(d['fr'])}</div>
+      <button type="button" class="btn ghost" id="wk-unlock" style="display:none">🔊 Appuie pour entendre la sonnerie</button>
       <div class="wk-btns">
-        <a class="btn ok" href="{h(go_url)}" id="wk-go">✔ Ich bin wach – {h(act)}</a>
+        <a class="btn ok" href="{h(d['go'])}" id="wk-go">✔ Ich bin wach – {h(d['act'])}</a>
         <button type="button" class="btn" id="wk-snooze">😴 Schlummern (5 Min.)</button>
       </div>
       <a href="{url_for('rappels')}" style="font-size:13px;color:var(--muted)">Gérer mes rappels</a>
     </div>
     <script>
     (function(){{
-      var CSRF = {json.dumps(csrf_token())};
+      var D = {_json_for_script(d)};
       function pad(n){{ return (n < 10 ? '0' : '') + n; }}
       if (window.__wkClock) clearInterval(window.__wkClock);
       window.__wkClock = setInterval(function(){{
         var c = document.getElementById('wk-clock'); if (!c) {{ clearInterval(window.__wkClock); return; }}
-        var d = new Date(); c.textContent = pad(d.getHours()) + ':' + pad(d.getMinutes());
+        var t = new Date(); c.textContent = pad(t.getHours()) + ':' + pad(t.getMinutes());
       }}, 1000);
-      if (window.__wkAudio) {{ try {{ window.__wkAudio.pause(); }} catch(e) {{}} }}
-      var voice = new Audio({json.dumps(voice)}); window.__wkAudio = voice;
-      var rounds = 0;
-      function chime(){{
-        try {{
-          var C = window.AudioContext || window.webkitAudioContext, ctx = new C();
-          [0, 0.35, 0.7].forEach(function(t, i){{
-            var o = ctx.createOscillator(), g = ctx.createGain();
-            o.type = 'sine'; o.frequency.value = [880, 988, 1175][i];
-            g.gain.setValueAtTime(0.0001, ctx.currentTime + t); g.gain.exponentialRampToValueAtTime(0.35, ctx.currentTime + t + 0.03);
-            g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + t + 0.32);
-            o.connect(g); g.connect(ctx.destination); o.start(ctx.currentTime + t); o.stop(ctx.currentTime + t + 0.34);
-          }});
-          setTimeout(function(){{ try {{ ctx.close(); }} catch(e) {{}} }}, 1500);
-        }} catch(e) {{}}
-      }}
-      function ring(){{
-        try {{ if (window.NathoAudio) NathoAudio.stopPlaylist(); }} catch(e) {{}}
-        chime();
-        setTimeout(function(){{
-          voice.currentTime = 0;
-          var p = voice.play();
-          if (p && p.catch) p.catch(function(){{ document.getElementById('wk-play').style.display = 'inline-flex'; }});
-        }}, 1300);
-      }}
-      voice.addEventListener('error', function(){{
-        // pas de voix serveur : voix du téléphone en secours
-        try {{
-          var u = new SpeechSynthesisUtterance({json.dumps(de)}); u.lang = 'de-DE'; u.rate = 0.9;
-          speechSynthesis.cancel(); speechSynthesis.speak(u);
-        }} catch(e) {{}}
-      }});
-      voice.addEventListener('ended', function(){{ rounds++; if (rounds < 3 && document.getElementById('wk')) setTimeout(ring, 4000); }});
-      document.getElementById('wk-play').addEventListener('click', function(){{ this.style.display = 'none'; ring(); }});
-      document.getElementById('wk-go').addEventListener('click', function(){{ rounds = 9; voice.pause(); }});
+      document.getElementById('wk-unlock').addEventListener('click', function(){{ this.style.display = 'none'; NathoAlarm.unlock(); }});
+      document.getElementById('wk-go').addEventListener('click', function(){{ NathoAlarm.stop(); }});
       document.getElementById('wk-snooze').addEventListener('click', function(){{
-        rounds = 9; voice.pause();
-        fetch('/rappels/{r['id']}/snooze', {{method: 'POST', credentials: 'same-origin', headers: {{'X-CSRF-Token': CSRF}}}}).catch(function(){{}});
+        NathoAlarm.stop();
+        fetch(D.snooze, {{method: 'POST', credentials: 'same-origin'}}).catch(function(){{}});
         this.textContent = '😴 OK, je te rappelle dans 5 minutes';
         this.disabled = true;
       }});
-      document.addEventListener('natho:nav', function stop(){{ rounds = 9; try {{ voice.pause(); }} catch(e) {{}} document.removeEventListener('natho:nav', stop); }});
-      ring();
+      document.addEventListener('natho:nav', function stop(){{ NathoAlarm.stop(); document.removeEventListener('natho:nav', stop); }});
+      if (window.NathoAlarm) NathoAlarm.start(D);
     }})();
     </script>
     """
     return page(layout("Weckruf", body, {"is_admin": session.get("is_admin")}))
+
+@app.route("/weckruf/nacht")
+@login_required
+def weckruf_nacht():
+    """Mode réveil : NATHO reste ouverte (son de veille presque muet, comme une appli de musique) et sonne à l'heure,
+    même écran éteint."""
+    body = f"""{RAPPEL_CSS}
+    <div class="wn-wrap" id="wn">
+      <div style="font-size:42px">🌙</div>
+      <div class="wn-clock" id="wn-clock">--:--</div>
+      <div class="wn-next" id="wn-next">Chargement des rappels…</div>
+      <div class="wn-on" id="wn-on" style="display:none">● Mode réveil actif — tu peux éteindre l'écran</div>
+      <p id="wn-help">Appuie sur « Activer », règle le volume du téléphone assez fort, branche le chargeur et éteins l'écran.
+      Ne ferme pas NATHO : elle tourne comme une musique en arrière-plan et sonne à l'heure de ton prochain rappel.</p>
+      <div class="wk-btns">
+        <button type="button" class="btn ok" id="wn-start">🌙 Activer le mode réveil</button>
+        <button type="button" class="btn ghost" id="wn-stop" style="display:none">⏹ Arrêter</button>
+      </div>
+      <a href="{url_for('rappels')}" style="font-size:13px;color:#AFC1DB">Gérer mes rappels</a>
+    </div>
+    <script>
+    (function(){{
+      var a = new Audio(), on = false, list = [];
+      function pad(n){{ return (n < 10 ? '0' : '') + n; }}
+      function el(id){{ return document.getElementById(id); }}
+      function nextAlarm(){{
+        var now = new Date(), best = null;
+        list.forEach(function(r){{
+          if (!r.active) return;
+          var p = r.hhmm.split(':');
+          for (var k = 0; k < 8; k++) {{
+            var t = new Date(now.getTime() + k * 86400000); t.setHours(+p[0], +p[1], 0, 0);
+            if (t > now && r.days.indexOf(String(t.getDay() || 7)) >= 0) {{ if (!best || t < best.t) best = {{t: t, r: r}}; break; }}
+          }}
+        }});
+        return best;
+      }}
+      var JOURS = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi'];
+      function draw(){{
+        var c = el('wn-clock'); if (!c) return false;
+        var d = new Date(); c.textContent = pad(d.getHours()) + ':' + pad(d.getMinutes());
+        var b = nextAlarm();
+        el('wn-next').textContent = b ? ('⏰ Prochain réveil : ' + JOURS[b.t.getDay()] + ' à ' + b.r.hhmm) : 'Aucun rappel actif : crée-en un dans « Réveil & rappels ».';
+        return true;
+      }}
+      function load(){{
+        fetch('/rappels/json', {{credentials: 'same-origin', cache: 'no-store'}}).then(function(r){{ return r.json(); }})
+          .then(function(d){{ list = d.list || []; draw(); }}).catch(function(){{}});
+      }}
+      function idle(){{ a.onended = null; a.onerror = null; a.loop = true; a.src = '/weckruf/son/veille.wav'; var p = a.play(); if (p && p.catch) p.catch(function(){{}}); }}
+      function start(){{
+        on = true; idle();
+        el('wn-start').style.display = 'none'; el('wn-stop').style.display = 'inline-flex'; el('wn-on').style.display = 'inline-flex';
+        if ('mediaSession' in navigator) {{
+          try {{ var b = nextAlarm(); navigator.mediaSession.metadata = new MediaMetadata({{title: '🌙 NATHO · Mode réveil', artist: b ? 'Réveil à ' + b.r.hhmm : 'NATHO', album: 'Weckruf'}}); }} catch(e) {{}}
+          try {{ navigator.mediaSession.setActionHandler('pause', function(){{ stop(); }}); }} catch(e) {{}}
+        }}
+        try {{ if (navigator.wakeLock && document.visibilityState === 'visible') {{ /* l'écran peut s'éteindre : rien à garder allumé */ }} }} catch(e) {{}}
+      }}
+      function stop(){{
+        on = false; try {{ a.pause(); }} catch(e) {{}} if (window.NathoAlarm) NathoAlarm.stop();
+        if (el('wn-start')) {{ el('wn-start').style.display = 'inline-flex'; el('wn-stop').style.display = 'none'; el('wn-on').style.display = 'none'; }}
+      }}
+      // le réveil global appelle cette fonction à l'heure : on garde le MÊME lecteur (déjà autorisé à jouer écran éteint)
+      window.NathoWeckruf = function(d){{
+        if (window.NathoRappelOverlay) window.NathoRappelOverlay(d);
+        if (window.NathoAlarm) NathoAlarm.start(d, a);
+        var go = document.getElementById('wk-go-o'), sn = document.getElementById('wk-snooze-o');
+        function back(){{ if (on) setTimeout(idle, 300); }}
+        if (go) go.addEventListener('click', function(e){{ e.preventDefault(); NathoAlarm.stop(); var o = el('wk-overlay'); if (o) o.remove(); back(); location.href = d.go; }});
+        if (sn) sn.addEventListener('click', function(){{ back(); }});
+      }};
+      el('wn-start').addEventListener('click', start);
+      el('wn-stop').addEventListener('click', stop);
+      // les écouteurs « timeupdate » continuent écran éteint : on vérifie l'heure à chaque tour du son de veille
+      var lastChk = 0;
+      a.addEventListener('timeupdate', function(){{ if (Date.now() - lastChk > 15000) {{ lastChk = Date.now(); draw(); if (window.nathoRappelCheck) window.nathoRappelCheck(); }} }});
+      if (window.__wnTimer) clearInterval(window.__wnTimer);
+      window.__wnTimer = setInterval(function(){{ if (!draw()) {{ clearInterval(window.__wnTimer); }} }}, 5000);
+      document.addEventListener('natho:nav', function quit(){{ stop(); window.NathoWeckruf = null; document.removeEventListener('natho:nav', quit); }});
+      load(); draw();
+    }})();
+    </script>
+    """
+    return page(layout("Mode réveil", body, {"is_admin": session.get("is_admin")}))
+
+try:
+    _rappel_scheduler_kick()
+except Exception:
+    pass
+
+
+# =========================================================
+# === v5.3 : NATHO en allemand — traduction de tout le site ===
+# Bouton 🇩🇪/🇫🇷 dans l'en-tête. En mode allemand, toute l'interface (menus, boutons, titres,
+# explications, messages) est traduite. Les traductions françaises des phrases allemandes
+# (« 🇫🇷 … ») restent en français : elles servent à comprendre l'allemand.
+# 1) dictionnaire NATHO relu à la main pour l'interface, 2) traduction automatique (Google)
+# pour le reste, gardée en mémoire dans la base : chaque phrase n'est traduite qu'une seule fois.
+# =========================================================
+UI_DE = {
+    # menus
+    "Cours": "Kurse", "Vocabulaire 📖": "Wortschatz 📖", "Dialogues 🗣️": "Dialoge 🗣️", "Playlists 🎵": "Playlists 🎵",
+    "Apprendre ▾": "Lernen ▾", "Parler 🗨️": "Sprechen 🗨️", "Essentiels A1": "A1-Grundlagen", "Guide 📘": "Leitfaden 📘",
+    "500 verbes 🇫🇷🇩🇪": "500 Verben 🇫🇷🇩🇪", "Dictionnaire 📕": "Wörterbuch 📕", "Simulation Sprechen 🎤": "Sprechen-Simulation 🎤",
+    "Neferti 🤖": "Neferti 🤖", "Examen Goethe": "Goethe-Prüfung", "Mon espace ▾": "Mein Bereich ▾", "Progrès": "Fortschritt",
+    "Réveil & rappels ⏰": "Wecker & Erinnerungen ⏰", "Mon compte": "Mein Konto", "Déconnexion": "Abmelden",
+    "Connexion": "Anmelden", "Inscription": "Registrieren", "Admin": "Admin", "Menu": "Menü", "Niveaux": "Niveaus",
+    "Actuel": "Aktuell", "Bientôt": "Bald", "Élémentaire": "Grundstufe", "Intermédiaire": "Mittelstufe", "Avancé": "Fortgeschritten",
+    "📱 Installer l'app": "📱 App installieren", "📱 Ajouter l'APK": "📱 APK hinzufügen", "J'accepte": "Einverstanden",
+    "Politique de confidentialité": "Datenschutzerklärung", "Conditions d'utilisation": "Nutzungsbedingungen",
+    "Mentions légales": "Impressum", "Retour à l'accueil": "Zurück zur Startseite",
+    # lecteur
+    "En cours de lecture...": "Wird abgespielt ...", "En attente": "Wartet", "▶ Reprendre": "▶ Weiter", " Arrêter": " Stopp",
+    "Arrêter": "Stopp", "Précédent": "Zurück", "Suivant": "Weiter", "Pause / Lecture": "Pause / Abspielen",
+    # boutons fréquents
+    "▶ Écouter": "▶ Anhören", "▶ Lire tout": "▶ Alles abspielen", "Envoyer": "Senden", "📨 Envoyer": "📨 Senden",
+    "Enregistrer": "Speichern", "Supprimer": "Löschen", "Annuler": "Abbrechen", "Valider": "Bestätigen", "Retour": "Zurück",
+    "Recommencer": "Neu starten", "🔄 Recommencer": "🔄 Neu starten", "Corriger": "Korrigieren", "Suivant →": "Weiter →",
+    "← Précédent": "← Zurück", "Voir": "Ansehen", "Fermer": "Schließen", "Oui": "Ja", "Non": "Nein", "Tout": "Alle",
+    "🔊 Répéter": "🔊 Wiederholen", "💡 Exemple de réponse": "💡 Beispielantwort", "⏭ Autre question": "⏭ Andere Frage",
+    "🔄 Recommencer à zéro": "🔄 Ganz neu beginnen", "Mode": "Modus", "Thème": "Thema",
+    "🎲 Tous les thèmes (mélangés)": "🎲 Alle Themen (gemischt)", "✔ Marquer comme terminé": "✔ Als erledigt markieren",
+    "← Retour aux cours": "← Zurück zu den Kursen", "Traduction": "Übersetzung", "Avec traduction": "Mit Übersetzung",
+    "Allemand seulement": "Nur Deutsch", "Écouter tous les textes": "Alle Texte anhören",
+    # comptes
+    "E-mail": "E-Mail", "Mot de passe": "Passwort", "Nom": "Name", "Prénom": "Vorname", "Se connecter": "Einloggen",
+    "Créer mon compte": "Konto erstellen", "Mot de passe oublié ?": "Passwort vergessen?",
+    # rappels
+    "Nouveau rappel": "Neue Erinnerung", "Heure": "Uhrzeit", "Jours": "Tage", "Message": "Nachricht",
+    "Page à ouvrir": "Seite öffnen", "Mes rappels": "Meine Erinnerungen", "Lun": "Mo", "Mar": "Di", "Mer": "Mi", "Jeu": "Do",
+    "Ven": "Fr", "Sam": "Sa", "Dim": "So", "▶ Tester": "▶ Testen", "⏸ Désactiver": "⏸ Ausschalten", "▶ Activer": "▶ Einschalten",
+    "💾 Enregistrer le rappel": "💾 Erinnerung speichern", "🔔 Activer les notifications": "🔔 Benachrichtigungen einschalten",
+    "Envoyer un test": "Test senden", "Gérer mes rappels": "Meine Erinnerungen verwalten",
+}
+
+# Sélecteurs qui ne sont JAMAIS traduits (traductions françaises des phrases allemandes, paires de vocabulaire…)
+I18N_SKIP = ("script,style,textarea,code,pre,select.notr,[translate=no],.notranslate,.fr,.hz-fr,.nk-fr,.wk-fr,.sim-fr,.ls-fr,"
+             ".gd-main,.dico-w,.de,body [lang=de],#gp-cur,#gp-dur,#hz-time,.wk-clock,.rp-clock,input,option.notr")
+
+def _i18n_table(db):
+    db.execute("CREATE TABLE IF NOT EXISTS i18n_cache (src TEXT PRIMARY KEY, de TEXT NOT NULL, created_at TEXT NOT NULL)")
+
+_I18N_MEM = {}
+_I18N_SEM = threading.Semaphore(3)
+_I18N_STATE = {"fail_until": 0.0, "err": ""}
+
+def _gt_call(text):
+    """Traduction automatique FR → DE (service gratuit de Google Traduction)."""
+    url = "https://translate.googleapis.com/translate_a/single?client=gtx&sl=fr&tl=de&dt=t"
+    hdr = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36",
+           "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8"}
+    req = urllib.request.Request(url, data=urllib.parse.urlencode({"q": text}).encode("utf-8"), method="POST", headers=hdr)
+    with _I18N_SEM:
+        with urllib.request.urlopen(req, timeout=12) as resp:
+            data = json.loads(resp.read().decode("utf-8"))
+    return "".join(seg[0] for seg in (data[0] or []) if seg and isinstance(seg[0], str))
+
+def _gt_batch(texts):
+    """Traduit plusieurs textes en un seul appel (séparés par des retours à la ligne)."""
+    if time.time() < _I18N_STATE["fail_until"]:
+        return [None] * len(texts)
+    try:
+        if len(texts) == 1:
+            return [_gt_call(texts[0]).strip()]
+        out = _gt_call("\n".join(texts)).split("\n")
+        if len(out) == len(texts):
+            return [o.strip() for o in out]
+        return [(_gt_call(t) or "").strip() for t in texts]
+    except Exception as e:
+        _I18N_STATE["err"] = str(e)[:200]
+        _I18N_STATE["fail_until"] = time.time() + 60
+        print("Traduction automatique indisponible :", _I18N_STATE["err"])
+        return [None] * len(texts)
+
+def i18n_translate(texts):
+    """Liste de textes français → liste de traductions allemandes (None si impossible pour l'instant)."""
+    db = get_db()
+    _i18n_table(db)
+    res = [None] * len(texts)
+    todo = []
+    for i, t in enumerate(texts):
+        if t in UI_DE:
+            res[i] = UI_DE[t]
+        elif t in _I18N_MEM:
+            res[i] = _I18N_MEM[t]
+        else:
+            todo.append(i)
+    if todo:
+        found = {}
+        uniq = list({texts[i] for i in todo})
+        for k in range(0, len(uniq), 200):
+            part = uniq[k:k + 200]
+            for r in db.execute("SELECT src, de FROM i18n_cache WHERE src IN (%s)" % ",".join("?" * len(part)), part).fetchall():
+                found[r["src"]] = r["de"]
+        missing = [t for t in uniq if t not in found]
+        batch, size = [], 0
+        def flush(b):
+            for src, de in zip(b, _gt_batch(b)):
+                if de:
+                    found[src] = de
+                    db.execute("INSERT OR REPLACE INTO i18n_cache(src, de, created_at) VALUES(?,?,?)",
+                               (src, de, datetime.now().strftime("%Y-%m-%d %H:%M")))
+            db.commit()
+        for t in missing:
+            if batch and (size + len(t) > 3500 or len(batch) >= 60):
+                flush(batch)
+                batch, size = [], 0
+            batch.append(t)
+            size += len(t) + 1
+        if batch:
+            flush(batch)
+        for i in todo:
+            de = found.get(texts[i])
+            if de:
+                res[i] = de
+                if len(_I18N_MEM) < 20000:
+                    _I18N_MEM[texts[i]] = de
+    return res
+
+@app.route("/i18n/de", methods=["POST"])
+def i18n_de():
+    # pas de jeton CSRF (rien n'est modifié pour l'élève) mais l'en-tête X-Natho-I18n est obligatoire :
+    # un autre site ne peut pas l'envoyer (le navigateur bloque).
+    if request.headers.get("X-Natho-I18n") != "1":
+        return jsonify({"error": "forbidden"}), 403
+    ident = session.get("user_id") or request.remote_addr or "?"
+    if not _rate_ok("i18n", ident, 120, 60):
+        return jsonify({"error": "slow down"}), 429
+    data = request.get_json(silent=True) or {}
+    texts = [str(t)[:1500] for t in (data.get("t") or [])[:150] if isinstance(t, str) and t.strip()]
+    resp = jsonify({"d": i18n_translate(texts) if texts else []})
+    resp.headers["Cache-Control"] = "no-store"
+    return resp
+
+I18N_JS = """<script>
+(function(){
+  if (window.NathoI18n) return;
+  var DICT = __DICT__, SKIP = __SKIP__;
+  var lang = 'fr';
+  try { lang = localStorage.getItem('natho_lang') === 'de' ? 'de' : 'fr'; } catch(e) {}
+  var orig = new Map(), done = new WeakMap(), cache = {}, queue = [], busy = false, timer = null, obs = null;
+  var FR = /\\b(je|tu|nous|vous|les|des|une|est|et|pour|dans|avec|sur|pas|que|qui|ton|ta|tes|ton|mon|ma|mes|votre|vos|du|au|aux|ce|cette|ces|il|elle|ils|sont|être|avoir|peux|veux|fais|clique|écoute|choisis|ici|tous|toutes|tout|plus|très|aussi|mais|ou|où|si|sans|chaque|déjà|encore|leçon|cours|mot|mots|phrase|phrases|réponse|question|questions|examen|semaine|jour|jours|heure|minutes|allemand|français)\\b|[éèêàùçœâîôû]/i;
+  var DE = /\\b(ich|du|wir|ihr|sie|und|der|die|das|den|dem|ist|nicht|bitte|danke|mit|für|auf|ein|eine|einen|zu|von|bei|aus|nach|wie|was|wo|wer|hören|lesen|sprechen|schreiben|prüfung|teil|aufgabe|aufgaben)\\b|[äöüß]/i;
+  function looksFrench(s){
+    var f = (s.match(new RegExp(FR.source, 'gi')) || []).length, d = (s.match(new RegExp(DE.source, 'gi')) || []).length;
+    if (f > 0 && f >= d) return true;
+    // petits libellés sans indice de langue (« Ouvrir », « Progression ») : on les traduit aussi
+    return f === 0 && d === 0 && s.split(/\\s+/).length <= 4 && /[a-zà-ÿ]{3}/i.test(s);
+  }
+  function skipEl(el){ try { return !el || !!el.closest(SKIP); } catch(e) { return true; } }
+  function want(t){
+    var s = t.trim();
+    if (s.length < 2 || !/[A-Za-zÀ-ÿ]/.test(s)) return null;
+    if (DICT[s]) return s;
+    return looksFrench(s) ? s : null;
+  }
+  function apply(node, key, de){
+    var cur = node.nodeValue, lead = cur.match(/^\\s*/)[0], tail = cur.match(/\\s*$/)[0];
+    if (!orig.has(node)) orig.set(node, cur);
+    var v = lead + de + tail; node.nodeValue = v; done.set(node, v);
+  }
+  function attr(el, a){
+    var v = el.getAttribute(a); if (!v) return;
+    var s = want(v); if (!s) return;
+    var k = 'a:' + a; if (!el.__nathoA) el.__nathoA = {};
+    if (el.__nathoA[k] && el.__nathoA[k].de === v) return;
+    var tr = DICT[s] || cache[s];
+    if (tr) { el.__nathoA[k] = {fr: v, de: tr}; el.setAttribute(a, tr); return; }
+    queue.push({s: s, f: function(de){ if (el.getAttribute(a) === v) { el.__nathoA[k] = {fr: v, de: de}; el.setAttribute(a, de); } }});
+  }
+  function scan(root){
+    if (lang !== 'de' || !root) return;
+    var w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null), n, list = [];
+    while ((n = w.nextNode())) list.push(n);
+    list.forEach(function(node){
+      var v = node.nodeValue;
+      if (!v || done.get(node) === v || skipEl(node.parentElement)) return;
+      var s = want(v); if (!s) return;
+      var tr = DICT[s] || cache[s];
+      if (tr) { apply(node, s, tr); return; }
+      var near = 0; try { var r = node.parentElement.getBoundingClientRect(); near = r.top < innerHeight * 2 ? 0 : 1; } catch(e) {}
+      queue.push({s: s, near: near, f: function(de){ if (node.nodeValue === v) apply(node, s, de); }});
+    });
+    if (root.querySelectorAll) root.querySelectorAll('[placeholder],[title]').forEach(function(el){
+      if (skipEl(el.parentElement) && el.tagName !== 'INPUT' && el.tagName !== 'TEXTAREA') return;
+      attr(el, 'placeholder'); attr(el, 'title');
+    });
+    pump();
+  }
+  function pump(){
+    if (busy || !queue.length) return;
+    queue.sort(function(a, b){ return (a.near || 0) - (b.near || 0); });
+    var part = queue.splice(0, 120), texts = [], seen = {};
+    part.forEach(function(q){ if (!seen[q.s]) { seen[q.s] = 1; texts.push(q.s); } });
+    busy = true;
+    fetch('/i18n/de', {method: 'POST', credentials: 'same-origin', headers: {'Content-Type': 'application/json', 'X-Natho-I18n': '1'},
+                       body: JSON.stringify({t: texts})})
+      .then(function(r){ return r.ok ? r.json() : {d: []}; })
+      .then(function(d){
+        (d.d || []).forEach(function(de, i){ if (de) cache[texts[i]] = de; });
+        part.forEach(function(q){ if (cache[q.s] && lang === 'de') q.f(cache[q.s]); });
+      })
+      .catch(function(){})
+      .then(function(){ busy = false; if (queue.length) setTimeout(pump, 50); });
+  }
+  function title(){
+    if (lang !== 'de') return;
+    var t = document.title.replace(/^NATHO — /, '');
+    var s = want(t); if (!s) return;
+    if (DICT[s] || cache[s]) { document.title = 'NATHO — ' + (DICT[s] || cache[s]); return; }
+    queue.push({s: s, f: function(de){ document.title = 'NATHO — ' + de; }});
+  }
+  function observe(){
+    if (obs) return;
+    var pend = new Set();
+    obs = new MutationObserver(function(muts){
+      // on ne rescanne que les morceaux de page qui ont changé (pas toute la page à chaque seconde d'horloge)
+      muts.forEach(function(m){ var t = m.type === 'characterData' ? m.target.parentElement : m.target; if (t) pend.add(t); });
+      clearTimeout(timer);
+      timer = setTimeout(function(){
+        var roots = Array.from(pend); pend.clear(); syncBtn();
+        roots.forEach(function(r){ if (r.isConnected && !roots.some(function(o){ return o !== r && o.contains(r); })) scan(r); });
+        title();
+      }, 120);
+    });
+    obs.observe(document.body, {childList: true, subtree: true, characterData: true});
+  }
+  function syncBtn(){
+    document.querySelectorAll('.lang-toggle').forEach(function(b){
+      b.innerHTML = lang === 'de' ? '🇫🇷<small>FR</small>' : '🇩🇪<small>DE</small>';
+      b.title = lang === 'de' ? 'Auf Französisch anzeigen' : 'Afficher le site en allemand';
+    });
+    document.documentElement.setAttribute('lang', lang);
+  }
+  function restore(){
+    if (obs) { obs.disconnect(); obs = null; }
+    orig.forEach(function(v, node){ if (node.isConnected && done.get(node) === node.nodeValue) node.nodeValue = v; });
+    orig = new Map(); done = new WeakMap(); queue = [];
+    document.querySelectorAll('[placeholder],[title]').forEach(function(el){
+      if (!el.__nathoA) return;
+      Object.keys(el.__nathoA).forEach(function(k){ var o = el.__nathoA[k], a = k.slice(2); if (el.getAttribute(a) === o.de) el.setAttribute(a, o.fr); });
+      el.__nathoA = null;
+    });
+    document.title = document.title;
+  }
+  window.NathoI18n = {
+    lang: function(){ return lang; },
+    toggle: function(){
+      lang = lang === 'de' ? 'fr' : 'de';
+      try { localStorage.setItem('natho_lang', lang); } catch(e) {}
+      document.cookie = 'natho_lang=' + lang + ';path=/;max-age=31536000;SameSite=Lax';
+      syncBtn();
+      if (lang === 'de') { scan(document.body); title(); observe(); } else { restore(); location.reload(); }
+    },
+    refresh: function(){ syncBtn(); if (lang === 'de') { scan(document.body); title(); observe(); } }
+  };
+  function start(){ window.NathoI18n.refresh(); }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
+})();
+</script>"""
+I18N_JS = I18N_JS.replace("__DICT__", json.dumps(UI_DE, ensure_ascii=False)).replace("__SKIP__", json.dumps(I18N_SKIP))
+
+
+# =========================================================
+# === v5.3 : MICRO façon WhatsApp ===
+# - maintenir 🎤 = parler, relâcher = envoyer ; glisser vers la gauche = annuler
+# - toucher 🎤 une fois = micro verrouillé : on parle librement, on envoie avec ➤ quand on a TOUT dit
+# - une seule session d'écoute continue : plus de relance à chaque petite pause (c'était la cause
+#   des bips répétés sur Android). Il reste au plus un bip au début et un à la fin : ce son vient
+#   du service vocal de Google sur Android et une page web ne peut pas le couper.
+# =========================================================
+NATHO_MIC_JS = r"""<script>
+(function(){
+  if (window.NathoMic) return;
+  var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  var isAndroid = /Android/i.test(navigator.userAgent || '');
+  function low(s){ return (s || '').toLowerCase(); }
+  // Une « séance » d'écoute : continue, avec relance seulement si le navigateur coupe pendant qu'on parle encore.
+  function Session(opt){
+    var self = this, rec = null, done = [], sess = [], interim = '', on = false, fatal = '', t0 = 0, empty = 0, restarts = 0, waiters = [];
+    self.base = (opt.base || '').trim();
+    self.text = function(){ return (self.base + ' ' + done.concat(sess).join(' ') + ' ' + interim).replace(/\s+/g, ' ').trim(); };
+    function finish(){
+      var cb = waiters; waiters = [];
+      cb.forEach(function(f){ try { f(self.text()); } catch(e) {} });
+      if (opt.onEnd) opt.onEnd(self.text(), fatal);
+    }
+    function make(){
+      rec = new SR();
+      rec.lang = opt.lang || 'de-DE';
+      rec.continuous = true;
+      rec.interimResults = true;
+      rec.maxAlternatives = 1;
+      sess = []; interim = ''; t0 = Date.now();
+      var heard = false;
+      rec.onresult = function(ev){
+        var fin = [], intr = '';
+        for (var i = 0; i < ev.results.length; i++) {
+          var r = ev.results[i], t = ((r[0] && r[0].transcript) || '').trim();
+          if (!t) continue;
+          heard = true;
+          if (r.isFinal) {
+            var last = fin[fin.length - 1];
+            if (last && low(t).indexOf(low(last)) === 0) fin[fin.length - 1] = t;           // Android : résultat cumulé
+            else if (!(last && low(last).indexOf(low(t)) === 0)) fin.push(t);
+          } else intr = isAndroid ? t : (intr + ' ' + t);
+        }
+        var fj = fin.join(' ');
+        if (intr && fj && low(intr).indexOf(low(fj)) === 0) intr = intr.slice(fj.length);
+        sess = fin; interim = intr.trim();
+        if (opt.onText) opt.onText(self.text());
+      };
+      rec.onerror = function(ev){
+        if (ev.error === 'not-allowed' || ev.error === 'service-not-allowed' || ev.error === 'audio-capture') fatal = ev.error;
+      };
+      rec.onend = function(){
+        done = done.concat(sess); if (interim) done.push(interim);
+        sess = []; interim = '';
+        empty = heard ? 0 : empty + 1;
+        // relance discrète seulement si l'élève est encore en train d'enregistrer et parlait vraiment
+        if (on && !fatal && empty < 2 && restarts < 40 && Date.now() - t0 > 1500) {
+          restarts++;
+          try { make(); return; } catch(e) {}
+        }
+        on = false; rec = null;
+        if (opt.onText) opt.onText(self.text());
+        finish();
+      };
+      rec.start();
+    }
+    self.start = function(){ on = true; fatal = ''; try { make(); return true; } catch(e) { on = false; return false; } };
+    self.active = function(){ return on; };
+    // stop : attend les derniers mots reconnus, puis rend le texte complet
+    self.stop = function(cb){
+      if (cb) waiters.push(cb);
+      if (!on && !rec) { finish(); return; }
+      on = false;
+      try { rec.stop(); } catch(e) { finish(); return; }
+      setTimeout(function(){ if (waiters.length) { if (rec) { rec.onend = null; try { rec.abort(); } catch(e) {} rec = null; } finish(); } }, 1600);
+    };
+    self.abort = function(){
+      on = false; waiters = [];
+      if (rec) { rec.onresult = null; rec.onend = null; rec.onerror = null; try { rec.abort(); } catch(e) {} rec = null; }
+    };
+  }
+  function quiet(){
+    try { if (window.speechSynthesis) speechSynthesis.cancel(); } catch(e) {}
+    try { if (window.NathoAudio && NathoAudio.stopPlaylist) NathoAudio.stopPlaylist(); } catch(e) {}
+  }
+  function fmt(ms){ var s = Math.floor(ms / 1000); return Math.floor(s / 60) + ':' + ('0' + (s % 60)).slice(-2); }
+
+  // Barre façon WhatsApp : bouton rond (🎤 / ➤), champ de texte, bandeau d'enregistrement.
+  function bar(o){
+    var btn = o.button, input = o.input, recBox = o.recBox, timeEl = o.timeEl, liveEl = o.liveEl, cancelEl = o.cancelEl;
+    var st = 'idle', s = null, t0 = 0, tick = null, downAt = 0, x0 = 0, pressing = false, justLocked = false;
+    function icon(){
+      if (st === 'idle') { btn.textContent = input.value.trim() ? '➤' : '🎤'; btn.classList.remove('rec', 'lock'); }
+      else { btn.textContent = st === 'lock' ? '➤' : '🎤'; btn.classList.add('rec'); btn.classList.toggle('lock', st === 'lock'); }
+      recBox.classList.toggle('on', st !== 'idle');
+      if (o.onState) o.onState(st);
+    }
+    function begin(){
+      if (!SR) { if (o.onMsg) o.onMsg('nosr'); input.focus(); return false; }
+      quiet();
+      s = new Session({lang: o.lang || 'de-DE', base: input.value,
+        onText: function(t){ liveEl.textContent = t || '…'; input.value = t; },
+        onEnd: function(t, fatal){ if (st !== 'idle' && !sending) { st = 'idle'; stopTick(); icon(); if (o.onMsg) o.onMsg(fatal ? 'fatal' : 'paused'); } }});
+      if (!s.start()) { if (o.onMsg) o.onMsg('fatal'); return false; }
+      t0 = Date.now(); liveEl.textContent = '…'; timeEl.textContent = '0:00';
+      tick = setInterval(function(){ timeEl.textContent = fmt(Date.now() - t0); }, 250);
+      try { if (navigator.vibrate) navigator.vibrate(30); } catch(e) {}
+      return true;
+    }
+    var sending = false;
+    function stopTick(){ if (tick) { clearInterval(tick); tick = null; } }
+    function finish(send){
+      if (!s) { st = 'idle'; icon(); return; }
+      sending = true; stopTick();
+      var cur = s; s = null;
+      btn.disabled = true;
+      cur.stop(function(t){
+        sending = false; btn.disabled = false; st = 'idle';
+        input.value = t;
+        icon();
+        if (send && t.trim()) { o.onSend(t.trim()); input.value = ''; icon(); }
+        else if (o.onMsg) o.onMsg(send ? 'empty' : 'kept');
+      });
+    }
+    function cancel(){
+      if (s) s.abort(); s = null; stopTick(); st = 'idle'; input.value = ''; icon();
+      if (o.onMsg) o.onMsg('cancel');
+    }
+    btn.addEventListener('pointerdown', function(e){
+      justLocked = false;
+      if (btn.disabled) return;
+      if (st === 'lock') return;            // le clic sur ➤ est traité au relâchement
+      if (st === 'idle' && input.value.trim() && !o.noSend) return;   // texte écrit : ➤ envoie au clic
+      e.preventDefault();
+      try { btn.setPointerCapture(e.pointerId); } catch(x) {}
+      if (!begin()) return;
+      st = 'hold'; pressing = true; downAt = Date.now(); x0 = e.clientX; icon();
+    });
+    btn.addEventListener('pointermove', function(e){
+      if (!pressing || st !== 'hold') return;
+      if (e.clientX - x0 < -70) { pressing = false; cancel(); }
+    });
+    function up(){
+      if (!pressing) return;
+      pressing = false;
+      if (st !== 'hold') return;
+      if (Date.now() - downAt < 380) { st = 'lock'; justLocked = true; icon(); if (o.onMsg) o.onMsg('lock'); }   // simple toucher : micro verrouillé
+      else finish(!o.noSend);                                                                  // maintenu puis relâché : envoi
+    }
+    btn.addEventListener('pointerup', up);
+    btn.addEventListener('pointercancel', function(){ if (pressing) { pressing = false; if (st === 'hold') { st = 'lock'; icon(); } } });
+    btn.addEventListener('click', function(e){
+      e.preventDefault();
+      if (btn.disabled) return;
+      if (justLocked) { justLocked = false; return; }   // ce clic est celui qui vient de verrouiller le micro
+      if (st === 'lock') { finish(!o.noSend); return; }
+      if (st === 'idle' && input.value.trim() && !o.noSend) { var v = input.value.trim(); input.value = ''; icon(); o.onSend(v); }
+    });
+    btn.addEventListener('contextmenu', function(e){ e.preventDefault(); });
+    if (cancelEl) cancelEl.addEventListener('click', cancel);
+    input.addEventListener('input', icon);
+    document.addEventListener('natho:nav', function off(){ if (s) s.abort(); stopTick(); document.removeEventListener('natho:nav', off); });
+    icon();
+    return {cancel: cancel, finish: finish, state: function(){ return st; }};
+  }
+  window.NathoMic = {supported: !!SR, Session: Session, bar: bar, quiet: quiet};
+})();
+</script>"""
+
+NATHO_MIC_CSS = """<style>
+.nm-bar { display: flex; align-items: flex-end; gap: 10px; margin-top: 10px; }
+.nm-field { position: relative; flex: 1; min-width: 0; }
+.nm-field input { width: 100%; margin: 0; border-radius: 26px; padding: 14px 18px; min-height: 54px; box-sizing: border-box; }
+.nm-rec { position: absolute; inset: 0; display: none; align-items: center; gap: 10px; padding: 0 12px 0 16px; border-radius: 26px;
+  background: var(--card-bg); border: 2px solid #E74C3C; box-sizing: border-box; overflow: hidden; }
+.nm-rec.on { display: flex; }
+.nm-dot { width: 12px; height: 12px; border-radius: 50%; background: #E74C3C; flex-shrink: 0; animation: nm-blink 1s infinite; }
+@keyframes nm-blink { 50% { opacity: .2; } }
+.nm-time { font-weight: 800; font-variant-numeric: tabular-nums; flex-shrink: 0; }
+.nm-live { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--muted); direction: rtl; text-align: left; }
+.nm-x { background: none; border: none; font-size: 20px; cursor: pointer; padding: 4px; flex-shrink: 0; }
+.nm-btn { width: 58px; height: 58px; border-radius: 50%; border: none; background: #25A45B; color: #fff; font-size: 24px; cursor: pointer; flex-shrink: 0;
+  box-shadow: 0 4px 12px rgba(37,164,91,.35); touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; transition: transform .15s; }
+.nm-btn.rec { background: #E74C3C; transform: scale(1.18); box-shadow: 0 0 0 8px rgba(231,76,60,.18); }
+.nm-btn.rec.lock { transform: scale(1); background: #25A45B; box-shadow: 0 0 0 6px rgba(37,164,91,.2); }
+.nm-btn:disabled { opacity: .6; }
+.nm-hint { font-size: 12.5px; color: var(--muted); margin-top: 8px; line-height: 1.5; }
+.gx-mic.rec { background: #E74C3C !important; color: #fff; }
+</style>"""
 
 @app.route("/playlists")
 @login_required
@@ -17139,6 +18048,30 @@ GX_MODULES = [
 def _gx_sample(n_total, k):
     return random.sample(range(n_total), k)
 
+def _gx_pick(mod, part, n_total, k):
+    """v5.3 : tire k sujets en évitant ceux des dernières épreuves → chaque nouvelle Prüfung est différente de la précédente."""
+    hist = dict(session.get("gx_hist") or {})
+    key = f"{mod}.{part}"
+    used = [int(x) for x in hist.get(key, []) if str(x).isdigit() and int(x) < n_total]
+    keep = max(k, n_total - k - 3) if n_total > k else 0
+    recent = set(used[-keep:]) if keep else set()
+    avail = [i for i in range(n_total) if i not in recent]
+    if len(avail) < k:
+        avail = [i for i in range(n_total) if i not in set(used[-k:])] or list(range(n_total))
+    pick = random.sample(avail, k)
+    hist[key] = ([x for x in used if x not in pick] + pick)[-n_total:]
+    session["gx_hist"] = hist
+    return pick
+
+def _gx_switch(mod_key, url):
+    """Bandeau « Andere Prüfung » : un clic = une épreuve entièrement nouvelle."""
+    cnt = dict(session.get("gx_count") or {})
+    cnt[mod_key] = int(cnt.get(mod_key, 0)) + 1
+    session["gx_count"] = cnt
+    return (f'<div class="gx-switch"><div><b>🔀 Prüfung Nr. {cnt[mod_key]}</b>'
+            f'<span>Jede Prüfung ist anders: neue Aufgaben, neue Texte, neue Karten.</span></div>'
+            f'<a href="{url}?neu={secrets.token_hex(3)}" class="btn ok">🔀 Andere Prüfung</a></div>')
+
 def _gx_state(key):
     st = session.get("gx_" + key)
     return st if isinstance(st, dict) else None
@@ -17218,48 +18151,36 @@ GX_CSS = """<style>
 @media (max-width: 560px) { .gx-ads { grid-template-columns: 1fr; } }
 .gx-form label { display: block; font-weight: 600; margin-top: 8px; }
 .gx-mic { width: 56px; height: 56px; font-size: 22px; }
+.gx-switch { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin: 0 0 14px 0; padding: 14px 16px;
+  border-radius: 14px; background: linear-gradient(135deg, var(--sky-light), var(--card-bg)); border: 2px dashed var(--sky-dark); }
+.gx-switch span { display: block; font-size: 13px; color: var(--muted); margin-top: 2px; }
+.gx-switch .btn { white-space: nowrap; }
 </style>"""
 
 # Mikrofon mit manuellem Senden : die Aufnahme stoppt nie von selbst, der Text erscheint im Feld.
 GX_MIC_JS = r"""<script>
 (function(){
-  var SRx = window.SpeechRecognition || window.webkitSpeechRecognition;
-  var isAndroid = /Android/i.test(navigator.userAgent || '');
-  var active = null;
-  function stopActive(){ if (active) { active.on = false; active.btn.classList.remove('listening'); active.btn.textContent = '🎤'; if (active.rec) { try { active.rec.stop(); } catch(e){} } active = null; } }
-  var btns = document.querySelectorAll('.gx-mic');
-  for (var b = 0; b < btns.length; b++) (function(btn){
+  // v5.3 : toucher 🎤 = parler aussi longtemps qu'on veut ; toucher ⏹ = arrêter. Le texte s'écrit dans le champ.
+  var cur = null, curBtn = null;
+  function off(){ if (curBtn) { curBtn.classList.remove('listening', 'rec'); curBtn.textContent = '🎤'; } curBtn = null; }
+  function stop(){ if (cur) { var c = cur; cur = null; c.stop(); } off(); }
+  document.querySelectorAll('.gx-mic').forEach(function(btn){
     var target = document.getElementById(btn.getAttribute('data-target'));
-    var st = { on: false, rec: null, base: '', sess: '', btn: btn };
-    function text(){ return (st.base + ' ' + st.sess).replace(/ +/g, ' ').trim(); }
-    function start(){
-      st.rec = new SRx();
-      st.rec.lang = 'de-DE'; st.rec.continuous = !isAndroid; st.rec.interimResults = !isAndroid;
-      st.rec.onresult = function(ev){
-        var s = '';
-        for (var i = 0; i < ev.results.length; i++) { if (ev.results[i][0]) s += ev.results[i][0].transcript + ' '; }
-        st.sess = s; target.value = text();
-      };
-      st.rec.onerror = function(ev){
-        if (ev.error === 'not-allowed' || ev.error === 'service-not-allowed' || ev.error === 'audio-capture') {
-          st.on = false; btn.classList.remove('listening'); btn.textContent = '🎤';
-          alert('Mikrofon nicht verfügbar. Bitte schreiben Sie Ihre Antwort in das Feld.');
-        }
-      };
-      st.rec.onend = function(){ st.base = text(); st.sess = ''; if (st.on) { try { start(); } catch(e) { st.on = false; btn.classList.remove('listening'); btn.textContent = '🎤'; } } };
-      st.rec.start();
-    }
     btn.addEventListener('click', function(){
-      if (!SRx) { alert('Spracherkennung wird hier nicht unterstützt (bitte Chrome oder Edge benutzen). Schreiben Sie Ihre Antwort in das Feld.'); target.focus(); return; }
-      if (st.on) { stopActive(); return; }
-      stopActive();
-      st.on = true; st.base = target.value.trim(); st.sess = ''; active = st;
-      btn.classList.add('listening'); btn.textContent = '⏹';
-      try { start(); } catch(e) { stopActive(); }
+      if (!window.NathoMic || !NathoMic.supported) { target.placeholder = 'Spracherkennung hier nicht verfügbar (bitte Chrome benutzen). Schreiben Sie Ihre Antwort.'; target.focus(); return; }
+      if (curBtn === btn) { stop(); return; }
+      stop();
+      NathoMic.quiet();
+      var s = new NathoMic.Session({lang: 'de-DE', base: target.value,
+        onText: function(t){ target.value = t; },
+        onEnd: function(t, fatal){ if (cur === s) { cur = null; off(); } if (fatal) target.placeholder = 'Mikrofon nicht verfügbar. Bitte schreiben Sie Ihre Antwort.'; }});
+      if (!s.start()) return;
+      cur = s; curBtn = btn; btn.classList.add('listening', 'rec'); btn.textContent = '⏹';
     });
-  })(btns[b]);
+  });
   var f = document.getElementById('gx-form');
-  if (f) f.addEventListener('submit', function(){ stopActive(); }, true);
+  if (f) f.addEventListener('submit', function(){ if (cur) { cur.abort(); cur = null; off(); } }, true);
+  document.addEventListener('natho:nav', function q(){ if (cur) cur.abort(); cur = null; document.removeEventListener('natho:nav', q); });
 })();
 </script>"""
 
@@ -17354,7 +18275,8 @@ def goethe_horen():
         """
         return _gx_page("Hören — Ergebnis", body)
 
-    st = {"t1": _gx_sample(len(GX_H1), 6), "t2": _gx_sample(len(GX_H2), 4), "t3": _gx_sample(len(GX_H3), 5)}
+    st = {"t1": _gx_pick("horen", "t1", len(GX_H1), 6), "t2": _gx_pick("horen", "t2", len(GX_H2), 4),
+          "t3": _gx_pick("horen", "t3", len(GX_H3), 5)}
     session["gx_horen"] = st
     play = lambda txt: say_btn("▶ Text hören", "de", "", txt, css="btn ok")
     html1 = "".join(f'<div class="gx-q"><h4>{k + 1}. {h(GX_H1[i][1])}</h4>{play(GX_H1[i][0])}{_gx_abc(f"h1_{k}", GX_H1[i][2:5])}</div>'
@@ -17365,6 +18287,7 @@ def goethe_horen():
                     for k, i in enumerate(st["t3"]))
     body = f"""{GX_CSS}
     {_gx_head("Hören", "Modul Hören · 3 Teile · 15 Aufgaben · ca. 20 Minuten. Lesen Sie zuerst die Aufgabe, dann hören Sie den Text.")}
+    {_gx_switch("horen", "/goethe/horen")}
     <form method="post" id="gx-form">
       {_gx_teil(1, "Kurze Gespräche", "Was ist richtig? Kreuzen Sie an: a, b oder c. Sie hören jeden Text zweimal.")}
       {html1}
@@ -17442,9 +18365,10 @@ def goethe_lesen():
         """
         return _gx_page("Lesen — Ergebnis", body)
 
-    a, b = _gx_sample(len(GX_L1), 2)
+    a, b = _gx_pick("lesen", "t1", len(GX_L1), 2)
     st = {"t1": [[a, sorted(random.sample(range(3), 2))], [b, [0, 1, 2]]],
-          "t2": _gx_sample(len(GX_L2), 5), "t3": _gx_sample(len(GX_L3), 5), "t4": random.randrange(len(GX_L4))}
+          "t2": _gx_pick("lesen", "t2", len(GX_L2), 5), "t3": _gx_pick("lesen", "t3", len(GX_L3), 5),
+          "t4": _gx_pick("lesen", "t4", len(GX_L4), 1)[0]}
     session["gx_lesen"] = st
     html1 = ""
     k = 0
@@ -17469,6 +18393,7 @@ def goethe_lesen():
     html4 += "</div>"
     body = f"""{GX_CSS}
     {_gx_head("Lesen", "Modul Lesen · 4 Teile · 18 Aufgaben · ca. 25 Minuten.")}
+    {_gx_switch("lesen", "/goethe/lesen")}
     <form method="post" id="gx-form">
       {_gx_teil(1, "Kurze Mitteilungen", "Lesen Sie die beiden Texte. Sind die Sätze 1 bis 5 richtig oder falsch? Kreuzen Sie an.")}
       {html1}
@@ -17555,7 +18480,7 @@ def goethe_schreiben():
         """
         return _gx_page("Schreiben — Ergebnis", body)
 
-    st = {"t1": random.randrange(len(GX_S1)), "t2": random.randrange(len(GX_S2))}
+    st = {"t1": _gx_pick("schreiben", "t1", len(GX_S1), 1)[0], "t2": _gx_pick("schreiben", "t2", len(GX_S2), 1)[0]}
     session["gx_schreiben"] = st
     f1, m2 = GX_S1[st["t1"]], GX_S2[st["t2"]]
     fields = "".join(f'<label for="s1_{k}">{k + 1}. {h(label)}</label><input type="text" name="s1_{k}" id="s1_{k}" maxlength="80" autocomplete="off">'
@@ -17563,6 +18488,7 @@ def goethe_schreiben():
     points = "".join(f"<li>{h(p)}</li>" for p in m2[1])
     body = f"""{GX_CSS}
     {_gx_head("Schreiben", "Modul Schreiben · 2 Teile · ca. 20 Minuten.")}
+    {_gx_switch("schreiben", "/goethe/schreiben")}
     <form method="post" id="gx-form">
       {_gx_teil(1, "Formular", "Lesen Sie den Text. Im Formular fehlen fünf Informationen. Schreiben Sie die Informationen in das Formular.")}
       <div class="gx-q gx-form"><div class="gx-text">{h(f1[0])}</div>{fields}</div>
@@ -17697,8 +18623,8 @@ def goethe_sprechen():
         """
         return _gx_page("Sprechen — Ergebnis", body)
 
-    st = {"w": random.randrange(len(GX_P1_WORDS)), "n": random.randrange(len(GX_P1_NUMBERS)),
-          "t2": _gx_sample(len(GX_P2), 2), "t3": _gx_sample(len(GX_P3), 2)}
+    st = {"w": _gx_pick("sprechen", "w", len(GX_P1_WORDS), 1)[0], "n": _gx_pick("sprechen", "n", len(GX_P1_NUMBERS), 1)[0],
+          "t2": _gx_pick("sprechen", "t2", len(GX_P2), 2), "t3": _gx_pick("sprechen", "t3", len(GX_P3), 2)}
     session["gx_sprechen"] = st
 
     def answer_box(name, rows=2, hint="Ihre Antwort ..."):
@@ -17725,6 +18651,7 @@ def goethe_sprechen():
                   f'<h4 style="margin-top:12px;">b) Ihr Partner bittet: „{h(c[2])}“ {listen(c[2])}</h4>{answer_box(f"p3_r{k}")}</div>')
     body = f"""{GX_CSS}
     {_gx_head("Sprechen", "Modul Sprechen · 3 Teile · ca. 15 Minuten. Klicken Sie auf das Mikrofon und sprechen Sie Deutsch. Klicken Sie noch einmal: Die Aufnahme stoppt. Sie können Ihre Antwort auch schreiben.")}
+    {_gx_switch("sprechen", "/goethe/sprechen")}
     <form method="post" id="gx-form">
       {_gx_teil(1, "Sich vorstellen", "Stellen Sie sich vor. Dann buchstabieren Sie ein Wort und sagen eine Telefonnummer.")}
       {html1}
