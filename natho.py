@@ -6202,14 +6202,14 @@ NEFERTI_JS = r"""
   var synth = window.speechSynthesis;
   var voices = [];
   var selectedVoice = null;
-  var NEFERTI_PITCH = 1.15;
-  var NEFERTI_RATE = 0.85;
+  var NEFERTI_PITCH = 1.22;   // v5.6 : secours plus doux (voix du téléphone)
+  var NEFERTI_RATE = 0.88;
 
   function refreshVoices() {
     if (!synth) return;
     voices = synth.getVoices() || [];
     var de = voices.filter(function(v){ return (v.lang||'').toLowerCase().indexOf('de') === 0; });
-    var females = de.filter(function(v){ return /female|frau|anna|maja|zira|helena|katja/i.test(v.name); });
+    var females = de.filter(function(v){ return /female|frau|anna|maja|zira|helena|katja|amala|seraphina|louisa|petra|vicki|marlene|hedda|elke|klarissa|tanja/i.test(v.name); });
     var pick = females[0] ||
                de.find(function(v){ return /google/i.test(v.name); }) ||
                de.find(function(v){ return /natural|neural/i.test(v.name); }) ||
@@ -6222,9 +6222,9 @@ NEFERTI_JS = r"""
     else synth.onvoiceschanged = refreshVoices;
   }
 
-  window.NefertiSay = function(text) {
+  // v5.6 : d'abord la voix neuronale douce du serveur (/tts-neferti) ; si elle ne répond pas, la voix du téléphone
+  function browserSay(text) {
     if (!synth || !text) return;
-    try { if (window.NathoAudio && window.NathoAudio.stopPlaylist) window.NathoAudio.stopPlaylist(); } catch(e){}
     try { synth.cancel(); } catch(e){}
     var u = new SpeechSynthesisUtterance(text);
     if (selectedVoice) { u.voice = selectedVoice; u.lang = selectedVoice.lang; }
@@ -6233,7 +6233,30 @@ NEFERTI_JS = r"""
     u.rate = NEFERTI_RATE;
     u.volume = 1;
     synth.speak(u);
+  }
+  var nefAudio = null, nefTok = 0, serverFails = 0;
+  window.NefertiStop = function() {
+    nefTok++;
+    try { if (nefAudio) nefAudio.pause(); } catch(e){}
+    try { if (synth) synth.cancel(); } catch(e){}
   };
+  window.NefertiSay = function(text) {
+    if (!text) return;
+    try { if (window.NathoAudio && window.NathoAudio.stopPlaylist) window.NathoAudio.stopPlaylist(); } catch(e){}
+    window.NefertiStop();
+    var my = nefTok, done = false;
+    function fallback() { if (done || my !== nefTok) return; done = true; try { if (nefAudio) nefAudio.pause(); } catch(e){} browserSay(text); }
+    if (!window.Audio || serverFails >= 3) { done = true; browserSay(text); return; }
+    if (!nefAudio) nefAudio = new Audio();
+    nefAudio.onerror = function() { if (my === nefTok) { serverFails++; fallback(); } };
+    nefAudio.onplaying = function() { if (my === nefTok) { done = true; serverFails = 0; } };
+    nefAudio.src = '/tts-neferti?text=' + encodeURIComponent(String(text).slice(0, 400));
+    var p;
+    try { p = nefAudio.play(); } catch(e) { fallback(); return; }
+    if (p && p.catch) p.catch(function() { fallback(); });
+    setTimeout(fallback, 8000);   // serveur trop lent : la voix du téléphone prend le relais
+  };
+  document.addEventListener('natho:nav', function(){ try { window.NefertiStop(); } catch(e){} });
 
   // Reconnaissance vocale (allemand)
   var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -17200,6 +17223,7 @@ NATHO_MIC_JS = r"""<script>
   // silencieux si possible ; micro de Chrome (avec bip) seulement si la transcription du serveur a échoué 2 fois
   function make(opt){ return (canRec && sttFails < 2) ? new Rec(opt) : new Session(opt); }
   function quiet(){
+    try { if (window.NefertiStop) window.NefertiStop(); } catch(e) {}
     try { if (window.speechSynthesis) speechSynthesis.cancel(); } catch(e) {}
     try { if (window.NathoAudio && NathoAudio.stopPlaylist) NathoAudio.stopPlaylist(); } catch(e) {}
   }
@@ -19738,7 +19762,8 @@ def compte_supprimer():
     _skill_tables(db)
     _rappel_tables(db)
     _a2_prog_table(db)
-    for table in ("skill_log", "rappels", "push_subs", "a2_progress"):
+    _a2sim_table(db)
+    for table in ("skill_log", "rappels", "push_subs", "a2_progress", "a2_sims"):
         db.execute(f"DELETE FROM {table} WHERE user_id=?", (uid,))
     db.execute("DELETE FROM users WHERE id=?", (uid,))
     db.commit()
@@ -19839,6 +19864,7 @@ A2_TOOLS = [
     ("🎵", "Playlists A2", "Tous les cours, mots, dialogues et verbes A2 à écouter comme sur Spotify, même écran éteint.", "a2_playlists", "#1DB954"),
     ("📐", "Grammatik A2", "11 chapitres : Perfekt, Präteritum, weil/dass, Dativ, Wechselpräpositionen, Komparativ, Adjektive, Konjunktiv II… Explications en français et exercices corrigés.", "a2_grammatik", "#5B2DB0"),
     ("🤖", "Neferti A2", "Neferti te salue et parle avec toi : conversation au passé, avec correction de chaque réponse.", "a2_neferti", "#FF6FA5"),
+    ("🎤", "Sprechen-Training A2", "L'oral du Goethe A2 joué en entier par Herr Natheno (examinateur), Sankara et Nefertiti, avec 3 voix. À écouter en français + allemand ou en allemand seulement ; chaque simulation est différente.", "a2_sprechen_sim", "#C0392B"),
     ("✍️", "Schreiben-Trainer", "Écris un message ou un e-mail : NATHO vérifie la consigne, la longueur, la formule de politesse et la grammaire, puis te donne une note.", "a2_schreiben", "#27AE60"),
     ("🧰", "Deutsch für die Ausbildung", "12 métiers (soins infirmiers, boulangerie, menuiserie, mécatronique…) : vocabulaire, lettre de motivation, CV et entretien d'embauche.", "ausbildung", "#1E6F99"),
     ("🎯", "Goethe-Zertifikat A2 — examen blanc", "Les 4 modules comme le jour J : Hören (30 min), Lesen (30 min), Schreiben (30 min), Sprechen (15 min). Chrono officiel et note sur 100.", "a2_pruefung", "#E67E22"),
@@ -24304,6 +24330,613 @@ def parcours():
     </script>"""
     return page(layout("Mon parcours", body, {"is_admin": session.get("is_admin")}))
 
+# =========================================================
+# === v5.6 : SPRECHEN-TRAINING A2 — Herr Natheno (Prüfer), Sankara et Nefertiti ===
+# Épreuve orale du Goethe-Zertifikat A2 jouée en entier (Teil 1, 2, 3). Chaque simulation tire d'autres cartes,
+# d'autres thèmes et un autre planning.
+# =========================================================
+A2_SIM_SPEAKERS = {
+    "prof": {"name": "Herr Natheno", "role": "Prüfer", "emoji": "👨🏾‍🏫", "voice": "de-DE-ConradNeural", "color": "#7B4BD6"},
+    "sankara": {"name": "Sankara", "role": "Kandidat · 22 Jahre · will Mechatroniker werden", "emoji": "👨🏾‍🔧", "voice": "de-DE-KillianNeural", "color": "#2ECC71"},
+    "nefertiti": {"name": "Nefertiti", "role": "Kandidatin · 21 Jahre · will Pflegefachfrau werden", "emoji": "👩🏾‍🎓", "voice": "de-DE-AmalaNeural", "color": "#E67E22"},
+}
+
+# Teil 1 — Fragen zur Person : (mot de la carte, question DE, question FR, réponse de Sankara DE/FR, réponse de Nefertiti DE/FR)
+A2_SIM_T1 = [
+ ("Geburtstag", "Wann hast du Geburtstag?", "Quand est ton anniversaire ?",
+  "Ich habe am zwölften März Geburtstag. Ich feiere immer mit meinen Freunden.", "Mon anniversaire est le douze mars. Je le fête toujours avec mes amis.",
+  "Mein Geburtstag ist am dritten Oktober. Letztes Jahr habe ich eine kleine Party gemacht.", "Mon anniversaire est le trois octobre. L'année dernière, j'ai fait une petite fête."),
+ ("Wohnort", "Wo wohnst du und wie gefällt es dir dort?", "Où habites-tu et comment ça te plaît ?",
+  "Ich wohne in Yaoundé, im Viertel Bastos. Es gefällt mir gut, weil es ruhig ist.", "J'habite à Yaoundé, dans le quartier de Bastos. Ça me plaît bien parce que c'est calme.",
+  "Ich wohne mit meiner Familie in Bafoussam. Die Stadt ist nicht so groß, aber sehr schön.", "J'habite avec ma famille à Bafoussam. La ville n'est pas si grande, mais très belle."),
+ ("Beruf", "Was machst du beruflich?", "Que fais-tu dans la vie ?",
+  "Ich arbeite in einer Autowerkstatt. Nächstes Jahr möchte ich eine Ausbildung in Deutschland machen.", "Je travaille dans un garage. L'année prochaine, je veux faire une formation en Allemagne.",
+  "Ich bin noch Studentin. Später möchte ich als Pflegefachfrau arbeiten.", "Je suis encore étudiante. Plus tard, je veux travailler comme infirmière."),
+ ("Sprachen", "Welche Sprachen sprichst du?", "Quelles langues parles-tu ?",
+  "Ich spreche Französisch, Englisch und ein bisschen Deutsch. Deutsch lerne ich seit einem Jahr.", "Je parle français, anglais et un peu allemand. J'apprends l'allemand depuis un an.",
+  "Ich spreche Französisch, Bamiléké und Deutsch. Englisch verstehe ich auch gut.", "Je parle français, bamiléké et allemand. Je comprends aussi bien l'anglais."),
+ ("Hobby", "Was ist dein Hobby?", "Quel est ton loisir ?",
+  "Mein Hobby ist Fußball. Ich spiele zweimal pro Woche in einem Verein.", "Mon loisir, c'est le foot. Je joue deux fois par semaine dans un club.",
+  "Ich lese sehr gern Romane. Am Wochenende gehe ich auch gern tanzen.", "J'adore lire des romans. Le week-end, j'aime aussi aller danser."),
+ ("Familie", "Hast du Geschwister?", "As-tu des frères et sœurs ?",
+  "Ja, ich habe zwei Brüder. Mein großer Bruder wohnt schon in Deutschland.", "Oui, j'ai deux frères. Mon grand frère habite déjà en Allemagne.",
+  "Ja, ich habe eine Schwester und einen Bruder. Wir verstehen uns sehr gut.", "Oui, j'ai une sœur et un frère. Nous nous entendons très bien."),
+ ("Lieblingsessen", "Was isst du am liebsten?", "Qu'est-ce que tu préfères manger ?",
+  "Am liebsten esse ich Ndolé mit Kochbananen. Meine Mutter kocht es am besten.", "Ce que je préfère, c'est le ndolé avec des plantains. C'est ma mère qui le fait le mieux.",
+  "Ich esse am liebsten Fisch mit Reis. Ich koche auch gern selbst.", "Je préfère le poisson avec du riz. J'aime aussi cuisiner moi-même."),
+ ("Urlaub", "Wo hast du deinen letzten Urlaub gemacht?", "Où as-tu passé tes dernières vacances ?",
+  "Ich war in Kribi am Meer. Wir sind jeden Tag geschwommen.", "J'étais à Kribi au bord de la mer. Nous avons nagé tous les jours.",
+  "Letzten Sommer habe ich meine Tante in Douala besucht. Es war sehr schön.", "L'été dernier, j'ai rendu visite à ma tante à Douala. C'était très bien."),
+ ("Wochenende", "Was hast du letztes Wochenende gemacht?", "Qu'as-tu fait le week-end dernier ?",
+  "Am Samstag habe ich gearbeitet und am Sonntag habe ich Fußball gespielt.", "Samedi, j'ai travaillé et dimanche, j'ai joué au foot.",
+  "Ich habe für die Prüfung gelernt und am Abend bin ich mit Freundinnen ins Kino gegangen.", "J'ai étudié pour l'examen et le soir je suis allée au cinéma avec des amies."),
+ ("Sport", "Treibst du Sport?", "Fais-tu du sport ?",
+  "Ja, ich gehe jeden Morgen joggen. Danach fühle ich mich fit.", "Oui, je vais courir tous les matins. Après, je me sens en forme.",
+  "Nicht so oft. Aber ich gehe viel zu Fuß und mache manchmal Yoga.", "Pas très souvent. Mais je marche beaucoup et je fais parfois du yoga."),
+ ("Musik", "Was für Musik hörst du gern?", "Quel genre de musique aimes-tu écouter ?",
+  "Ich höre gern Makossa und Hip-Hop. Beim Arbeiten höre ich immer Musik.", "J'aime écouter du makossa et du hip-hop. Quand je travaille, j'écoute toujours de la musique.",
+  "Ich mag ruhige Musik und auch deutsche Popmusik. So lerne ich neue Wörter.", "J'aime la musique calme et aussi la pop allemande. Comme ça, j'apprends de nouveaux mots."),
+ ("Schule", "Welches Fach hattest du in der Schule am liebsten?", "Quelle matière préférais-tu à l'école ?",
+  "Mein Lieblingsfach war Physik, weil ich Technik interessant finde.", "Ma matière préférée était la physique, parce que je trouve la technique intéressante.",
+  "Ich hatte Biologie am liebsten. Der menschliche Körper interessiert mich sehr.", "Je préférais la biologie. Le corps humain m'intéresse beaucoup."),
+ ("Wohnung", "Wie ist deine Wohnung?", "Comment est ton logement ?",
+  "Ich habe ein kleines Zimmer mit Balkon. Die Küche teile ich mit meinem Bruder.", "J'ai une petite chambre avec balcon. Je partage la cuisine avec mon frère.",
+  "Wir haben ein Haus mit Garten. Mein Zimmer ist hell und gemütlich.", "Nous avons une maison avec jardin. Ma chambre est lumineuse et confortable."),
+ ("Freunde", "Was machst du gern mit deinen Freunden?", "Qu'aimes-tu faire avec tes amis ?",
+  "Wir spielen Fußball oder sehen zusammen Spiele im Fernsehen.", "Nous jouons au foot ou nous regardons des matchs ensemble à la télé.",
+  "Wir kochen zusammen und reden viel. Manchmal gehen wir auf den Markt.", "Nous cuisinons ensemble et nous parlons beaucoup. Parfois, nous allons au marché."),
+ ("Deutsch lernen", "Warum lernst du Deutsch?", "Pourquoi apprends-tu l'allemand ?",
+  "Ich lerne Deutsch, weil ich in Deutschland eine Ausbildung als Mechatroniker machen möchte.", "J'apprends l'allemand parce que je veux faire une formation de mécatronicien en Allemagne.",
+  "Ich lerne Deutsch, weil ich in einem deutschen Krankenhaus arbeiten möchte.", "J'apprends l'allemand parce que je veux travailler dans un hôpital allemand."),
+ ("Frühstück", "Was isst du zum Frühstück?", "Que manges-tu au petit-déjeuner ?",
+  "Ich esse Brot mit Ei und trinke einen Kaffee.", "Je mange du pain avec un œuf et je bois un café.",
+  "Ich esse meistens Obst und trinke einen Tee mit Milch.", "Je mange le plus souvent des fruits et je bois un thé au lait."),
+ ("Handy", "Wie lange benutzt du jeden Tag dein Handy?", "Combien de temps utilises-tu ton portable chaque jour ?",
+  "Ungefähr drei Stunden. Ich lerne auch mit dem Handy Deutsch.", "Environ trois heures. J'apprends aussi l'allemand avec mon portable.",
+  "Zu lange, glaube ich! Aber ich telefoniere jeden Abend mit meiner Mutter.", "Trop longtemps, je crois ! Mais je téléphone tous les soirs à ma mère."),
+ ("Kochen", "Kochst du gern?", "Aimes-tu cuisiner ?",
+  "Ja, aber nicht so gut. Ich kann nur Reis und Omelett machen.", "Oui, mais pas très bien. Je sais seulement faire du riz et une omelette.",
+  "Ja, sehr gern! Am Sonntag koche ich oft für die ganze Familie.", "Oui, très volontiers ! Le dimanche, je cuisine souvent pour toute la famille."),
+ ("Zukunft", "Was möchtest du in fünf Jahren machen?", "Que veux-tu faire dans cinq ans ?",
+  "In fünf Jahren möchte ich meine Ausbildung fertig haben und in einer Firma arbeiten.", "Dans cinq ans, je veux avoir fini ma formation et travailler dans une entreprise.",
+  "Ich möchte in Deutschland als Pflegefachfrau arbeiten und meiner Familie helfen.", "Je veux travailler en Allemagne comme infirmière et aider ma famille."),
+ ("Verkehrsmittel", "Wie fährst du zur Arbeit oder zur Schule?", "Comment vas-tu au travail ou à l'école ?",
+  "Ich fahre meistens mit dem Taxi. Das dauert ungefähr zwanzig Minuten.", "Je prends le plus souvent le taxi. Ça dure environ vingt minutes.",
+  "Ich gehe zu Fuß, weil die Universität nicht weit ist.", "J'y vais à pied, parce que l'université n'est pas loin."),
+]
+
+# Teil 2 — Über sich erzählen : (thème, thème FR, [4 points], monologue Sankara [(de, fr)], monologue Nefertiti, question de relance DE/FR, réponse S DE/FR, réponse N DE/FR)
+A2_SIM_T2 = [
+ ("Wohnen", "Le logement", ["Wo?", "Mit wem?", "Wie viele Zimmer?", "Was gefällt dir (nicht)?"],
+  [("Ich wohne in Yaoundé in einer kleinen Wohnung.", "J'habite à Yaoundé dans un petit appartement."),
+   ("Ich wohne dort mit meinem jüngeren Bruder.", "J'y habite avec mon petit frère."),
+   ("Die Wohnung hat zwei Zimmer, eine Küche und ein kleines Bad.", "L'appartement a deux pièces, une cuisine et une petite salle de bains."),
+   ("Mir gefällt, dass sie im Zentrum liegt. Aber leider ist es abends oft laut.", "Ce qui me plaît, c'est qu'il est au centre. Mais malheureusement, le soir, c'est souvent bruyant.")],
+  [("Ich wohne bei meinen Eltern in Bafoussam.", "J'habite chez mes parents à Bafoussam."),
+   ("Wir sind fünf Personen in einem Haus.", "Nous sommes cinq personnes dans une maison."),
+   ("Das Haus hat vier Zimmer und einen großen Garten.", "La maison a quatre pièces et un grand jardin."),
+   ("Ich finde den Garten wunderschön. Nicht so gut ist, dass ich kein eigenes Zimmer habe.", "Je trouve le jardin magnifique. Ce qui est moins bien, c'est que je n'ai pas ma propre chambre.")],
+  ("Und wie möchten Sie später in Deutschland wohnen?", "Et comment aimeriez-vous habiter plus tard en Allemagne ?"),
+  ("Am Anfang in einer WG, weil das billiger ist.", "Au début en colocation, parce que c'est moins cher."),
+  ("Ich möchte eine kleine Wohnung in der Nähe vom Krankenhaus.", "Je voudrais un petit appartement près de l'hôpital.")),
+ ("Freizeit", "Le temps libre", ["Wann?", "Was?", "Mit wem?", "Wo?"],
+  [("In meiner Freizeit spiele ich am liebsten Fußball.", "Pendant mon temps libre, ce que je préfère, c'est jouer au foot."),
+   ("Ich trainiere am Dienstag und am Samstag, immer am Nachmittag.", "Je m'entraîne le mardi et le samedi, toujours l'après-midi."),
+   ("Ich spiele mit meinen Freunden aus dem Viertel.", "Je joue avec mes amis du quartier."),
+   ("Wir spielen auf einem Sportplatz neben der Schule.", "Nous jouons sur un terrain de sport à côté de l'école.")],
+  [("Ich habe nicht viel Freizeit, weil ich studiere.", "Je n'ai pas beaucoup de temps libre, parce que j'étudie."),
+   ("Aber am Sonntag lese ich gern oder gehe spazieren.", "Mais le dimanche, j'aime lire ou me promener."),
+   ("Oft treffe ich meine beste Freundin.", "Je retrouve souvent ma meilleure amie."),
+   ("Wir gehen in ein Café oder in den Park.", "Nous allons dans un café ou au parc.")],
+  ("Was machen Sie, wenn das Wetter schlecht ist?", "Que faites-vous quand il fait mauvais ?"),
+  ("Dann bleibe ich zu Hause und sehe Fußball im Fernsehen.", "Alors je reste à la maison et je regarde le foot à la télé."),
+  ("Dann lerne ich Deutsch oder koche etwas Leckeres.", "Alors j'étudie l'allemand ou je cuisine quelque chose de bon.")),
+ ("Essen", "La nourriture", ["Frühstück?", "Mittagessen?", "Lieblingsessen?", "Selbst kochen?"],
+  [("Zum Frühstück trinke ich nur einen Kaffee, weil ich wenig Zeit habe.", "Au petit-déjeuner, je ne bois qu'un café, parce que j'ai peu de temps."),
+   ("Mittags esse ich in einem kleinen Restaurant neben der Werkstatt.", "À midi, je mange dans un petit restaurant à côté du garage."),
+   ("Mein Lieblingsessen ist Poulet DG.", "Mon plat préféré est le poulet DG."),
+   ("Ich koche nicht oft, aber am Wochenende versuche ich es.", "Je ne cuisine pas souvent, mais le week-end, j'essaie.")],
+  [("Ich frühstücke jeden Morgen in Ruhe: Brot, Obst und Tee.", "Je prends mon petit-déjeuner tranquillement chaque matin : pain, fruits et thé."),
+   ("Mittags esse ich in der Mensa an der Universität.", "À midi, je mange au restaurant universitaire."),
+   ("Am liebsten esse ich Fisch mit Gemüse.", "Ce que je préfère, c'est le poisson avec des légumes."),
+   ("Ich koche sehr gern, besonders für meine Familie.", "J'adore cuisiner, surtout pour ma famille.")],
+  ("Haben Sie schon deutsches Essen probiert?", "Avez-vous déjà goûté de la cuisine allemande ?"),
+  ("Ja, einmal Bratwurst mit Kartoffelsalat. Das war lecker.", "Oui, une fois une saucisse grillée avec de la salade de pommes de terre. C'était bon."),
+  ("Noch nicht, aber ich möchte gern Brezeln probieren.", "Pas encore, mais j'aimerais bien goûter les bretzels.")),
+ ("Arbeit und Ausbildung", "Le travail et la formation", ["Was?", "Seit wann?", "Was gefällt dir?", "Pläne?"],
+  [("Ich arbeite in einer Autowerkstatt als Helfer.", "Je travaille dans un garage comme aide."),
+   ("Ich arbeite dort seit zwei Jahren.", "J'y travaille depuis deux ans."),
+   ("Mir gefällt, dass ich jeden Tag etwas Neues lerne.", "Ce qui me plaît, c'est que j'apprends quelque chose de nouveau chaque jour."),
+   ("Ich möchte in Deutschland eine Ausbildung als Mechatroniker machen.", "Je veux faire une formation de mécatronicien en Allemagne.")],
+  [("Ich studiere Biologie an der Universität Yaoundé.", "J'étudie la biologie à l'université de Yaoundé."),
+   ("Ich habe vor einem Jahr angefangen.", "J'ai commencé il y a un an."),
+   ("Mir gefällt besonders die Arbeit im Labor.", "Ce qui me plaît surtout, c'est le travail au laboratoire."),
+   ("Mein Plan ist eine Ausbildung zur Pflegefachfrau in Deutschland.", "Mon projet est une formation d'infirmière en Allemagne.")],
+  ("Warum möchten Sie gerade in Deutschland arbeiten?", "Pourquoi voulez-vous travailler justement en Allemagne ?"),
+  ("Weil die Ausbildung dort sehr gut ist und man Theorie und Praxis lernt.", "Parce que la formation y est très bonne et qu'on apprend la théorie et la pratique."),
+  ("Weil man dort viele Pflegekräfte sucht und ich gern Menschen helfe.", "Parce qu'on y cherche beaucoup de soignants et que j'aime aider les gens.")),
+ ("Reisen", "Les voyages", ["Wohin?", "Mit wem?", "Wie lange?", "Was gemacht?"],
+  [("Letztes Jahr bin ich nach Kribi gefahren.", "L'année dernière, je suis allé à Kribi."),
+   ("Ich bin mit drei Freunden gefahren.", "J'y suis allé avec trois amis."),
+   ("Wir sind eine Woche geblieben.", "Nous sommes restés une semaine."),
+   ("Wir haben im Meer gebadet, Fisch gegessen und die Wasserfälle besucht.", "Nous nous sommes baignés dans la mer, avons mangé du poisson et visité les chutes.")],
+  [("In den Ferien habe ich meine Tante in Douala besucht.", "Pendant les vacances, j'ai rendu visite à ma tante à Douala."),
+   ("Ich bin allein mit dem Bus gefahren.", "J'y suis allée seule en bus."),
+   ("Ich war zwei Wochen dort.", "J'y suis restée deux semaines."),
+   ("Wir sind viel einkaufen gegangen und ich habe meine Cousinen gesehen.", "Nous avons fait beaucoup de shopping et j'ai vu mes cousines.")],
+  ("Welche Stadt in Deutschland möchten Sie gern sehen?", "Quelle ville d'Allemagne aimeriez-vous voir ?"),
+  ("Ich möchte gern Stuttgart sehen, wegen der Autofirmen.", "J'aimerais voir Stuttgart, à cause des constructeurs automobiles."),
+  ("Ich möchte nach Berlin, weil die Stadt so groß und bunt ist.", "Je voudrais aller à Berlin, parce que la ville est si grande et animée.")),
+ ("Feste", "Les fêtes", ["Welches Fest?", "Wann?", "Mit wem?", "Was macht man?"],
+  [("Mein Lieblingsfest ist Weihnachten.", "Ma fête préférée est Noël."),
+   ("Es ist am fünfundzwanzigsten Dezember.", "C'est le vingt-cinq décembre."),
+   ("Ich feiere mit meiner ganzen Familie bei meinen Großeltern.", "Je la fête avec toute ma famille chez mes grands-parents."),
+   ("Wir gehen in die Kirche, essen zusammen und tanzen bis spät.", "Nous allons à l'église, mangeons ensemble et dansons jusque tard.")],
+  [("Ich feiere am liebsten Geburtstage.", "Ce que je préfère fêter, ce sont les anniversaires."),
+   ("Mein Geburtstag ist im Oktober.", "Mon anniversaire est en octobre."),
+   ("Ich lade meine Freundinnen und meine Geschwister ein.", "J'invite mes amies et mes frères et sœurs."),
+   ("Wir kochen, hören Musik und ich bekomme kleine Geschenke.", "Nous cuisinons, écoutons de la musique et je reçois de petits cadeaux.")],
+  ("Wie feiert man in Kamerun Neujahr?", "Comment fête-t-on le Nouvel An au Cameroun ?"),
+  ("Mit der Familie, mit viel Essen und um Mitternacht mit Musik.", "En famille, avec beaucoup de nourriture et de la musique à minuit."),
+  ("Wir gehen oft in die Kirche und dann feiern wir zu Hause.", "Nous allons souvent à l'église, puis nous faisons la fête à la maison.")),
+ ("Einkaufen", "Les courses", ["Wo?", "Wie oft?", "Was?", "Online?"],
+  [("Ich kaufe meistens auf dem Markt in Mokolo ein.", "Je fais le plus souvent mes courses au marché de Mokolo."),
+   ("Ich gehe einmal pro Woche, am Samstag.", "J'y vais une fois par semaine, le samedi."),
+   ("Ich kaufe Gemüse, Reis, Fleisch und Obst.", "J'achète des légumes, du riz, de la viande et des fruits."),
+   ("Online kaufe ich nur manchmal Kleidung oder Handyzubehör.", "En ligne, j'achète seulement parfois des vêtements ou des accessoires de portable.")],
+  [("Ich kaufe gern im Supermarkt in der Nähe ein.", "J'aime faire mes courses au supermarché près de chez moi."),
+   ("Ich gehe zwei- oder dreimal pro Woche.", "J'y vais deux ou trois fois par semaine."),
+   ("Meistens kaufe ich Brot, Milch, Obst und Gemüse.", "Le plus souvent, j'achète du pain, du lait, des fruits et des légumes."),
+   ("Online kaufe ich fast nie, weil ich die Sachen lieber sehe.", "Je n'achète presque jamais en ligne, parce que je préfère voir les articles.")],
+  ("Was haben Sie zuletzt gekauft?", "Qu'avez-vous acheté en dernier ?"),
+  ("Ich habe neue Arbeitsschuhe gekauft.", "J'ai acheté de nouvelles chaussures de travail."),
+  ("Ich habe ein Geschenk für meine Mutter gekauft.", "J'ai acheté un cadeau pour ma mère.")),
+ ("Gesundheit und Sport", "La santé et le sport", ["Welcher Sport?", "Wie oft?", "Gesund essen?", "Wann krank?"],
+  [("Ich spiele Fußball und gehe joggen.", "Je joue au foot et je vais courir."),
+   ("Ich mache viermal pro Woche Sport.", "Je fais du sport quatre fois par semaine."),
+   ("Ich versuche, viel Obst zu essen und wenig Cola zu trinken.", "J'essaie de manger beaucoup de fruits et de boire peu de cola."),
+   ("Zuletzt war ich im Juli krank. Ich hatte eine Grippe.", "La dernière fois que j'ai été malade, c'était en juillet. J'avais la grippe.")],
+  [("Ich mache Yoga und gehe viel zu Fuß.", "Je fais du yoga et je marche beaucoup."),
+   ("Yoga mache ich zweimal pro Woche am Abend.", "Je fais du yoga deux fois par semaine le soir."),
+   ("Ich esse gesund, weil das für mich sehr wichtig ist.", "Je mange sainement, parce que c'est très important pour moi."),
+   ("Ich bin selten krank, aber letzten Monat hatte ich eine Erkältung.", "Je suis rarement malade, mais le mois dernier j'ai eu un rhume.")],
+  ("Was machen Sie, wenn Sie Stress haben?", "Que faites-vous quand vous êtes stressé ?"),
+  ("Ich gehe laufen. Danach geht es mir besser.", "Je vais courir. Après, je vais mieux."),
+  ("Ich höre ruhige Musik und trinke einen Tee.", "J'écoute de la musique calme et je bois un thé.")),
+ ("Medien", "Les médias", ["Handy?", "Fernsehen?", "Internet?", "Zeitung?"],
+  [("Ich benutze mein Handy jeden Tag, vor allem für WhatsApp.", "J'utilise mon portable tous les jours, surtout pour WhatsApp."),
+   ("Fernsehen sehe ich nur bei Fußballspielen.", "Je ne regarde la télé que pour les matchs de foot."),
+   ("Im Internet sehe ich Videos über Technik und Autos.", "Sur Internet, je regarde des vidéos sur la technique et les voitures."),
+   ("Zeitung lese ich fast nie, die Nachrichten lese ich online.", "Je ne lis presque jamais le journal, je lis les informations en ligne.")],
+  [("Mit dem Handy lerne ich jeden Tag Deutsch.", "Avec mon portable, j'apprends l'allemand tous les jours."),
+   ("Am Abend sehe ich manchmal eine Serie.", "Le soir, je regarde parfois une série."),
+   ("Im Internet suche ich Informationen für mein Studium.", "Sur Internet, je cherche des informations pour mes études."),
+   ("Mein Vater liest jeden Tag Zeitung, ich lieber Bücher.", "Mon père lit le journal tous les jours, moi je préfère les livres.")],
+  ("Wie viele Stunden sind Sie pro Tag online?", "Combien d'heures par jour êtes-vous en ligne ?"),
+  ("Ungefähr drei Stunden, glaube ich.", "Environ trois heures, je crois."),
+  ("Vielleicht zwei Stunden, aber oft zum Lernen.", "Peut-être deux heures, mais souvent pour étudier.")),
+ ("Mein Tag", "Ma journée", ["Aufstehen?", "Vormittag?", "Nachmittag?", "Abend?"],
+  [("Ich stehe jeden Tag um halb sechs auf.", "Je me lève tous les jours à cinq heures et demie."),
+   ("Am Vormittag arbeite ich in der Werkstatt.", "Le matin, je travaille au garage."),
+   ("Am Nachmittag lerne ich zwei Stunden Deutsch.", "L'après-midi, j'étudie l'allemand deux heures."),
+   ("Am Abend esse ich mit meinem Bruder und gehe früh ins Bett.", "Le soir, je mange avec mon frère et je vais tôt au lit.")],
+  [("Ich stehe um sieben Uhr auf und frühstücke in Ruhe.", "Je me lève à sept heures et je prends mon petit-déjeuner tranquillement."),
+   ("Vormittags habe ich Vorlesungen an der Universität.", "Le matin, j'ai des cours à l'université."),
+   ("Nachmittags gehe ich in die Bibliothek.", "L'après-midi, je vais à la bibliothèque."),
+   ("Abends telefoniere ich mit Freunden oder lese ein Buch.", "Le soir, je téléphone à des amis ou je lis un livre.")],
+  ("Was machen Sie am Wochenende anders?", "Que faites-vous différemment le week-end ?"),
+  ("Am Wochenende schlafe ich länger und spiele Fußball.", "Le week-end, je dors plus longtemps et je joue au foot."),
+  ("Am Wochenende besuche ich meine Großmutter.", "Le week-end, je rends visite à ma grand-mère.")),
+]
+
+# Teil 3 — Gemeinsam etwas planen : (titre, consigne DE, consigne FR, dialogue [(qui, de, fr)])
+A2_SIM_T3 = [
+ ("Ein Geschenk kaufen", "Ihre Freundin Anna hat Geburtstag. Sie möchten zusammen ein Geschenk kaufen. Finden Sie einen Termin am Samstag.",
+  "Votre amie Anna fête son anniversaire. Vous voulez acheter un cadeau ensemble. Trouvez un moment samedi.",
+  [("S", "Nefertiti, wann hast du am Samstag Zeit? Wir müssen noch ein Geschenk für Anna kaufen.", "Nefertiti, quand es-tu libre samedi ? Nous devons encore acheter un cadeau pour Anna."),
+   ("N", "Am Vormittag kann ich leider nicht, da habe ich einen Deutschkurs bis zwölf Uhr.", "Le matin, je ne peux malheureusement pas, j'ai un cours d'allemand jusqu'à midi."),
+   ("S", "Und um eins? Hast du dann Zeit?", "Et à une heure ? Tu es libre à ce moment-là ?"),
+   ("N", "Um eins esse ich mit meiner Familie. Wie wäre es um drei Uhr?", "À une heure, je mange avec ma famille. Que dirais-tu de trois heures ?"),
+   ("S", "Um drei spiele ich Fußball. Aber um halb fünf bin ich fertig.", "À trois heures, je joue au foot. Mais à quatre heures et demie, j'ai fini."),
+   ("N", "Halb fünf passt mir gut. Treffen wir uns vor dem Kaufhaus?", "Quatre heures et demie, ça me va bien. On se retrouve devant le grand magasin ?"),
+   ("S", "Gute Idee. Was kaufen wir? Vielleicht ein Buch?", "Bonne idée. Qu'est-ce qu'on achète ? Peut-être un livre ?"),
+   ("N", "Anna liest gern, ein Buch ist perfekt. Also bis Samstag um halb fünf!", "Anna aime lire, un livre c'est parfait. Alors à samedi, quatre heures et demie !")]),
+ ("Zusammen lernen", "Sie möchten zusammen für die Prüfung lernen. Finden Sie einen Termin am Mittwoch.",
+  "Vous voulez réviser ensemble pour l'examen. Trouvez un moment mercredi.",
+  [("N", "Sankara, wollen wir am Mittwoch zusammen für die Prüfung lernen?", "Sankara, on révise ensemble pour l'examen mercredi ?"),
+   ("S", "Ja, gern. Ich arbeite aber bis vierzehn Uhr.", "Oui, volontiers. Mais je travaille jusqu'à quatorze heures."),
+   ("N", "Kein Problem. Hast du um fünfzehn Uhr Zeit?", "Pas de problème. Tu es libre à quinze heures ?"),
+   ("S", "Um drei muss ich leider zum Arzt. Geht es um fünf?", "À trois heures, je dois malheureusement aller chez le médecin. Ça va à cinq heures ?"),
+   ("N", "Um fünf bin ich beim Sport. Aber um sieben bin ich frei.", "À cinq heures, je suis au sport. Mais à sept heures, je suis libre."),
+   ("S", "Sieben Uhr ist super. Wo lernen wir?", "Sept heures, c'est super. Où est-ce qu'on révise ?"),
+   ("N", "Komm doch zu mir. Ich mache uns einen Tee.", "Viens donc chez moi. Je nous fais un thé."),
+   ("S", "Prima. Ich bringe meine Hefte mit. Bis Mittwoch!", "Super. J'apporte mes cahiers. À mercredi !")]),
+ ("Ins Kino gehen", "Sie möchten am Freitag zusammen ins Kino gehen. Finden Sie eine Zeit.",
+  "Vous voulez aller au cinéma ensemble vendredi. Trouvez une heure.",
+  [("S", "Hast du Lust, am Freitag ins Kino zu gehen?", "As-tu envie d'aller au cinéma vendredi ?"),
+   ("N", "Ja, sehr gern! Welcher Film läuft denn?", "Oui, très volontiers ! Quel film passe ?"),
+   ("S", "Ein neuer Actionfilm. Er läuft um achtzehn und um einundzwanzig Uhr.", "Un nouveau film d'action. Il passe à dix-huit et à vingt et une heures."),
+   ("N", "Um achtzehn Uhr arbeite ich noch. Einundzwanzig Uhr ist besser für mich.", "À dix-huit heures, je travaille encore. Vingt et une heures, c'est mieux pour moi."),
+   ("S", "Okay. Vorher können wir noch etwas essen. Hast du um acht Zeit?", "D'accord. Avant, on peut encore manger quelque chose. Tu es libre à huit heures ?"),
+   ("N", "Ja, das geht. Ich kenne ein kleines Restaurant neben dem Kino.", "Oui, c'est possible. Je connais un petit restaurant à côté du cinéma."),
+   ("S", "Super. Ich kaufe die Karten online.", "Super. J'achète les billets en ligne."),
+   ("N", "Danke! Dann bis Freitag um acht vor dem Restaurant.", "Merci ! Alors à vendredi, huit heures, devant le restaurant.")]),
+ ("Einen Freund im Krankenhaus besuchen", "Ihr Freund Paul ist im Krankenhaus. Sie möchten ihn zusammen besuchen. Finden Sie einen Termin am Dienstag.",
+  "Votre ami Paul est à l'hôpital. Vous voulez lui rendre visite ensemble. Trouvez un moment mardi.",
+  [("N", "Hast du gehört? Paul ist im Krankenhaus. Wollen wir ihn am Dienstag besuchen?", "Tu as appris ? Paul est à l'hôpital. On va le voir mardi ?"),
+   ("S", "Oh nein! Ja, natürlich. Wann sind die Besuchszeiten?", "Oh non ! Oui, bien sûr. Quelles sont les heures de visite ?"),
+   ("N", "Von vierzehn bis neunzehn Uhr.", "De quatorze à dix-neuf heures."),
+   ("S", "Bis sechzehn Uhr habe ich Unterricht. Passt dir halb fünf?", "Jusqu'à seize heures, j'ai cours. Quatre heures et demie, ça te va ?"),
+   ("N", "Um halb fünf muss ich meine Schwester abholen. Aber um sechs geht es.", "À quatre heures et demie, je dois aller chercher ma sœur. Mais à six heures, ça va."),
+   ("S", "Um sechs ist gut. Dann haben wir noch eine Stunde.", "Six heures, c'est bien. Il nous reste alors une heure."),
+   ("N", "Sollen wir ihm etwas mitbringen? Vielleicht Obst?", "On lui apporte quelque chose ? Peut-être des fruits ?"),
+   ("S", "Ja, Obst und eine Zeitschrift über Fußball. Das freut ihn bestimmt.", "Oui, des fruits et un magazine de foot. Ça lui fera sûrement plaisir.")]),
+ ("Eine Party vorbereiten", "Sie machen zusammen eine Party. Am Freitag müssen Sie einkaufen und aufräumen. Finden Sie eine Zeit.",
+  "Vous organisez une fête ensemble. Vendredi, vous devez faire les courses et ranger. Trouvez un moment.",
+  [("S", "Für unsere Party müssen wir am Freitag noch einkaufen. Wann kannst du?", "Pour notre fête, nous devons encore faire les courses vendredi. Quand peux-tu ?"),
+   ("N", "Am Morgen habe ich einen Termin beim Zahnarzt, bis zehn Uhr.", "Le matin, j'ai un rendez-vous chez le dentiste, jusqu'à dix heures."),
+   ("S", "Und um elf? Da habe ich Pause.", "Et à onze heures ? J'ai une pause à ce moment-là."),
+   ("N", "Um elf geht es. Dann kaufen wir Getränke und Obst.", "À onze heures, ça va. On achète alors des boissons et des fruits."),
+   ("S", "Und wann räumen wir die Wohnung auf?", "Et quand est-ce qu'on range l'appartement ?"),
+   ("N", "Vielleicht um sechzehn Uhr? Die Gäste kommen um acht.", "Peut-être à seize heures ? Les invités arrivent à huit heures."),
+   ("S", "Gut, um vier bin ich zu Hause. Ich koche dann auch den Reis.", "Bien, à quatre heures je suis à la maison. Je ferai aussi le riz."),
+   ("N", "Perfekt, und ich mache den Salat. Das wird eine tolle Party!", "Parfait, et moi je fais la salade. Ça va être une super fête !")]),
+ ("Sport machen", "Sie möchten zusammen joggen gehen. Finden Sie einen Termin am Sonntag.",
+  "Vous voulez aller courir ensemble. Trouvez un moment dimanche.",
+  [("N", "Sankara, du joggst doch gern. Kann ich am Sonntag mitkommen?", "Sankara, tu aimes bien courir. Je peux venir avec toi dimanche ?"),
+   ("S", "Klar! Ich laufe meistens um sechs Uhr morgens.", "Bien sûr ! Je cours le plus souvent à six heures du matin."),
+   ("N", "Um sechs? Das ist mir zu früh! Geht es auch später?", "À six heures ? C'est trop tôt pour moi ! C'est possible plus tard ?"),
+   ("S", "Um zehn gehe ich in die Kirche. Vorher, um acht?", "À dix heures, je vais à l'église. Avant, à huit heures ?"),
+   ("N", "Acht Uhr ist in Ordnung. Wo treffen wir uns?", "Huit heures, c'est d'accord. Où est-ce qu'on se retrouve ?"),
+   ("S", "Am Eingang vom Park. Wir laufen eine halbe Stunde.", "À l'entrée du parc. On court une demi-heure."),
+   ("N", "Super. Danach können wir zusammen frühstücken.", "Super. Après, on peut prendre le petit-déjeuner ensemble."),
+   ("S", "Gute Idee! Bis Sonntag um acht.", "Bonne idée ! À dimanche, huit heures.")]),
+ ("Beim Umzug helfen", "Ein Freund zieht um. Sie möchten zusammen helfen. Finden Sie eine Zeit am Samstag.",
+  "Un ami déménage. Vous voulez aider ensemble. Trouvez un moment samedi.",
+  [("S", "Marc zieht am Samstag um. Wollen wir ihm zusammen helfen?", "Marc déménage samedi. On l'aide ensemble ?"),
+   ("N", "Ja, gern. Wann braucht er uns?", "Oui, volontiers. Quand a-t-il besoin de nous ?"),
+   ("S", "Er sagt, ab neun Uhr. Hast du da Zeit?", "Il dit à partir de neuf heures. Tu es libre ?"),
+   ("N", "Bis elf muss ich arbeiten. Danach kann ich kommen.", "Je dois travailler jusqu'à onze heures. Après, je peux venir."),
+   ("S", "Dann komme ich um neun und du kommst um halb zwölf.", "Alors je viens à neuf heures et toi tu viens à onze heures et demie."),
+   ("N", "Gut. Soll ich etwas zu essen mitbringen?", "Bien. Je dois apporter quelque chose à manger ?"),
+   ("S", "Ja, das ist eine gute Idee. Nach der Arbeit haben alle Hunger.", "Oui, c'est une bonne idée. Après le travail, tout le monde a faim."),
+   ("N", "Ich mache Sandwiches. Bis Samstag!", "Je ferai des sandwichs. À samedi !")]),
+ ("Ein Restaurant besuchen", "Sie möchten am Donnerstag zusammen essen gehen. Finden Sie eine Zeit und ein Restaurant.",
+  "Vous voulez aller manger ensemble jeudi. Trouvez une heure et un restaurant.",
+  [("N", "Wollen wir am Donnerstag zusammen essen gehen?", "On va manger ensemble jeudi ?"),
+   ("S", "Gern! Mittags oder abends?", "Volontiers ! Le midi ou le soir ?"),
+   ("N", "Mittags habe ich nur eine halbe Stunde Pause. Lieber abends.", "Le midi, je n'ai qu'une demi-heure de pause. Plutôt le soir."),
+   ("S", "Abends um sieben habe ich Deutschkurs. Um halb neun?", "Le soir à sept heures, j'ai cours d'allemand. À huit heures et demie ?"),
+   ("N", "Halb neun ist ein bisschen spät, aber okay.", "Huit heures et demie, c'est un peu tard, mais d'accord."),
+   ("S", "Kennst du ein gutes Restaurant?", "Tu connais un bon restaurant ?"),
+   ("N", "Ja, das Restaurant „Chez Mama“ im Zentrum. Das Essen ist lecker und nicht teuer.", "Oui, le restaurant « Chez Mama » au centre. La nourriture est bonne et pas chère."),
+   ("S", "Super, ich reserviere einen Tisch für zwei Personen.", "Super, je réserve une table pour deux personnes.")]),
+]
+
+def _a2sim_generate():
+    P, S, N = "prof", "sankara", "nefertiti"
+    who = {"S": S, "N": N}
+    teile = []
+    # ---------------- TEIL 1 : Fragen zur Person ----------------
+    b = [[[P, "Guten Tag und herzlich willkommen zur Prüfung Goethe-Zertifikat A2, Teil Sprechen. Mein Name ist Natheno und ich bin heute Ihr Prüfer.",
+           "Bonjour et bienvenue à l'examen Goethe-Zertifikat A2, épreuve orale. Je m'appelle Natheno et je suis votre examinateur aujourd'hui."],
+          [P, "Die Prüfung hat drei Teile. Im Teil eins bekommen Sie Karten mit Wörtern. Stellen Sie Ihrem Partner Fragen und antworten Sie auf seine Fragen.",
+           "L'épreuve comporte trois parties. Dans la partie un, vous recevez des cartes avec des mots. Posez des questions à votre partenaire et répondez à ses questions."],
+          [P, "Herr Sankara, bitte beginnen Sie.", "Monsieur Sankara, commencez s'il vous plaît."]]]
+    for i, (word, q, qfr, sa, safr, na, nafr) in enumerate(random.sample(A2_SIM_T1, 8)):
+        asker, answerer = (S, N) if i % 2 == 0 else (N, S)
+        ans, ansfr = (sa, safr) if answerer == S else (na, nafr)
+        b.append([[asker, f"Meine Karte heißt „{word}“. {q}", f"Ma carte, c'est « {word} ». {qfr}"], [answerer, ans, ansfr]])
+    b.append([[P, "Vielen Dank. Der Teil eins ist jetzt zu Ende.", "Merci beaucoup. La partie un est maintenant terminée."]])
+    teile.append({"title": "Teil 1 — Fragen zur Person", "blocks": b, "cards": 8})
+    # ---------------- TEIL 2 : Über sich erzählen ----------------
+    b = [[[P, "Wir kommen zum Teil zwei. Sie bekommen eine Karte mit einem Thema und vier Fragen. Erzählen Sie etwas über sich.",
+           "Nous passons à la partie deux. Vous recevez une carte avec un thème et quatre questions. Parlez un peu de vous."]]]
+    ts, tn = random.sample(A2_SIM_T2, 2)
+    for spk, topic, title in ((S, ts, "Herr Sankara"), (N, tn, "Frau Nefertiti")):
+        th, thfr, pts, mono_s, mono_n, fq, fa_s, fa_n = topic
+        mono = mono_s if spk == S else mono_n
+        fa = fa_s if spk == S else fa_n
+        b.append([[P, f"{title}, Ihr Thema ist: {th}. Die Fragen sind: {' '.join(pts)}",
+                   f"{'Monsieur Sankara' if spk == S else 'Madame Nefertiti'}, votre thème est : {thfr}. Les questions sont : {' '.join(pts)}"]])
+        b.append([[spk, " ".join(x[0] for x in mono[:2]), " ".join(x[1] for x in mono[:2])]])
+        b.append([[spk, " ".join(x[0] for x in mono[2:]), " ".join(x[1] for x in mono[2:])]])
+        b.append([[P, fq[0], fq[1]], [spk, fa[0], fa[1]]])
+        b.append([[P, "Danke schön.", "Merci beaucoup."]])
+    b.append([[P, "Der Teil zwei ist zu Ende.", "La partie deux est terminée."]])
+    teile.append({"title": "Teil 2 — Über sich erzählen", "blocks": b, "cards": 2})
+    # ---------------- TEIL 3 : Gemeinsam etwas planen ----------------
+    tt, task, taskfr, dlg = random.choice(A2_SIM_T3)
+    b = [[[P, f"Jetzt kommt der Teil drei: gemeinsam etwas planen. {task}",
+           f"Voici la partie trois : planifier quelque chose ensemble. {taskfr}"],
+          [P, "Sie haben beide einen Terminkalender. Sprechen Sie zusammen und finden Sie eine Lösung.", "Vous avez chacun un agenda. Parlez ensemble et trouvez une solution."]]]
+    for i in range(0, len(dlg), 2):
+        b.append([[who[x[0]], x[1], x[2]] for x in dlg[i:i + 2]])
+    b.append([[P, "Vielen Dank. Die Prüfung ist jetzt zu Ende. Ihr Ergebnis bekommen Sie in einigen Wochen. Auf Wiedersehen!",
+               "Merci beaucoup. L'examen est maintenant terminé. Vous recevrez votre résultat dans quelques semaines. Au revoir !"],
+              [S, "Vielen Dank, Herr Natheno. Auf Wiedersehen!", "Merci beaucoup, Monsieur Natheno. Au revoir !"],
+              [N, "Danke schön. Auf Wiedersehen!", "Merci beaucoup. Au revoir !"]])
+    teile.append({"title": f"Teil 3 — Gemeinsam planen: {tt}", "blocks": b})
+    return {"teile": teile}
+
+def _a2sim_table(db):
+    db.execute("""CREATE TABLE IF NOT EXISTS a2_sims (id TEXT PRIMARY KEY, user_id INTEGER NOT NULL, created_at TEXT NOT NULL, data_json TEXT NOT NULL)""")
+
+def _a2sim_create(user_id):
+    db = get_db()
+    _a2sim_table(db)
+    sid = secrets.token_hex(8)
+    db.execute("INSERT INTO a2_sims(id,user_id,created_at,data_json) VALUES(?,?,?,?)",
+               (sid, user_id, datetime.now().strftime("%Y-%m-%d %H:%M"), json.dumps(_a2sim_generate(), ensure_ascii=False)))
+    for r in db.execute("SELECT id FROM a2_sims WHERE user_id=? ORDER BY created_at DESC, rowid DESC LIMIT -1 OFFSET 3", (user_id,)).fetchall():
+        db.execute("DELETE FROM a2_sims WHERE id=?", (r["id"],))
+    db.commit()
+    return sid
+
+def _a2sim_latest(user_id):
+    db = get_db()
+    _a2sim_table(db)
+    return db.execute("SELECT * FROM a2_sims WHERE user_id=? ORDER BY created_at DESC, rowid DESC LIMIT 1", (user_id,)).fetchone()
+
+def _a2sim_load(sid, user_id):
+    db = get_db()
+    _a2sim_table(db)
+    row = db.execute("SELECT * FROM a2_sims WHERE id=? AND user_id=?", (sid, user_id)).fetchone()
+    return json.loads(row["data_json"]) if row else None
+
+def _a2sim_playlists(sid, data):
+    out = {}
+    for mode in ("tr", "de"):
+        full = []
+        for ti, teil in enumerate(data["teile"]):
+            items = []
+            for bi, block in enumerate(teil["blocks"]):
+                de = "  ".join(f"{A2_SIM_SPEAKERS[sp]['name']} : {txt}" for sp, txt, _fr in block)
+                fr = "  ".join(f"{A2_SIM_SPEAKERS[sp]['name']} : {frt}" for sp, _t, frt in block) if mode == "tr" else ""
+                items.append({"de": de, "fr": fr, "rate": 1, "url": url_for("tts_a2sim", sid=sid, t=ti + 1, b=bi) + ("?tr=1" if mode == "tr" else "?tr=0")})
+            out[f"Sprechen A2 Teil {ti + 1} ({'DE+FR' if mode == 'tr' else 'DE'})"] = items
+            full += items
+        out[f"Sprechen A2 Teil 1+2+3 ({'DE+FR' if mode == 'tr' else 'DE'})"] = full
+    return out
+
+def _a2sim_block_file(sid, t, b, tr):
+    return os.path.join(TTS_DIR, "sim2_" + hashlib.sha1(f"{sid}|{t}|{b}|{tr}".encode()).hexdigest() + ".mp3")
+
+def _a2sim_build_block(sid, t, b, tr, block):
+    """Même montage audio que la simulation A1, avec les voix de Herr Natheno, Sankara et Nefertiti."""
+    path = _a2sim_block_file(sid, t, b, tr)
+    if os.path.exists(path):
+        return path
+    os.makedirs(TTS_DIR, exist_ok=True)
+    parts, fmt, secs = [], None, 0.0
+    for sp, de, fr in block:
+        segs = [(_sim_seg(de, A2_SIM_SPEAKERS[sp]["voice"], "de"), 0.55 if tr else 0.75)]
+        if tr:
+            segs.append((_sim_seg(fr, SIM_FR_VOICE, "fr"), 0.85))
+        for seg_path, pause in segs:
+            with open(seg_path, "rb") as f:
+                frames, f_fmt = _mp3_frames(f.read())
+            if not frames or not f_fmt:
+                continue
+            if fmt is None:
+                fmt = f_fmt
+            elif (f_fmt["ver"], f_fmt["sri"], f_fmt["mono"]) != (fmt["ver"], fmt["sri"], fmt["mono"]):
+                continue
+            parts.append(b"".join(frames))
+            sil, n_sil = _mp3_silence(fmt, pause)
+            parts.append(sil)
+            secs += (len(frames) + n_sil) * fmt["samples"] / fmt["sr"]
+    if fmt is None:
+        raise RuntimeError("aucun audio")
+    lead, n_lead = _mp3_silence(fmt, 0.2)
+    data = lead + b"".join(parts)
+    total = secs + n_lead * fmt["samples"] / fmt["sr"]
+    data += _mp3_silence(fmt, 0.6 + max(0.0, 5.6 - total - 0.6))[0]
+    tmp = path + "." + secrets.token_hex(4) + ".tmp"
+    with open(tmp, "wb") as f:
+        f.write(data)
+    os.replace(tmp, path)
+    return path
+
+def _a2sim_prepare_ahead(sid, data, t, b, tr):
+    nxt, tt, bb = [], t, b
+    for _ in range(3):
+        bb += 1
+        if bb >= len(data["teile"][tt - 1]["blocks"]):
+            tt, bb = tt + 1, 0
+            if tt > len(data["teile"]):
+                break
+        nxt.append((tt, bb))
+    todo = [(x, y) for x, y in nxt if not os.path.exists(_a2sim_block_file(sid, x, y, tr))]
+    if not todo:
+        return
+    def work():
+        for x, y in todo:
+            key = _a2sim_block_file(sid, x, y, tr)
+            with _tts_ahead_lock:
+                if key in _tts_ahead_busy:
+                    continue
+                _tts_ahead_busy.add(key)
+            try:
+                _a2sim_build_block(sid, x, y, tr, data["teile"][x - 1]["blocks"][y])
+            except Exception as e:
+                print("Préparation simulation A2 impossible :", str(e)[:200])
+            finally:
+                with _tts_ahead_lock:
+                    _tts_ahead_busy.discard(key)
+    threading.Thread(target=work, daemon=True).start()
+
+@app.route("/tts-a2sim/<sid>/<int:t>/<int:b>")
+@login_required
+def tts_a2sim(sid, t, b):
+    if not TTS_OK or not re.fullmatch(r"[0-9a-f]{16}", sid or ""):
+        return ("", 404)
+    data = _a2sim_load(sid, session["user_id"])
+    if not data or not (1 <= t <= len(data["teile"])) or not (0 <= b < len(data["teile"][t - 1]["blocks"])):
+        return ("", 404)
+    tr = 1 if request.args.get("tr") == "1" else 0
+    path = _a2sim_block_file(sid, t, b, tr)
+    if not os.path.exists(path):
+        if not _tts_rate_ok(session.get("user_id")):
+            return ("", 429)
+        try:
+            _a2sim_build_block(sid, t, b, tr, data["teile"][t - 1]["blocks"][b])
+        except Exception as e:
+            print("Simulation A2 audio impossible :", str(e)[:300])
+            return ("", 502)
+    _a2sim_prepare_ahead(sid, data, t, b, tr)
+    return send_file(path, mimetype="audio/mpeg", conditional=True, max_age=604800)
+
+@app.route("/a2/sprechen-training/nouvelle", methods=["POST"])
+@login_required
+def a2_sprechen_sim_new():
+    _a2sim_create(session["user_id"])
+    flash("🎲 Nouvelle simulation A2 prête : nouvelles cartes, nouveaux thèmes, nouveau planning !", "success")
+    return redirect(url_for("a2_sprechen_sim"))
+
+@app.route("/a2/sprechen-training")
+@login_required
+def a2_sprechen_sim():
+    row = _a2sim_latest(session["user_id"])
+    if not row:
+        _a2sim_create(session["user_id"])
+        row = _a2sim_latest(session["user_id"])
+    sid, data = row["id"], json.loads(row["data_json"])
+    pls = _a2sim_playlists(sid, data)
+    n_lines = sum(len(bl) for t in data["teile"] for bl in t["blocks"])
+    cast = "".join(f"""<div class="sim-person" style="--c:{s['color']}"><div class="sim-avatar">{s['emoji']}</div>
+          <div><b>{h(s['name'])}</b><br><small>{h(s['role'])}</small></div></div>""" for s in A2_SIM_SPEAKERS.values())
+    teil_html = ""
+    for ti, teil in enumerate(data["teile"]):
+        rows = ""
+        for bi, block in enumerate(teil["blocks"]):
+            lines = ""
+            for sp, de, fr in block:
+                spk = A2_SIM_SPEAKERS[sp]
+                side = " right" if sp == "nefertiti" else (" center" if sp == "prof" else "")
+                lines += f"""<div class="sim-line{side}" style="--c:{spk['color']}"><div class="sim-who">{spk['emoji']} {h(spk['name'])}</div>
+                  <div class="sim-de">{h(de)}</div><div class="sim-fr">{h(fr)}</div></div>"""
+            rows += f"""<div class="sim-block" id="sim-{ti + 1}-{bi}" data-t="{ti + 1}" data-b="{bi}">
+              <button type="button" class="sim-play" data-t="{ti + 1}" data-b="{bi}" title="Écouter à partir d'ici">▶</button>{lines}</div>"""
+        teil_html += f"""<section class="sim-teil" id="teil-{ti + 1}"><div class="sim-teil-head">
+            <div><h2 style="margin:0">{h(teil['title'])}</h2><small style="color:var(--muted)">{len(teil['blocks'])} échanges</small></div>
+            <button type="button" class="btn ok sim-listen" data-t="{ti + 1}">▶ Écouter le Teil {ti + 1}</button></div>{rows}</section>"""
+    note = "🔊 3 voix : Herr Natheno (prüfer), Sankara (jeune homme), Nefertiti (jeune femme)" if edge_tts is not None else ""
+    body = f"""{A2_CSS}
+    <div class="sim-hero" style="background:linear-gradient(135deg,#5B2DB0,#7B4BD6 60%,#9F7AEA)">
+      <div><h1 style="margin:0">Sprechen-Training A2 🎤</h1>
+        <p style="margin:6px 0 0 0;opacity:.95">L'épreuve orale du Goethe-Zertifikat A2 jouée en entier : Teil 1 (questions avec des cartes), Teil 2 (parler de soi)
+        et Teil 3 (planifier ensemble). Clique sur « 🎲 Nouvelle simulation » : les cartes, les thèmes et le planning changent à chaque fois.</p></div>
+      <div class="sim-cast">{cast}</div></div>
+    <div class="card sim-controls">
+      <div class="sim-ctrl-row">
+        <div class="sim-seg" role="group" aria-label="Traduction">
+          <button type="button" data-mode="tr" class="on">🇩🇪 + 🇫🇷 Avec traduction</button>
+          <button type="button" data-mode="de">🇩🇪 Allemand seulement</button></div>
+        <button type="button" class="btn ok" id="sim-all">▶ Écouter toute l'épreuve</button></div>
+      <form method="post" action="{url_for('a2_sprechen_sim_new')}" class="sim-ctrl-row"><button class="btn" type="submit">🎲 Nouvelle simulation</button></form>
+      <div class="sim-meta"><span>📅 Créée le {h(row['created_at'])}</span><span>🗣️ {n_lines} répliques</span><span>{note}</span></div>
+      <label class="sim-follow"><input type="checkbox" id="sim-follow" checked> Suivre la lecture dans le texte</label></div>
+    <div class="nk-chips"><a class="nk-chip" href="#teil-1">Teil 1 · Fragen</a><a class="nk-chip" href="#teil-2">Teil 2 · Erzählen</a><a class="nk-chip" href="#teil-3">Teil 3 · Planen</a></div>
+    <div class="card sim-tip">💡 <b>Comment t'entraîner :</b> écoute une réplique, mets en pause (⏸) et réponds à la place de Sankara ou de Nefertiti,
+      puis compare. En mode « Allemand seulement », tu es dans les conditions de l'examen.</div>
+    <div id="sim-script" class="sim-mode-tr">{teil_html}</div>
+    {playlist_data_script({"sprechen2": pls})}
+    <script>
+    (function(){{
+      var mode = 'tr';
+      try {{ mode = localStorage.getItem('natho_sim_mode') || 'tr'; }} catch(e) {{}}
+      var script = document.getElementById('sim-script');
+      function key(t){{ return 'Sprechen A2 ' + (t ? 'Teil ' + t : 'Teil 1+2+3') + ' (' + (mode === 'tr' ? 'DE+FR' : 'DE') + ')'; }}
+      function items(t){{ var d = (window.NATHO_PLAYLISTS || {{}}).sprechen2 || {{}}; return d[key(t)] || []; }}
+      function setMode(m){{
+        mode = m; try {{ localStorage.setItem('natho_sim_mode', m); }} catch(e) {{}}
+        script.className = 'sim-mode-' + m;
+        document.querySelectorAll('.sim-seg button').forEach(function(b){{ b.classList.toggle('on', b.getAttribute('data-mode') === m); }});
+      }}
+      setMode(mode);
+      document.querySelectorAll('.sim-seg button').forEach(function(b){{ b.addEventListener('click', function(){{ setMode(b.getAttribute('data-mode')); }}); }});
+      function play(t, b){{ if (!window.NathoAudio) return; NathoAudio.unlock(); NathoAudio.startPlaylist(items(t), key(t), b || 0); }}
+      document.getElementById('sim-all').addEventListener('click', function(){{ play(0, 0); }});
+      document.querySelectorAll('.sim-listen').forEach(function(btn){{ btn.addEventListener('click', function(){{ play(+btn.getAttribute('data-t'), 0); }}); }});
+      document.querySelectorAll('.sim-play').forEach(function(btn){{ btn.addEventListener('click', function(){{ play(+btn.getAttribute('data-t'), +btn.getAttribute('data-b')); }}); }});
+      var counts = [];
+      document.querySelectorAll('.sim-teil').forEach(function(s){{ counts.push(s.querySelectorAll('.sim-block').length); }});
+      var last = null;
+      if (window.__simTimer) clearInterval(window.__simTimer);
+      window.__simTimer = setInterval(function(){{
+        if (!document.querySelector('.sim-teil')) {{ clearInterval(window.__simTimer); window.__simTimer = null; return; }}
+        if (document.hidden || !window.NathoAudio || !NathoAudio.state) return;
+        var st = NathoAudio.state();
+        if (!st || !st.title || st.title.indexOf('Sprechen A2 ') !== 0) return;
+        var m = st.title.match(/Teil (\\d)\\b/); var t, b;
+        if (st.title.indexOf('1+2+3') > 0) {{
+          var i = st.idx; t = 1;
+          while (t <= counts.length && i >= counts[t - 1]) {{ i -= counts[t - 1]; t++; }}
+          b = i;
+        }} else if (m) {{ t = +m[1]; b = st.idx; }} else return;
+        var el = document.getElementById('sim-' + t + '-' + b);
+        if (el === last) return;
+        if (last) last.classList.remove('playing');
+        last = el;
+        if (el) {{ el.classList.add('playing'); var f = document.getElementById('sim-follow'); if (f && f.checked) el.scrollIntoView({{behavior: 'smooth', block: 'center'}}); }}
+      }}, 1000);
+    }})();
+    </script>"""
+    return page(layout("Sprechen-Training A2", body, {"is_admin": session.get("is_admin")}))
+
+# ---- v5.6 : voix de Neferti = voix neuronale de jeune femme (serveur), voix du téléphone en secours ----
+NEFERTI_VOICE = "de-DE-AmalaNeural"
+
+def _edge_bytes_soft(text, voice, rate, pitch):
+    async def run():
+        try:
+            com = edge_tts.Communicate(text, voice, rate=rate, pitch=pitch)
+        except TypeError:                       # anciennes versions d'edge-tts : pas de réglage de hauteur
+            com = edge_tts.Communicate(text, voice, rate=rate)
+        data = b""
+        async for chunk in com.stream():
+            if chunk.get("type") == "audio":
+                data += chunk["data"]
+        return data
+    loop = asyncio.new_event_loop()
+    try:
+        return loop.run_until_complete(asyncio.wait_for(run(), timeout=20))
+    finally:
+        loop.close()
+
+@app.route("/tts-neferti")
+@login_required
+def tts_neferti():
+    """Neferti parle avec une voix douce de jeune femme. 503 = le navigateur utilise la voix du téléphone."""
+    text = re.sub(r"\s+", " ", request.args.get("text", "")).strip()[:400]
+    if not text or not re.search(r"[^\W\d_]", text):
+        return ("", 400)
+    path = os.path.join(TTS_DIR, "nf_" + hashlib.sha1(("nf1|" + NEFERTI_VOICE + "|" + text).encode("utf-8")).hexdigest() + ".mp3")
+    if not os.path.exists(path):
+        if edge_tts is None or time.time() < _EDGE_COOLDOWN["until"]:
+            return ("", 503)
+        if not _tts_rate_ok(session.get("user_id")):
+            return ("", 503)
+        try:
+            data = _edge_bytes_soft(text, NEFERTI_VOICE, "-6%", "+6Hz")
+            if len(data) < 500:
+                raise RuntimeError("audio vide")
+            os.makedirs(TTS_DIR, exist_ok=True)
+            tmp = path + "." + secrets.token_hex(4) + ".tmp"
+            with open(tmp, "wb") as f:
+                f.write(data)
+            os.replace(tmp, path)
+            _EDGE_COOLDOWN["fails"] = 0
+        except Exception as e:
+            _EDGE_COOLDOWN["fails"] = _EDGE_COOLDOWN.get("fails", 0) + 1
+            if _EDGE_COOLDOWN["fails"] >= 3:
+                _EDGE_COOLDOWN["until"] = time.time() + 120
+                _EDGE_COOLDOWN["fails"] = 0
+            print("Voix de Neferti (serveur) indisponible, voix du téléphone utilisée :", str(e)[:200])
+            return ("", 503)
+    return send_file(path, mimetype="audio/mpeg", conditional=True, max_age=604800)
+
 # ---- v5.6 : CONTENU A2 — cours, vocabulaire, dialogues, verbes, playlists, progrès A2, séparation des niveaux ----
 A2_COURS = {k: [tuple(x.strip() for x in l.split("|", 1)) for l in v.strip().splitlines() if "|" in l] for k, v in _A2_COURS_RAW.items()}
 A2_VERB_GROUPS = [(f"Verbes A2 {i + 1}–{min(i + 25, len(A2_VERBS))}", A2_VERBS[i:i + 25]) for i in range(0, len(A2_VERBS), 25)]
@@ -24600,7 +25233,7 @@ def _a1_menu_links():
 
 def _a2_menu_links():
     return [("a2_hub", "Accueil A2 🚀"), ("a2_cours", "Cours A2 📘"), ("a2_vocabulaire", "Vocabulaire A2 📖"), ("a2_dialogues", "Dialogues A2 🗣️"),
-            ("a2_verbes", "Verbes A2 🔤"), ("a2_playlists", "Playlists A2 🎵"), ("a2_grammatik", "Grammatik A2 📐"), ("a2_neferti", "Neferti A2 🤖"),
+            ("a2_verbes", "Verbes A2 🔤"), ("a2_playlists", "Playlists A2 🎵"), ("a2_grammatik", "Grammatik A2 📐"), ("a2_neferti", "Neferti A2 🤖"), ("a2_sprechen_sim", "Sprechen-Training 🎤"),
             ("a2_schreiben", "Schreiben-Trainer ✍️"), ("ausbildung", "Ausbildung 🧰"), ("a2_pruefung", "Examen Goethe A2 🎯"), ("a2_progres", "Progrès A2 📈")]
 
 def _level_menu(admin_link, desktop=False):
