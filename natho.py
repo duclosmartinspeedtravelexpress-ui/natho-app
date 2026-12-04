@@ -7034,7 +7034,7 @@ def index():
         <div class="card"><h3>📝 Examen Goethe A1</h3><p>Hören, Lesen, Schreiben, Sprechen : un vrai simulateur d'examen.</p></div>
         <div class="card"><h3>📈 Suivi personnel</h3><p>Ton compte, tes progrès, tes résultats, à tout moment.</p></div>
     </div>
-    {wa_button()}
+    {wa_float()}
     """
     return page(layout("Accueil", body, user))
 
@@ -7248,7 +7248,7 @@ def dashboard():
     {nomakk_card}
     <div class="tabs">{tabs}</div>
     <div class="grid">{cards}</div>
-    {wa_button()}
+    {wa_float()}
     """
     return page(layout("Cours", body, {"is_admin": session.get("is_admin")}))
 
@@ -19919,7 +19919,7 @@ def a2_hub():
         <li><b>1 fois par semaine</b> — un module de l'examen Goethe A2, puis regarde « Progrès A2 📈 »</li>
       </ul>
     </div>
-    {wa_button()}"""
+    {wa_float()}"""
     return page(layout("Niveau A2", body, {"is_admin": session.get("is_admin")}))
 
 # ---------------------------------------------------------------------
@@ -25148,6 +25148,25 @@ def wa_button(size=58):
             f'aria-label="Contacter NATHO sur WhatsApp" title="Contacter NATHO sur WhatsApp" '
             f'style="width:{size}px;height:{size}px;border-radius:50%;background:#25D366;display:flex;align-items:center;justify-content:center;'
             f'box-shadow:0 6px 18px rgba(37,211,102,.45);text-decoration:none">{WA_SVG}</a></div>')
+
+WA_FLOAT_CSS = """<style>
+.wa-float { position: fixed; right: 18px; bottom: calc(22px + env(safe-area-inset-bottom)); z-index: 900; width: 60px; height: 60px; border-radius: 50%;
+  background: #25D366; display: flex; align-items: center; justify-content: center; text-decoration: none;
+  box-shadow: 0 6px 20px rgba(0,0,0,.28), 0 0 0 0 rgba(37,211,102,.55); animation: waPulse 2.6s infinite; transition: transform .2s, bottom .25s; }
+.wa-float:hover, .wa-float:focus-visible { transform: scale(1.08); }
+.wa-float svg { width: 34px; height: 34px; }
+@keyframes waPulse { 0% { box-shadow: 0 6px 20px rgba(0,0,0,.28), 0 0 0 0 rgba(37,211,102,.55); }
+  70% { box-shadow: 0 6px 20px rgba(0,0,0,.28), 0 0 0 14px rgba(37,211,102,0); } 100% { box-shadow: 0 6px 20px rgba(0,0,0,.28), 0 0 0 0 rgba(37,211,102,0); } }
+body:has(#global-player[style*="flex"]) .wa-float { bottom: calc(150px + env(safe-area-inset-bottom)); }
+body:has(#cookie-banner.show) .wa-float { bottom: calc(180px + env(safe-area-inset-bottom)); }
+@media (prefers-reduced-motion: reduce) { .wa-float { animation: none; } }
+@media print { .wa-float { display: none; } }
+</style>"""
+
+def wa_float():
+    """Bouton WhatsApp flottant (toujours visible en faisant défiler) — seulement sur les pages d'accueil."""
+    return (f'{WA_FLOAT_CSS}<a class="wa-float wa-btn" href="{h(_wa_url(), quote=True)}" target="_blank" rel="noopener noreferrer" '
+            f'aria-label="Contacter NATHO sur WhatsApp" title="Contacter NATHO sur WhatsApp">{WA_SVG}</a>')
 
 # =========================================================
 # === v5.6 : SPRECHEN-TRAINING A2 — Herr Natheno (Prüfer), Sankara et Nefertiti ===
