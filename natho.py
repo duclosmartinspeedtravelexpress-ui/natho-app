@@ -5409,6 +5409,7 @@ AUDIO_JS = r"""
     dialogues: 'Tous les dialogues',
     'kind:verbes500': 'Les 500 verbes du quotidien',
     'kind:dico': 'Tout le dictionnaire français → allemand',
+    'kind:a2cours': 'Tous les cours A2', 'kind:a2vocab': 'Tout le vocabulaire A2', 'kind:a2dial': 'Tous les dialogues A2', 'kind:a2verbes': 'Tous les verbes A2',
     'kind:guide': 'Tout le Guide (alphabet, verbes, séparables, Perfekt)'
   };
   ALL_TITLES['sprechfull:DE+FR'] = 'Sprechen Teil 1+2+3 (DE+FR)';
@@ -6399,17 +6400,8 @@ def layout(title, body, user=None):
             <a href="{url_for('lesen_training')}">Lesen-Training 📖</a>
             <a href="{url_for('neferti')}">Neferti 🤖</a>
             <a href="{url_for('goethe')}">Examen Goethe</a>
-            <details class="nav-dd"><summary>Niveau A2 🚀 ▾</summary><div class="nav-dd-menu">
-              <a href="{url_for('a2_hub')}">Espace A2 🚀</a>
-              <a href="{url_for('a2_grammatik')}">Grammatik A2 📐</a>
-              <a href="{url_for('a2_pruefung')}">Examen Goethe A2 🎯</a>
-              <a href="{url_for('a2_neferti')}">Neferti A2 🤖</a>
-              <a href="{url_for('a2_schreiben')}">Schreiben-Trainer ✍️</a>
-              <a href="{url_for('ausbildung')}">Ausbildung 🧰</a>
-            </div></details>
             <details class="nav-dd"><summary>Mon espace ▾</summary><div class="nav-dd-menu">
               <a href="{url_for('progress')}">Progrès 📈</a>
-              <a href="{url_for('parcours')}">Mon parcours 📄</a>
               <a href="{url_for('rappels')}">Réveil &amp; rappels ⏰</a>
               <a href="{url_for('compte')}">Mon compte</a>
             </div></details>
@@ -6432,19 +6424,14 @@ def layout(title, body, user=None):
             <a href="{url_for('lesen_training')}">Lesen-Training 📖</a>
             <a href="{url_for('neferti')}">Neferti 🤖</a>
             <a href="{url_for('goethe')}">Examen Goethe</a>
-            <a href="{url_for('a2_hub')}" style="color:#7B4BD6;font-weight:800">Espace A2 🚀</a>
-            <a href="{url_for('a2_grammatik')}">Grammatik A2 📐</a>
-            <a href="{url_for('a2_pruefung')}">Examen Goethe A2 🎯</a>
-            <a href="{url_for('a2_neferti')}">Neferti A2 🤖</a>
-            <a href="{url_for('a2_schreiben')}">Schreiben-Trainer ✍️</a>
-            <a href="{url_for('ausbildung')}">Ausbildung 🧰</a>
             <a href="{url_for('progress')}">Progrès 📈</a>
-            <a href="{url_for('parcours')}">Mon parcours 📄</a>
             <a href="{url_for('rappels')}">Réveil &amp; rappels ⏰</a>
             <a href="{url_for('compte')}">Mon compte</a>
             {admin_link}
             <a href="{url_for('logout')}">Déconnexion</a>
         </div>"""
+        nav_links = _level_menu(admin_link, desktop=True)      # v5.6 : niveaux séparés
+        drawer_links = _level_menu(admin_link)
     else:
         nav_links = f"""<a href="{url_for('login')}">Connexion</a>
                         <a href="{url_for('register')}">Inscription</a>"""
@@ -6458,7 +6445,7 @@ def layout(title, body, user=None):
                 <strong>A1</strong> <span style="font-size:11px;display:block;">Actuel</span>
             </div>
             <div class="level">
-                <strong>A2</strong> <span class="tag">Nouveau</span>
+                <strong>A2</strong> <span class="tag">Bientôt</span>
                 <span style="font-size:11px;display:block;margin-top:4px;">Élémentaire</span>
             </div>
             <div class="level">
@@ -6483,22 +6470,17 @@ def layout(title, body, user=None):
     lang_btn = (f'<button type="button" class="lang-toggle" onclick="NathoI18n.toggle()" translate="no" '
                 f'title="{"Auf Französisch anzeigen" if site_de else "Afficher le site en allemand"}">'
                 f'{"🇫🇷<small>FR</small>" if site_de else "🇩🇪<small>DE</small>"}</button>')
-    home_url = url_for("dashboard") if user else url_for("index")
+    home_url = (url_for("a2_hub") if _display_level() == "A2" else url_for("dashboard")) if user else url_for("index")
     mobile_btn = '<button class="mobile-menu-btn" onclick="openMobileMenu()" title="Menu">☰</button>' if show_sidebar else ''
 
     mobile_drawer = ""
     if show_sidebar:
-        _niv = _user_niveau(session.get("user_id"))
-        lv_a1, lv_a2 = (" active", "") if _niv == "A1" else ("", " active")
-        lv_a1_txt, lv_a2_txt = (" · actuel", "") if _niv == "A1" else ("", " · actuel")
         mobile_drawer = f"""
         <div class="mobile-drawer" id="mobile-drawer">
             <button class="close-x" onclick="closeMobileMenu()">×</button>
             <h3>Menu</h3>
             {drawer_links}
-            <h3 style="margin-top:18px;">Niveaux</h3>
-            <a class="level{lv_a1}" href="{url_for('dashboard')}" style="display:block;text-decoration:none;color:inherit"><strong>A1</strong> <span style="font-size:11px;display:block;">Débutant{lv_a1_txt}</span></a>
-            <a class="level{lv_a2}" href="{url_for('a2_hub')}" style="display:block;text-decoration:none;color:inherit"><strong>A2</strong> <span class="tag" style="background:#7B4BD6;color:#fff">Nouveau</span><span style="font-size:11px;display:block;margin-top:4px;">Élémentaire{lv_a2_txt}</span></a>
+            <h3 style="margin-top:18px;">Bientôt</h3>
             <div class="level"><strong>B1</strong> <span class="tag">Bientôt</span><span style="font-size:11px;display:block;margin-top:4px;">Intermédiaire</span></div>
             <div class="level"><strong>B2</strong> <span class="tag">Bientôt</span><span style="font-size:11px;display:block;margin-top:4px;">Avancé</span></div>
         </div>
@@ -7120,7 +7102,7 @@ def login():
             session["user_name"] = row["name"]
             session["is_admin"] = bool(row["is_admin"])
             flash(f"Bienvenue {row['name']} !","success")
-            return redirect(url_for("admin") if row["is_admin"] else url_for("dashboard"))
+            return redirect(url_for("admin") if row["is_admin"] else (url_for("a2_hub") if _user_niveau(row["id"]) == "A2" else url_for("dashboard")))
 
         _login_fail(db, k_ip, k_id)
         flash("Email ou mot de passe incorrect.","danger")
@@ -16696,6 +16678,10 @@ UI_DE = {
     "Connexion": "Anmelden", "Inscription": "Registrieren", "Admin": "Admin", "Menu": "Menü", "Niveaux": "Niveaus",
     "Nouveau": "Neu", "Niveau A2 🚀 ▾": "Niveau A2 🚀 ▾", "Espace A2 🚀": "A2-Bereich 🚀", "Mon parcours 📄": "Mein Lernweg 📄",
     "Examen Goethe A2 🎯": "Goethe-Prüfung A2 🎯", "Débutant": "Anfänger", "Débutant · actuel": "Anfänger · aktuell", "Élémentaire · actuel": "Grundstufe · aktuell",
+    "Passer en A2 ↔": "Zu A2 wechseln ↔", "Passer en A1 ↔": "Zu A1 wechseln ↔", "Niveau A1 ▾": "Niveau A1 ▾", "Niveau A2 ▾": "Niveau A2 ▾",
+    "Accueil A2 🚀": "A2-Startseite 🚀", "Cours A2 📘": "Kurse A2 📘", "Vocabulaire A2 📖": "Wortschatz A2 📖", "Dialogues A2 🗣️": "Dialoge A2 🗣️",
+    "Verbes A2 🔤": "Verben A2 🔤", "Playlists A2 🎵": "Playlists A2 🎵", "Progrès A2 📈": "Fortschritt A2 📈", "Progrès A1 📈": "Fortschritt A1 📈",
+    "Examen Goethe A1 🎯": "Goethe-Prüfung A1 🎯", "Mon espace": "Mein Bereich",
     "Actuel": "Aktuell", "Bientôt": "Bald", "Élémentaire": "Grundstufe", "Intermédiaire": "Mittelstufe", "Avancé": "Fortgeschritten",
     "📱 Installer l'app": "📱 App installieren", "📱 Ajouter l'APK": "📱 APK hinzufügen", "J'accepte": "Einverstanden",
     "Politique de confidentialité": "Datenschutzerklärung", "Conditions d'utilisation": "Nutzungsbedingungen",
@@ -18138,9 +18124,8 @@ def progress():
     lessons = (f'<div class="card"><details><summary style="cursor:pointer;font-weight:800;font-size:18px">📘 Mes leçons — {done}/{tot} terminées</summary>'
                f'<table style="margin-top:10px"><thead><tr><th>Catégorie</th><th>Allemand</th><th>Français</th><th>État</th><th>Audio</th></tr></thead>'
                f'<tbody>{lhtml}</tbody></table></details></div>')
-    body = f"""{PROGRESS_CSS}{A2_CSS}{hero}
+    body = f"""{PROGRESS_CSS}{hero}
     <div class="pg-skills">{cards}</div>
-    {_a2_progress_card(uid)}
     {chart_card}
     {sw}
     {coach}
@@ -19752,7 +19737,8 @@ def compte_supprimer():
     db.execute("DELETE FROM sprechen_sims WHERE user_id=?", (uid,))
     _skill_tables(db)
     _rappel_tables(db)
-    for table in ("skill_log", "rappels", "push_subs"):
+    _a2_prog_table(db)
+    for table in ("skill_log", "rappels", "push_subs", "a2_progress"):
         db.execute(f"DELETE FROM {table} WHERE user_id=?", (uid,))
     db.execute("DELETE FROM users WHERE id=?", (uid,))
     db.commit()
@@ -19802,12 +19788,11 @@ def niveau_set():
     return redirect(url_for("a2_hub") if niv == "A2" else url_for("dashboard"))
 
 def _niveau_switch_html(niv):
-    """Deux boutons A1 / A2 (formulaires : le changement est enregistré dans le compte)."""
+    """Deux gros boutons A1 / A2 : chaque niveau a son espace, ses menus et ses données."""
     def b(n, sub):
         on = n == niv
-        return (f'<form method="post" action="{url_for("niveau_set")}" style="margin:0;flex:1">'
-                f'<input type="hidden" name="niveau" value="{n}">'
-                f'<button type="submit" class="niv-btn{" on" if on else ""}">{n}<small>{sub}</small></button></form>')
+        return (f'<a href="{url_for("niveau_go", lvl=n)}" class="niv-btn{" on" if on else ""}" style="flex:1;text-align:center;text-decoration:none;display:block">'
+                f'{n}<small>{sub}{" · ouvert" if on else ""}</small></a>')
     return f'<div class="niv-switch">{b("A1", "Débutant")}{b("A2", "Élémentaire")}</div>'
 
 A2_CSS = """<style>
@@ -19816,6 +19801,8 @@ A2_CSS = """<style>
   padding: 8px 6px; font-weight: 900; font-size: 18px; cursor: pointer; line-height: 1.1; }
 .niv-btn small { display: block; font-size: 11px; font-weight: 600; opacity: .85; }
 .niv-btn.on { background: #7B4BD6; border-color: #7B4BD6; color: #fff; }
+.niv-light .niv-btn { border-color: #7B4BD6; color: #5B2DB0; background: transparent; }
+.niv-light .niv-btn.on { background: #4AA5D0; border-color: #4AA5D0; color: #fff; }
 .a2-hero { background: linear-gradient(135deg, #5B2DB0 0%, #7B4BD6 50%, #9F7AEA 100%); color: #fff; border-radius: 20px; padding: 22px;
   margin-bottom: 16px; box-shadow: 0 10px 28px rgba(91,45,176,.28); }
 .a2-hero h1, .a2-hero p { color: #fff; margin: 0; }
@@ -19839,24 +19826,23 @@ html[data-theme="dark"] .chk-mark { background: #5A3A10; }
 </style>"""
 
 def _a2_dash_card(niv):
-    if niv == "A2":
-        return (f'<div class="card" style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;border-left:5px solid {A2_COLOR};">'
-                f'<div><h3 style="margin:0">🚀 Ton espace A2</h3><p style="color:var(--muted);font-size:14px;margin:4px 0 0 0;">'
-                f'Grammaire A2, examen Goethe A2, Neferti A2, Schreiben-Trainer, Deutsch für die Ausbildung, Mon parcours.</p></div>'
-                f'<a href="{url_for("a2_hub")}" class="btn a2-btn">Ouvrir l\'espace A2</a></div>')
-    return (f'<div class="card" style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;border-left:5px solid {A2_COLOR};">'
-            f'<div><h3 style="margin:0">🎓 Tu as fini l\'A1 ? Passe au niveau A2</h3><p style="color:var(--muted);font-size:14px;margin:4px 0 0 0;">'
-            f'Grammaire, examen Goethe A2, Neferti A2 et préparation à l\'Ausbildung. Tes résultats A1 restent gardés.</p></div>'
-            f'<form method="post" action="{url_for("niveau_set")}" style="margin:0"><input type="hidden" name="niveau" value="A2">'
-            f'<button class="btn a2-btn" type="submit">Passer en A2</button></form></div>')
+    """En haut de l'accueil A1 : le choix du niveau (les contenus A2 ne sont visibles que dans l'espace A2)."""
+    return (f'{A2_CSS}<div class="card" style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 16px;">'
+            f'<div><b style="font-size:17px">🎓 Niveau A1 — Débutant</b><div style="color:var(--muted);font-size:13px">Tu as fini l\'A1 ? Ouvre ton espace A2 : il a ses propres cours, playlists et examens.</div></div>'
+            f'<div style="min-width:220px;flex:0 1 280px" class="niv-light">{_niveau_switch_html("A1")}</div></div>')
 
 A2_TOOLS = [
-    ("📐", "Grammatik A2", "11 chapitres : Perfekt, Präteritum, weil/dass, Dativ, Wechselpräpositionen, Komparativ, Adjektive, Konjunktiv II… Explications en français et exercices corrigés.", "a2_grammatik", "#7B4BD6"),
-    ("🎯", "Goethe-Zertifikat A2 — examen blanc", "Les 4 modules comme le jour J : Hören (30 min), Lesen (30 min), Schreiben (30 min), Sprechen (15 min). Chrono officiel et note sur 100.", "a2_pruefung", "#E67E22"),
-    ("🤖", "Neferti A2", "Conversation plus longue, au passé et avec des phrases liées. Neferti corrige ta grammaire et t'explique chaque erreur.", "a2_neferti", "#FF6FA5"),
+    ("📘", "Cours A2", "624 phrases du quotidien en 26 cours (travail, logement, médecin, voyages, passé, comparaisons…), avec audio.", "a2_cours", "#7B4BD6"),
+    ("📖", "Vocabulaire A2", "910 mots et expressions en 31 thèmes, avec l'article et l'audio.", "a2_vocabulaire", "#3498DB"),
+    ("🗣️", "Dialogues A2", "40 dialogues de la vie réelle à écouter et à rejouer à voix haute.", "a2_dialogues", "#16A085"),
+    ("🔤", "Verbes A2", "177 nouveaux verbes du quotidien avec leur Perfekt et une phrase d'exemple.", "a2_verbes", "#D35400"),
+    ("🎵", "Playlists A2", "Tous les cours, mots, dialogues et verbes A2 à écouter comme sur Spotify, même écran éteint.", "a2_playlists", "#1DB954"),
+    ("📐", "Grammatik A2", "11 chapitres : Perfekt, Präteritum, weil/dass, Dativ, Wechselpräpositionen, Komparativ, Adjektive, Konjunktiv II… Explications en français et exercices corrigés.", "a2_grammatik", "#5B2DB0"),
+    ("🤖", "Neferti A2", "Neferti te salue et parle avec toi : conversation au passé, avec correction de chaque réponse.", "a2_neferti", "#FF6FA5"),
     ("✍️", "Schreiben-Trainer", "Écris un message ou un e-mail : NATHO vérifie la consigne, la longueur, la formule de politesse et la grammaire, puis te donne une note.", "a2_schreiben", "#27AE60"),
     ("🧰", "Deutsch für die Ausbildung", "12 métiers (soins infirmiers, boulangerie, menuiserie, mécatronique…) : vocabulaire, lettre de motivation, CV et entretien d'embauche.", "ausbildung", "#1E6F99"),
-    ("📄", "Mon parcours (rapport PDF)", "Ton rapport d'apprentissage en allemand, à télécharger en PDF et à montrer à une école ou à un employeur.", "parcours", "#5B2DB0"),
+    ("🎯", "Goethe-Zertifikat A2 — examen blanc", "Les 4 modules comme le jour J : Hören (30 min), Lesen (30 min), Schreiben (30 min), Sprechen (15 min). Chrono officiel et note sur 100.", "a2_pruefung", "#E67E22"),
+    ("📈", "Progrès A2", "Tes résultats A2 : examens, cours terminés, entraînements. Et ton rapport PDF « Mon parcours ».", "a2_progres", "#8E44AD"),
 ]
 
 @app.route("/a2")
@@ -19876,13 +19862,14 @@ def a2_hub():
     </div>
     <div class="a2-grid">{cards}</div>
     <div class="card" style="margin-top:14px">
-      <h2 style="margin-top:0">🗓️ Ma semaine type en A2 (45 minutes par jour)</h2>
+      <h2 style="margin-top:0">🗓️ Ma semaine type en A2 (environ 1 heure par jour)</h2>
       <ul style="line-height:1.8;margin:0">
-        <li><b>10 min</b> — vocabulaire (Dictionnaire, 500 verbes, vocabulaire de ton métier)</li>
+        <li><b>10 min</b> — un thème du Vocabulaire A2 ou une série de Verbes A2</li>
+        <li><b>10 min</b> — un Cours A2 : écoute et répète chaque phrase à voix haute</li>
         <li><b>15 min</b> — un chapitre de Grammatik A2 avec ses exercices</li>
         <li><b>10 min</b> — parler avec Neferti A2 (à voix haute, phrases complètes)</li>
-        <li><b>10 min</b> — écouter (Playlists, Hören-Training) dans le bus ou en marchant</li>
-        <li><b>1 fois par semaine</b> — un module de l'examen Goethe A2, puis regarde « Progrès 📈 »</li>
+        <li><b>10 min</b> — écouter les Playlists A2 et un Dialogue A2 dans le bus ou en marchant</li>
+        <li><b>1 fois par semaine</b> — un module de l'examen Goethe A2, puis regarde « Progrès A2 📈 »</li>
       </ul>
     </div>"""
     return page(layout("Niveau A2", body, {"is_admin": session.get("is_admin")}))
@@ -21081,6 +21068,2090 @@ AUSB_INTERVIEW = [
  ("Wie kommen Sie mit Menschen aus anderen Kulturen zurecht?", "Comment vous entendez-vous avec des personnes d'autres cultures ?", "Sehr gut. In Kamerun leben viele Kulturen und Sprachen zusammen. Ich bin offen und neugierig.", ("offen", "kulturen", "gut", "respekt", "neugierig")),
 ]
 
+# ---- v5.6 : COURS A2 — 600 phrases du quotidien (sujet + verbe + complément), partie 1 ----
+_A2_COURS_RAW = {
+"Mein Tagesablauf": """Ich stehe jeden Tag um sechs Uhr auf.|Je me lève tous les jours à six heures.
+Zuerst dusche ich, dann ziehe ich mich an.|D'abord je me douche, puis je m'habille.
+Zum Frühstück trinke ich einen Kaffee mit Milch.|Au petit-déjeuner, je bois un café au lait.
+Um halb acht fahre ich mit dem Bus zur Arbeit.|À sept heures et demie, je vais au travail en bus.
+Die Fahrt dauert ungefähr zwanzig Minuten.|Le trajet dure environ vingt minutes.
+Ich fange um acht Uhr an zu arbeiten.|Je commence à travailler à huit heures.
+Mittags esse ich mit meinen Kollegen in der Kantine.|À midi, je mange avec mes collègues à la cantine.
+Am Nachmittag habe ich oft eine Besprechung.|L'après-midi, j'ai souvent une réunion.
+Um fünf Uhr habe ich Feierabend.|À cinq heures, je finis le travail.
+Nach der Arbeit gehe ich noch einkaufen.|Après le travail, je vais encore faire les courses.
+Am Abend koche ich etwas Einfaches.|Le soir, je cuisine quelque chose de simple.
+Danach räume ich die Küche auf.|Ensuite, je range la cuisine.
+Ich lerne jeden Abend dreißig Minuten Deutsch.|J'apprends l'allemand trente minutes chaque soir.
+Manchmal telefoniere ich mit meiner Familie.|Parfois, je téléphone à ma famille.
+Um zehn Uhr gehe ich ins Bett.|À dix heures, je vais au lit.
+Vor dem Schlafen lese ich ein bisschen.|Avant de dormir, je lis un peu.
+Am Wochenende schlafe ich länger.|Le week-end, je dors plus longtemps.
+Samstags mache ich den Haushalt.|Le samedi, je fais le ménage.
+Sonntags besuche ich oft meine Eltern.|Le dimanche, je rends souvent visite à mes parents.
+Ich habe jeden Tag viel zu tun.|J'ai beaucoup à faire tous les jours.
+Morgens bin ich immer ein bisschen müde.|Le matin, je suis toujours un peu fatigué.
+Ohne Kaffee kann ich nicht richtig wach werden.|Sans café, je n'arrive pas vraiment à me réveiller.
+Ich stelle meinen Wecker auf sechs Uhr.|Je règle mon réveil sur six heures.
+Mein Tag ist anstrengend, aber schön.|Ma journée est fatigante, mais belle.""",
+"Gestern und letzte Woche (Perfekt)": """Gestern habe ich lange gearbeitet.|Hier, j'ai travaillé longtemps.
+Ich bin mit dem Taxi nach Hause gefahren.|Je suis rentré à la maison en taxi.
+Am Abend habe ich Reis mit Hähnchen gekocht.|Le soir, j'ai cuisiné du riz avec du poulet.
+Wir haben zusammen einen Film gesehen.|Nous avons regardé un film ensemble.
+Letzte Woche bin ich krank gewesen.|La semaine dernière, j'ai été malade.
+Ich bin drei Tage zu Hause geblieben.|Je suis resté trois jours à la maison.
+Am Samstag haben wir Fußball gespielt.|Samedi, nous avons joué au foot.
+Unsere Mannschaft hat zwei zu eins gewonnen.|Notre équipe a gagné deux à un.
+Am Sonntag bin ich früh aufgestanden.|Dimanche, je me suis levé tôt.
+Ich habe meine Großmutter besucht.|J'ai rendu visite à ma grand-mère.
+Sie hat uns einen Kuchen gebacken.|Elle nous a fait un gâteau.
+Wir haben viel gelacht und erzählt.|Nous avons beaucoup ri et discuté.
+Hast du gestern meine Nachricht bekommen?|As-tu reçu mon message hier ?
+Ja, aber ich habe sie erst spät gelesen.|Oui, mais je ne l'ai lu que tard.
+Was hast du am Wochenende gemacht?|Qu'as-tu fait le week-end ?
+Ich habe meine Wohnung geputzt.|J'ai nettoyé mon appartement.
+Wir sind am Abend in die Stadt gegangen.|Le soir, nous sommes allés en ville.
+Ich habe neue Schuhe gekauft.|J'ai acheté de nouvelles chaussures.
+Der Zug ist pünktlich angekommen.|Le train est arrivé à l'heure.
+Mein Bruder hat mich vom Bahnhof abgeholt.|Mon frère est venu me chercher à la gare.
+Wann bist du nach Hause gekommen?|Quand es-tu rentré à la maison ?
+Ich habe das Wort leider vergessen.|J'ai malheureusement oublié le mot.
+Wir haben die Prüfung bestanden!|Nous avons réussi l'examen !
+Gestern ist etwas Lustiges passiert.|Hier, il s'est passé quelque chose de drôle.""",
+"Früher war alles anders (Präteritum)": """Als Kind war ich sehr schüchtern.|Enfant, j'étais très timide.
+Früher hatte ich keine Zeit für Sport.|Autrefois, je n'avais pas de temps pour le sport.
+Meine Eltern hatten ein kleines Geschäft.|Mes parents avaient un petit commerce.
+Wir wohnten in einem Dorf in der Nähe von Bafoussam.|Nous habitions dans un village près de Bafoussam.
+Die Schule war weit weg.|L'école était loin.
+Ich musste jeden Tag eine Stunde zu Fuß gehen.|Je devais marcher une heure tous les jours.
+Ich konnte schon mit fünf Jahren lesen.|Je savais déjà lire à cinq ans.
+Ich wollte Pilot werden.|Je voulais devenir pilote.
+Mein Lieblingsfach war Mathematik.|Ma matière préférée était les maths.
+Wir durften abends nicht lange fernsehen.|Nous n'avions pas le droit de regarder la télé longtemps le soir.
+Mein Vater war sehr streng.|Mon père était très sévère.
+Meine Mutter war immer für uns da.|Ma mère était toujours là pour nous.
+Wir hatten keinen Computer zu Hause.|Nous n'avions pas d'ordinateur à la maison.
+Damals gab es noch keine Smartphones.|À l'époque, il n'y avait pas encore de smartphones.
+Wo warst du gestern Abend?|Où étais-tu hier soir ?
+Ich war bei einer Freundin.|J'étais chez une amie.
+Wie war dein Urlaub?|Comment étaient tes vacances ?
+Das Wetter war leider schlecht.|Le temps était malheureusement mauvais.
+Wir hatten viel Spaß.|Nous nous sommes bien amusés.
+Ich konnte gestern nicht kommen, weil ich arbeiten musste.|Je n'ai pas pu venir hier parce que je devais travailler.
+Er wollte anrufen, aber er hatte kein Guthaben.|Il voulait appeler, mais il n'avait pas de crédit.
+Früher war das Leben hier ruhiger.|Autrefois, la vie ici était plus calme.
+Als ich jung war, spielte ich jeden Tag Fußball.|Quand j'étais jeune, je jouais au foot tous les jours.
+Es war eine schöne Zeit.|C'était une belle époque.""",
+"Familie und Freunde": """Ich komme aus einer großen Familie.|Je viens d'une grande famille.
+Ich habe drei Geschwister: zwei Brüder und eine Schwester.|J'ai trois frères et sœurs : deux frères et une sœur.
+Meine Schwester ist zwei Jahre älter als ich.|Ma sœur a deux ans de plus que moi.
+Mein jüngster Bruder geht noch zur Schule.|Mon plus jeune frère va encore à l'école.
+Meine Eltern sind seit dreißig Jahren verheiratet.|Mes parents sont mariés depuis trente ans.
+Mein Onkel wohnt in Deutschland.|Mon oncle habite en Allemagne.
+Meine Tante kocht am besten in der Familie.|Ma tante est celle qui cuisine le mieux dans la famille.
+Am Wochenende treffen wir uns oft bei meiner Oma.|Le week-end, nous nous retrouvons souvent chez ma grand-mère.
+Mein bester Freund heißt Paul.|Mon meilleur ami s'appelle Paul.
+Wir kennen uns seit der Schulzeit.|Nous nous connaissons depuis l'école.
+Wir sehen uns fast jede Woche.|Nous nous voyons presque chaque semaine.
+Ich kann ihm alles erzählen.|Je peux tout lui raconter.
+Meine Freundin wohnt in einer anderen Stadt.|Mon amie habite dans une autre ville.
+Wir telefonieren jeden Abend.|Nous téléphonons tous les soirs.
+Meine Cousine heiratet im Sommer.|Ma cousine se marie en été.
+Die ganze Familie kommt zur Hochzeit.|Toute la famille vient au mariage.
+Mein Neffe ist gerade ein Jahr alt geworden.|Mon neveu vient d'avoir un an.
+Ich verstehe mich gut mit meinen Geschwistern.|Je m'entends bien avec mes frères et sœurs.
+Manchmal streiten wir, aber wir versöhnen uns schnell.|Parfois nous nous disputons, mais nous nous réconcilions vite.
+Mein Vater ist Rentner.|Mon père est retraité.
+Meine Mutter arbeitet als Krankenschwester.|Ma mère travaille comme infirmière.
+Wie viele Kinder habt ihr?|Combien d'enfants avez-vous ?
+Wir haben einen Sohn und eine Tochter.|Nous avons un fils et une fille.
+Familie ist für mich sehr wichtig.|La famille est très importante pour moi.""",
+"Wohnen und Nachbarn": """Ich wohne in einer Zweizimmerwohnung.|J'habite dans un deux-pièces.
+Die Wohnung liegt im dritten Stock.|L'appartement est au troisième étage.
+Leider gibt es keinen Aufzug.|Malheureusement, il n'y a pas d'ascenseur.
+Die Miete beträgt fünfhundert Euro warm.|Le loyer est de cinq cents euros charges comprises.
+Die Küche ist klein, aber praktisch.|La cuisine est petite, mais pratique.
+Mein Zimmer ist hell und ruhig.|Ma chambre est claire et calme.
+Vom Balkon aus sehe ich den Park.|Du balcon, je vois le parc.
+Ich suche eine neue Wohnung in der Nähe der Arbeit.|Je cherche un nouvel appartement près du travail.
+Kann ich die Wohnung besichtigen?|Puis-je visiter l'appartement ?
+Wann ist die Wohnung frei?|Quand l'appartement est-il libre ?
+Sind die Nebenkosten in der Miete inklusive?|Les charges sont-elles comprises dans le loyer ?
+Ich muss drei Monatsmieten Kaution zahlen.|Je dois payer trois mois de loyer de caution.
+Nächsten Monat ziehe ich um.|Le mois prochain, je déménage.
+Meine Freunde helfen mir beim Umzug.|Mes amis m'aident pour le déménagement.
+Meine Nachbarn sind sehr nett.|Mes voisins sont très gentils.
+Die Nachbarin hat mir ein Paket abgenommen.|La voisine a réceptionné un colis pour moi.
+Nach zweiundzwanzig Uhr muss es im Haus ruhig sein.|Après vingt-deux heures, il faut que ce soit calme dans l'immeuble.
+Die Heizung funktioniert nicht.|Le chauffage ne marche pas.
+Ich rufe den Hausmeister an.|J'appelle le concierge.
+Im Keller steht mein Fahrrad.|Mon vélo est à la cave.
+Den Müll bringe ich jeden Abend nach unten.|Je descends les poubelles tous les soirs.
+In Deutschland trennt man den Müll.|En Allemagne, on trie les déchets.
+Ich fühle mich in meiner Wohnung sehr wohl.|Je me sens très bien dans mon appartement.
+Wir wohnen zu dritt in einer WG.|Nous habitons à trois en colocation.""",
+"Einkaufen": """Ich gehe am Samstag auf den Markt.|Je vais au marché samedi.
+Auf dem Markt ist das Gemüse frischer.|Au marché, les légumes sont plus frais.
+Ich brauche ein Kilo Tomaten und zwei Zwiebeln.|J'ai besoin d'un kilo de tomates et de deux oignons.
+Haben Sie auch Bananen?|Vous avez aussi des bananes ?
+Wie viel kostet das Kilo?|Combien coûte le kilo ?
+Das ist mir zu teuer.|C'est trop cher pour moi.
+Gibt es diese Woche ein Angebot?|Y a-t-il une promotion cette semaine ?
+Ich schreibe immer einen Einkaufszettel.|J'écris toujours une liste de courses.
+Wir haben keine Milch mehr.|Nous n'avons plus de lait.
+Kannst du bitte noch Brot mitbringen?|Peux-tu rapporter du pain, s'il te plaît ?
+Kann ich mit Karte bezahlen?|Puis-je payer par carte ?
+Nur Barzahlung, tut mir leid.|Seulement en espèces, désolé.
+Brauchen Sie eine Tüte?|Vous avez besoin d'un sac ?
+Nein danke, ich habe eine Tasche dabei.|Non merci, j'ai un sac sur moi.
+Hier ist Ihr Kassenzettel.|Voici votre ticket de caisse.
+Wo finde ich das Mehl?|Où est-ce que je trouve la farine ?
+Das Mehl steht im Regal neben dem Zucker.|La farine est dans le rayon à côté du sucre.
+Der Supermarkt hat bis zwanzig Uhr geöffnet.|Le supermarché est ouvert jusqu'à vingt heures.
+Am Sonntag sind die Geschäfte geschlossen.|Le dimanche, les magasins sont fermés.
+Ich kaufe lieber im kleinen Laden um die Ecke.|J'achète plutôt dans la petite boutique du coin.
+Die Verkäuferin ist sehr freundlich.|La vendeuse est très aimable.
+Ich möchte diese Jacke umtauschen.|Je voudrais échanger cette veste.
+Haben Sie den Kassenzettel noch?|Avez-vous encore le ticket de caisse ?
+Heute habe ich zu viel Geld ausgegeben.|Aujourd'hui, j'ai dépensé trop d'argent.""",
+"Kleidung kaufen": """Ich suche eine Jacke für den Winter.|Je cherche une veste pour l'hiver.
+Welche Größe haben Sie?|Quelle taille faites-vous ?
+Ich habe Größe M.|Je fais du M.
+Kann ich die Hose anprobieren?|Puis-je essayer le pantalon ?
+Die Umkleidekabine ist dort hinten.|La cabine d'essayage est là-bas au fond.
+Die Hose ist mir zu eng.|Le pantalon est trop serré pour moi.
+Haben Sie sie eine Nummer größer?|L'avez-vous une taille au-dessus ?
+Das Hemd passt mir perfekt.|La chemise me va parfaitement.
+Die Farbe steht dir gut.|La couleur te va bien.
+Ich finde das Kleid zu kurz.|Je trouve la robe trop courte.
+Gibt es den Pullover auch in Blau?|Le pull existe-t-il aussi en bleu ?
+Diese Schuhe sind sehr bequem.|Ces chaussures sont très confortables.
+Ich trage gern Jeans und T-Shirts.|J'aime porter des jeans et des t-shirts.
+Für das Vorstellungsgespräch brauche ich einen Anzug.|Pour l'entretien d'embauche, j'ai besoin d'un costume.
+Im Ausverkauf ist alles dreißig Prozent billiger.|En soldes, tout est trente pour cent moins cher.
+Ich nehme die schwarzen Schuhe.|Je prends les chaussures noires.
+Die Jacke ist schön, aber zu teuer.|La veste est belle, mais trop chère.
+Was ziehst du morgen an?|Que mets-tu demain ?
+Ich ziehe meinen blauen Pullover an.|Je mets mon pull bleu.
+Bei Regen nehme ich einen Regenschirm mit.|Quand il pleut, je prends un parapluie.
+Im Winter in Deutschland braucht man einen warmen Mantel.|En hiver en Allemagne, il faut un manteau chaud.
+Vergiss deine Mütze und deine Handschuhe nicht!|N'oublie pas ton bonnet et tes gants !
+Ich wasche meine Kleidung am Wochenende.|Je lave mes vêtements le week-end.
+Dieses T-Shirt muss ich noch bügeln.|Je dois encore repasser ce t-shirt.""",
+"Essen und Trinken": """Ich esse gern scharf.|J'aime manger épicé.
+Mein Lieblingsgericht ist Ndolé mit Kochbananen.|Mon plat préféré est le ndolé avec des plantains.
+Zum Frühstück esse ich oft Brot mit Ei.|Au petit-déjeuner, je mange souvent du pain avec un œuf.
+Mittags esse ich meistens warm.|À midi, je mange le plus souvent chaud.
+Abends esse ich nur eine Kleinigkeit.|Le soir, je ne mange qu'un petit truc.
+Ich trinke jeden Tag zwei Liter Wasser.|Je bois deux litres d'eau tous les jours.
+Ich esse kein Schweinefleisch.|Je ne mange pas de porc.
+Ich bin Vegetarierin.|Je suis végétarienne.
+Ich koche am liebsten mit frischem Gemüse.|Je préfère cuisiner avec des légumes frais.
+Zuerst schneide ich die Zwiebeln.|D'abord je coupe les oignons.
+Dann brate ich das Fleisch in der Pfanne.|Ensuite je fais revenir la viande à la poêle.
+Das Essen muss zwanzig Minuten kochen.|Le plat doit cuire vingt minutes.
+Probier mal, ist es salzig genug?|Goûte, c'est assez salé ?
+Das schmeckt wirklich lecker!|C'est vraiment délicieux !
+Kannst du mir das Rezept geben?|Peux-tu me donner la recette ?
+Ich habe Hunger, lass uns essen!|J'ai faim, mangeons !
+Ich bin satt, danke.|J'ai assez mangé, merci.
+Möchtest du noch etwas Reis?|Veux-tu encore un peu de riz ?
+Nein danke, das war genug.|Non merci, c'était assez.
+In Deutschland isst man oft Kartoffeln.|En Allemagne, on mange souvent des pommes de terre.
+Brot ist in Deutschland sehr wichtig.|Le pain est très important en Allemagne.
+Ich vertrage keine Milch.|Je ne supporte pas le lait.
+Ich achte auf gesunde Ernährung.|Je fais attention à manger sainement.
+Am Sonntag kocht die ganze Familie zusammen.|Le dimanche, toute la famille cuisine ensemble.""",
+"Im Restaurant": """Haben Sie einen Tisch für zwei Personen?|Avez-vous une table pour deux personnes ?
+Wir haben für acht Uhr reserviert.|Nous avons réservé pour huit heures.
+Die Speisekarte, bitte.|La carte, s'il vous plaît.
+Was können Sie empfehlen?|Que pouvez-vous recommander ?
+Das Tagesgericht ist heute Fisch mit Reis.|Le plat du jour aujourd'hui, c'est du poisson avec du riz.
+Ich nehme die Suppe als Vorspeise.|Je prends la soupe en entrée.
+Als Hauptgericht hätte ich gern das Hähnchen.|En plat principal, je voudrais le poulet.
+Ohne Zwiebeln, bitte.|Sans oignons, s'il vous plaît.
+Was möchten Sie trinken?|Que voulez-vous boire ?
+Ein Mineralwasser und einen Orangensaft, bitte.|Une eau minérale et un jus d'orange, s'il vous plaît.
+Entschuldigung, das habe ich nicht bestellt.|Excusez-moi, je n'ai pas commandé ça.
+Das Essen ist leider kalt.|Le plat est malheureusement froid.
+Könnten Sie mir noch eine Gabel bringen?|Pourriez-vous m'apporter une autre fourchette ?
+Hat es Ihnen geschmeckt?|Cela vous a plu ?
+Ja, es war ausgezeichnet.|Oui, c'était excellent.
+Möchten Sie noch einen Nachtisch?|Voulez-vous encore un dessert ?
+Die Rechnung, bitte.|L'addition, s'il vous plaît.
+Zusammen oder getrennt?|Ensemble ou séparément ?
+Getrennt, bitte.|Séparément, s'il vous plaît.
+Das macht dreiundzwanzig Euro fünfzig.|Ça fait vingt-trois euros cinquante.
+Machen Sie fünfundzwanzig.|Faites vingt-cinq. (avec le pourboire)
+In Deutschland gibt man ungefähr zehn Prozent Trinkgeld.|En Allemagne, on donne environ dix pour cent de pourboire.
+Das Restaurant ist immer voll.|Le restaurant est toujours plein.
+Wir müssen ein bisschen warten.|Nous devons attendre un peu.""",
+"Beim Arzt": """Ich möchte einen Termin vereinbaren.|Je voudrais prendre un rendez-vous.
+Haben Sie heute noch einen Termin frei?|Avez-vous encore un rendez-vous libre aujourd'hui ?
+Ich habe seit drei Tagen Fieber.|J'ai de la fièvre depuis trois jours.
+Mir tut der Hals weh.|J'ai mal à la gorge.
+Ich habe starke Kopfschmerzen.|J'ai un fort mal de tête.
+Mein Rücken tut weh, wenn ich sitze.|Mon dos me fait mal quand je suis assis.
+Ich huste viel, vor allem nachts.|Je tousse beaucoup, surtout la nuit.
+Mir ist schlecht.|J'ai la nausée.
+Seit wann haben Sie diese Beschwerden?|Depuis quand avez-vous ces symptômes ?
+Machen Sie bitte den Oberkörper frei.|Découvrez le haut du corps, s'il vous plaît.
+Atmen Sie tief ein und aus.|Inspirez et expirez profondément.
+Sie haben eine starke Erkältung.|Vous avez un gros rhume.
+Ich verschreibe Ihnen ein Medikament.|Je vous prescris un médicament.
+Nehmen Sie dreimal täglich eine Tablette nach dem Essen.|Prenez un comprimé trois fois par jour après le repas.
+Sie müssen viel trinken und im Bett bleiben.|Vous devez boire beaucoup et rester au lit.
+Ich schreibe Sie für drei Tage krank.|Je vous mets en arrêt maladie pour trois jours.
+Brauche ich eine Krankmeldung für meinen Chef?|Ai-je besoin d'un arrêt maladie pour mon chef ?
+Haben Sie Ihre Versichertenkarte dabei?|Avez-vous votre carte d'assuré sur vous ?
+Ich bin allergisch gegen Penizillin.|Je suis allergique à la pénicilline.
+Wo ist die nächste Apotheke?|Où est la pharmacie la plus proche ?
+Gute Besserung!|Bon rétablissement !
+Kommen Sie in einer Woche wieder.|Revenez dans une semaine.
+Im Notfall rufe ich die 112 an.|En cas d'urgence, j'appelle le 112.
+Mir geht es schon viel besser.|Je vais déjà beaucoup mieux.""",
+"Gesund leben": """Ich mache dreimal pro Woche Sport.|Je fais du sport trois fois par semaine.
+Ich gehe jeden Morgen joggen.|Je vais courir tous les matins.
+Ich nehme die Treppe statt den Aufzug.|Je prends l'escalier au lieu de l'ascenseur.
+Ich esse mehr Obst und Gemüse.|Je mange plus de fruits et de légumes.
+Ich trinke weniger Cola.|Je bois moins de cola.
+Ich versuche, früher ins Bett zu gehen.|J'essaie d'aller au lit plus tôt.
+Man soll mindestens sieben Stunden schlafen.|On doit dormir au moins sept heures.
+Zu viel Stress ist ungesund.|Trop de stress est mauvais pour la santé.
+Rauchen schadet der Gesundheit.|Fumer nuit à la santé.
+Ich habe vor einem Jahr mit dem Rauchen aufgehört.|J'ai arrêté de fumer il y a un an.
+Am Wochenende gehe ich gern spazieren.|Le week-end, j'aime me promener.
+Bewegung an der frischen Luft tut gut.|Bouger au grand air fait du bien.
+Ich fahre mit dem Fahrrad zur Arbeit.|Je vais au travail à vélo.
+Ich mache jeden Abend zehn Minuten Yoga.|Je fais dix minutes de yoga chaque soir.
+Nach dem Sport fühle ich mich besser.|Après le sport, je me sens mieux.
+Wenn ich müde bin, mache ich eine Pause.|Quand je suis fatigué, je fais une pause.
+Ich koche lieber selbst als Fast Food zu essen.|Je préfère cuisiner moi-même que manger du fast-food.
+Zucker ist nicht gut für die Zähne.|Le sucre n'est pas bon pour les dents.
+Ich gehe zweimal im Jahr zum Zahnarzt.|Je vais chez le dentiste deux fois par an.
+Gesund leben ist nicht schwer.|Vivre sainement n'est pas difficile.
+Mein Ziel ist, fünf Kilo abzunehmen.|Mon objectif est de perdre cinq kilos.
+Ich trinke morgens ein Glas warmes Wasser.|Le matin, je bois un verre d'eau chaude.
+Zu viel Handy ist schlecht für die Augen.|Trop de portable est mauvais pour les yeux.
+Ich fühle mich fit und gesund.|Je me sens en forme et en bonne santé.""",
+"Arbeit und Kollegen": """Ich arbeite seit zwei Jahren bei dieser Firma.|Je travaille dans cette entreprise depuis deux ans.
+Ich arbeite in der Abteilung Technik.|Je travaille au service technique.
+Meine Kollegen sind sehr hilfsbereit.|Mes collègues sont très serviables.
+Meine Chefin ist streng, aber fair.|Ma cheffe est sévère, mais juste.
+Ich arbeite Vollzeit, vierzig Stunden pro Woche.|Je travaille à temps plein, quarante heures par semaine.
+Diese Woche habe ich Frühschicht.|Cette semaine, je suis du matin.
+Ich muss heute Überstunden machen.|Je dois faire des heures supplémentaires aujourd'hui.
+Wir haben um zehn Uhr eine Besprechung.|Nous avons une réunion à dix heures.
+Kannst du mir bitte kurz helfen?|Peux-tu m'aider un instant, s'il te plaît ?
+Ich bin gleich fertig.|J'ai presque fini.
+Die Arbeit macht mir Spaß.|Le travail me plaît.
+Manchmal ist es sehr stressig.|Parfois c'est très stressant.
+Ich verdiene nicht schlecht.|Je ne gagne pas mal.
+Im August habe ich zwei Wochen Urlaub.|En août, j'ai deux semaines de congés.
+Ich bin heute krank und kann nicht kommen.|Je suis malade aujourd'hui et je ne peux pas venir.
+Ich schicke Ihnen die Krankmeldung per E-Mail.|Je vous envoie l'arrêt maladie par e-mail.
+Der Computer funktioniert nicht, wen kann ich anrufen?|L'ordinateur ne marche pas, qui puis-je appeler ?
+Ich mache in der Mittagspause einen kurzen Spaziergang.|Pendant la pause de midi, je fais une petite promenade.
+Wir arbeiten gut im Team zusammen.|Nous travaillons bien ensemble en équipe.
+Mein Arbeitsvertrag ist unbefristet.|Mon contrat de travail est à durée indéterminée.
+Ich möchte mich beruflich weiterbilden.|Je veux me former davantage professionnellement.
+Nächstes Jahr möchte ich eine Ausbildung machen.|L'année prochaine, je veux faire une formation professionnelle.
+Pünktlichkeit ist in Deutschland sehr wichtig.|La ponctualité est très importante en Allemagne.
+Schönen Feierabend!|Bonne fin de journée !""",
+}
+
+_A2_COURS_RAW.update({
+"Ausbildung und Bewerbung": """Ich möchte eine Ausbildung in Deutschland machen.|Je veux faire une formation professionnelle en Allemagne.
+Die Ausbildung dauert drei Jahre.|La formation dure trois ans.
+Man lernt im Betrieb und in der Berufsschule.|On apprend en entreprise et à l'école professionnelle.
+Während der Ausbildung bekommt man Geld.|Pendant la formation, on reçoit de l'argent.
+Ich habe eine interessante Stellenanzeige gefunden.|J'ai trouvé une offre d'emploi intéressante.
+Ich schreibe heute meine Bewerbung.|J'écris ma candidature aujourd'hui.
+Ich brauche einen Lebenslauf und ein Anschreiben.|J'ai besoin d'un CV et d'une lettre de motivation.
+Meine Zeugnisse muss ich übersetzen lassen.|Je dois faire traduire mes bulletins.
+Ich habe die Bewerbung per E-Mail geschickt.|J'ai envoyé la candidature par e-mail.
+Die Firma hat mich zum Vorstellungsgespräch eingeladen.|L'entreprise m'a invité à un entretien d'embauche.
+Das Gespräch findet online statt.|L'entretien a lieu en ligne.
+Ich bereite mich gut auf das Gespräch vor.|Je me prépare bien à l'entretien.
+Erzählen Sie etwas über sich.|Parlez-nous un peu de vous.
+Ich interessiere mich sehr für Technik.|Je m'intéresse beaucoup à la technique.
+Ich arbeite gern mit den Händen.|J'aime travailler de mes mains.
+Meine Stärken sind Pünktlichkeit und Teamarbeit.|Mes points forts sont la ponctualité et le travail d'équipe.
+Ich lerne schnell und bin sehr motiviert.|J'apprends vite et je suis très motivé.
+Ich habe schon ein Praktikum gemacht.|J'ai déjà fait un stage.
+Wann beginnt die Ausbildung?|Quand commence la formation ?
+Die Ausbildung beginnt am ersten September.|La formation commence le premier septembre.
+Gibt es Hilfe bei der Wohnungssuche?|Y a-t-il de l'aide pour trouver un logement ?
+Ich habe den Ausbildungsvertrag unterschrieben.|J'ai signé le contrat de formation.
+Jetzt kann ich das Visum beantragen.|Maintenant je peux demander le visa.
+Ich freue mich sehr auf die Ausbildung!|Je me réjouis beaucoup de la formation !""",
+"Schule und Deutschkurs": """Ich lerne seit einem Jahr Deutsch.|J'apprends l'allemand depuis un an.
+Der Kurs findet dreimal pro Woche statt.|Le cours a lieu trois fois par semaine.
+Unsere Lehrerin erklärt sehr gut.|Notre professeure explique très bien.
+Ich verstehe die Grammatik immer besser.|Je comprends la grammaire de mieux en mieux.
+Die Aussprache ist für mich schwierig.|La prononciation est difficile pour moi.
+Können Sie das bitte wiederholen?|Pouvez-vous répéter, s'il vous plaît ?
+Wie schreibt man das?|Comment ça s'écrit ?
+Was bedeutet dieses Wort?|Que signifie ce mot ?
+Darf ich eine Frage stellen?|Puis-je poser une question ?
+Ich habe die Hausaufgaben vergessen.|J'ai oublié les devoirs.
+Morgen schreiben wir einen Test.|Demain, nous avons un contrôle.
+Ich muss heute Abend viel lernen.|Je dois beaucoup étudier ce soir.
+Ich lerne jeden Tag zehn neue Wörter.|J'apprends dix nouveaux mots chaque jour.
+Mit einer App lerne ich im Bus.|J'apprends dans le bus avec une appli.
+Ich höre deutsche Musik und Podcasts.|J'écoute de la musique et des podcasts allemands.
+Ich habe die Prüfung A1 bestanden.|J'ai réussi l'examen A1.
+Jetzt bereite ich mich auf A2 vor.|Maintenant je me prépare pour l'A2.
+Mein Ziel ist das Zertifikat B1.|Mon objectif est le certificat B1.
+Fehler sind normal, man lernt daraus.|Les erreurs sont normales, on apprend d'elles.
+Ich spreche jeden Tag ein bisschen Deutsch.|Je parle un peu allemand tous les jours.
+In der Pause unterhalten wir uns auf Deutsch.|Pendant la pause, nous discutons en allemand.
+Ich habe eine Tandempartnerin aus Berlin.|J'ai une partenaire de tandem de Berlin.
+Wir üben zusammen per Video.|Nous nous entraînons ensemble en vidéo.
+Deutsch lernen macht mir Spaß!|Apprendre l'allemand me plaît !""",
+"Unterwegs: Bus, Bahn und Taxi": """Wann fährt der nächste Bus ins Zentrum?|Quand part le prochain bus pour le centre ?
+Der Bus fährt alle zehn Minuten.|Le bus passe toutes les dix minutes.
+Wo muss ich umsteigen?|Où dois-je changer ?
+Sie müssen am Hauptbahnhof umsteigen.|Vous devez changer à la gare centrale.
+Eine Fahrkarte nach Köln, bitte.|Un billet pour Cologne, s'il vous plaît.
+Einfach oder hin und zurück?|Aller simple ou aller-retour ?
+Von welchem Gleis fährt der Zug ab?|De quelle voie part le train ?
+Der Zug hat zwanzig Minuten Verspätung.|Le train a vingt minutes de retard.
+Ich habe den Bus verpasst.|J'ai raté le bus.
+Ist dieser Platz noch frei?|Cette place est-elle encore libre ?
+Ich steige an der nächsten Haltestelle aus.|Je descends au prochain arrêt.
+Können Sie mir sagen, wo ich aussteigen muss?|Pouvez-vous me dire où je dois descendre ?
+Ich fahre lieber mit der Bahn als mit dem Auto.|Je préfère prendre le train que la voiture.
+Mit dem Fahrrad bin ich schneller.|À vélo, je suis plus rapide.
+Bitte bringen Sie mich zum Flughafen.|Conduisez-moi à l'aéroport, s'il vous plaît.
+Wie viel kostet die Fahrt?|Combien coûte le trajet ?
+In Yaoundé fahre ich oft mit dem Taxi.|À Yaoundé, je prends souvent le taxi.
+Morgens gibt es immer Stau.|Le matin, il y a toujours des embouteillages.
+Ich habe noch keinen Führerschein.|Je n'ai pas encore le permis.
+Ich mache gerade den Führerschein.|Je suis en train de passer le permis.
+Die Straße ist wegen einer Baustelle gesperrt.|La rue est fermée à cause d'un chantier.
+Wir müssen eine Umleitung fahren.|Nous devons prendre une déviation.
+Gute Fahrt!|Bonne route !
+Ich bin gut angekommen.|Je suis bien arrivé.""",
+"Den Weg beschreiben": """Entschuldigung, wie komme ich zum Bahnhof?|Excusez-moi, comment aller à la gare ?
+Gehen Sie hier geradeaus.|Allez tout droit ici.
+Dann biegen Sie an der Ampel links ab.|Puis tournez à gauche au feu.
+Nehmen Sie die zweite Straße rechts.|Prenez la deuxième rue à droite.
+Gehen Sie über die Brücke.|Traversez le pont.
+Die Post ist gegenüber der Bank.|La poste est en face de la banque.
+Die Apotheke ist neben dem Supermarkt.|La pharmacie est à côté du supermarché.
+Das Kino liegt zwischen dem Café und dem Hotel.|Le cinéma est entre le café et l'hôtel.
+Die Haltestelle ist direkt vor dem Rathaus.|L'arrêt est juste devant la mairie.
+Ist das weit von hier?|C'est loin d'ici ?
+Nein, nur fünf Minuten zu Fuß.|Non, seulement cinq minutes à pied.
+Am besten nehmen Sie die U-Bahn.|Le mieux, c'est de prendre le métro.
+Ich kenne mich hier leider nicht aus.|Malheureusement, je ne connais pas le coin.
+Ich habe mich verlaufen.|Je me suis perdu.
+Können Sie mir das auf dem Stadtplan zeigen?|Pouvez-vous me le montrer sur le plan ?
+Gehen Sie bis zur Kreuzung.|Allez jusqu'au carrefour.
+An der Ecke ist eine Bäckerei.|Au coin, il y a une boulangerie.
+Der Eingang ist auf der Rückseite.|L'entrée est à l'arrière.
+Das Büro ist im zweiten Stock, links.|Le bureau est au deuxième étage, à gauche.
+Fahren Sie mit dem Aufzug nach oben.|Montez avec l'ascenseur.
+Folgen Sie den Schildern.|Suivez les panneaux.
+Ich schicke dir meinen Standort.|Je t'envoie ma position.
+Mit dem Handy finde ich den Weg leicht.|Avec le portable, je trouve facilement le chemin.
+Vielen Dank für Ihre Hilfe!|Merci beaucoup pour votre aide !""",
+"Reisen und Urlaub": """Im Sommer fahre ich in den Urlaub.|En été, je pars en vacances.
+Wir fliegen nach Douala zu meiner Familie.|Nous prenons l'avion pour Douala pour aller voir ma famille.
+Ich habe den Flug online gebucht.|J'ai réservé le vol en ligne.
+Wir bleiben zwei Wochen.|Nous restons deux semaines.
+Ich packe heute Abend meinen Koffer.|Je fais ma valise ce soir.
+Vergiss deinen Reisepass nicht!|N'oublie pas ton passeport !
+Ich habe ein Doppelzimmer reserviert.|J'ai réservé une chambre double.
+Ist das Frühstück im Preis inklusive?|Le petit-déjeuner est-il compris dans le prix ?
+Um wie viel Uhr müssen wir auschecken?|À quelle heure devons-nous libérer la chambre ?
+Das Hotel liegt direkt am Strand.|L'hôtel est directement sur la plage.
+Wir haben viele Sehenswürdigkeiten besichtigt.|Nous avons visité beaucoup de monuments.
+Ich habe viele Fotos gemacht.|J'ai pris beaucoup de photos.
+Das Wetter war fantastisch.|Le temps était fantastique.
+Wir sind jeden Tag im Meer geschwommen.|Nous avons nagé dans la mer tous les jours.
+Am liebsten mache ich Urlaub in den Bergen.|Je préfère passer mes vacances à la montagne.
+Wohin fährst du dieses Jahr?|Où pars-tu cette année ?
+Ich war noch nie in Deutschland.|Je ne suis encore jamais allé en Allemagne.
+Ich möchte gern Berlin und Hamburg sehen.|J'aimerais bien voir Berlin et Hambourg.
+Mein Koffer ist nicht angekommen.|Ma valise n'est pas arrivée.
+Der Flug wurde gestrichen.|Le vol a été annulé.
+Wir haben eine Nacht im Flughafen verbracht.|Nous avons passé une nuit à l'aéroport.
+Trotzdem war die Reise toll.|Malgré tout, le voyage était génial.
+Ich bringe dir ein Souvenir mit.|Je te rapporte un souvenir.
+Ich habe mich im Urlaub gut erholt.|Je me suis bien reposé pendant les vacances.""",
+"Wetter und Jahreszeiten": """Wie ist das Wetter heute?|Quel temps fait-il aujourd'hui ?
+Heute ist es sonnig und warm.|Aujourd'hui, il fait beau et chaud.
+Es sind dreißig Grad im Schatten.|Il fait trente degrés à l'ombre.
+Morgen soll es regnen.|Demain, il doit pleuvoir.
+Laut Wetterbericht gibt es am Abend ein Gewitter.|Selon la météo, il y aura un orage ce soir.
+Nimm lieber einen Regenschirm mit.|Prends plutôt un parapluie.
+Es ist sehr windig heute.|Il y a beaucoup de vent aujourd'hui.
+Im Winter schneit es in Deutschland oft.|En hiver, il neige souvent en Allemagne.
+Im Januar ist es manchmal minus zehn Grad.|En janvier, il fait parfois moins dix degrés.
+Ich habe noch nie Schnee gesehen.|Je n'ai encore jamais vu de neige.
+Der Frühling ist meine Lieblingsjahreszeit.|Le printemps est ma saison préférée.
+Im Herbst fallen die Blätter von den Bäumen.|En automne, les feuilles tombent des arbres.
+In Kamerun gibt es eine Regenzeit und eine Trockenzeit.|Au Cameroun, il y a une saison des pluies et une saison sèche.
+In der Regenzeit regnet es fast jeden Tag.|Pendant la saison des pluies, il pleut presque tous les jours.
+Mir ist zu heiß.|J'ai trop chaud.
+Mir ist kalt, ich ziehe eine Jacke an.|J'ai froid, je mets une veste.
+Die Sonne scheint, lass uns rausgehen!|Le soleil brille, sortons !
+Bei schlechtem Wetter bleibe ich zu Hause.|Par mauvais temps, je reste à la maison.
+Es ist bewölkt, aber es regnet nicht.|C'est nuageux, mais il ne pleut pas.
+Am Morgen gab es viel Nebel.|Le matin, il y avait beaucoup de brouillard.
+Es wird langsam kälter.|Il fait peu à peu plus froid.
+Im Sommer sind die Tage in Deutschland sehr lang.|En été, les jours sont très longs en Allemagne.
+Im Winter wird es schon um vier Uhr dunkel.|En hiver, il fait déjà nuit à quatre heures.
+Ich freue mich auf den Sommer.|J'ai hâte d'être en été.""",
+"Freizeit und Hobbys": """In meiner Freizeit spiele ich gern Fußball.|Pendant mon temps libre, j'aime jouer au foot.
+Ich bin Mitglied in einem Sportverein.|Je suis membre d'un club de sport.
+Wir trainieren zweimal pro Woche.|Nous nous entraînons deux fois par semaine.
+Am Wochenende gehe ich gern ins Kino.|Le week-end, j'aime aller au cinéma.
+Ich interessiere mich für Musik und Technik.|Je m'intéresse à la musique et à la technique.
+Ich spiele seit fünf Jahren Gitarre.|Je joue de la guitare depuis cinq ans.
+Lesen entspannt mich.|La lecture me détend.
+Ich treffe mich oft mit Freunden im Café.|Je retrouve souvent des amis au café.
+Hast du Lust, mit mir schwimmen zu gehen?|As-tu envie d'aller nager avec moi ?
+Ja, gern! Wann treffen wir uns?|Oui, volontiers ! Quand est-ce qu'on se retrouve ?
+Leider habe ich keine Zeit.|Malheureusement, je n'ai pas le temps.
+Vielleicht nächstes Wochenende?|Peut-être le week-end prochain ?
+Ich koche gern für meine Freunde.|J'aime cuisiner pour mes amis.
+Abends schaue ich manchmal Serien.|Le soir, je regarde parfois des séries.
+Ich fotografiere gern die Natur.|J'aime photographier la nature.
+Wir machen am Sonntag einen Ausflug.|Dimanche, nous faisons une excursion.
+Kommst du mit zum Konzert?|Tu viens avec nous au concert ?
+Die Karten habe ich schon gekauft.|J'ai déjà acheté les billets.
+Ich tanze sehr gern.|J'adore danser.
+Mein Hobby ist Programmieren.|Mon loisir, c'est la programmation.
+Ich habe wenig Freizeit, weil ich viel arbeite.|J'ai peu de temps libre parce que je travaille beaucoup.
+Am liebsten faulenze ich am Sonntag.|Le dimanche, ce que je préfère, c'est paresser.
+Früher habe ich viel gemalt.|Autrefois, je peignais beaucoup.
+Was machst du gern in deiner Freizeit?|Qu'aimes-tu faire pendant ton temps libre ?""",
+"Feste und Einladungen": """Am Samstag feiere ich meinen Geburtstag.|Samedi, je fête mon anniversaire.
+Ich lade dich herzlich zu meiner Party ein.|Je t'invite cordialement à ma fête.
+Die Party beginnt um acht Uhr.|La fête commence à huit heures.
+Kannst du etwas zu trinken mitbringen?|Peux-tu apporter quelque chose à boire ?
+Vielen Dank für die Einladung!|Merci beaucoup pour l'invitation !
+Ich komme gern.|Je viens volontiers.
+Leider kann ich nicht kommen, weil ich arbeiten muss.|Malheureusement je ne peux pas venir parce que je dois travailler.
+Herzlichen Glückwunsch zum Geburtstag!|Joyeux anniversaire !
+Alles Gute und viel Gesundheit!|Tous mes vœux et une bonne santé !
+Ich habe dir ein kleines Geschenk mitgebracht.|Je t'ai apporté un petit cadeau.
+Oh, wie schön! Das wäre nicht nötig gewesen.|Oh, comme c'est joli ! Il ne fallait pas.
+Wir feiern Weihnachten mit der ganzen Familie.|Nous fêtons Noël avec toute la famille.
+An Silvester gibt es ein Feuerwerk.|À la Saint-Sylvestre, il y a un feu d'artifice.
+Frohes neues Jahr!|Bonne année !
+Meine Schwester heiratet im Juni.|Ma sœur se marie en juin.
+Die Hochzeit war wunderschön.|Le mariage était magnifique.
+Wir haben bis drei Uhr morgens getanzt.|Nous avons dansé jusqu'à trois heures du matin.
+In Deutschland bringt man Blumen oder Wein mit.|En Allemagne, on apporte des fleurs ou du vin.
+Man kommt pünktlich, nicht zu spät.|On arrive à l'heure, pas en retard.
+Wer kommt alles zur Feier?|Qui vient à la fête ?
+Ich habe den Kuchen selbst gebacken.|J'ai fait le gâteau moi-même.
+Prost! Auf dich!|Santé ! À toi !
+Das war ein toller Abend.|C'était une super soirée.
+Danke, dass ihr gekommen seid!|Merci d'être venus !""",
+"Telefonieren und Termine": """Guten Tag, hier spricht Amina Ndongo.|Bonjour, ici Amina Ndongo.
+Ich möchte bitte mit Herrn Weber sprechen.|Je voudrais parler à M. Weber, s'il vous plaît.
+Einen Moment, ich verbinde Sie.|Un instant, je vous passe la ligne.
+Herr Weber ist leider nicht im Büro.|M. Weber n'est malheureusement pas au bureau.
+Kann ich ihm etwas ausrichten?|Puis-je lui transmettre un message ?
+Er soll mich bitte zurückrufen.|Qu'il me rappelle, s'il vous plaît.
+Meine Nummer ist null eins sieben sechs …|Mon numéro est zéro un sept six…
+Können Sie das bitte buchstabieren?|Pouvez-vous l'épeler, s'il vous plaît ?
+Ich verstehe Sie schlecht, die Verbindung ist schlecht.|Je vous entends mal, la ligne est mauvaise.
+Können Sie bitte langsamer sprechen?|Pouvez-vous parler plus lentement, s'il vous plaît ?
+Ich rufe wegen des Termins am Montag an.|J'appelle au sujet du rendez-vous de lundi.
+Ich muss den Termin leider absagen.|Je dois malheureusement annuler le rendez-vous.
+Können wir den Termin verschieben?|Pouvons-nous reporter le rendez-vous ?
+Passt Ihnen Donnerstag um zehn Uhr?|Jeudi à dix heures, cela vous convient ?
+Ja, das passt mir gut.|Oui, cela me convient bien.
+Nein, da kann ich leider nicht.|Non, là je ne peux malheureusement pas.
+Wie wäre es mit Freitagnachmittag?|Que diriez-vous de vendredi après-midi ?
+Ich trage den Termin in meinen Kalender ein.|J'inscris le rendez-vous dans mon agenda.
+Vielen Dank für Ihren Anruf.|Merci beaucoup pour votre appel.
+Auf Wiederhören!|Au revoir ! (au téléphone)
+Ich habe dir eine Sprachnachricht geschickt.|Je t'ai envoyé un message vocal.
+Mein Akku ist fast leer.|Ma batterie est presque vide.
+Ich rufe dich später zurück.|Je te rappelle plus tard.
+Hast du heute Abend Zeit zum Telefonieren?|As-tu le temps de téléphoner ce soir ?""",
+"Ämter, Bank und Post": """Ich muss mich beim Bürgerbüro anmelden.|Je dois déclarer mon domicile au bureau des citoyens.
+Dafür brauche ich einen Termin.|Pour cela, j'ai besoin d'un rendez-vous.
+Bitte füllen Sie dieses Formular aus.|Veuillez remplir ce formulaire.
+Unterschreiben Sie bitte hier unten.|Signez ici en bas, s'il vous plaît.
+Haben Sie eine Kopie von Ihrem Pass?|Avez-vous une copie de votre passeport ?
+Wo bekomme ich eine Wartenummer?|Où est-ce que je prends un numéro d'attente ?
+Ich möchte ein Konto eröffnen.|Je voudrais ouvrir un compte.
+Ich möchte Geld überweisen.|Je voudrais faire un virement.
+Der Geldautomat hat meine Karte nicht zurückgegeben.|Le distributeur ne m'a pas rendu ma carte.
+Ich habe meine Bankkarte verloren.|J'ai perdu ma carte bancaire.
+Bitte sperren Sie meine Karte.|Veuillez bloquer ma carte.
+Ich möchte dieses Paket nach Kamerun schicken.|Je voudrais envoyer ce colis au Cameroun.
+Wie lange dauert das?|Combien de temps ça prend ?
+Ungefähr zwei Wochen.|Environ deux semaines.
+Was kostet ein Brief nach Frankreich?|Combien coûte une lettre pour la France ?
+Ich habe einen Brief vom Amt bekommen.|J'ai reçu une lettre de l'administration.
+Können Sie mir helfen? Ich verstehe den Brief nicht.|Pouvez-vous m'aider ? Je ne comprends pas la lettre.
+Die Frist endet am Freitag.|Le délai se termine vendredi.
+Mein Visum ist bis Dezember gültig.|Mon visa est valable jusqu'en décembre.
+Ich muss meine Aufenthaltserlaubnis verlängern.|Je dois prolonger mon titre de séjour.
+Welche Unterlagen muss ich mitbringen?|Quels documents dois-je apporter ?
+Bringen Sie bitte ein Passfoto mit.|Apportez une photo d'identité, s'il vous plaît.
+Die Öffnungszeiten stehen auf der Website.|Les horaires d'ouverture sont sur le site.
+Das Amt ist am Mittwochnachmittag geschlossen.|L'administration est fermée le mercredi après-midi.""",
+"Handy, Computer und Internet": """Mein Handy ist kaputt.|Mon portable est cassé.
+Das Display ist gebrochen.|L'écran est cassé.
+Wie ist das WLAN-Passwort?|Quel est le mot de passe du wifi ?
+Das Internet ist heute sehr langsam.|Internet est très lent aujourd'hui.
+Ich lade gerade eine App herunter.|Je suis en train de télécharger une appli.
+Ich schicke dir die Datei per E-Mail.|Je t'envoie le fichier par e-mail.
+Der Anhang ist zu groß.|La pièce jointe est trop lourde.
+Hast du meine Nachricht gelesen?|As-tu lu mon message ?
+Ich habe mein Passwort vergessen.|J'ai oublié mon mot de passe.
+Mein Computer ist abgestürzt.|Mon ordinateur a planté.
+Hast du die Datei gespeichert?|As-tu enregistré le fichier ?
+Ich muss mein Handy aufladen.|Je dois recharger mon portable.
+Kannst du mir dein Ladekabel leihen?|Peux-tu me prêter ton câble de chargement ?
+Ich mache ein Videotelefonat mit meiner Mutter.|Je fais un appel vidéo avec ma mère.
+Ich benutze das Handy zu oft.|J'utilise trop souvent mon portable.
+Im Internet findet man fast alles.|Sur Internet, on trouve presque tout.
+Man darf nicht alles glauben, was im Internet steht.|Il ne faut pas croire tout ce qui est sur Internet.
+Ich kaufe manchmal online ein.|J'achète parfois en ligne.
+Das Paket kommt morgen an.|Le colis arrive demain.
+Ich programmiere eine kleine Website.|Je programme un petit site web.
+Ich drucke meinen Lebenslauf aus.|J'imprime mon CV.
+Der Drucker hat kein Papier mehr.|L'imprimante n'a plus de papier.
+Starte den Computer einfach neu.|Redémarre simplement l'ordinateur.
+Ohne Internet kann ich nicht arbeiten.|Sans Internet, je ne peux pas travailler.""",
+"Gefühle und Meinungen": """Ich freue mich sehr auf das Wochenende.|J'ai hâte d'être au week-end.
+Ich freue mich über dein Geschenk.|Ton cadeau me fait plaisir.
+Ich ärgere mich über den Stau.|Les embouteillages m'énervent.
+Ich habe Angst vor der Prüfung.|J'ai peur de l'examen.
+Mach dir keine Sorgen!|Ne t'inquiète pas !
+Ich bin stolz auf dich.|Je suis fier de toi.
+Ich bin ein bisschen nervös.|Je suis un peu nerveux.
+Heute bin ich gut gelaunt.|Aujourd'hui, je suis de bonne humeur.
+Ich vermisse meine Familie.|Ma famille me manque.
+Ich finde, dass Deutsch eine schöne Sprache ist.|Je trouve que l'allemand est une belle langue.
+Meiner Meinung nach ist das zu teuer.|À mon avis, c'est trop cher.
+Ich glaube, er hat recht.|Je crois qu'il a raison.
+Da bin ich anderer Meinung.|Là, je ne suis pas d'accord.
+Ich bin ganz deiner Meinung.|Je suis tout à fait de ton avis.
+Das finde ich gut.|Je trouve ça bien.
+Das gefällt mir überhaupt nicht.|Ça ne me plaît pas du tout.
+Es ist mir egal.|Ça m'est égal.
+Ich bin mir nicht sicher.|Je n'en suis pas sûr.
+Einerseits ist die Stadt schön, andererseits ist sie laut.|D'un côté la ville est belle, de l'autre elle est bruyante.
+Ich bin zufrieden mit meiner Arbeit.|Je suis satisfait de mon travail.
+Ich war sehr enttäuscht.|J'étais très déçu.
+Das ist eine gute Idee!|C'est une bonne idée !
+Ich hoffe, dass alles gut geht.|J'espère que tout se passera bien.
+Ich bin glücklich, dass du da bist.|Je suis heureux que tu sois là.""",
+"Vergleichen": """Berlin ist größer als Yaoundé.|Berlin est plus grand que Yaoundé.
+Der Zug ist schneller als der Bus.|Le train est plus rapide que le bus.
+Das Taxi ist teurer als der Bus.|Le taxi est plus cher que le bus.
+Mein Bruder ist genauso groß wie ich.|Mon frère est aussi grand que moi.
+Heute ist es wärmer als gestern.|Aujourd'hui, il fait plus chaud qu'hier.
+Ich trinke lieber Tee als Kaffee.|Je préfère le thé au café.
+Am liebsten trinke ich Wasser.|Ce que je préfère boire, c'est de l'eau.
+Fußball spiele ich gern, aber Basketball spiele ich lieber.|J'aime jouer au foot, mais je préfère le basket.
+Das ist das beste Restaurant der Stadt.|C'est le meilleur restaurant de la ville.
+Sie ist die netteste Kollegin im Team.|C'est la collègue la plus gentille de l'équipe.
+Der Winter in Deutschland ist viel kälter.|L'hiver en Allemagne est beaucoup plus froid.
+Diese Wohnung ist billiger, aber kleiner.|Cet appartement est moins cher, mais plus petit.
+Mein neues Handy ist besser als das alte.|Mon nouveau portable est meilleur que l'ancien.
+Deutsch ist schwieriger als Englisch.|L'allemand est plus difficile que l'anglais.
+Mit der Zeit wird es immer leichter.|Avec le temps, ça devient de plus en plus facile.
+Ich arbeite mehr als früher.|Je travaille plus qu'avant.
+Er verdient weniger als seine Frau.|Il gagne moins que sa femme.
+Das Wetter ist heute nicht so gut wie gestern.|Le temps n'est pas aussi bon aujourd'hui qu'hier.
+Welches Kleid gefällt dir besser?|Quelle robe te plaît le plus ?
+Das rote Kleid gefällt mir am besten.|C'est la robe rouge qui me plaît le plus.
+Je mehr ich übe, desto besser spreche ich.|Plus je m'entraîne, mieux je parle.
+Auf dem Land ist das Leben ruhiger als in der Stadt.|À la campagne, la vie est plus calme qu'en ville.
+Die Mieten in München sind am höchsten.|C'est à Munich que les loyers sont les plus élevés.
+Zu Fuß ist es am gesündesten.|À pied, c'est le plus sain.""",
+"Höflich bitten und Wünsche (Konjunktiv II)": """Könnten Sie mir bitte helfen?|Pourriez-vous m'aider, s'il vous plaît ?
+Würden Sie das Fenster schließen?|Pourriez-vous fermer la fenêtre ?
+Ich hätte gern einen Kaffee.|Je voudrais un café.
+Ich würde gern mehr Deutsch sprechen.|J'aimerais parler plus allemand.
+Hätten Sie einen Moment Zeit?|Auriez-vous un moment ?
+Könntest du mich morgen abholen?|Pourrais-tu venir me chercher demain ?
+Wäre es möglich, früher zu kommen?|Serait-il possible de venir plus tôt ?
+Dürfte ich Sie etwas fragen?|Pourrais-je vous demander quelque chose ?
+Wenn ich Zeit hätte, würde ich mehr reisen.|Si j'avais le temps, je voyagerais plus.
+Wenn ich reich wäre, würde ich ein Haus kaufen.|Si j'étais riche, j'achèterais une maison.
+Ich wäre gern Ingenieur.|J'aimerais être ingénieur.
+An deiner Stelle würde ich zum Arzt gehen.|À ta place, j'irais chez le médecin.
+Du solltest mehr schlafen.|Tu devrais dormir plus.
+Wir könnten am Samstag ins Kino gehen.|Nous pourrions aller au cinéma samedi.
+Das wäre super!|Ce serait super !
+Es wäre schön, wenn du kommst.|Ce serait bien que tu viennes.
+Ich würde lieber zu Hause bleiben.|Je préférerais rester à la maison.
+Hätte ich das nur gewusst!|Si seulement je l'avais su !
+Würden Sie mir die Rechnung schicken?|Pourriez-vous m'envoyer la facture ?
+Könnten Sie das bitte noch einmal erklären?|Pourriez-vous l'expliquer encore une fois ?
+Ich würde gern einen Termin machen.|Je voudrais prendre un rendez-vous.
+Was würdest du an meiner Stelle machen?|Que ferais-tu à ma place ?
+Ich hätte eine Frage zu meiner Rechnung.|J'aurais une question sur ma facture.
+Das würde mich sehr freuen.|Cela me ferait très plaisir.""",
+})
+
+# ---- v5.6 : VOCABULAIRE A2 (900+ mots du quotidien, classés par thème) ----
+_A2_VOCAB_RAW = {
+"Alltag & Haushalt": """der Alltag|le quotidien
+der Haushalt|le ménage, le foyer
+die Hausarbeit|les tâches ménagères
+der Staubsauger|l'aspirateur
+die Waschmaschine|la machine à laver
+der Trockner|le sèche-linge
+das Bügeleisen|le fer à repasser
+der Müll|les déchets
+der Mülleimer|la poubelle
+die Mülltonne|le conteneur à ordures
+der Besen|le balai
+der Lappen|le chiffon
+das Spülmittel|le liquide vaisselle
+die Spülmaschine|le lave-vaisselle
+der Schlüsselbund|le trousseau de clés
+die Glühbirne|l'ampoule
+die Batterie|la pile
+das Werkzeug|l'outil
+die Leiter|l'échelle
+der Eimer|le seau
+der Wecker|le réveil
+die Gewohnheit|l'habitude
+die Pflicht|l'obligation, le devoir
+ordentlich|ordonné
+unordentlich|désordonné
+sauber|propre
+schmutzig|sale
+erledigt|fait, terminé
+nötig|nécessaire
+praktisch|pratique""",
+"Wohnen & Umzug": """die Miete|le loyer
+der Vermieter|le propriétaire (bailleur)
+der Mieter|le locataire
+die Nebenkosten|les charges
+die Kaution|la caution
+der Mietvertrag|le bail
+die Anzeige|l'annonce
+die Besichtigung|la visite (d'un logement)
+der Umzug|le déménagement
+der Nachbar|le voisin
+die Nachbarin|la voisine
+das Erdgeschoss|le rez-de-chaussée
+der Stock|l'étage
+der Aufzug|l'ascenseur
+das Treppenhaus|la cage d'escalier
+der Keller|la cave
+der Dachboden|le grenier
+der Balkon|le balcon
+die Heizung|le chauffage
+der Strom|l'électricité
+das Möbelstück|le meuble
+der Teppich|le tapis
+der Vorhang|le rideau
+die Steckdose|la prise
+der Hausmeister|le concierge
+die Wohngemeinschaft (WG)|la colocation
+möbliert|meublé
+hell|clair, lumineux
+ruhig|calme
+zentral|central""",
+"Familie & Beziehungen": """die Verwandten|la famille, les proches
+die Eltern|les parents
+die Geschwister|les frères et sœurs
+der Onkel|l'oncle
+die Tante|la tante
+der Cousin|le cousin
+die Cousine|la cousine
+der Neffe|le neveu
+die Nichte|la nièce
+die Schwiegermutter|la belle-mère
+der Schwager|le beau-frère
+die Hochzeit|le mariage
+das Ehepaar|le couple marié
+der Ehemann|le mari
+die Ehefrau|l'épouse
+der Partner|le partenaire
+die Beziehung|la relation
+die Freundschaft|l'amitié
+die Liebe|l'amour
+die Scheidung|le divorce
+ledig|célibataire
+verheiratet|marié
+geschieden|divorcé
+verwitwet|veuf
+die Kindheit|l'enfance
+die Jugend|la jeunesse
+das Baby|le bébé
+der Zwilling|le jumeau
+die Erziehung|l'éducation
+der Respekt|le respect""",
+"Körper & Gesundheit": """die Gesundheit|la santé
+die Krankheit|la maladie
+der Schmerz|la douleur
+die Kopfschmerzen|le mal de tête
+die Bauchschmerzen|le mal de ventre
+die Halsschmerzen|le mal de gorge
+der Husten|la toux
+der Schnupfen|le rhume
+die Erkältung|le refroidissement
+die Grippe|la grippe
+das Fieber|la fièvre
+die Allergie|l'allergie
+die Verletzung|la blessure
+die Wunde|la plaie
+das Pflaster|le pansement
+die Salbe|la pommade
+die Tablette|le comprimé
+das Rezept|l'ordonnance, la recette
+die Apotheke|la pharmacie
+die Praxis|le cabinet médical
+die Sprechstunde|les heures de consultation
+der Termin|le rendez-vous
+die Versichertenkarte|la carte d'assuré
+die Krankenkasse|la caisse d'assurance maladie
+der Rücken|le dos
+das Knie|le genou
+der Zahn|la dent
+die Haut|la peau
+gesund|en bonne santé
+krank|malade""",
+"Beim Arzt & Notfall": """der Notfall|l'urgence
+der Notruf|l'appel d'urgence
+der Krankenwagen|l'ambulance
+das Krankenhaus|l'hôpital
+die Notaufnahme|les urgences (service)
+der Hausarzt|le médecin traitant
+der Zahnarzt|le dentiste
+der Facharzt|le spécialiste
+die Krankmeldung|l'arrêt maladie
+die Untersuchung|l'examen médical
+die Spritze|la piqûre
+die Impfung|la vaccination
+die Operation|l'opération
+der Unfall|l'accident
+die Blutprobe|la prise de sang
+der Blutdruck|la tension artérielle
+die Nebenwirkung|l'effet secondaire
+die Dosis|la dose
+der Patient|le patient
+die Krankenschwester|l'infirmière
+die Schwangerschaft|la grossesse
+schwindlig|qui a des vertiges
+müde|fatigué
+schwach|faible
+übel|nauséeux
+erkältet|enrhumé
+verletzt|blessé
+dringend|urgent
+nüchtern|à jeun
+gute Besserung|bon rétablissement""",
+"Essen & Kochen": """die Zutat|l'ingrédient
+das Gericht|le plat
+die Vorspeise|l'entrée
+die Hauptspeise|le plat principal
+die Nachspeise|le dessert
+die Beilage|l'accompagnement
+der Reis|le riz
+die Nudeln|les pâtes
+die Kartoffel|la pomme de terre
+das Gemüse|les légumes
+die Zwiebel|l'oignon
+der Knoblauch|l'ail
+die Paprika|le poivron
+die Bohne|le haricot
+das Rindfleisch|le bœuf
+das Hähnchen|le poulet
+der Fisch|le poisson
+das Ei|l'œuf
+das Mehl|la farine
+das Öl|l'huile
+der Pfeffer|le poivre
+das Gewürz|l'épice
+die Pfanne|la poêle
+der Topf|la casserole
+der Backofen|le four
+lecker|délicieux
+scharf|piquant
+salzig|salé
+süß|sucré
+frisch|frais""",
+"Restaurant & Café": """die Speisekarte|le menu, la carte
+die Getränkekarte|la carte des boissons
+der Kellner|le serveur
+die Kellnerin|la serveuse
+die Bestellung|la commande
+die Rechnung|l'addition
+das Trinkgeld|le pourboire
+der Tisch für zwei|la table pour deux
+die Reservierung|la réservation
+das Besteck|les couverts
+die Gabel|la fourchette
+das Messer|le couteau
+der Löffel|la cuillère
+die Serviette|la serviette (de table)
+der Teller|l'assiette
+die Tasse|la tasse
+das Glas|le verre
+die Flasche|la bouteille
+das Mineralwasser|l'eau minérale
+der Saft|le jus
+das Bier|la bière
+der Wein|le vin
+die Portion|la portion
+das Tagesgericht|le plat du jour
+vegetarisch|végétarien
+satt|rassasié
+hungrig|affamé
+durstig|assoiffé
+zusammen|ensemble (payer)
+getrennt|séparément (payer)""",
+"Einkaufen & Geld": """das Geschäft|le magasin
+der Supermarkt|le supermarché
+der Markt|le marché
+die Bäckerei|la boulangerie
+die Metzgerei|la boucherie
+das Kaufhaus|le grand magasin
+die Kasse|la caisse
+der Kassenzettel|le ticket de caisse
+das Angebot|l'offre, la promotion
+der Rabatt|la remise
+der Preis|le prix
+das Kleingeld|la monnaie
+der Geldschein|le billet
+die Münze|la pièce
+das Bargeld|l'argent liquide
+die Kreditkarte|la carte de crédit
+der Einkaufswagen|le chariot
+die Tüte|le sac (plastique)
+die Packung|le paquet
+die Dose|la boîte (de conserve)
+das Kilo|le kilo
+das Pfund|la livre (500 g)
+die Größe|la taille
+die Quittung|le reçu
+die Garantie|la garantie
+der Umtausch|l'échange
+billig|bon marché
+teuer|cher
+günstig|avantageux
+kostenlos|gratuit""",
+"Kleidung & Aussehen": """die Kleidung|les vêtements
+der Anzug|le costume
+das Kleid|la robe
+der Rock|la jupe
+die Bluse|le chemisier
+das Hemd|la chemise
+der Pullover|le pull
+die Jacke|la veste
+der Mantel|le manteau
+die Hose|le pantalon
+die Jeans|le jean
+der Schal|l'écharpe
+die Mütze|le bonnet
+der Handschuh|le gant
+der Gürtel|la ceinture
+die Socke|la chaussette
+der Stiefel|la botte
+der Turnschuh|la basket
+die Umkleidekabine|la cabine d'essayage
+das Muster|le motif
+gestreift|rayé
+kariert|à carreaux
+eng|serré
+weit|large
+bequem|confortable
+modern|moderne
+elegant|élégant
+die Brille|les lunettes
+der Bart|la barbe
+die Frisur|la coiffure""",
+"Arbeit & Beruf": """der Beruf|le métier
+die Stelle|le poste, l'emploi
+die Stellenanzeige|l'offre d'emploi
+die Bewerbung|la candidature
+der Lebenslauf|le CV
+das Zeugnis|le certificat, le bulletin
+das Vorstellungsgespräch|l'entretien d'embauche
+der Arbeitgeber|l'employeur
+der Arbeitnehmer|l'employé, le salarié
+der Kollege|le collègue
+die Kollegin|la collègue
+der Chef|le chef
+die Chefin|la cheffe
+das Gehalt|le salaire
+der Lohn|la paie
+die Überstunde|l'heure supplémentaire
+die Schicht|le poste, l'équipe (horaire)
+die Teilzeit|le temps partiel
+die Vollzeit|le temps plein
+der Vertrag|le contrat
+die Kündigung|le licenciement, la démission
+der Urlaub|les congés, les vacances
+die Besprechung|la réunion
+die Firma|l'entreprise
+die Abteilung|le service, le département
+die Erfahrung|l'expérience
+die Ausbildung|la formation professionnelle
+der Azubi|l'apprenti
+selbstständig|indépendant
+arbeitslos|au chômage""",
+"Schule & Lernen": """die Schule|l'école
+der Unterricht|le cours, l'enseignement
+das Fach|la matière
+die Hausaufgabe|le devoir
+die Prüfung|l'examen
+die Note|la note
+das Zeugnis|le bulletin
+die Klasse|la classe
+der Schüler|l'élève
+die Lehrerin|la professeure
+der Kurs|le cours (formation)
+die Pause|la pause, la récréation
+die Tafel|le tableau
+das Heft|le cahier
+das Wörterbuch|le dictionnaire
+die Übung|l'exercice
+die Grammatik|la grammaire
+der Wortschatz|le vocabulaire
+die Aussprache|la prononciation
+der Fehler|la faute, l'erreur
+die Universität|l'université
+das Studium|les études
+der Abschluss|le diplôme
+die Anmeldung|l'inscription
+die Gebühr|les frais
+fleißig|travailleur, appliqué
+faul|paresseux
+schwierig|difficile
+leicht|facile
+bestanden|réussi (examen)""",
+"Freizeit & Hobbys": """die Freizeit|le temps libre
+das Hobby|le loisir
+der Verein|le club, l'association
+die Mannschaft|l'équipe
+das Training|l'entraînement
+das Spiel|le match, le jeu
+das Turnier|le tournoi
+das Fitnessstudio|la salle de sport
+das Schwimmbad|la piscine
+der Ausflug|l'excursion
+die Wanderung|la randonnée
+das Konzert|le concert
+die Ausstellung|l'exposition
+das Theater|le théâtre
+die Eintrittskarte|le billet d'entrée
+der Eintritt|l'entrée (prix)
+die Veranstaltung|l'événement
+das Museum|le musée
+der Roman|le roman
+das Gedicht|le poème
+die Zeitschrift|le magazine
+das Videospiel|le jeu vidéo
+die Gitarre|la guitare
+das Instrument|l'instrument
+der Chor|la chorale
+die Kamera|l'appareil photo
+spannend|captivant
+langweilig|ennuyeux
+lustig|drôle
+entspannend|relaxant""",
+"Reisen & Urlaub": """die Reise|le voyage
+das Reisebüro|l'agence de voyages
+das Ticket|le billet
+die Fahrkarte|le billet (train, bus)
+der Reisepass|le passeport
+das Visum|le visa
+der Koffer|la valise
+das Gepäck|les bagages
+der Flughafen|l'aéroport
+der Flug|le vol
+die Abfahrt|le départ
+die Ankunft|l'arrivée
+die Verspätung|le retard
+das Hotel|l'hôtel
+das Einzelzimmer|la chambre simple
+das Doppelzimmer|la chambre double
+die Übernachtung|la nuitée
+die Halbpension|la demi-pension
+die Jugendherberge|l'auberge de jeunesse
+der Campingplatz|le camping
+die Sehenswürdigkeit|le monument, la curiosité
+der Strand|la plage
+das Meer|la mer
+die Insel|l'île
+der Stadtplan|le plan de la ville
+die Reiseleiterin|la guide
+das Souvenir|le souvenir
+die Grenze|la frontière
+ausgebucht|complet
+pünktlich|à l'heure""",
+"Verkehr & Stadt": """der Verkehr|la circulation
+der Stau|l'embouteillage
+die Ampel|le feu de circulation
+die Kreuzung|le carrefour
+die Haltestelle|l'arrêt
+der Bahnsteig|le quai
+das Gleis|la voie
+der Fahrplan|l'horaire
+die Straßenbahn|le tramway
+die U-Bahn|le métro
+der Fahrradweg|la piste cyclable
+der Fußgänger|le piéton
+der Parkplatz|la place de parking
+das Parkhaus|le parking (couvert)
+die Tankstelle|la station-service
+der Führerschein|le permis de conduire
+die Autobahn|l'autoroute
+die Umleitung|la déviation
+die Baustelle|le chantier
+die Brücke|le pont
+der Platz|la place
+die Ecke|le coin
+das Rathaus|la mairie
+die Post|la poste
+die Polizei|la police
+die Kirche|l'église
+geradeaus|tout droit
+links|à gauche
+rechts|à droite
+gegenüber|en face""",
+"Behörden & Bank": """das Amt|l'administration, l'office
+die Behörde|l'autorité administrative
+das Formular|le formulaire
+der Antrag|la demande (officielle)
+die Unterschrift|la signature
+der Ausweis|la carte d'identité
+die Aufenthaltserlaubnis|le titre de séjour
+die Anmeldung|la déclaration de domicile
+das Bürgerbüro|le bureau des citoyens
+die Wartenummer|le numéro d'attente
+der Schalter|le guichet
+die Bank|la banque
+das Konto|le compte
+die Kontonummer|le numéro de compte
+die Überweisung|le virement
+der Geldautomat|le distributeur de billets
+die Gebühr|les frais
+die Steuer|l'impôt
+die Versicherung|l'assurance
+der Vertrag|le contrat
+die Frist|le délai
+das Dokument|le document
+die Kopie|la copie
+die Bescheinigung|l'attestation
+der Stempel|le tampon
+die Öffnungszeiten|les horaires d'ouverture
+gültig|valable
+abgelaufen|expiré
+persönlich|en personne
+beglaubigt|certifié conforme""",
+"Kommunikation & Medien": """die Nachricht|le message, la nouvelle
+die Sprachnachricht|le message vocal
+der Anruf|l'appel
+der Anrufbeantworter|le répondeur
+die Mailbox|la messagerie vocale
+das Smartphone|le smartphone
+das Ladekabel|le câble de chargement
+der Akku|la batterie (rechargeable)
+das WLAN|le wifi
+das Passwort|le mot de passe
+die App|l'application
+der Bildschirm|l'écran
+die Tastatur|le clavier
+der Drucker|l'imprimante
+die Datei|le fichier
+der Anhang|la pièce jointe
+der Betreff|l'objet (e-mail)
+der Absender|l'expéditeur
+der Empfänger|le destinataire
+die Zeitung|le journal
+die Nachrichten|les informations (TV)
+das Programm|le programme
+die Sendung|l'émission
+die Werbung|la publicité
+das Netz|le réseau
+die Verbindung|la connexion
+online|en ligne
+digital|numérique
+erreichbar|joignable
+besetzt|occupé (ligne)""",
+"Wetter & Natur": """das Wetter|le temps (météo)
+die Wettervorhersage|la météo (prévisions)
+die Temperatur|la température
+der Grad|le degré
+die Sonne|le soleil
+der Regen|la pluie
+der Schnee|la neige
+der Wind|le vent
+das Gewitter|l'orage
+der Blitz|l'éclair
+der Donner|le tonnerre
+die Wolke|le nuage
+der Nebel|le brouillard
+die Hitze|la chaleur
+die Kälte|le froid
+die Jahreszeit|la saison
+der Frühling|le printemps
+der Herbst|l'automne
+die Regenzeit|la saison des pluies
+die Trockenzeit|la saison sèche
+der Wald|la forêt
+der Fluss|le fleuve, la rivière
+der See|le lac
+der Berg|la montagne
+das Tal|la vallée
+die Wiese|la prairie
+das Tier|l'animal
+die Pflanze|la plante
+sonnig|ensoleillé
+bewölkt|nuageux""",
+"Umwelt": """die Umwelt|l'environnement
+der Umweltschutz|la protection de l'environnement
+das Klima|le climat
+der Klimawandel|le changement climatique
+die Energie|l'énergie
+die Solarenergie|l'énergie solaire
+das Plastik|le plastique
+die Verpackung|l'emballage
+der Abfall|les déchets
+das Recycling|le recyclage
+der Biomüll|les déchets organiques
+das Altpapier|les vieux papiers
+das Altglas|le verre usagé
+die Luft|l'air
+das Wasser|l'eau
+die Verschmutzung|la pollution
+der Verbrauch|la consommation
+die Natur|la nature
+die Zukunft|l'avenir
+das Fahrrad|le vélo
+der Bus|le bus
+die Bahn|le train
+nachhaltig|durable
+umweltfreundlich|écologique
+sparsam|économe
+schädlich|nocif
+sauber|propre
+erneuerbar|renouvelable
+wiederverwendbar|réutilisable
+regional|local, régional""",
+"Gefühle & Charakter": """das Gefühl|le sentiment
+die Freude|la joie
+die Angst|la peur
+der Ärger|la colère, les ennuis
+die Sorge|le souci
+die Hoffnung|l'espoir
+die Geduld|la patience
+die Laune|l'humeur
+der Stress|le stress
+die Überraschung|la surprise
+glücklich|heureux
+traurig|triste
+wütend|furieux
+nervös|nerveux
+stolz|fier
+zufrieden|satisfait
+enttäuscht|déçu
+überrascht|surpris
+neugierig|curieux
+ehrlich|honnête
+zuverlässig|fiable
+pünktlich|ponctuel
+geduldig|patient
+ungeduldig|impatient
+freundlich|aimable
+höflich|poli
+schüchtern|timide
+selbstbewusst|sûr de soi
+hilfsbereit|serviable
+ernst|sérieux""",
+"Feste & Feiern": """das Fest|la fête
+die Feier|la célébration
+die Party|la fête (soirée)
+die Einladung|l'invitation
+der Gast|l'invité
+der Gastgeber|l'hôte
+der Geburtstag|l'anniversaire
+das Geschenk|le cadeau
+die Überraschung|la surprise
+die Torte|le gâteau (à la crème)
+die Kerze|la bougie
+der Glückwunsch|la félicitation
+die Hochzeit|le mariage
+die Taufe|le baptême
+Weihnachten|Noël
+Ostern|Pâques
+Silvester|la Saint-Sylvestre
+das Neujahr|le Nouvel An
+der Feiertag|le jour férié
+das Feuerwerk|le feu d'artifice
+die Musik|la musique
+der Tanz|la danse
+die Dekoration|la décoration
+das Familienfest|la fête de famille
+der Jahrestag|l'anniversaire (d'un événement)
+das Jubiläum|le jubilé
+Herzlichen Glückwunsch!|Félicitations ! / Joyeux anniversaire !
+Frohe Weihnachten!|Joyeux Noël !
+Prost!|Santé !
+feierlich|solennel""",
+"Zeit & Termine": """der Termin|le rendez-vous
+der Kalender|l'agenda, le calendrier
+die Verabredung|le rendez-vous (entre amis)
+die Uhrzeit|l'heure
+die Viertelstunde|le quart d'heure
+die halbe Stunde|la demi-heure
+der Vormittag|la matinée
+der Mittag|le midi
+der Nachmittag|l'après-midi
+die Mitternacht|minuit
+das Wochenende|le week-end
+der Werktag|le jour ouvrable
+der Monat|le mois
+das Jahrhundert|le siècle
+die Vergangenheit|le passé
+die Gegenwart|le présent
+die Zukunft|le futur
+vorgestern|avant-hier
+übermorgen|après-demain
+damals|à l'époque
+früher|autrefois
+neulich|récemment
+bald|bientôt
+sofort|tout de suite
+inzwischen|entre-temps
+rechtzeitig|à temps
+pünktlich|à l'heure
+spät|tard
+früh|tôt
+zuletzt|en dernier""",
+"Sport & Fitness": """der Sport|le sport
+die Sportart|la discipline sportive
+der Fußball|le football
+der Basketball|le basket
+das Tennis|le tennis
+das Laufen|la course à pied
+das Radfahren|le vélo (sport)
+das Schwimmen|la natation
+das Yoga|le yoga
+der Trainer|l'entraîneur
+der Spieler|le joueur
+der Sieg|la victoire
+die Niederlage|la défaite
+das Tor|le but
+der Ball|le ballon
+das Stadion|le stade
+der Sportplatz|le terrain de sport
+die Halle|la salle (de sport)
+das Rennen|la course
+der Wettkampf|la compétition
+die Meisterschaft|le championnat
+die Kondition|la condition physique
+die Bewegung|le mouvement, l'exercice
+der Muskel|le muscle
+fit|en forme
+sportlich|sportif
+schnell|rapide
+langsam|lent
+stark|fort
+anstrengend|fatigant""",
+"Technik & Werkstatt": """die Technik|la technique
+die Maschine|la machine
+das Gerät|l'appareil
+der Motor|le moteur
+das Ersatzteil|la pièce de rechange
+die Schraube|la vis
+der Schraubenzieher|le tournevis
+die Zange|la pince
+der Bohrer|la perceuse
+das Kabel|le câble
+der Stecker|la fiche (électrique)
+der Schalter|l'interrupteur
+die Anleitung|le mode d'emploi
+die Reparatur|la réparation
+die Wartung|l'entretien
+der Defekt|la panne, le défaut
+die Werkstatt|l'atelier, le garage
+die Sicherheit|la sécurité
+der Helm|le casque
+die Handschuhe|les gants
+die Schutzbrille|les lunettes de protection
+das Material|le matériau
+das Metall|le métal
+das Holz|le bois
+der Kunststoff|le plastique (matière)
+kaputt|cassé
+defekt|défectueux
+gefährlich|dangereux
+genau|précis
+automatisch|automatique""",
+"Eigenschaften & Gegenteile": """groß|grand
+klein|petit
+lang|long
+kurz|court
+breit|large
+schmal|étroit
+hoch|haut
+tief|profond
+schwer|lourd, difficile
+leicht|léger, facile
+voll|plein
+leer|vide
+laut|bruyant, fort
+leise|doux, silencieux
+nass|mouillé
+trocken|sec
+weich|mou, doux
+hart|dur
+alt|vieux
+neu|neuf
+jung|jeune
+reich|riche
+arm|pauvre
+dick|gros, épais
+dünn|mince
+richtig|juste, correct
+falsch|faux
+möglich|possible
+unmöglich|impossible
+wichtig|important""",
+"Meinung & Diskussion": """die Meinung|l'opinion
+der Vorteil|l'avantage
+der Nachteil|l'inconvénient
+das Argument|l'argument
+der Grund|la raison
+das Beispiel|l'exemple
+der Vorschlag|la proposition
+die Idee|l'idée
+die Lösung|la solution
+das Problem|le problème
+die Entscheidung|la décision
+die Erfahrung|l'expérience
+meiner Meinung nach|à mon avis
+ich finde|je trouve
+ich glaube|je crois
+ich denke|je pense
+einerseits|d'un côté
+andererseits|d'un autre côté
+deshalb|c'est pourquoi
+trotzdem|malgré tout
+außerdem|en outre
+zum Beispiel|par exemple
+natürlich|bien sûr
+vielleicht|peut-être
+sicher|sûr, certainement
+wahrscheinlich|probablement
+einverstanden|d'accord
+richtig|juste
+der gleichen Meinung sein|être du même avis
+dagegen sein|être contre""",
+"Wichtige Wörter A2 (Verbindungen)": """weil|parce que
+dass|que
+wenn|quand, si
+ob|si (question indirecte)
+obwohl|bien que
+als|quand (passé, une fois)
+während|pendant (que)
+bevor|avant que
+nachdem|après que
+damit|pour que
+denn|car
+sondern|mais (au contraire)
+entweder … oder|soit … soit
+sowohl … als auch|aussi bien … que
+weder … noch|ni … ni
+zuerst|d'abord
+dann|ensuite
+danach|après cela
+später|plus tard
+schließlich|finalement
+plötzlich|soudain
+endlich|enfin
+sogar|même
+fast|presque
+ziemlich|assez
+genug|assez (suffisamment)
+besonders|particulièrement
+eigentlich|en fait
+wirklich|vraiment
+leider|malheureusement""",
+"Gebäude & Orte": """das Gebäude|le bâtiment
+das Hochhaus|la tour (immeuble)
+die Wohnung|l'appartement
+das Einfamilienhaus|la maison individuelle
+das Büro|le bureau
+die Fabrik|l'usine
+das Lager|l'entrepôt
+der Laden|la boutique
+die Apotheke|la pharmacie
+die Bibliothek|la bibliothèque
+der Kindergarten|l'école maternelle
+das Gymnasium|le lycée
+die Kantine|la cantine
+das Restaurant|le restaurant
+die Kneipe|le bistrot
+der Friseursalon|le salon de coiffure
+die Reinigung|le pressing
+das Kino|le cinéma
+der Park|le parc
+der Spielplatz|l'aire de jeux
+der Friedhof|le cimetière
+der Bahnhof|la gare
+der Hafen|le port
+das Zentrum|le centre
+der Vorort|la banlieue
+das Dorf|le village
+die Gegend|la région, le coin
+die Umgebung|les environs
+der Eingang|l'entrée
+der Ausgang|la sortie""",
+"Lebensmittel & Getränke": """das Brot|le pain
+das Brötchen|le petit pain
+die Butter|le beurre
+der Käse|le fromage
+die Wurst|la saucisse, la charcuterie
+der Schinken|le jambon
+der Joghurt|le yaourt
+die Sahne|la crème
+der Quark|le fromage blanc
+das Müsli|le muesli
+die Marmelade|la confiture
+der Honig|le miel
+der Zucker|le sucre
+das Salz|le sel
+die Banane|la banane
+die Ananas|l'ananas
+die Mango|la mangue
+die Orange|l'orange
+die Zitrone|le citron
+die Erdbeere|la fraise
+die Tomate|la tomate
+die Gurke|le concombre
+der Salat|la salade
+der Kaffee|le café
+der Tee|le thé
+die Milch|le lait
+die Limonade|la limonade
+der Kakao|le chocolat chaud
+die Süßigkeit|la sucrerie
+der Snack|l'en-cas""",
+"Ausdrücke im Alltag": """Wie bitte?|Pardon ? (je n'ai pas compris)
+Keine Ahnung.|Aucune idée.
+Das macht nichts.|Ce n'est pas grave.
+Kein Problem.|Pas de problème.
+Gern geschehen.|Avec plaisir. / De rien.
+Das stimmt.|C'est vrai.
+Das stimmt nicht.|Ce n'est pas vrai.
+Viel Glück!|Bonne chance !
+Viel Erfolg!|Bon succès !
+Schönes Wochenende!|Bon week-end !
+Gute Reise!|Bon voyage !
+Alles klar.|D'accord. / Tout est clair.
+Moment, bitte.|Un instant, s'il vous plaît.
+Ich bin dran.|C'est mon tour.
+Wer ist dran?|C'est à qui ?
+Es tut mir leid.|Je suis désolé.
+Macht nichts.|Pas grave.
+Na klar!|Bien sûr !
+Genau!|Exactement !
+Schade!|Dommage !
+Wie schade!|Quel dommage !
+Ach so!|Ah, je vois !
+Echt?|Vraiment ?
+Toll!|Génial !
+Das ist mir egal.|Ça m'est égal.
+Ich habe es eilig.|Je suis pressé.
+Bis später!|À plus tard !
+Mach's gut!|Bonne continuation !
+Pass auf!|Fais attention !
+Lass uns gehen!|Allons-y !""",
+"Personen & Berufe": """der Mensch|l'être humain
+die Person|la personne
+der Erwachsene|l'adulte
+der Jugendliche|l'adolescent
+der Rentner|le retraité
+der Ausländer|l'étranger
+der Einwohner|l'habitant
+der Bürger|le citoyen
+der Kunde|le client
+der Verkäufer|le vendeur
+der Handwerker|l'artisan
+der Elektriker|l'électricien
+der Mechaniker|le mécanicien
+der Koch|le cuisinier
+der Bäcker|le boulanger
+der Tischler|le menuisier
+der Krankenpfleger|l'infirmier
+der Polizist|le policier
+der Feuerwehrmann|le pompier
+der Fahrer|le chauffeur
+der Ingenieur|l'ingénieur
+der Programmierer|le programmeur
+der Anwalt|l'avocat
+der Journalist|le journaliste
+der Bauer|l'agriculteur
+der Friseur|le coiffeur
+der Lehrer|l'enseignant
+der Student|l'étudiant
+der Praktikant|le stagiaire
+der Nachbar|le voisin""",
+"Reise nach Deutschland": """das Ausland|l'étranger (pays)
+die Heimat|le pays natal
+die Botschaft|l'ambassade
+der Termin bei der Botschaft|le rendez-vous à l'ambassade
+der Sprachkurs|le cours de langue
+das Sprachzertifikat|le certificat de langue
+die Anerkennung|la reconnaissance (diplôme)
+die Übersetzung|la traduction
+die Unterkunft|le logement
+das Wohnheim|la résidence (foyer)
+die Krankenversicherung|l'assurance maladie
+das Sperrkonto|le compte bloqué
+die Ankunft|l'arrivée
+die Integration|l'intégration
+die Kultur|la culture
+die Sprache|la langue
+der Dialekt|le dialecte
+die Gewohnheit|l'habitude
+das Heimweh|le mal du pays
+die Pünktlichkeit|la ponctualité
+die Regel|la règle
+die Ruhezeit|les heures de repos
+die Mülltrennung|le tri des déchets
+der Ausbildungsvertrag|le contrat de formation
+der Betrieb|l'entreprise (formatrice)
+die Berufsschule|l'école professionnelle
+der Ausbilder|le formateur
+fremd|étranger, inconnu
+neu|nouveau
+willkommen|bienvenu""",
+}
+A2_VOCAB = {k: [tuple(x.strip() for x in l.split("|", 1)) for l in v.strip().splitlines() if "|" in l] for k, v in _A2_VOCAB_RAW.items()}
+_seen = set()
+for _k in list(A2_VOCAB):
+    A2_VOCAB[_k] = [w for w in A2_VOCAB[_k] if not (w[0] in _seen or _seen.add(w[0]))]
+
+# ---- v5.6 : DIALOGUES DU QUOTIDIEN A2 (40 dialogues) ----
+# Chaque ligne : « A|allemand|français » ou « B|allemand|français »
+_A2_DIAL_RAW = {
+"Beim Bäcker": """A|Guten Morgen! Was darf es sein?|Bonjour ! Que désirez-vous ?
+B|Guten Morgen! Ich hätte gern vier Brötchen und ein Vollkornbrot.|Bonjour ! Je voudrais quatre petits pains et un pain complet.
+A|Geschnitten oder am Stück?|Tranché ou entier ?
+B|Geschnitten, bitte.|Tranché, s'il vous plaît.
+A|Sonst noch etwas?|Autre chose ?
+B|Ja, zwei Stück Apfelkuchen.|Oui, deux parts de tarte aux pommes.
+A|Das macht neun Euro zwanzig.|Ça fait neuf euros vingt.
+B|Hier, bitte. Stimmt so.|Voilà. Gardez la monnaie.""",
+"Eine Wohnung besichtigen": """A|Guten Tag, ich habe wegen der Wohnung angerufen.|Bonjour, j'ai appelé au sujet de l'appartement.
+B|Ah ja, kommen Sie herein. Hier ist das Wohnzimmer.|Ah oui, entrez. Voici le salon.
+A|Das Zimmer ist schön hell. Wie hoch ist die Miete?|La pièce est bien lumineuse. Quel est le loyer ?
+B|Sechshundert Euro warm, mit Nebenkosten.|Six cents euros charges comprises.
+A|Gibt es auch einen Keller?|Y a-t-il aussi une cave ?
+B|Ja, und einen Fahrradraum im Hof.|Oui, et un local à vélos dans la cour.
+A|Ab wann ist die Wohnung frei?|À partir de quand l'appartement est-il libre ?
+B|Ab dem ersten März. Möchten Sie das Formular ausfüllen?|À partir du premier mars. Voulez-vous remplir le formulaire ?""",
+"Termin beim Arzt": """A|Praxis Dr. Schulz, guten Tag.|Cabinet du Dr Schulz, bonjour.
+B|Guten Tag, ich brauche einen Termin. Ich habe seit gestern Fieber.|Bonjour, j'ai besoin d'un rendez-vous. J'ai de la fièvre depuis hier.
+A|Waren Sie schon einmal bei uns?|Êtes-vous déjà venu chez nous ?
+B|Nein, ich bin neu hier.|Non, je suis nouveau ici.
+A|Können Sie heute um elf Uhr kommen?|Pouvez-vous venir aujourd'hui à onze heures ?
+B|Ja, das geht. Muss ich etwas mitbringen?|Oui, c'est possible. Dois-je apporter quelque chose ?
+A|Bitte bringen Sie Ihre Versichertenkarte mit.|Apportez votre carte d'assuré, s'il vous plaît.
+B|Gut, vielen Dank. Bis später.|Bien, merci beaucoup. À plus tard.""",
+"In der Apotheke": """A|Guten Tag, ich habe starke Halsschmerzen.|Bonjour, j'ai très mal à la gorge.
+B|Haben Sie auch Fieber?|Avez-vous aussi de la fièvre ?
+A|Nein, aber ich huste ein bisschen.|Non, mais je tousse un peu.
+B|Ich empfehle Ihnen diese Lutschtabletten.|Je vous recommande ces pastilles à sucer.
+A|Wie oft muss ich sie nehmen?|Combien de fois dois-je les prendre ?
+B|Alle drei Stunden eine Tablette. Und trinken Sie viel Tee.|Une pastille toutes les trois heures. Et buvez beaucoup de thé.
+A|Was kostet das?|Combien ça coûte ?
+B|Sechs Euro fünfzig. Gute Besserung!|Six euros cinquante. Bon rétablissement !""",
+"Verabredung zum Kino": """A|Hast du am Freitag Zeit?|Tu as le temps vendredi ?
+B|Am Freitagabend schon. Warum?|Vendredi soir, oui. Pourquoi ?
+A|Wollen wir ins Kino gehen? Es gibt einen neuen Film.|On va au cinéma ? Il y a un nouveau film.
+B|Gute Idee! Um wie viel Uhr?|Bonne idée ! À quelle heure ?
+A|Der Film beginnt um zwanzig Uhr fünfzehn.|Le film commence à vingt heures quinze.
+B|Treffen wir uns um acht vor dem Kino?|On se retrouve à huit heures devant le cinéma ?
+A|Perfekt. Ich kaufe die Karten online.|Parfait. J'achète les billets en ligne.
+B|Super, dann bis Freitag!|Super, alors à vendredi !""",
+"Im Restaurant bestellen": """A|Guten Abend! Haben Sie reserviert?|Bonsoir ! Avez-vous réservé ?
+B|Ja, auf den Namen Ndongo, für zwei Personen.|Oui, au nom de Ndongo, pour deux personnes.
+A|Bitte, hier ist Ihr Tisch. Möchten Sie schon etwas trinken?|Voici votre table. Voulez-vous déjà boire quelque chose ?
+B|Zwei Apfelschorlen, bitte.|Deux jus de pomme pétillants, s'il vous plaît.
+A|Haben Sie schon gewählt?|Avez-vous choisi ?
+B|Ich nehme das Schnitzel mit Salat, und meine Freundin die Gemüsesuppe.|Je prends l'escalope avec salade, et mon amie la soupe de légumes.
+A|Sehr gern. Kommt sofort.|Très bien. Ça arrive tout de suite.
+B|Danke schön.|Merci beaucoup.""",
+"Die Rechnung bezahlen": """A|Entschuldigung, wir möchten bitte zahlen.|Excusez-moi, nous voudrions payer.
+B|Zusammen oder getrennt?|Ensemble ou séparément ?
+A|Zusammen, bitte. Ich lade dich ein.|Ensemble, s'il vous plaît. Je t'invite.
+B|Das macht zweiunddreißig Euro.|Ça fait trente-deux euros.
+A|Kann ich mit Karte bezahlen?|Puis-je payer par carte ?
+B|Ja, natürlich.|Oui, bien sûr.
+A|Machen Sie bitte fünfunddreißig.|Faites trente-cinq, s'il vous plaît.
+B|Vielen Dank und einen schönen Abend noch!|Merci beaucoup et bonne soirée !""",
+"Am Bahnhof": """A|Entschuldigung, wann fährt der nächste Zug nach Frankfurt?|Excusez-moi, quand part le prochain train pour Francfort ?
+B|Um vierzehn Uhr zehn von Gleis sieben.|À quatorze heures dix, voie sept.
+A|Muss ich umsteigen?|Dois-je changer ?
+B|Nein, der Zug fährt direkt.|Non, le train est direct.
+A|Wie lange dauert die Fahrt?|Combien de temps dure le trajet ?
+B|Ungefähr zwei Stunden.|Environ deux heures.
+A|Und was kostet eine Fahrkarte?|Et combien coûte un billet ?
+B|Neunundvierzig Euro, einfache Fahrt.|Quarante-neuf euros, aller simple.""",
+"Nach dem Weg fragen": """A|Entschuldigung, können Sie mir helfen? Ich suche die Post.|Excusez-moi, pouvez-vous m'aider ? Je cherche la poste.
+B|Die Post? Gehen Sie hier geradeaus bis zur Ampel.|La poste ? Allez tout droit jusqu'au feu.
+A|Und dann?|Et ensuite ?
+B|Dann links in die Bahnhofstraße. Die Post ist auf der rechten Seite.|Puis à gauche dans la Bahnhofstraße. La poste est sur la droite.
+A|Ist das weit?|C'est loin ?
+B|Nein, ungefähr zehn Minuten zu Fuß.|Non, environ dix minutes à pied.
+A|Vielen Dank!|Merci beaucoup !
+B|Gern geschehen.|Avec plaisir.""",
+"Kleidung umtauschen": """A|Guten Tag, ich möchte diese Hose umtauschen.|Bonjour, je voudrais échanger ce pantalon.
+B|Was ist denn das Problem?|Quel est le problème ?
+A|Sie ist mir zu klein.|Il est trop petit pour moi.
+B|Haben Sie den Kassenzettel dabei?|Avez-vous le ticket de caisse ?
+A|Ja, hier bitte.|Oui, voilà.
+B|Möchten Sie eine größere Größe oder das Geld zurück?|Voulez-vous une taille plus grande ou être remboursé ?
+A|Eine Nummer größer, bitte.|Une taille au-dessus, s'il vous plaît.
+B|Kein Problem, ich hole sie Ihnen.|Pas de problème, je vous l'apporte.""",
+"Am Telefon: Termin verschieben": """A|Firma Bergmann, Sie sprechen mit Frau Klein.|Entreprise Bergmann, Mme Klein à l'appareil.
+B|Guten Tag, hier ist Paul Mbarga. Ich habe morgen um neun einen Termin.|Bonjour, ici Paul Mbarga. J'ai un rendez-vous demain à neuf heures.
+A|Ja, ich sehe es. Was kann ich für Sie tun?|Oui, je vois. Que puis-je faire pour vous ?
+B|Leider bin ich krank. Kann ich den Termin verschieben?|Malheureusement je suis malade. Puis-je reporter le rendez-vous ?
+A|Natürlich. Passt Ihnen nächsten Dienstag um zehn?|Bien sûr. Mardi prochain à dix heures, cela vous convient ?
+B|Ja, das passt sehr gut.|Oui, cela me convient très bien.
+A|Gut, ich trage es ein. Gute Besserung!|Bien, je le note. Bon rétablissement !
+B|Danke, auf Wiederhören!|Merci, au revoir !""",
+"Ein Konto eröffnen": """A|Guten Tag, ich möchte ein Girokonto eröffnen.|Bonjour, je voudrais ouvrir un compte courant.
+B|Gern. Haben Sie Ihren Pass und Ihre Meldebescheinigung dabei?|Volontiers. Avez-vous votre passeport et votre attestation de domicile ?
+A|Ja, hier sind sie.|Oui, les voici.
+B|Möchten Sie auch eine Bankkarte?|Voulez-vous aussi une carte bancaire ?
+A|Ja, bitte. Kostet das Konto etwas?|Oui, s'il vous plaît. Le compte coûte-t-il quelque chose ?
+B|Für Auszubildende ist es kostenlos.|Pour les apprentis, il est gratuit.
+A|Super! Wann bekomme ich die Karte?|Super ! Quand vais-je recevoir la carte ?
+B|In ungefähr einer Woche per Post.|Dans une semaine environ, par la poste.""",
+"Beim Bürgerbüro": """A|Guten Tag, ich möchte mich anmelden. Ich bin neu in der Stadt.|Bonjour, je voudrais déclarer mon domicile. Je suis nouveau en ville.
+B|Haben Sie einen Termin?|Avez-vous un rendez-vous ?
+A|Ja, um zehn Uhr dreißig.|Oui, à dix heures trente.
+B|Ich brauche Ihren Pass und die Bestätigung vom Vermieter.|J'ai besoin de votre passeport et de l'attestation du propriétaire.
+A|Bitte schön.|Voilà.
+B|Danke. Unterschreiben Sie bitte hier.|Merci. Signez ici, s'il vous plaît.
+A|Bekomme ich eine Bescheinigung?|Est-ce que je reçois une attestation ?
+B|Ja, hier ist Ihre Meldebescheinigung. Gut aufbewahren!|Oui, voici votre attestation de domicile. Gardez-la bien !""",
+"Neue Kollegin": """A|Hallo, ich bin Lena. Bist du neu hier?|Salut, je suis Lena. Tu es nouveau ici ?
+B|Ja, heute ist mein erster Tag. Ich heiße Samuel.|Oui, c'est mon premier jour. Je m'appelle Samuel.
+A|Willkommen im Team! In welcher Abteilung arbeitest du?|Bienvenue dans l'équipe ! Dans quel service travailles-tu ?
+B|In der Technik. Ich mache eine Ausbildung als Mechatroniker.|À la technique. Je fais une formation de mécatronicien.
+A|Toll! Wenn du Fragen hast, kannst du mich immer fragen.|Génial ! Si tu as des questions, tu peux toujours me demander.
+B|Danke, das ist nett. Wo ist die Kantine?|Merci, c'est gentil. Où est la cantine ?
+A|Im Erdgeschoss. Wir essen um zwölf zusammen, komm doch mit!|Au rez-de-chaussée. Nous mangeons ensemble à midi, viens donc !
+B|Gern, bis dann!|Volontiers, à tout à l'heure !""",
+"Krankmeldung beim Chef": """A|Guten Morgen, Herr Wolf. Hier ist Amina.|Bonjour, M. Wolf. C'est Amina.
+B|Guten Morgen, Amina. Was ist los?|Bonjour, Amina. Que se passe-t-il ?
+A|Ich bin leider krank und kann heute nicht kommen.|Je suis malheureusement malade et je ne peux pas venir aujourd'hui.
+B|Oh, das tut mir leid. Waren Sie schon beim Arzt?|Oh, je suis désolé. Êtes-vous déjà allée chez le médecin ?
+A|Ich gehe um zehn Uhr hin.|J'y vais à dix heures.
+B|Gut. Schicken Sie mir bitte die Krankmeldung.|Bien. Envoyez-moi l'arrêt maladie, s'il vous plaît.
+A|Mache ich. Ich glaube, ich bin bis Freitag krank.|Je le ferai. Je pense être malade jusqu'à vendredi.
+B|Kein Problem. Gute Besserung!|Pas de problème. Bon rétablissement !""",
+"Wie war das Wochenende?": """A|Na, wie war dein Wochenende?|Alors, comment était ton week-end ?
+B|Sehr schön! Am Samstag war ich auf einer Hochzeit.|Très bien ! Samedi, j'étais à un mariage.
+A|Echt? Wer hat geheiratet?|Vraiment ? Qui s'est marié ?
+B|Meine Cousine. Wir haben bis drei Uhr getanzt.|Ma cousine. Nous avons dansé jusqu'à trois heures.
+A|Dann warst du am Sonntag bestimmt müde.|Alors tu étais sûrement fatigué dimanche.
+B|Ja, ich habe bis Mittag geschlafen. Und du?|Oui, j'ai dormi jusqu'à midi. Et toi ?
+A|Ich habe nur gelernt. Am Montag habe ich eine Prüfung.|J'ai seulement étudié. Lundi, j'ai un examen.
+B|Viel Glück! Du schaffst das.|Bonne chance ! Tu vas y arriver.""",
+"Einladung zum Geburtstag": """A|Hallo Tom, am Samstag feiere ich meinen Geburtstag. Kommst du?|Salut Tom, samedi je fête mon anniversaire. Tu viens ?
+B|Wie schön! Ja, ich komme gern. Wann geht es los?|Super ! Oui, je viens volontiers. Ça commence quand ?
+A|Um sieben Uhr bei mir zu Hause.|À sept heures chez moi.
+B|Soll ich etwas mitbringen?|Je dois apporter quelque chose ?
+A|Vielleicht einen Salat? Ich koche das Hauptgericht.|Peut-être une salade ? Je prépare le plat principal.
+B|Kein Problem. Wie viele Leute kommen?|Pas de problème. Combien de personnes viennent ?
+A|Ungefähr fünfzehn.|Environ quinze.
+B|Super, ich freue mich!|Super, je m'en réjouis !""",
+"Im Hotel einchecken": """A|Guten Abend, ich habe ein Zimmer reserviert. Mein Name ist Fouda.|Bonsoir, j'ai réservé une chambre. Je m'appelle Fouda.
+B|Herzlich willkommen, Herr Fouda. Ein Einzelzimmer für drei Nächte, richtig?|Bienvenue, M. Fouda. Une chambre simple pour trois nuits, c'est bien ça ?
+A|Ja, genau. Ist das Frühstück inklusive?|Oui, exactement. Le petit-déjeuner est-il compris ?
+B|Ja, von sieben bis zehn Uhr im Restaurant.|Oui, de sept à dix heures au restaurant.
+A|Gibt es WLAN im Zimmer?|Y a-t-il le wifi dans la chambre ?
+B|Ja, das Passwort steht auf der Karte.|Oui, le mot de passe est sur la carte.
+A|Danke. Bis wann muss ich auschecken?|Merci. Jusqu'à quand dois-je libérer la chambre ?
+B|Bis elf Uhr. Hier ist Ihr Schlüssel, Zimmer 214.|Jusqu'à onze heures. Voici votre clé, chambre 214.""",
+"Probleme im Hotelzimmer": """A|Entschuldigung, in meinem Zimmer funktioniert die Heizung nicht.|Excusez-moi, le chauffage ne marche pas dans ma chambre.
+B|Oh, das tut mir leid. Welche Zimmernummer haben Sie?|Oh, je suis désolé. Quel est votre numéro de chambre ?
+A|Zimmer 214. Und die Dusche ist auch kalt.|Chambre 214. Et la douche est froide aussi.
+B|Ich schicke sofort einen Techniker.|J'envoie tout de suite un technicien.
+A|Wie lange dauert das?|Combien de temps ça prend ?
+B|Etwa zwanzig Minuten. Oder möchten Sie ein anderes Zimmer?|Environ vingt minutes. Ou voulez-vous une autre chambre ?
+A|Ein anderes Zimmer wäre besser.|Une autre chambre serait mieux.
+B|Kein Problem. Sie bekommen Zimmer 305.|Pas de problème. Vous aurez la chambre 305.""",
+"Im Deutschkurs": """A|Entschuldigung, ich habe das nicht verstanden.|Excusez-moi, je n'ai pas compris.
+B|Kein Problem. Was genau verstehen Sie nicht?|Pas de problème. Qu'est-ce que vous ne comprenez pas exactement ?
+A|Wann benutzt man den Dativ?|Quand utilise-t-on le datif ?
+B|Zum Beispiel nach „mit“, „bei“ und „zu“: mit dem Bus.|Par exemple après « mit », « bei » et « zu » : mit dem Bus.
+A|Ah, jetzt verstehe ich. Danke!|Ah, maintenant je comprends. Merci !
+B|Machen Sie bitte die Übung auf Seite zwanzig.|Faites l'exercice de la page vingt, s'il vous plaît.
+A|Bis wann müssen wir die Hausaufgaben machen?|Pour quand devons-nous faire les devoirs ?
+B|Bis Donnerstag, bitte.|Pour jeudi, s'il vous plaît.""",
+"Einkaufen auf dem Markt": """A|Was kosten die Tomaten?|Combien coûtent les tomates ?
+B|Zwei Euro das Kilo. Sie sind ganz frisch.|Deux euros le kilo. Elles sont toutes fraîches.
+A|Dann nehme ich zwei Kilo.|Alors j'en prends deux kilos.
+B|Noch etwas? Die Mangos sind heute im Angebot.|Autre chose ? Les mangues sont en promotion aujourd'hui.
+A|Wie viel kosten sie?|Combien coûtent-elles ?
+B|Drei Stück für zwei Euro.|Trois pour deux euros.
+A|Gut, ich nehme drei. Was macht das zusammen?|Bien, j'en prends trois. Ça fait combien en tout ?
+B|Sechs Euro, bitte.|Six euros, s'il vous plaît.""",
+"Mit dem Nachbarn sprechen": """A|Guten Abend, Frau Becker. Haben Sie kurz Zeit?|Bonsoir, Mme Becker. Avez-vous un instant ?
+B|Ja, natürlich. Was gibt es?|Oui, bien sûr. Qu'y a-t-il ?
+A|Am Samstag mache ich eine kleine Party. Es wird vielleicht ein bisschen laut.|Samedi, je fais une petite fête. Ce sera peut-être un peu bruyant.
+B|Danke, dass Sie Bescheid sagen. Bis wann?|Merci de me prévenir. Jusqu'à quand ?
+A|Spätestens bis Mitternacht.|Jusqu'à minuit au plus tard.
+B|Das ist in Ordnung.|C'est d'accord.
+A|Sie sind auch herzlich eingeladen!|Vous êtes cordialement invitée aussi !
+B|Oh, wie nett! Vielleicht komme ich kurz vorbei.|Oh, c'est gentil ! Je passerai peut-être un moment.""",
+"Ein Paket abholen": """A|Guten Tag, ich möchte ein Paket abholen.|Bonjour, je voudrais retirer un colis.
+B|Haben Sie die Benachrichtigung dabei?|Avez-vous l'avis de passage ?
+A|Ja, hier. Ich war gestern nicht zu Hause.|Oui, voilà. Je n'étais pas à la maison hier.
+B|Und Ihren Ausweis, bitte.|Et votre pièce d'identité, s'il vous plaît.
+A|Bitte schön.|Voilà.
+B|Einen Moment, ich hole das Paket.|Un instant, je vais chercher le colis.
+B|So, hier ist es. Es ist ziemlich schwer.|Voilà, le voici. Il est assez lourd.
+A|Kein Problem, danke schön!|Pas de problème, merci beaucoup !""",
+"Das Handy ist kaputt": """A|Guten Tag, mein Handy funktioniert nicht mehr.|Bonjour, mon portable ne marche plus.
+B|Was ist passiert?|Que s'est-il passé ?
+A|Es ist mir gestern auf den Boden gefallen.|Il est tombé par terre hier.
+B|Das Display ist kaputt. Wir können es reparieren.|L'écran est cassé. Nous pouvons le réparer.
+A|Wie viel kostet die Reparatur?|Combien coûte la réparation ?
+B|Ungefähr neunzig Euro.|Environ quatre-vingt-dix euros.
+A|Und wie lange dauert es?|Et combien de temps ça prend ?
+B|Bis morgen Nachmittag. Sie bekommen eine SMS.|Jusqu'à demain après-midi. Vous recevrez un SMS.""",
+"Sport im Verein": """A|Ich möchte gern in Ihrem Fußballverein mitspielen.|J'aimerais jouer dans votre club de foot.
+B|Sehr gut! Haben Sie schon in einem Verein gespielt?|Très bien ! Avez-vous déjà joué dans un club ?
+A|Ja, in Kamerun, fünf Jahre lang.|Oui, au Cameroun, pendant cinq ans.
+B|Wir trainieren dienstags und donnerstags um achtzehn Uhr.|Nous nous entraînons le mardi et le jeudi à dix-huit heures.
+A|Das passt gut. Was kostet die Mitgliedschaft?|Ça tombe bien. Combien coûte l'adhésion ?
+B|Zehn Euro im Monat.|Dix euros par mois.
+A|Kann ich am Dienstag zum Probetraining kommen?|Puis-je venir à un entraînement d'essai mardi ?
+B|Natürlich. Bringen Sie Sportschuhe mit!|Bien sûr. Apportez des chaussures de sport !""",
+"Urlaubspläne": """A|Was machst du in den Ferien?|Que fais-tu pendant les vacances ?
+B|Ich fliege nach Hause zu meiner Familie.|Je rentre en avion voir ma famille.
+A|Wie lange bleibst du?|Combien de temps restes-tu ?
+B|Drei Wochen. Ich freue mich schon sehr.|Trois semaines. J'ai vraiment hâte.
+A|Hast du deine Familie lange nicht gesehen?|Tu n'as pas vu ta famille depuis longtemps ?
+B|Seit einem Jahr. Ich vermisse sie sehr.|Depuis un an. Elle me manque beaucoup.
+A|Ich bleibe hier und mache einen Sprachkurs.|Je reste ici et je fais un cours de langue.
+B|Das ist auch gut. Dann sprichst du nach den Ferien besser als ich!|C'est bien aussi. Après les vacances, tu parleras mieux que moi !""",
+"Wetter für morgen": """A|Weißt du, wie das Wetter morgen wird?|Tu sais quel temps il fera demain ?
+B|Laut Wetterbericht soll es regnen.|Selon la météo, il doit pleuvoir.
+A|Schade! Ich wollte grillen.|Dommage ! Je voulais faire un barbecue.
+B|Am Sonntag soll es wieder sonnig sein.|Dimanche, il doit refaire beau.
+A|Dann grillen wir lieber am Sonntag.|Alors on fera plutôt le barbecue dimanche.
+B|Gute Idee. Wen lädst du ein?|Bonne idée. Qui invites-tu ?
+A|Ein paar Kollegen und die Nachbarn.|Quelques collègues et les voisins.
+B|Ich bringe das Fleisch mit!|J'apporte la viande !""",
+"Vorstellungsgespräch": """A|Guten Tag, Herr Tchana. Bitte nehmen Sie Platz.|Bonjour, M. Tchana. Asseyez-vous, je vous prie.
+B|Vielen Dank für die Einladung.|Merci beaucoup pour l'invitation.
+A|Warum möchten Sie bei uns eine Ausbildung machen?|Pourquoi voulez-vous faire une formation chez nous ?
+B|Ihre Firma ist sehr modern und ich interessiere mich für Elektronik.|Votre entreprise est très moderne et je m'intéresse à l'électronique.
+A|Was sind Ihre Stärken?|Quels sont vos points forts ?
+B|Ich bin pünktlich, zuverlässig und lerne schnell.|Je suis ponctuel, fiable et j'apprends vite.
+A|Haben Sie noch Fragen an uns?|Avez-vous encore des questions pour nous ?
+B|Ja, wie viele Auszubildende haben Sie im ersten Jahr?|Oui, combien d'apprentis avez-vous en première année ?""",
+"Beim Friseur": """A|Guten Tag, ich möchte mir die Haare schneiden lassen.|Bonjour, je voudrais me faire couper les cheveux.
+B|Haben Sie einen Termin?|Avez-vous un rendez-vous ?
+A|Nein, leider nicht. Haben Sie heute noch Zeit?|Non, malheureusement. Avez-vous encore du temps aujourd'hui ?
+B|In zwanzig Minuten wird ein Platz frei.|Une place se libère dans vingt minutes.
+A|Gut, ich warte.|Bien, j'attends.
+B|Wie möchten Sie die Haare haben?|Comment voulez-vous vos cheveux ?
+A|Nur ein bisschen kürzer, bitte. An den Seiten ganz kurz.|Juste un peu plus courts, s'il vous plaît. Très courts sur les côtés.
+B|Kein Problem.|Pas de problème.""",
+"In der Werkstatt": """A|Guten Morgen, mein Auto macht komische Geräusche.|Bonjour, ma voiture fait des bruits bizarres.
+B|Wann hören Sie die Geräusche?|Quand entendez-vous ces bruits ?
+A|Immer wenn ich bremse.|Chaque fois que je freine.
+B|Dann müssen wir die Bremsen kontrollieren.|Alors nous devons contrôler les freins.
+A|Können Sie das heute noch machen?|Pouvez-vous le faire aujourd'hui ?
+B|Ja, am Nachmittag ist das Auto fertig.|Oui, la voiture sera prête dans l'après-midi.
+A|Rufen Sie mich bitte an, bevor Sie etwas reparieren.|Appelez-moi, s'il vous plaît, avant de réparer quoi que ce soit.
+B|Natürlich, ich sage Ihnen vorher den Preis.|Bien sûr, je vous dirai le prix avant.""",
+"Wohnung in der WG": """A|Hallo! Du bist bestimmt Jonas, der neue Mitbewohner.|Salut ! Tu es sûrement Jonas, le nouveau colocataire.
+B|Genau! Freut mich. Wo ist mein Zimmer?|Exactement ! Enchanté. Où est ma chambre ?
+A|Hier links. Das Bad teilen wir zu dritt.|Ici à gauche. Nous partageons la salle de bains à trois.
+B|Und wie macht ihr das mit dem Putzen?|Et comment faites-vous pour le ménage ?
+A|Wir haben einen Putzplan. Jede Woche ist jemand anderes dran.|Nous avons un planning de ménage. Chaque semaine, c'est quelqu'un d'autre.
+B|Das finde ich gut. Und das Einkaufen?|Je trouve ça bien. Et les courses ?
+A|Brot und Milch kaufen wir zusammen, den Rest jeder selbst.|Le pain et le lait, on les achète ensemble, le reste chacun pour soi.
+B|Alles klar. Ich glaube, ich fühle mich hier wohl.|D'accord. Je crois que je vais me sentir bien ici.""",
+"Ein Fahrrad kaufen": """A|Ich suche ein gebrauchtes Fahrrad.|Je cherche un vélo d'occasion.
+B|Wofür brauchen Sie es?|Pour quoi en avez-vous besoin ?
+A|Um zur Arbeit zu fahren. Es sind nur vier Kilometer.|Pour aller au travail. Ce n'est que quatre kilomètres.
+B|Dann ist dieses Stadtrad gut. Es kostet hundertzwanzig Euro.|Alors ce vélo de ville est bien. Il coûte cent vingt euros.
+A|Hat es auch Licht?|Il a aussi des phares ?
+B|Ja, vorne und hinten. Möchten Sie eine Probefahrt machen?|Oui, devant et derrière. Voulez-vous faire un essai ?
+A|Gern! Brauche ich auch ein Schloss?|Volontiers ! Il me faut aussi un antivol ?
+B|Unbedingt. Das Schloss gebe ich Ihnen für zehn Euro dazu.|Absolument. Je vous ajoute l'antivol pour dix euros.""",
+"Am Flughafen": """A|Guten Tag, hier ist mein Pass und mein Ticket.|Bonjour, voici mon passeport et mon billet.
+B|Danke. Haben Sie Gepäck aufzugeben?|Merci. Avez-vous des bagages à enregistrer ?
+A|Ja, einen Koffer.|Oui, une valise.
+B|Stellen Sie ihn bitte auf das Band. Er wiegt dreiundzwanzig Kilo, das ist in Ordnung.|Posez-la sur le tapis, s'il vous plaît. Elle pèse vingt-trois kilos, c'est bon.
+A|Kann ich einen Platz am Fenster haben?|Puis-je avoir une place côté fenêtre ?
+B|Ja, Platz 17A. Das Boarding beginnt um vierzehn Uhr.|Oui, siège 17A. L'embarquement commence à quatorze heures.
+A|Von welchem Gate?|De quelle porte ?
+B|Gate B12. Gute Reise!|Porte B12. Bon voyage !""",
+"Im Kaufhaus: Geschenk suchen": """A|Ich suche ein Geschenk für meine Mutter.|Je cherche un cadeau pour ma mère.
+B|Was mag sie denn gern?|Qu'est-ce qu'elle aime ?
+A|Sie kocht gern und trinkt viel Tee.|Elle aime cuisiner et boit beaucoup de thé.
+B|Wie wäre es mit dieser Teekanne?|Que diriez-vous de cette théière ?
+A|Die ist schön! Was kostet sie?|Elle est jolie ! Combien coûte-t-elle ?
+B|Fünfundzwanzig Euro.|Vingt-cinq euros.
+A|Können Sie sie als Geschenk einpacken?|Pouvez-vous faire un paquet cadeau ?
+B|Natürlich, das machen wir kostenlos.|Bien sûr, c'est gratuit.""",
+"Über die Arbeit sprechen": """A|Was machst du beruflich?|Que fais-tu dans la vie ?
+B|Ich bin Elektroniker in einer kleinen Firma.|Je suis électronicien dans une petite entreprise.
+A|Gefällt dir die Arbeit?|Le travail te plaît ?
+B|Ja, sehr. Jeder Tag ist anders.|Oui, beaucoup. Chaque jour est différent.
+A|Musst du auch am Wochenende arbeiten?|Dois-tu aussi travailler le week-end ?
+B|Nur manchmal, wenn es einen Notfall gibt.|Seulement parfois, quand il y a une urgence.
+A|Und wie sind deine Kollegen?|Et comment sont tes collègues ?
+B|Sehr nett. Wir gehen oft zusammen essen.|Très sympas. Nous allons souvent manger ensemble.""",
+"Hilfe beim Umzug": """A|Hey Max, kannst du mir am Samstag beim Umzug helfen?|Salut Max, peux-tu m'aider samedi pour le déménagement ?
+B|Klar! Um wie viel Uhr?|Bien sûr ! À quelle heure ?
+A|Um neun Uhr. Ich habe einen Transporter gemietet.|À neuf heures. J'ai loué une camionnette.
+B|Wie viele Möbel hast du?|Combien de meubles as-tu ?
+A|Nicht viele: ein Bett, einen Schrank, einen Tisch und viele Kisten.|Pas beaucoup : un lit, une armoire, une table et beaucoup de cartons.
+B|Dann sind wir schnell fertig.|Alors nous aurons vite fini.
+A|Danach lade ich dich zum Essen ein.|Après, je t'invite à manger.
+B|Super, abgemacht!|Super, marché conclu !""",
+"Eine Reklamation": """A|Guten Tag, ich habe letzte Woche diesen Wasserkocher gekauft.|Bonjour, j'ai acheté cette bouilloire la semaine dernière.
+B|Gibt es ein Problem?|Y a-t-il un problème ?
+A|Ja, er funktioniert nicht mehr.|Oui, elle ne marche plus.
+B|Das tut mir leid. Haben Sie die Quittung?|Je suis désolé. Avez-vous le reçu ?
+A|Ja, hier ist sie.|Oui, le voici.
+B|Sie haben zwei Jahre Garantie. Möchten Sie einen neuen?|Vous avez deux ans de garantie. Voulez-vous une nouvelle ?
+A|Ja, gern.|Oui, volontiers.
+B|Einen Moment, ich hole Ihnen einen neuen Wasserkocher.|Un instant, je vous apporte une nouvelle bouilloire.""",
+"Pläne für die Zukunft": """A|Was möchtest du in fünf Jahren machen?|Que veux-tu faire dans cinq ans ?
+B|Ich möchte meine Ausbildung abgeschlossen haben.|Je veux avoir terminé ma formation.
+A|Und dann? Bleibst du in Deutschland?|Et ensuite ? Tu restes en Allemagne ?
+B|Ja, ich möchte als Fachkraft arbeiten.|Oui, je veux travailler comme professionnel qualifié.
+A|Und später?|Et plus tard ?
+B|Vielleicht mache ich eine Weiterbildung zum Techniker.|Peut-être que je ferai une formation de technicien.
+A|Das klingt gut. Du hast klare Ziele!|Ça a l'air bien. Tu as des objectifs clairs !
+B|Ja, und ich lerne jeden Tag dafür.|Oui, et j'étudie chaque jour pour cela.""",
+"Ein Treffen absagen": """A|Hallo Sara, es tut mir leid, aber ich kann heute nicht kommen.|Salut Sara, je suis désolé, mais je ne peux pas venir aujourd'hui.
+B|Oh, schade! Was ist los?|Oh, dommage ! Que se passe-t-il ?
+A|Ich muss länger arbeiten. Ein Kollege ist krank.|Je dois travailler plus longtemps. Un collègue est malade.
+B|Kein Problem. Können wir uns morgen treffen?|Pas de problème. Pouvons-nous nous voir demain ?
+A|Morgen geht es leider auch nicht. Wie wäre es mit Donnerstag?|Demain, ça ne va pas non plus. Que dirais-tu de jeudi ?
+B|Donnerstag passt mir gut.|Jeudi me convient bien.
+A|Super. Um sechs im selben Café?|Super. À six heures dans le même café ?
+B|Ja, bis Donnerstag!|Oui, à jeudi !""",
+"Kochen mit Freunden": """A|Was kochen wir heute?|Qu'est-ce qu'on cuisine aujourd'hui ?
+B|Ich zeige dir ein Rezept aus Kamerun: Poulet DG.|Je te montre une recette du Cameroun : le poulet DG.
+A|Was brauchen wir dafür?|De quoi avons-nous besoin ?
+B|Hähnchen, Kochbananen, Karotten, Paprika und Zwiebeln.|Du poulet, des plantains, des carottes, des poivrons et des oignons.
+A|Ich schneide das Gemüse.|Je coupe les légumes.
+B|Und ich brate das Hähnchen an.|Et moi je fais dorer le poulet.
+A|Hm, das riecht schon gut!|Hum, ça sent déjà bon !
+B|In zwanzig Minuten können wir essen.|Dans vingt minutes, on pourra manger.""",
+}
+A2_DIALOGUES = {}
+for _t, _txt in _A2_DIAL_RAW.items():
+    A2_DIALOGUES[_t] = [dict(zip(("spk", "de", "fr"), [x.strip() for x in _l.split("|")])) for _l in _txt.strip().splitlines()]
+
+# ---- v5.6 : 150 VERBES A2 du quotidien (absents de la liste « 500 verbes » A1) ----
+# (infinitif, traduction, Perfekt, exemple allemand, traduction de l'exemple)
+_A2_VERBS_RAW = """
+abbrechen|interrompre, annuler|hat abgebrochen|Wir haben das Spiel wegen des Regens abgebrochen.|Nous avons interrompu le match à cause de la pluie.
+abreisen|partir (en voyage)|ist abgereist|Unsere Gäste reisen morgen früh ab.|Nos invités partent demain matin.
+abschalten|éteindre, décrocher (se détendre)|hat abgeschaltet|Am Wochenende schalte ich das Handy ab.|Le week-end, j'éteins mon portable.
+abschicken|envoyer, expédier|hat abgeschickt|Ich habe die Bewerbung gestern abgeschickt.|J'ai envoyé la candidature hier.
+abschreiben|recopier|hat abgeschrieben|Schreib die neuen Wörter bitte ins Heft ab.|Recopie les nouveaux mots dans le cahier, s'il te plaît.
+abwaschen|faire la vaisselle|hat abgewaschen|Nach dem Essen wasche ich ab.|Après le repas, je fais la vaisselle.
+achten (auf)|faire attention (à)|hat geachtet|Achte bitte auf deine Tasche im Bus.|Fais attention à ton sac dans le bus.
+anfassen|toucher|hat angefasst|Bitte die Bilder im Museum nicht anfassen!|Ne touchez pas les tableaux du musée, s'il vous plaît !
+angeben|indiquer, déclarer|hat angegeben|Bitte geben Sie Ihre Telefonnummer an.|Veuillez indiquer votre numéro de téléphone.
+anhalten|s'arrêter (véhicule)|hat angehalten|Der Bus hält vor dem Bahnhof an.|Le bus s'arrête devant la gare.
+ankreuzen|cocher|hat angekreuzt|Kreuzen Sie die richtige Antwort an.|Cochez la bonne réponse.
+anschalten|allumer|hat angeschaltet|Kannst du bitte das Licht anschalten?|Peux-tu allumer la lumière, s'il te plaît ?
+anschauen|regarder|hat angeschaut|Heute Abend schauen wir einen Film an.|Ce soir, nous regardons un film.
+ansprechen|aborder, adresser la parole|hat angesprochen|Ein Mann hat mich auf der Straße angesprochen.|Un homme m'a abordé dans la rue.
+anzünden|allumer (feu, bougie)|hat angezündet|Wir zünden die Kerzen auf dem Kuchen an.|Nous allumons les bougies sur le gâteau.
+aufbauen|monter, installer|hat aufgebaut|Mein Bruder hilft mir, das Regal aufzubauen.|Mon frère m'aide à monter l'étagère.
+aufbewahren|conserver, garder|hat aufbewahrt|Ich bewahre alle Rechnungen in einem Ordner auf.|Je garde toutes les factures dans un classeur.
+auffallen|se faire remarquer, frapper|ist aufgefallen|Mir ist aufgefallen, dass du müde bist.|J'ai remarqué que tu es fatigué.
+aufgeben|abandonner|hat aufgegeben|Gib nicht auf, du schaffst das!|N'abandonne pas, tu vas y arriver !
+aufnehmen|enregistrer, accueillir|hat aufgenommen|Ich nehme meine Aussprache mit dem Handy auf.|J'enregistre ma prononciation avec mon portable.
+aufschreiben|noter|hat aufgeschrieben|Schreib dir die Adresse auf!|Note-toi l'adresse !
+aufwärmen|réchauffer|hat aufgewärmt|Ich wärme die Suppe von gestern auf.|Je réchauffe la soupe d'hier.
+ausdrucken|imprimer|hat ausgedruckt|Ich muss noch meinen Lebenslauf ausdrucken.|Je dois encore imprimer mon CV.
+aushalten|supporter|hat ausgehalten|Diese Hitze kann ich nicht aushalten.|Je ne supporte pas cette chaleur.
+ausschneiden|découper|hat ausgeschnitten|Die Kinder schneiden Sterne aus Papier aus.|Les enfants découpent des étoiles en papier.
+aussehen|avoir l'air|hat ausgesehen|Du siehst heute sehr gut aus.|Tu as très bonne mine aujourd'hui.
+austrinken|finir (sa boisson)|hat ausgetrunken|Trink deinen Tee aus, wir gehen gleich.|Finis ton thé, on part tout de suite.
+auswandern|émigrer|ist ausgewandert|Mein Onkel ist nach Kanada ausgewandert.|Mon oncle a émigré au Canada.
+ausziehen (aus)|déménager (quitter un logement)|ist ausgezogen|Wir ziehen Ende Mai aus der Wohnung aus.|Nous quittons l'appartement fin mai.
+behandeln|traiter, soigner|hat behandelt|Die Ärztin hat mich sehr freundlich behandelt.|La médecin m'a traité très gentiment.
+beibringen|apprendre (à quelqu'un)|hat beigebracht|Meine Mutter hat mir das Kochen beigebracht.|Ma mère m'a appris à cuisiner.
+belegen|s'inscrire à (un cours)|hat belegt|Ich habe einen Deutschkurs am Abend belegt.|Je me suis inscrit à un cours d'allemand le soir.
+benötigen|avoir besoin de|hat benötigt|Für das Visum benötigen Sie einen Reisepass.|Pour le visa, vous avez besoin d'un passeport.
+beobachten|observer|hat beobachtet|Wir beobachten die Vögel im Garten.|Nous observons les oiseaux dans le jardin.
+beschließen|décider|hat beschlossen|Wir haben beschlossen, nach Deutschland zu gehen.|Nous avons décidé d'aller en Allemagne.
+besorgen|se procurer, aller chercher|hat besorgt|Kannst du auf dem Heimweg Brot besorgen?|Peux-tu acheter du pain en rentrant ?
+betreten|entrer dans|hat betreten|Bitte betreten Sie den Raum leise.|Veuillez entrer dans la salle sans bruit.
+betreuen|s'occuper de, encadrer|hat betreut|Am Nachmittag betreut meine Schwester die Kinder.|L'après-midi, ma sœur garde les enfants.
+bewerten|évaluer, noter|hat bewertet|Der Lehrer bewertet unsere Texte.|Le professeur note nos textes.
+bewundern|admirer|hat bewundert|Ich bewundere meine Mutter sehr.|J'admire beaucoup ma mère.
+borgen|prêter, emprunter|hat geborgt|Kannst du mir bis morgen dein Fahrrad borgen?|Peux-tu me prêter ton vélo jusqu'à demain ?
+bummeln|flâner|ist gebummelt|Am Samstag bummeln wir durch die Altstadt.|Samedi, nous flânons dans la vieille ville.
+dabeihaben|avoir sur soi|hat dabeigehabt|Hast du deinen Ausweis dabei?|As-tu ta carte d'identité sur toi ?
+durchlesen|lire en entier|hat durchgelesen|Lies den Vertrag genau durch!|Lis le contrat attentivement en entier !
+einfallen|venir à l'esprit|ist eingefallen|Sein Name fällt mir nicht ein.|Son nom ne me revient pas.
+eingeben|saisir, taper|hat eingegeben|Geben Sie bitte Ihr Passwort ein.|Veuillez saisir votre mot de passe.
+einreichen|déposer, remettre (un dossier)|hat eingereicht|Ich reiche die Unterlagen bis Freitag ein.|Je dépose les documents d'ici vendredi.
+einsammeln|ramasser|hat eingesammelt|Die Lehrerin sammelt die Hefte ein.|La professeure ramasse les cahiers.
+eintragen|inscrire, noter|hat eingetragen|Ich trage den Termin in meinen Kalender ein.|J'inscris le rendez-vous dans mon agenda.
+eintreten|entrer|ist eingetreten|Bitte treten Sie ein!|Entrez, je vous prie !
+einzahlen|verser (de l'argent)|hat eingezahlt|Ich zahle das Geld auf mein Konto ein.|Je verse l'argent sur mon compte.
+empfangen|recevoir, accueillir|hat empfangen|Der Chef empfängt die neuen Kollegen.|Le chef accueille les nouveaux collègues.
+entfernen|enlever, retirer|hat entfernt|Ich entferne den Fleck mit Wasser und Seife.|J'enlève la tache avec de l'eau et du savon.
+enthalten|contenir|hat enthalten|Der Saft enthält viel Zucker.|Le jus contient beaucoup de sucre.
+entsorgen|jeter (déchets), éliminer|hat entsorgt|Alte Batterien muss man richtig entsorgen.|Il faut jeter correctement les vieilles piles.
+entstehen|naître, apparaître|ist entstanden|Wie ist das Problem entstanden?|Comment le problème est-il apparu ?
+enttäuschen|décevoir|hat enttäuscht|Der Film hat mich enttäuscht.|Le film m'a déçu.
+erfahren|apprendre (une nouvelle)|hat erfahren|Ich habe die Nachricht gestern erfahren.|J'ai appris la nouvelle hier.
+erfinden|inventer|hat erfunden|Wer hat das Telefon erfunden?|Qui a inventé le téléphone ?
+erfüllen|réaliser, remplir|hat erfüllt|Ich möchte mir meinen Traum erfüllen.|Je veux réaliser mon rêve.
+ergänzen|compléter|hat ergänzt|Ergänzen Sie die Sätze.|Complétez les phrases.
+erschrecken|effrayer, avoir peur|hat erschreckt|Du hast mich erschreckt!|Tu m'as fait peur !
+erwähnen|mentionner|hat erwähnt|Er hat seine Familie nie erwähnt.|Il n'a jamais mentionné sa famille.
+festhalten|tenir (fermement)|hat festgehalten|Halt dich im Bus gut fest!|Tiens-toi bien dans le bus !
+feststellen|constater|hat festgestellt|Ich habe festgestellt, dass mein Pass abgelaufen ist.|J'ai constaté que mon passeport est périmé.
+fortsetzen|continuer, poursuivre|hat fortgesetzt|Nach der Pause setzen wir den Kurs fort.|Après la pause, nous poursuivons le cours.
+gebrauchen|utiliser, se servir de|hat gebraucht|Kannst du diese Kiste noch gebrauchen?|Peux-tu encore te servir de cette caisse ?
+herausfinden|découvrir, trouver|hat herausgefunden|Ich habe herausgefunden, wo der Kurs stattfindet.|J'ai découvert où a lieu le cours.
+herstellen|fabriquer|hat hergestellt|Diese Firma stellt Autoteile her.|Cette entreprise fabrique des pièces auto.
+hinfallen|tomber (par terre)|ist hingefallen|Das Kind ist auf der Treppe hingefallen.|L'enfant est tombé dans l'escalier.
+hinzufügen|ajouter|hat hinzugefügt|Fügen Sie noch etwas Salz hinzu.|Ajoutez encore un peu de sel.
+joggen|faire du jogging|ist gejoggt|Ich jogge jeden Morgen im Park.|Je fais du jogging tous les matins au parc.
+kassieren|encaisser|hat kassiert|Die Verkäuferin kassiert an der Kasse drei.|La vendeuse encaisse à la caisse trois.
+klappen|marcher, réussir|hat geklappt|Hat es mit dem Termin geklappt?|Ça a marché pour le rendez-vous ?
+klären|clarifier, régler|hat geklärt|Wir müssen das Problem heute klären.|Nous devons régler le problème aujourd'hui.
+kriegen|recevoir (familier)|hat gekriegt|Ich habe eine gute Note gekriegt.|J'ai eu une bonne note.
+laden|charger|hat geladen|Ich lade das Handy über Nacht.|Je charge le portable pendant la nuit.
+leiden|souffrir|hat gelitten|Viele Menschen leiden unter der Hitze.|Beaucoup de gens souffrent de la chaleur.
+losfahren|partir (en véhicule)|ist losgefahren|Wir fahren um sieben Uhr los.|Nous partons à sept heures.
+losgehen|partir, commencer|ist losgegangen|Wann geht das Konzert los?|Quand commence le concert ?
+mitbringen|apporter|hat mitgebracht|Ich bringe einen Salat zur Party mit.|J'apporte une salade à la fête.
+mitkommen|venir avec|ist mitgekommen|Kommst du mit ins Kino?|Tu viens avec nous au cinéma ?
+mitmachen|participer|hat mitgemacht|Machst du beim Fußballturnier mit?|Tu participes au tournoi de foot ?
+mitteilen|communiquer, informer|hat mitgeteilt|Bitte teilen Sie uns Ihre neue Adresse mit.|Veuillez nous communiquer votre nouvelle adresse.
+nachfragen|se renseigner, redemander|hat nachgefragt|Ich frage morgen beim Amt nach.|Je me renseigne demain auprès de l'administration.
+nachschlagen|chercher (dans un dictionnaire)|hat nachgeschlagen|Ich schlage das Wort im Wörterbuch nach.|Je cherche le mot dans le dictionnaire.
+nachsehen|vérifier, aller voir|hat nachgesehen|Ich sehe nach, ob die Tür zu ist.|Je vais voir si la porte est fermée.
+nutzen|utiliser, profiter de|hat genutzt|Ich nutze jede Pause zum Lernen.|J'utilise chaque pause pour étudier.
+ordnen|ranger, classer|hat geordnet|Ich ordne meine Unterlagen.|Je classe mes documents.
+pendeln|faire la navette|ist gependelt|Ich pendle jeden Tag zwischen Bonn und Köln.|Je fais la navette tous les jours entre Bonn et Cologne.
+plaudern|bavarder|hat geplaudert|Wir haben eine Stunde im Café geplaudert.|Nous avons bavardé une heure au café.
+quatschen|papoter (familier)|hat gequatscht|Die Mädchen quatschen die ganze Pause.|Les filles papotent pendant toute la pause.
+reagieren|réagir|hat reagiert|Wie hat dein Chef reagiert?|Comment ton chef a-t-il réagi ?
+regeln|régler, organiser|hat geregelt|Das regeln wir morgen.|On règle ça demain.
+reinkommen|entrer (familier)|ist reingekommen|Komm doch rein!|Entre donc !
+rutschen|glisser|ist gerutscht|Im Winter bin ich auf dem Eis gerutscht.|En hiver, j'ai glissé sur la glace.
+schätzen|estimer, apprécier|hat geschätzt|Ich schätze, die Fahrt dauert zwei Stunden.|J'estime que le trajet dure deux heures.
+schmücken|décorer|hat geschmückt|Wir schmücken den Raum für die Feier.|Nous décorons la salle pour la fête.
+sich anstrengen|faire des efforts|hat sich angestrengt|Ich strenge mich an, um die Prüfung zu bestehen.|Je fais des efforts pour réussir l'examen.
+sich bedanken|remercier|hat sich bedankt|Ich bedanke mich für Ihre Hilfe.|Je vous remercie pour votre aide.
+sich beschäftigen (mit)|s'occuper (de)|hat sich beschäftigt|Ich beschäftige mich gern mit Technik.|J'aime m'occuper de technique.
+sich einigen|se mettre d'accord|hat sich geeinigt|Wir haben uns auf einen Termin geeinigt.|Nous nous sommes mis d'accord sur une date.
+sich erkundigen|se renseigner|hat sich erkundigt|Ich erkundige mich nach den Öffnungszeiten.|Je me renseigne sur les horaires d'ouverture.
+sich ernähren|se nourrir|hat sich ernährt|Ich ernähre mich gesund.|Je me nourris sainement.
+sich langweilen|s'ennuyer|hat sich gelangweilt|Ohne Internet langweilen sich die Kinder.|Sans Internet, les enfants s'ennuient.
+sich lohnen|valoir la peine|hat sich gelohnt|Der Ausflug hat sich gelohnt.|L'excursion valait la peine.
+sich schämen|avoir honte|hat sich geschämt|Du musst dich nicht schämen, Fehler sind normal.|Tu n'as pas à avoir honte, les erreurs sont normales.
+sich wohlfühlen|se sentir bien|hat sich wohlgefühlt|In meiner neuen Wohnung fühle ich mich wohl.|Je me sens bien dans mon nouvel appartement.
+sich wundern|s'étonner|hat sich gewundert|Ich wundere mich, dass er nicht anruft.|Je m'étonne qu'il n'appelle pas.
+sich verfahren|se tromper de route|hat sich verfahren|Wir haben uns in der Stadt verfahren.|Nous nous sommes perdus en voiture en ville.
+sich verwählen|se tromper de numéro|hat sich verwählt|Entschuldigung, ich habe mich verwählt.|Pardon, je me suis trompé de numéro.
+sortieren|trier|hat sortiert|Wir sortieren den Müll: Papier, Plastik, Glas.|Nous trions les déchets : papier, plastique, verre.
+sperren|bloquer|hat gesperrt|Die Bank hat meine Karte gesperrt.|La banque a bloqué ma carte.
+starten|démarrer, lancer|hat gestartet|Starte den Computer bitte neu.|Redémarre l'ordinateur, s'il te plaît.
+stecken|mettre (dans), être fourré|hat gesteckt|Ich stecke den Schlüssel in die Tasche.|Je mets la clé dans ma poche.
+stoppen|arrêter|hat gestoppt|Die Polizei hat das Auto gestoppt.|La police a arrêté la voiture.
+stornieren|annuler (une réservation)|hat storniert|Ich möchte meine Reservierung stornieren.|Je voudrais annuler ma réservation.
+streiken|faire grève|hat gestreikt|Heute streiken die Busfahrer.|Aujourd'hui, les chauffeurs de bus font grève.
+testen|tester|hat getestet|Ich teste die neue App.|Je teste la nouvelle appli.
+transportieren|transporter|hat transportiert|Der Lkw transportiert Möbel.|Le camion transporte des meubles.
+übernehmen|reprendre, se charger de|hat übernommen|Ich übernehme die Aufgabe gern.|Je me charge volontiers de cette tâche.
+überprüfen|vérifier|hat überprüft|Bitte überprüfen Sie Ihre Angaben.|Veuillez vérifier vos informations.
+umfallen|tomber (se renverser)|ist umgefallen|Die Flasche ist umgefallen.|La bouteille s'est renversée.
+unterbrechen|interrompre|hat unterbrochen|Entschuldigung, dass ich Sie unterbreche.|Excusez-moi de vous interrompre.
+unterscheiden|distinguer|hat unterschieden|Ich kann die Zwillinge nicht unterscheiden.|Je n'arrive pas à distinguer les jumeaux.
+unterstreichen|souligner|hat unterstrichen|Unterstreichen Sie die Verben im Text.|Soulignez les verbes dans le texte.
+verbrauchen|consommer|hat verbraucht|Dieses Auto verbraucht wenig Benzin.|Cette voiture consomme peu d'essence.
+vermuten|supposer|hat vermutet|Ich vermute, dass er krank ist.|Je suppose qu'il est malade.
+verpacken|emballer|hat verpackt|Ich verpacke das Geschenk schön.|J'emballe joliment le cadeau.
+verraten|révéler, trahir|hat verraten|Verrat mir das Geheimnis nicht!|Ne me dis pas le secret !
+versäumen|manquer, rater|hat versäumt|Ich habe den Unterricht nie versäumt.|Je n'ai jamais manqué le cours.
+verschicken|envoyer, expédier|hat verschickt|Wir verschicken die Einladungen per E-Mail.|Nous envoyons les invitations par e-mail.
+verschlafen|ne pas se réveiller à temps|hat verschlafen|Heute habe ich verschlafen.|Aujourd'hui, je ne me suis pas réveillé à temps.
+verschwinden|disparaître|ist verschwunden|Mein Schlüssel ist verschwunden.|Ma clé a disparu.
+versichern|assurer|hat versichert|Ist dein Auto gut versichert?|Ta voiture est-elle bien assurée ?
+verteilen|distribuer|hat verteilt|Die Lehrerin verteilt die Arbeitsblätter.|La professeure distribue les fiches d'exercices.
+vertragen|supporter (aliment, critique)|hat vertragen|Ich vertrage keine Milch.|Je ne supporte pas le lait.
+verzichten (auf)|renoncer (à)|hat verzichtet|Ich verzichte heute auf Zucker.|Aujourd'hui, je renonce au sucre.
+vorbeikommen|passer (chez quelqu'un)|ist vorbeigekommen|Komm doch heute Abend vorbei!|Passe donc ce soir !
+vorkommen|arriver, se produire|ist vorgekommen|So ein Fehler kommt oft vor.|Ce genre d'erreur arrive souvent.
+weitergehen|continuer (son chemin)|ist weitergegangen|Nach der Pause geht es weiter.|Après la pause, on continue.
+weitermachen|continuer (à faire)|hat weitergemacht|Mach weiter so!|Continue comme ça !
+widersprechen|contredire|hat widersprochen|Ich muss dir leider widersprechen.|Je dois malheureusement te contredire.
+wiedersehen|revoir|hat wiedergesehen|Ich freue mich, dich wiederzusehen.|Je suis content de te revoir.
+winken|faire signe (de la main)|hat gewinkt|Das Kind winkt aus dem Fenster.|L'enfant fait signe par la fenêtre.
+wirken|faire effet, sembler|hat gewirkt|Die Tablette wirkt schnell.|Le comprimé agit vite.
+zerbrechen|casser, se briser|ist zerbrochen|Das Glas ist auf dem Boden zerbrochen.|Le verre s'est brisé par terre.
+zerstören|détruire|hat zerstört|Der Sturm hat viele Bäume zerstört.|La tempête a détruit beaucoup d'arbres.
+zugeben|avouer|hat zugegeben|Er hat seinen Fehler zugegeben.|Il a reconnu son erreur.
+zurechtkommen|se débrouiller|ist zurechtgekommen|Kommst du in der neuen Stadt gut zurecht?|Tu te débrouilles bien dans la nouvelle ville ?
+zurückrufen|rappeler|hat zurückgerufen|Ich rufe Sie in zehn Minuten zurück.|Je vous rappelle dans dix minutes.
+zusagen|accepter (une invitation)|hat zugesagt|Ich habe für die Party zugesagt.|J'ai accepté l'invitation à la fête.
+zusammenarbeiten|travailler ensemble|hat zusammengearbeitet|Wir arbeiten gut im Team zusammen.|Nous travaillons bien ensemble en équipe.
+zuschauen|regarder (un spectacle)|hat zugeschaut|Ich schaue beim Fußballspiel zu.|Je regarde le match de foot.
+zweifeln|douter|hat gezweifelt|Ich zweifle nicht an deinem Erfolg.|Je ne doute pas de ton succès.
+einloggen (sich)|se connecter|hat sich eingeloggt|Ich logge mich mit meinem Passwort ein.|Je me connecte avec mon mot de passe.
+ausloggen (sich)|se déconnecter|hat sich ausgeloggt|Vergiss nicht, dich auszuloggen!|N'oublie pas de te déconnecter !
+installieren|installer|hat installiert|Ich installiere eine neue App.|J'installe une nouvelle appli.
+aktualisieren|mettre à jour|hat aktualisiert|Ich muss meinen Lebenslauf aktualisieren.|Je dois mettre à jour mon CV.
+abstürzen|planter (ordinateur), s'écraser|ist abgestürzt|Mein Computer ist schon wieder abgestürzt.|Mon ordinateur a encore planté.
+anschließen|brancher|hat angeschlossen|Ich schließe den Drucker an den Laptop an.|Je branche l'imprimante à l'ordinateur portable.
+hochfahren|démarrer (un ordinateur)|hat hochgefahren|Der Computer fährt langsam hoch.|L'ordinateur démarre lentement.
+herunterfahren|éteindre (un ordinateur)|hat heruntergefahren|Fahr den Laptop bitte herunter.|Éteins l'ordinateur portable, s'il te plaît.
+abtrennen|détacher, séparer|hat abgetrennt|Trennen Sie den Abschnitt unten ab.|Détachez le coupon du bas.
+auskommen (mit)|s'entendre (avec)|ist ausgekommen|Ich komme gut mit meinen Kollegen aus.|Je m'entends bien avec mes collègues.
+beitragen|contribuer|hat beigetragen|Jeder trägt etwas zum Essen bei.|Chacun apporte quelque chose pour le repas.
+dazukommen|s'ajouter, arriver en plus|ist dazugekommen|Später ist noch ein Freund dazugekommen.|Plus tard, un ami nous a rejoints.
+einschränken|limiter|hat eingeschränkt|Ich schränke meinen Kaffee ein.|Je limite mon café.
+genießen|savourer, profiter de|hat genossen|Wir genießen die Sonne am Strand.|Nous profitons du soleil à la plage.
+hereinkommen|entrer|ist hereingekommen|Darf ich hereinkommen?|Puis-je entrer ?
+mitfahren|venir (en véhicule) avec|ist mitgefahren|Kann ich bei dir im Auto mitfahren?|Est-ce que je peux venir avec toi en voiture ?
+nachholen|rattraper|hat nachgeholt|Ich hole die Hausaufgaben am Wochenende nach.|Je rattrape les devoirs le week-end.
+schaden|nuire|hat geschadet|Rauchen schadet der Gesundheit.|Fumer nuit à la santé.
+sich anschnallen|attacher sa ceinture|hat sich angeschnallt|Bitte schnallen Sie sich an!|Veuillez attacher votre ceinture !
+sich auskennen|s'y connaître|hat sich ausgekannt|Kennst du dich in Berlin aus?|Tu connais bien Berlin ?
+sich hinsetzen|s'asseoir|hat sich hingesetzt|Setz dich doch hin!|Assieds-toi donc !
+übrig bleiben|rester (en trop)|ist übrig geblieben|Vom Kuchen ist nichts übrig geblieben.|Il n'est rien resté du gâteau.
+"""
+A2_VERBS = []
+for _l in _A2_VERBS_RAW.strip().splitlines():
+    _p = [x.strip() for x in _l.split("|")]
+    if len(_p) == 5 and _p[2] != "-":
+        A2_VERBS.append(tuple(_p))
+
 # ---- v5.6 : GOETHE-ZERTIFIKAT A2 — pages d'examen (même moteur que l'A1 : chrono, « Andere Prüfung », note sur 100) ----
 GX_LIMITS.update({"a2horen": 30, "a2lesen": 30, "a2schreiben": 30, "a2sprechen": 15})
 _GX_SKEY.update({"a2horen": "gx_a2horen", "a2lesen": "gx_a2lesen", "a2schreiben": "gx_a2schreiben", "a2sprechen": "gx_a2sprechen"})
@@ -21573,12 +23644,12 @@ def a2_neferti():
     else:
         order = random.sample(range(len(A2_NEF_Q)), A2_NEF_N)
         title = "Neferti A2"
-    st = {"mode": mode, "beruf": beruf, "order": order, "i": 0, "scores": []}
+    st = {"mode": mode, "beruf": beruf, "order": order, "i": -1, "scores": []}   # -1 : Neferti salue et demande si on veut travailler
     session["a2nef"] = st
-    q, fr, _m, _k = _a2_nef_item(st, order[0])
+    row = get_db().execute("SELECT name FROM users WHERE id=?", (session["user_id"],)).fetchone()
+    vorname = ((row["name"] if row else "") or "").split(" ")[0][:30]
+    greet_de, greet_fr = _a2_greeting(mode, beruf, vorname)
     jobs_opts = "".join(f'<option value="{k}"{" selected" if k == beruf else ""}>{v[0]} {h(v[1])}</option>' for k, v in AUSB_JOBS.items())
-    intro_de = ("Guten Tag! Schön, dass Sie da sind. Ich bin Frau Neferti aus der Personalabteilung. Beginnen wir." if mode == "interview"
-                else "Hallo! Heute sprechen wir über deine Vergangenheit und dein Leben. Antworte in ganzen Sätzen, gern mit weil, dass oder dann.")
     intro_fr = ("Entretien d'embauche simulé : réponds en phrases complètes, poliment (Sie). Après chaque réponse, tu vois une réponse modèle." if mode == "interview"
                 else "Réponds au passé (Perfekt : ich habe … gemacht / ich bin … gefahren) et relie tes phrases. Neferti corrige chaque réponse.")
     body = f"""{A2_CSS}{NEF_A2_CSS}
@@ -21596,9 +23667,11 @@ def a2_neferti():
     </div>
     <div class="card nef2">
       <div id="nef2-log">
-        <div class="nef2-msg bot">{h(intro_de)}</div>
-        <div class="nef2-msg bot q"><b>1/{len(order)}</b> {h(q)} {say_btn("🔊", "de", de=q, css="nef2-say")}<small>{h(fr)}</small></div>
+        <div class="nef2-msg bot q">{h(greet_de)} {say_btn("🔊", "de", de=greet_de, css="nef2-say")}<small>{h(greet_fr)}</small>
+          <div class="nef2-yn" id="nef2-yn"><button type="button" class="btn ok" data-yn="Ja, gern!">✅ Ja, gern!</button>
+          <button type="button" class="btn ghost" data-yn="Nein, später.">⏸ Nein, später</button></div></div>
       </div>
+      <p style="color:var(--muted);font-size:13px;margin:6px 0 0">🔊 Neferti parle toute seule. Réponds avec 🎤 (à voix haute) ou écris ta réponse.</p>
       <div id="nef2-input" class="nef2-input">
         <textarea id="nef2-text" rows="3" placeholder="Antworte hier auf Deutsch … ou touche 🎤" spellcheck="false" maxlength="1200"></textarea>
         <div style="display:flex;gap:8px;flex-direction:column">
@@ -21612,11 +23685,16 @@ def a2_neferti():
     <script>
     (function(){{
       var CSRF = {_json_for_script(csrf_token())};
+      var GREET = {_json_for_script(greet_de)};
+      function say(t){{ if (t && window.NefertiSay) {{ try {{ window.NefertiSay(t); }} catch(e) {{}} }} }}
+      setTimeout(function(){{ say(GREET); }}, 350);
       var log = document.getElementById('nef2-log'), ta = document.getElementById('nef2-text'), btn = document.getElementById('nef2-send');
       function add(cls, html){{ var d = document.createElement('div'); d.className = 'nef2-msg ' + cls; d.innerHTML = html; log.appendChild(d); d.scrollIntoView({{behavior: 'smooth', block: 'nearest'}}); return d; }}
       function esc(s){{ var d = document.createElement('div'); d.textContent = s; return d.innerHTML; }}
+      document.querySelectorAll('#nef2-yn [data-yn]').forEach(function(b){{ b.addEventListener('click', function(){{ ta.value = b.getAttribute('data-yn'); send(); }}); }});
       function send(){{
         var t = ta.value.trim(); if (!t || btn.disabled) return;
+        var yn = document.getElementById('nef2-yn'); if (yn) yn.remove();
         btn.disabled = true; add('me', esc(t)); ta.value = '';
         fetch('/a2/neferti/msg', {{method: 'POST', credentials: 'same-origin', headers: {{'Content-Type': 'application/json', 'X-CSRF-Token': CSRF}}, body: JSON.stringify({{text: t}})}})
           .then(function(r){{ return r.json(); }})
@@ -21626,6 +23704,7 @@ def a2_neferti():
             add('bot fb', d.feedback);
             if (d.next) add('bot q', d.next);
             if (d.done) {{ document.getElementById('nef2-input').style.display = 'none'; }}
+            say(d.say);
           }})
           .catch(function(){{ btn.disabled = false; add('bot', 'Verbindung unterbrochen. Bitte noch einmal senden.'); }});
       }}
@@ -21635,7 +23714,45 @@ def a2_neferti():
     </script>"""
     return page(layout(title, body, {"is_admin": session.get("is_admin")}))
 
+_A2_YES = re.compile(r"\b(ja|jawohl|jep|gern|gerne|klar|los|ok|okay|oui|yes|bereit|natürlich|sicher|anfangen|fangen|selbstverständlich)\b", re.I)
+_A2_NO = re.compile(r"\b(nein|später|non|no|nicht|keine lust|pas)\b", re.I)
+
+def _a2_greeting(mode, beruf, vorname):
+    if mode == "interview":
+        job = AUSB_JOBS.get(beruf)
+        de = (f"Guten Tag{(' ' + vorname) if vorname else ''}! Herzlich willkommen zu Ihrem Vorstellungsgespräch. "
+              + (f"Es geht um die Ausbildung: {job[1]}. " if job else "")
+              + "Ich bin Frau Neferti aus der Personalabteilung. Sind Sie bereit? Sollen wir anfangen?")
+        fr = ("Bonjour ! Bienvenue à votre entretien d'embauche. " + (f"Il s'agit de la formation : {job[2]}. " if job else "")
+              + "Je suis Mme Neferti, du service du personnel. Êtes-vous prêt(e) ? On commence ?")
+        return de, fr
+    de = (f"Hallo{(' ' + vorname) if vorname else ''}! Herzlich willkommen bei Neferti A2. Schön, dass du da bist! "
+          "Ich bin Neferti, deine Deutschpartnerin. Möchtest du heute mit mir arbeiten?")
+    fr = "Salut ! Bienvenue chez Neferti A2. Contente que tu sois là ! Je suis Neferti, ta partenaire d'allemand. Veux-tu travailler avec moi aujourd'hui ?"
+    return de, fr
+
+def _a2_nef_start(st, text):
+    """Réponse à la question d'accueil « Möchtest du heute mit mir arbeiten? »."""
+    formal = st["mode"] == "interview"
+    if _A2_YES.search(text) and not re.search(r"\b(nein|non|no)\b", text, re.I):
+        st["i"] = 0
+        session["a2nef"] = st
+        session.modified = True
+        q, fr, _m, _k = _a2_nef_item(st, st["order"][0])
+        go = ("Sehr schön. Dann fangen wir an." if formal else "Super! Los geht's. Antworte immer in ganzen Sätzen.")
+        return {"feedback": f"<b>{h(go)}</b>", "say": f"{go} {q}",
+                "next": f'<b>1/{len(st["order"])}</b> {h(q)} {say_btn("🔊", "de", de=q, css="nef2-say")}<small>{h(fr)}</small>'}
+    if _A2_NO.search(text):
+        session.pop("a2nef", None)
+        bye = ("Kein Problem. Melden Sie sich, wenn Sie bereit sind. Auf Wiedersehen!" if formal else "Kein Problem! Dann bis später. Tschüss!")
+        back = "/a2/neferti" + (f"?mode=interview&beruf={st['beruf']}" if formal else "")
+        return {"feedback": f"<b>{h(bye)}</b>", "say": bye, "done": True,
+                "next": f'<a class="btn ok" href="{back}">💪 Finalement, je veux travailler</a>'}
+    ask = "Antworten Sie einfach mit „Ja“ oder „Nein“." if formal else "Antworte einfach mit „Ja“ oder „Nein“. 🙂"
+    return {"feedback": f"<b>{h(ask)}</b> <small>Réponds simplement « Ja » (oui) ou « Nein » (non).</small>", "say": ask.replace(" 🙂", "")}
+
 NEF_A2_CSS = """<style>
+.nef2-yn { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
 .nef-modes { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; align-items: center; }
 .nef-modes .btn { background: rgba(255,255,255,.18); color: #fff; border: 2px solid rgba(255,255,255,.4); }
 .nef-modes .btn.on { background: #fff; color: #B83280; }
@@ -21665,6 +23782,8 @@ def a2_neferti_msg():
     text = str(d.get("text") or "").strip()[:1200]
     if not text:
         return jsonify({"error": "Écris ou dis quelque chose."})
+    if st["i"] < 0:
+        return jsonify(_a2_nef_start(st, text))
     k = st["order"][st["i"]]
     q, fr, model, kws = _a2_nef_item(st, k)
     score, issues = _a2_answer_score(text, kws, model)
@@ -21699,10 +23818,12 @@ def a2_neferti_msg():
                        f'<div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap"><a class="btn" href="/a2/neferti{"?mode=interview&beruf=" + st["beruf"] if st["mode"] == "interview" else ""}">🔁 Nouvelle session</a>'
                        f'<a class="btn ghost" href="/progress">📈 Progrès</a></div>')
         out["done"] = True
+        out["say"] = msg
     else:
         session["a2nef"] = st
         nq, nfr, _m, _k = _a2_nef_item(st, st["order"][st["i"]])
         out["next"] = f'<b>{st["i"] + 1}/{len(st["order"])}</b> {h(nq)} {say_btn("🔊", "de", de=nq, css="nef2-say")}<small>{h(nfr)}</small>'
+        out["say"] = f"{react} {nq}"
     session.modified = True
     return jsonify(out)
 
@@ -22091,19 +24212,6 @@ def _de_date(iso):
     except Exception:
         return "—"
 
-def _a2_progress_card(uid):
-    """Petite carte sur la page « Progrès » : résultats de l'examen blanc A2 + lien vers le rapport."""
-    try:
-        ex = _parcours_data(uid)["exams"]["A2"]
-    except Exception:
-        return ""
-    cells = "".join(f'<span class="pg-chip" style="background:#EDE4FF;color:#3B1D80">{m} : {ex[m]["last"]} % (meilleur {ex[m]["best"]} %)</span>' if m in ex
-                    else f'<span class="pg-chip" style="background:#F1F1F1;color:#666">{m} : —</span>' for m in _A2_MODS)
-    return (f'<div class="card" style="border-left:5px solid #7B4BD6;margin-bottom:14px"><h2 style="margin-top:0">🚀 Examen blanc Goethe A2</h2>'
-            f'<div style="display:flex;gap:6px;flex-wrap:wrap">{cells}</div>'
-            f'<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><a class="btn a2-btn" href="/a2/pruefung">Passer un module A2</a>'
-            f'<a class="btn ghost" href="/parcours">📄 Mon parcours (rapport PDF)</a></div></div>')
-
 @app.route("/parcours")
 @login_required
 def parcours():
@@ -22195,6 +24303,326 @@ def parcours():
     }})();
     </script>"""
     return page(layout("Mon parcours", body, {"is_admin": session.get("is_admin")}))
+
+# ---- v5.6 : CONTENU A2 — cours, vocabulaire, dialogues, verbes, playlists, progrès A2, séparation des niveaux ----
+A2_COURS = {k: [tuple(x.strip() for x in l.split("|", 1)) for l in v.strip().splitlines() if "|" in l] for k, v in _A2_COURS_RAW.items()}
+A2_VERB_GROUPS = [(f"Verbes A2 {i + 1}–{min(i + 25, len(A2_VERBS))}", A2_VERBS[i:i + 25]) for i in range(0, len(A2_VERBS), 25)]
+
+def _a2_prog_table(db):
+    db.execute("""CREATE TABLE IF NOT EXISTS a2_progress (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL,
+                  kind TEXT NOT NULL, key TEXT NOT NULL, created_at TEXT DEFAULT CURRENT_TIMESTAMP, UNIQUE(user_id, kind, key))""")
+
+def _a2_done(uid, kind):
+    db = get_db()
+    _a2_prog_table(db)
+    return {r["key"] for r in db.execute("SELECT key FROM a2_progress WHERE user_id=? AND kind=?", (uid, kind)).fetchall()}
+
+@app.route("/a2/fait", methods=["POST"])
+@login_required
+def a2_fait():
+    kind = request.form.get("kind", "")
+    key = request.form.get("key", "")[:120]
+    valid = {"cours": A2_COURS, "vocab": A2_VOCAB, "dialog": A2_DIALOGUES, "verbes": dict(A2_VERB_GROUPS)}
+    back = {"cours": "a2_cours", "vocab": "a2_vocabulaire", "dialog": "a2_dialogues", "verbes": "a2_verbes"}
+    if kind not in valid or key not in valid[kind]:
+        return redirect(url_for("a2_hub"))
+    db = get_db()
+    _a2_prog_table(db)
+    if request.form.get("undo") == "1":
+        db.execute("DELETE FROM a2_progress WHERE user_id=? AND kind=? AND key=?", (session["user_id"], kind, key))
+    else:
+        db.execute("INSERT OR IGNORE INTO a2_progress(user_id, kind, key) VALUES(?,?,?)", (session["user_id"], kind, key))
+    db.commit()
+    return redirect(url_for(back[kind], cat=key))
+
+def _a2_items(kind):
+    """Éléments de playlist {fr, de} pour chaque type de contenu A2."""
+    if kind == "a2cours":
+        return {k: [{"fr": fr, "de": de} for de, fr in v] for k, v in A2_COURS.items()}, list(A2_COURS)
+    if kind == "a2vocab":
+        return {k: [{"fr": fr, "de": de} for de, fr in v] for k, v in A2_VOCAB.items()}, list(A2_VOCAB)
+    if kind == "a2dial":
+        return {k: [{"fr": l["fr"], "de": l["de"]} for l in v] for k, v in A2_DIALOGUES.items()}, list(A2_DIALOGUES)
+    data = {t: [{"fr": f"{fr}. {exfr}", "de": f"{inf}, {pf}. {exde}"} for inf, fr, pf, exde, exfr in grp] for t, grp in A2_VERB_GROUPS}
+    return data, [t for t, _g in A2_VERB_GROUPS]
+
+def _a2_pl_script(*kinds):
+    payload, order = {}, {}
+    for k in kinds:
+        payload[k], order[k] = _a2_items(k)
+    payload["order"] = order
+    return playlist_data_script(payload)
+
+def _a2_tabs(endpoint, keys, cat, done):
+    t = ""
+    for k in keys:
+        mark = " ✔" if k in done else ""
+        t += f'<a href="{url_for(endpoint, cat=k)}" class="{"active" if k == cat else ""}">{h(k)}{mark}</a>'
+    return f'<div class="tabs">{t}</div>'
+
+def _a2_done_form(kind, key, is_done):
+    if is_done:
+        return (f'<form method="post" action="/a2/fait" style="margin:0"><input type="hidden" name="kind" value="{kind}">'
+                f'<input type="hidden" name="key" value="{h(key, quote=True)}"><input type="hidden" name="undo" value="1">'
+                f'<button class="btn ghost" type="submit">✔ Terminé (annuler)</button></form>')
+    return (f'<form method="post" action="/a2/fait" style="margin:0"><input type="hidden" name="kind" value="{kind}">'
+            f'<input type="hidden" name="key" value="{h(key, quote=True)}"><button class="btn ok" type="submit">✔ J\'ai terminé</button></form>')
+
+def _a2_page_head(icon, title, sub, n_done, n_total, kind_all, label_all):
+    pct = int(100 * n_done / n_total) if n_total else 0
+    return f"""{A2_CSS}
+    <div class="a2-hero"><h1>{icon} {h(title)}</h1><p style="margin-top:6px;opacity:.95">{sub}</p>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:12px">
+        {playlist_btn("▶ " + label_all, "all", "kind:" + kind_all, css="btn ok")}
+        <span class="a2-tag" style="font-size:13px">✔ {n_done}/{n_total} terminés · {pct} %</span></div></div>"""
+
+@app.route("/a2/cours")
+@login_required
+def a2_cours():
+    keys = list(A2_COURS)
+    cat = request.args.get("cat", "")
+    if cat not in A2_COURS:
+        cat = keys[0]
+    done = _a2_done(session["user_id"], "cours")
+    n = sum(len(v) for v in A2_COURS.values())
+    cards = "".join(f"""<div class="lesson"><div class="cat">{h(cat)} · {i + 1}</div><div class="de">{h(de)}</div><div class="fr">{h(fr)}</div>
+          <div class="actions">{say_btn("▶ Écouter", "pair", fr, de)}{say_btn("🔊 Allemand", "de", fr, de, css="btn ghost")}</div></div>"""
+                    for i, (de, fr) in enumerate(A2_COURS[cat]))
+    body = f"""{_a2_page_head("📘", "Cours A2", f"{n} phrases du quotidien en {len(keys)} cours : sujet + verbe + complément, au présent, au passé et au conditionnel. Écoute, répète à voix haute, puis coche le cours.", len(done & set(keys)), len(keys), "a2cours", "Écouter tous les cours")}
+    {_a2_tabs("a2_cours", keys, cat, done)}
+    <div class="card" style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+      <h2 style="margin:0">{h(cat)} <span style="color:var(--muted);font-size:14px">({len(A2_COURS[cat])} phrases)</span></h2>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">{playlist_btn("▶ Playlist de ce cours", "a2cours", cat, css="btn")}{_a2_done_form("cours", cat, cat in done)}</div></div>
+    <div class="grid">{cards}</div>
+    {_a2_pl_script("a2cours")}"""
+    return page(layout("Cours A2", body, {"is_admin": session.get("is_admin")}))
+
+@app.route("/a2/vocabulaire")
+@login_required
+def a2_vocabulaire():
+    keys = list(A2_VOCAB)
+    cat = request.args.get("cat", "")
+    if cat not in A2_VOCAB:
+        cat = keys[0]
+    done = _a2_done(session["user_id"], "vocab")
+    n = sum(len(v) for v in A2_VOCAB.values())
+    cards = "".join(f"""<div class="lesson"><div class="cat">{h(cat)}</div><div class="de">{h(de)}</div><div class="fr">{h(fr)}</div>
+          <div class="actions">{say_btn("▶ Écouter", "pair", fr, de)}{say_btn("🔊 Allemand", "de", fr, de, css="btn ghost")}</div></div>"""
+                    for de, fr in A2_VOCAB[cat])
+    body = f"""{_a2_page_head("📖", "Vocabulaire A2", f"{n} mots et expressions du quotidien en {len(keys)} thèmes, avec l'article (der, die, das).", len(done & set(keys)), len(keys), "a2vocab", "Écouter tout le vocabulaire")}
+    {_a2_tabs("a2_vocabulaire", keys, cat, done)}
+    <div class="card" style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+      <h2 style="margin:0">{h(cat)} <span style="color:var(--muted);font-size:14px">({len(A2_VOCAB[cat])} mots)</span></h2>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">{playlist_btn("▶ Playlist de ce thème", "a2vocab", cat, css="btn")}{_a2_done_form("vocab", cat, cat in done)}</div></div>
+    <div class="grid">{cards}</div>
+    {_a2_pl_script("a2vocab")}"""
+    return page(layout("Vocabulaire A2", body, {"is_admin": session.get("is_admin")}))
+
+@app.route("/a2/dialogues")
+@login_required
+def a2_dialogues():
+    keys = list(A2_DIALOGUES)
+    cat = request.args.get("cat", "")
+    done = _a2_done(session["user_id"], "dialog")
+    cards = ""
+    for t in ([cat] if cat in A2_DIALOGUES else keys):
+        lines = A2_DIALOGUES[t]
+        chat = "".join(f"""<div style="margin-bottom:8px;padding:9px 11px;border-radius:10px;background:{'#EDE4FF' if l['spk'] == 'A' else '#D4F5E3'};color:#0F2A3F">
+            <div style="font-size:11px;font-weight:bold;color:#5B7A90">{'👤 Personne A' if l['spk'] == 'A' else '👥 Personne B'}</div>
+            <div style="font-size:16px;font-weight:bold">{h(l['de'])}</div><div style="font-size:13px;color:#5B7A90">{h(l['fr'])}</div></div>""" for l in lines)
+        cards += f"""<div class="card" id="d-{keys.index(t)}"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+            <h3 style="margin:0">{h(t)}{' ✔' if t in done else ''}</h3>
+            <div style="display:flex;gap:8px;flex-wrap:wrap">{playlist_btn("▶ Réplique par réplique", "a2dial", t, css="btn ok")}
+            {say_btn("🔊 Tout en allemand", "de", "", " ".join(l["de"] for l in lines), css="btn ghost")}{_a2_done_form("dialog", t, t in done)}</div></div>
+            <div style="margin-top:10px">{chat}</div></div>"""
+    body = f"""{_a2_page_head("🗣️", "Dialogues A2", f"{len(keys)} dialogues de la vie de tous les jours : boulangerie, médecin, banque, travail, logement, entretien… Écoute, puis joue les deux rôles à voix haute.", len(done & set(keys)), len(keys), "a2dial", "Écouter tous les dialogues")}
+    {cards}
+    {_a2_pl_script("a2dial")}"""
+    return page(layout("Dialogues A2", body, {"is_admin": session.get("is_admin")}))
+
+@app.route("/a2/verbes")
+@login_required
+def a2_verbes():
+    keys = [t for t, _g in A2_VERB_GROUPS]
+    cat = request.args.get("cat", "")
+    if cat not in keys:
+        cat = keys[0]
+    grp = dict(A2_VERB_GROUPS)[cat]
+    done = _a2_done(session["user_id"], "verbes")
+    rows = "".join(f"""<div class="lesson"><div class="cat">{h(pf)}</div><div class="de">{h(inf)}</div><div class="fr">{h(fr)}</div>
+          <p style="margin:8px 0 4px;font-weight:700">{h(exde)}</p><p style="margin:0;color:var(--muted);font-size:14px">{h(exfr)}</p>
+          <div class="actions">{say_btn("▶ Écouter", "pair", f"{fr}. {exfr}", f"{inf}, {pf}. {exde}")}{say_btn("🔊 Allemand", "de", "", f"{inf}, {pf}. {exde}", css="btn ghost")}</div></div>"""
+                   for inf, fr, pf, exde, exfr in grp)
+    body = f"""{_a2_page_head("🔤", f"{len(A2_VERBS)} nouveaux verbes A2", f"Des verbes du quotidien qui ne sont pas dans les « 500 verbes » de l'A1, avec leur Perfekt (hat/ist + participe) et une phrase d'exemple.", len(done & set(keys)), len(keys), "a2verbes", "Écouter tous les verbes")}
+    {_a2_tabs("a2_verbes", keys, cat, done)}
+    <div class="card" style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+      <h2 style="margin:0">{h(cat)}</h2>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">{playlist_btn("▶ Playlist de cette série", "a2verbes", cat, css="btn")}{_a2_done_form("verbes", cat, cat in done)}</div></div>
+    <div class="grid">{rows}</div>
+    {_a2_pl_script("a2verbes")}"""
+    return page(layout("Verbes A2", body, {"is_admin": session.get("is_admin")}))
+
+@app.route("/a2/playlists")
+@login_required
+def a2_playlists():
+    sections = [("a2cours", "📘 Cours A2", A2_COURS), ("a2vocab", "📖 Vocabulaire A2", A2_VOCAB), ("a2dial", "🗣️ Dialogues A2", A2_DIALOGUES),
+                ("a2verbes", "🔤 Verbes A2", dict(A2_VERB_GROUPS))]
+    html_s = ""
+    for kind, title, data in sections:
+        n = sum(len(v) for v in data.values())
+        rows = "".join(f"""<div class="pl-row"><div><b>{h(k)}</b><span>{len(v)} pistes</span></div>{playlist_btn("▶", kind, k, css="btn pl-play")}</div>""" for k, v in data.items())
+        html_s += f"""<div class="card"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+            <h2 style="margin:0">{title} <span style="color:var(--muted);font-size:14px">{len(data)} playlists · {n} pistes</span></h2>
+            {playlist_btn("▶ Tout lire", "all", "kind:" + kind, css="btn ok")}</div>
+            <details style="margin-top:10px"><summary style="cursor:pointer;font-weight:700">Voir les playlists</summary><div class="pl-list">{rows}</div></details></div>"""
+    total = sum(len(v) for _k, _t, d in sections for v in d.values())
+    body = f"""{A2_CSS}<style>
+    .pl-list {{ display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 8px; margin-top: 10px; }}
+    .pl-row {{ display: flex; justify-content: space-between; align-items: center; gap: 8px; background: var(--input-bg); border-radius: 12px; padding: 10px 12px; }}
+    .pl-row span {{ display: block; color: var(--muted); font-size: 12px; }}
+    .pl-play {{ border-radius: 50% !important; width: 44px; height: 44px; padding: 0 !important; background: #1DB954 !important; color: #fff !important; flex: none; }}
+    </style>
+    <div class="a2-hero" style="background:linear-gradient(135deg,#0F3D2E,#1DB954)"><h1>🎵 Playlists A2</h1>
+      <p style="margin-top:6px;opacity:.95">{total} pistes à écouter comme sur Spotify, même écran éteint : chaque phrase en français puis en allemand.
+      Écoute dans le bus, en marchant ou en cuisinant, et répète à voix haute.</p></div>
+    {html_s}
+    {_a2_pl_script("a2cours", "a2vocab", "a2dial", "a2verbes")}"""
+    return page(layout("Playlists A2", body, {"is_admin": session.get("is_admin")}))
+
+@app.route("/a2/progres")
+@login_required
+def a2_progres():
+    uid = session["user_id"]
+    d = _parcours_data(uid)
+    ex = d["exams"]["A2"]
+    db = get_db()
+    _skill_tables(db)
+    logs = db.execute("SELECT skill, source, score, detail FROM skill_log WHERE user_id=? ORDER BY id", (uid,)).fetchall()
+    by_src = {}
+    for l in logs:
+        by_src.setdefault(l["source"], []).append(int(l["score"]))
+    gram_done = {str(l["detail"]) for l in logs if l["source"] == "grammatik"}
+    avg = lambda xs: int(round(sum(xs) / len(xs))) if xs else None
+    cards = ""
+    for m, col, ic in (("Hören", "#3498DB", "🎧"), ("Lesen", "#27AE60", "📖"), ("Schreiben", "#E67E22", "✍️"), ("Sprechen", "#9B59B6", "🎤")):
+        e = ex.get(m)
+        big = f'{e["last"]} %' if e else "—"
+        sub = f'Meilleur : {e["best"]} % · {e["n"]} essai(s)' if e else "Pas encore passé"
+        key = {"Hören": "horen", "Lesen": "lesen", "Schreiben": "schreiben", "Sprechen": "sprechen"}[m]
+        cards += f"""<div class="a2-card" style="--c:{col}"><h3>{ic} {m}</h3><div style="font-size:30px;font-weight:900;color:{col}">{big}</div>
+            <p>{sub}</p><a class="btn" style="background:{col};color:#fff" href="/a2/pruefung/{key}">Passer le module</a></div>"""
+    known = [ex[m]["last"] for m in ex]
+    ready = int(round(sum(ex[m]["last"] for m in ex) / 4.0)) if ex else 0
+    done_c, done_v, done_d, done_vb = (len(_a2_done(uid, k)) for k in ("cours", "vocab", "dialog", "verbes"))
+    def row(label, val, total, link):
+        pct = int(100 * val / total) if total else 0
+        return (f'<div style="margin:10px 0"><div style="display:flex;justify-content:space-between"><a href="{link}"><b>{label}</b></a><span>{val}/{total}</span></div>'
+                f'<div style="height:10px;background:var(--input-bg);border-radius:99px;overflow:hidden"><div style="height:100%;width:{pct}%;background:#7B4BD6"></div></div></div>')
+    content = (row("📘 Cours A2", done_c, len(A2_COURS), "/a2/cours") + row("📖 Vocabulaire A2 (thèmes)", done_v, len(A2_VOCAB), "/a2/vocabulaire")
+               + row("🗣️ Dialogues A2", done_d, len(A2_DIALOGUES), "/a2/dialogues") + row("🔤 Verbes A2 (séries)", done_vb, len(A2_VERB_GROUPS), "/a2/verbes")
+               + row("📐 Grammatik A2 (chapitres)", len(gram_done & {c["key"] for c in A2_GRAMMAR}), len(A2_GRAMMAR), "/a2/grammatik"))
+    def tr(label, src, link):
+        v = by_src.get(src, [])
+        return f'<tr><td><a href="{link}">{label}</a></td><td>{len(v)}</td><td>{(str(avg(v)) + " %") if v else "—"}</td><td>{(str(avg(v[-5:])) + " %") if v else "—"}</td></tr>'
+    train = (tr("📐 Grammatik A2", "grammatik", "/a2/grammatik") + tr("🤖 Neferti A2 (sessions)", "neferti_a2", "/a2/neferti")
+             + tr("💼 Entretien d'embauche", "interview", "/a2/neferti?mode=interview") + tr("✍️ Schreiben-Trainer", "schreiben_a2", "/a2/schreiben"))
+    col = "#27AE60" if ready >= 60 else ("#F39C12" if ready >= 40 else "#E74C3C")
+    body = f"""{A2_CSS}
+    <div class="a2-hero" style="display:flex;gap:18px;align-items:center;flex-wrap:wrap">
+      <div style="width:120px;height:120px;border-radius:50%;background:conic-gradient(#fff {ready * 3.6}deg, rgba(255,255,255,.25) 0);display:flex;align-items:center;justify-content:center;flex:none">
+        <div style="width:94px;height:94px;border-radius:50%;background:#6A3CC4;display:flex;align-items:center;justify-content:center;flex-direction:column">
+          <b style="font-size:26px">{ready}%</b><small style="font-size:11px">prêt pour l'A2</small></div></div>
+      <div><h1>📈 Mes progrès A2</h1><p style="margin-top:6px;opacity:.95">Moyenne de tes 4 modules de l'examen blanc Goethe A2 (dernier résultat). Un module jamais passé compte 0 %.
+      {len(known)}/4 modules passés.</p></div></div>
+    <div class="a2-grid">{cards}</div>
+    <div class="card" style="margin-top:14px"><h2 style="margin-top:0">📚 Ce que j'ai étudié</h2>{content}</div>
+    <div class="card"><h2 style="margin-top:0">🏋️ Mes entraînements</h2>
+      <table><thead><tr><th>Activité</th><th>Fois</th><th>Moyenne</th><th>5 dernières</th></tr></thead><tbody>{train}</tbody></table></div>
+    <div class="card" style="border-left:5px solid {col}"><a class="btn a2-btn" href="/parcours">📄 Mon parcours (rapport PDF)</a></div>"""
+    return page(layout("Progrès A2", body, {"is_admin": session.get("is_admin")}))
+
+# ---- Séparation des niveaux dans le menu ----
+_A2_PREFIX = ("/a2", "/ausbildung", "/tts-a2")
+_COMMON_PREFIX = ("/parcours", "/compte", "/rappels", "/admin", "/niveau", "/confidentialite", "/conditions", "/mentions")
+
+def _display_level():
+    """Niveau dont on montre le menu : celui de la page (A1 ou A2), ou le niveau choisi pour les pages communes."""
+    p = request.path or "/"
+    if p.startswith(_A2_PREFIX):
+        lvl = "A2"
+    elif p.startswith(_COMMON_PREFIX):
+        return _user_niveau(session.get("user_id"))
+    else:
+        lvl = "A1"
+    uid = session.get("user_id")
+    if uid and request.method == "GET" and _user_niveau(uid) != lvl:
+        try:
+            db = get_db()
+            db.execute("UPDATE users SET niveau=? WHERE id=?", (lvl, uid))
+            db.commit()
+        except Exception:
+            pass
+    return lvl
+
+@app.route("/niveau/<lvl>")
+@login_required
+def niveau_go(lvl):
+    if lvl not in ("A1", "A2"):
+        lvl = "A1"
+    db = get_db()
+    _niveau_col(db)
+    db.execute("UPDATE users SET niveau=? WHERE id=?", (lvl, session["user_id"]))
+    db.commit()
+    return redirect(url_for("a2_hub") if lvl == "A2" else url_for("dashboard"))
+
+LVL_NAV_CSS = """<style>
+.lvl-acc { margin: 4px 0 10px; }
+.lvl-acc details { border-radius: 12px; margin-bottom: 8px; background: rgba(255,255,255,.07); overflow: hidden; }
+.lvl-acc summary { list-style: none; cursor: pointer; padding: 12px 14px; font-weight: 900; font-size: 17px; display: flex; align-items: center; gap: 10px; }
+.lvl-acc summary::-webkit-details-marker { display: none; }
+.lvl-acc summary .lv { display: inline-flex; align-items: center; justify-content: center; width: 42px; height: 32px; border-radius: 9px; background: #4AA5D0; color: #fff; }
+.lvl-acc details.a2 summary .lv { background: #7B4BD6; }
+.lvl-acc summary small { font-weight: 600; font-size: 12px; opacity: .8; }
+.lvl-acc summary::after { content: "▾"; margin-left: auto; transition: transform .2s; }
+.lvl-acc details[open] summary::after { transform: rotate(180deg); }
+.lvl-acc details[open] { background: rgba(255,255,255,.12); }
+.lvl-acc .drawer-links { padding: 0 10px 8px; }
+.lvl-common { margin-top: 6px; }
+.lvl-common h4 { margin: 10px 4px 2px; font-size: 12px; text-transform: uppercase; letter-spacing: .5px; opacity: .7; }
+</style>"""
+
+def _a1_menu_links():
+    return [("dashboard", "Cours"), ("vocabulaire", "Vocabulaire 📖"), ("dialogues", "Dialogues 🗣️"), ("playlists", "Playlists 🎵"),
+            ("apprendre_parler", "Parler 🗨️"), ("essentiels_a1", "Essentiels A1"), ("nom_akk", "NOM/AKK"), ("guide", "Guide 📘"),
+            ("verbes_500", "500 verbes 🇫🇷🇩🇪"), ("dictionnaire", "Dictionnaire 📕"), ("sprechen_sim", "Simulation Sprechen 🎤"),
+            ("hoeren_training", "Hören-Training 🎧"), ("lesen_training", "Lesen-Training 📖"), ("neferti", "Neferti 🤖"),
+            ("goethe", "Examen Goethe A1 🎯"), ("progress", "Progrès A1 📈")]
+
+def _a2_menu_links():
+    return [("a2_hub", "Accueil A2 🚀"), ("a2_cours", "Cours A2 📘"), ("a2_vocabulaire", "Vocabulaire A2 📖"), ("a2_dialogues", "Dialogues A2 🗣️"),
+            ("a2_verbes", "Verbes A2 🔤"), ("a2_playlists", "Playlists A2 🎵"), ("a2_grammatik", "Grammatik A2 📐"), ("a2_neferti", "Neferti A2 🤖"),
+            ("a2_schreiben", "Schreiben-Trainer ✍️"), ("ausbildung", "Ausbildung 🧰"), ("a2_pruefung", "Examen Goethe A2 🎯"), ("a2_progres", "Progrès A2 📈")]
+
+def _level_menu(admin_link, desktop=False):
+    """Menu : un bouton A1 et un bouton A2 ; on ne voit que les fonctions du niveau ouvert. Puis les pages communes."""
+    lvl = _display_level()
+    a1 = "".join(f'<a href="{url_for(ep)}">{lab}</a>' for ep, lab in _a1_menu_links())
+    a2 = "".join(f'<a href="{url_for(ep)}">{lab}</a>' for ep, lab in _a2_menu_links())
+    common = (f'<a href="{url_for("parcours")}">Mon parcours 📄</a><a href="{url_for("rappels")}">Réveil &amp; rappels ⏰</a>'
+              f'<a href="{url_for("compte")}">Mon compte</a>{admin_link}<a href="{url_for("logout")}">Déconnexion</a>')
+    if desktop:
+        cur = a1 if lvl == "A1" else a2
+        other = "A2" if lvl == "A1" else "A1"
+        return (f'<span class="nav-links member"><a href="{url_for("niveau_go", lvl=other)}" style="font-weight:900">Passer en {other} ↔</a>'
+                f'<details class="nav-dd"><summary>Niveau {lvl} ▾</summary><div class="nav-dd-menu">{cur}</div></details>'
+                f'<details class="nav-dd"><summary>Mon espace ▾</summary><div class="nav-dd-menu">{common}</div></details></span>')
+    return (f"""{LVL_NAV_CSS}<div class="lvl-acc">
+      <details class="a1" name="natho-lvl"{" open" if lvl == "A1" else ""}><summary><span class="lv">A1</span><span>Niveau A1<br><small>Débutant</small></span></summary>
+        <div class="drawer-links">{a1}</div></details>
+      <details class="a2" name="natho-lvl"{" open" if lvl == "A2" else ""}><summary><span class="lv">A2</span><span>Niveau A2<br><small>Élémentaire</small></span></summary>
+        <div class="drawer-links">{a2}</div></details></div>
+    <div class="lvl-common"><h4>Mon espace</h4><div class="drawer-links">{common}</div></div>
+    <script>(function(){{var ds=document.querySelectorAll('.lvl-acc details');ds.forEach(function(d){{d.addEventListener('toggle',function(){{if(d.open)ds.forEach(function(o){{if(o!==d)o.open=false;}});}});}});}})();</script>""")
 
 # ---------------------------------------------------------
 # LANCEMENT
