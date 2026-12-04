@@ -16722,7 +16722,7 @@ UI_DE = {
     "Passer en A2 ↔": "Zu A2 wechseln ↔", "Passer en A1 ↔": "Zu A1 wechseln ↔", "Niveau A1 ▾": "Niveau A1 ▾", "Niveau A2 ▾": "Niveau A2 ▾",
     "Accueil A2 🚀": "A2-Startseite 🚀", "Cours A2 📘": "Kurse A2 📘", "Vocabulaire A2 📖": "Wortschatz A2 📖", "Dialogues A2 🗣️": "Dialoge A2 🗣️",
     "Verbes A2 🔤": "Verben A2 🔤", "Playlists A2 🎵": "Playlists A2 🎵", "Progrès A2 📈": "Fortschritt A2 📈", "Progrès A1 📈": "Fortschritt A1 📈",
-    "Examen Goethe A1 🎯": "Goethe-Prüfung A1 🎯", "Mon espace": "Mein Bereich",
+    "Examen Goethe A1 🎯": "Goethe-Prüfung A1 🎯", "Mon espace": "Mein Bereich", "Mon projet Allemagne 🇩🇪": "Mein Projekt Deutschland 🇩🇪",
     "Actuel": "Aktuell", "Bientôt": "Bald", "Élémentaire": "Grundstufe", "Intermédiaire": "Mittelstufe", "Avancé": "Fortgeschritten",
     "📱 Installer l'app": "📱 App installieren", "📱 Ajouter l'APK": "📱 APK hinzufügen", "J'accepte": "Einverstanden",
     "Politique de confidentialité": "Datenschutzerklärung", "Conditions d'utilisation": "Nutzungsbedingungen",
@@ -19781,7 +19781,8 @@ def compte_supprimer():
     _rappel_tables(db)
     _a2_prog_table(db)
     _a2sim_table(db)
-    for table in ("skill_log", "rappels", "push_subs", "a2_progress", "a2_sims"):
+    _pa_tables(db)
+    for table in ("skill_log", "rappels", "push_subs", "a2_progress", "a2_sims", "pa_access", "pa_profile", "pa_apps"):
         db.execute(f"DELETE FROM {table} WHERE user_id=?", (uid,))
     db.execute("DELETE FROM users WHERE id=?", (uid,))
     db.commit()
@@ -24348,6 +24349,641 @@ def parcours():
     </script>"""
     return page(layout("Mon parcours", body, {"is_admin": session.get("is_admin")}))
 
+# =====================================================================
+# === v5.6 : MON PROJET ALLEMAGNE (Ausbildung) — page privée pour l'instant ===
+# Les intitulés des métiers sont les intitulés OFFICIELS du « Verzeichnis der anerkannten Ausbildungsberufe »
+# (BIBB). Les offres ne sont pas copiées : chaque bouton ouvre la recherche EN DIRECT sur les sites officiels
+# allemands (Agence fédérale pour l'emploi, IHK, chambres des métiers), où les entreprises publient leurs places.
+# =====================================================================
+# (domaine, intitulé officiel, traduction FR, durée en années, chambre : IH = industrie/commerce, Hw = artisanat, öD = service public, PflBG = loi sur les soins)
+PA_BERUFE = [
+ ("Metall & Elektro", "Mechatroniker/-in", "Mécatronicien(ne)", "3,5", "IH, Hw"),
+ ("Metall & Elektro", "Elektroniker/-in für Betriebstechnik", "Électronicien(ne) techniques d'exploitation", "3,5", "IH"),
+ ("Metall & Elektro", "Elektroniker/-in für Automatisierungstechnik", "Électronicien(ne) en automatisation", "3,5", "IH"),
+ ("Metall & Elektro", "Elektroniker/-in für Geräte und Systeme", "Électronicien(ne) appareils et systèmes", "3,5", "IH"),
+ ("Metall & Elektro", "Elektroniker/-in – Energie- und Gebäudetechnik", "Électricien(ne) bâtiment et énergie", "3,5", "Hw"),
+ ("Metall & Elektro", "Industriemechaniker/-in", "Mécanicien(ne) industriel(le)", "3,5", "IH"),
+ ("Metall & Elektro", "Zerspanungsmechaniker/-in", "Usineur / usineuse", "3,5", "IH"),
+ ("Metall & Elektro", "Anlagenmechaniker/-in für Sanitär-, Heizungs- und Klimatechnik", "Plombier-chauffagiste / climatisation", "3,5", "Hw"),
+ ("Metall & Elektro", "Metallbauer/-in", "Métallier / métallière", "3,5", "Hw"),
+ ("Metall & Elektro", "Konstruktionsmechaniker/-in", "Constructeur(trice) métallique", "3,5", "IH"),
+ ("Metall & Elektro", "Mechatroniker/-in für Kältetechnik", "Frigoriste", "3,5", "Hw"),
+ ("Metall & Elektro", "Elektroanlagenmonteur/-in", "Monteur(se) d'installations électriques", "3", "IH"),
+ ("Fahrzeuge & Luftfahrt", "Kraftfahrzeugmechatroniker/-in", "Mécatronicien(ne) automobile", "3,5", "IH, Hw"),
+ ("Fahrzeuge & Luftfahrt", "Fluggerätmechaniker/-in", "Mécanicien(ne) aéronautique", "3,5", "IH"),
+ ("Fahrzeuge & Luftfahrt", "Fluggerätelektroniker/-in", "Électronicien(ne) aéronautique", "3,5", "IH"),
+ ("Fahrzeuge & Luftfahrt", "Land- und Baumaschinenmechatroniker/-in", "Mécatronicien(ne) machines agricoles et de chantier", "3,5", "Hw"),
+ ("Fahrzeuge & Luftfahrt", "Zweiradmechatroniker/-in", "Mécatronicien(ne) deux-roues", "3,5", "Hw"),
+ ("Fahrzeuge & Luftfahrt", "Karosserie- und Fahrzeugbaumechaniker/-in", "Carrossier / carrossière", "3,5", "Hw"),
+ ("IT & Medien", "Fachinformatiker/-in – Anwendungsentwicklung", "Informaticien(ne) développement d'applications", "3", "IH"),
+ ("IT & Medien", "Fachinformatiker/-in – Systemintegration", "Informaticien(ne) intégration de systèmes", "3", "IH"),
+ ("IT & Medien", "Fachinformatiker/-in – Daten- und Prozessanalyse", "Informaticien(ne) analyse de données", "3", "IH"),
+ ("IT & Medien", "Fachinformatiker/-in – Digitale Vernetzung", "Informaticien(ne) réseaux numériques", "3", "IH"),
+ ("IT & Medien", "IT-System-Elektroniker/-in", "Électronicien(ne) systèmes informatiques", "3", "IH, Hw"),
+ ("IT & Medien", "Kaufmann/-frau für IT-System-Management", "Commercial(e) en systèmes informatiques", "3", "IH"),
+ ("IT & Medien", "Mediengestalter/-in Digital und Print", "Concepteur(trice) médias numérique et imprimé", "3", "IH"),
+ ("Bau & Holz", "Tischler/-in", "Menuisier / menuisière", "3", "Hw"),
+ ("Bau & Holz", "Zimmerer/Zimmerin", "Charpentier / charpentière", "3", "Hw"),
+ ("Bau & Holz", "Maurer/-in", "Maçon(ne)", "3", "Hw, IH"),
+ ("Bau & Holz", "Maler/-in und Lackierer/-in", "Peintre en bâtiment", "3", "Hw"),
+ ("Bau & Holz", "Dachdecker/-in", "Couvreur / couvreuse", "3", "Hw"),
+ ("Bau & Holz", "Fliesen-, Platten- und Mosaikleger/-in", "Carreleur / carreleuse", "3", "Hw"),
+ ("Bau & Holz", "Straßenbauer/-in", "Constructeur(trice) de routes", "3", "IH, Hw"),
+ ("Bau & Holz", "Beton- und Stahlbetonbauer/-in", "Coffreur(se) béton armé", "3", "IH, Hw"),
+ ("Bau & Holz", "Baugeräteführer/-in", "Conducteur(trice) d'engins de chantier", "3", "IH"),
+ ("Gesundheit & Soziales", "Pflegefachmann/Pflegefachfrau", "Infirmier / infirmière", "3", "PflBG"),
+ ("Gesundheit & Soziales", "Medizinische/-r Fachangestellte/-r", "Assistant(e) médical(e)", "3", "Ärztekammer"),
+ ("Gesundheit & Soziales", "Zahnmedizinische/-r Fachangestellte/-r", "Assistant(e) dentaire", "3", "Zahnärztekammer"),
+ ("Gesundheit & Soziales", "Pharmazeutisch-kaufmännische/-r Angestellte/-r", "Employé(e) commercial(e) en pharmacie", "3", "Apothekerkammer"),
+ ("Lebensmittel & Gastronomie", "Bäcker/-in", "Boulanger / boulangère", "3", "Hw"),
+ ("Lebensmittel & Gastronomie", "Konditor/-in", "Pâtissier / pâtissière", "3", "Hw"),
+ ("Lebensmittel & Gastronomie", "Fleischer/-in", "Boucher / bouchère", "3", "Hw"),
+ ("Lebensmittel & Gastronomie", "Koch/Köchin", "Cuisinier / cuisinière", "3", "IH"),
+ ("Lebensmittel & Gastronomie", "Fachkraft für Gastronomie", "Employé(e) de restauration", "2", "IH"),
+ ("Lebensmittel & Gastronomie", "Fachmann/-frau für Restaurants und Veranstaltungsgastronomie", "Spécialiste restauration et événementiel", "3", "IH"),
+ ("Lebensmittel & Gastronomie", "Hotelfachmann/-frau", "Employé(e) d'hôtellerie", "3", "IH"),
+ ("Lebensmittel & Gastronomie", "Fachkraft für Lebensmitteltechnik", "Technicien(ne) en industrie alimentaire", "3", "IH"),
+ ("Handel & Logistik", "Kaufmann/-frau im Einzelhandel", "Vendeur(se) commerce de détail", "3", "IH"),
+ ("Handel & Logistik", "Verkäufer/-in", "Vendeur / vendeuse", "2", "IH"),
+ ("Handel & Logistik", "Fachkraft für Lagerlogistik", "Agent(e) logistique", "3", "IH"),
+ ("Handel & Logistik", "Fachlagerist/-in", "Magasinier / magasinière", "2", "IH"),
+ ("Handel & Logistik", "Berufskraftfahrer/-in", "Conducteur(trice) routier(e)", "3", "IH"),
+ ("Handel & Logistik", "Kaufmann/-frau für Spedition und Logistikdienstleistung", "Commercial(e) transport et logistique", "3", "IH"),
+ ("Handel & Logistik", "Fachkraft für Kurier-, Express- und Postdienstleistungen", "Agent(e) courrier et colis", "2", "IH"),
+ ("Büro & Verwaltung", "Kaufmann/-frau für Büromanagement", "Employé(e) de bureau / assistant(e) de gestion", "3", "IH, Hw"),
+ ("Büro & Verwaltung", "Industriekaufmann/-frau", "Employé(e) commercial(e) en industrie", "3", "IH"),
+ ("Büro & Verwaltung", "Bankkaufmann/-frau", "Employé(e) de banque", "3", "IH"),
+ ("Büro & Verwaltung", "Kaufmann/-frau im Groß- und Außenhandelsmanagement", "Commercial(e) commerce de gros et international", "3", "IH"),
+ ("Chemie & Labor", "Chemikant/-in", "Opérateur(trice) en chimie", "3,5", "IH"),
+ ("Chemie & Labor", "Chemielaborant/-in", "Laborantin(e) en chimie", "3,5", "IH"),
+ ("Chemie & Labor", "Biologielaborant/-in", "Laborantin(e) en biologie", "3,5", "IH"),
+ ("Chemie & Labor", "Verfahrensmechaniker/-in für Kunststoff- und Kautschuktechnik", "Plasturgiste", "3", "IH"),
+ ("Chemie & Labor", "Maschinen- und Anlagenführer/-in", "Conducteur(trice) de machines et d'installations", "2", "IH"),
+ ("Umwelt & Energie", "Fachkraft für Abwassertechnik", "Technicien(ne) traitement des eaux usées", "3", "IH, öD"),
+ ("Umwelt & Energie", "Fachkraft für Kreislauf- und Abfallwirtschaft", "Technicien(ne) gestion des déchets", "3", "IH, öD"),
+ ("Umwelt & Energie", "Elektroniker/-in für Gebäude- und Infrastruktursysteme", "Électronicien(ne) bâtiments et infrastructures", "3,5", "IH"),
+ ("Landwirtschaft & Natur", "Landwirt/-in", "Agriculteur / agricultrice", "3", "Lw"),
+ ("Landwirtschaft & Natur", "Gärtner/-in", "Jardinier / jardinière", "3", "Lw"),
+ ("Landwirtschaft & Natur", "Tierwirt/-in", "Éleveur / éleveuse", "3", "Lw"),
+ ("Dienstleistungen", "Friseur/-in", "Coiffeur / coiffeuse", "3", "Hw"),
+ ("Dienstleistungen", "Gebäudereiniger/-in", "Agent(e) de nettoyage de bâtiments", "3", "Hw"),
+ ("Dienstleistungen", "Fachkraft für Schutz und Sicherheit", "Agent(e) de sécurité", "3", "IH"),
+ ("Dienstleistungen", "Kaufmann/-frau für Tourismus und Freizeit", "Employé(e) tourisme et loisirs", "3", "IH"),
+]
+
+# Lien avec les fiches « Deutsch für die Ausbildung » de NATHO (vocabulaire + entretien) quand elles existent
+PA_NATHO_JOB = {"Mechatroniker/-in": "mechatroniker", "Elektroniker/-in für Betriebstechnik": "elektroniker", "Elektroniker/-in – Energie- und Gebäudetechnik": "elektroniker",
+                "Kraftfahrzeugmechatroniker/-in": "kfz", "Fachinformatiker/-in – Anwendungsentwicklung": "informatik", "Fachinformatiker/-in – Systemintegration": "informatik",
+                "Tischler/-in": "tischler", "Pflegefachmann/Pflegefachfrau": "pflege", "Bäcker/-in": "baecker", "Koch/Köchin": "koch", "Hotelfachmann/-frau": "hotel",
+                "Fachkraft für Lagerlogistik": "lager", "Kaufmann/-frau im Einzelhandel": "einzelhandel", "Friseur/-in": "friseur"}
+
+# Checklist : (clé, document, conseil)
+PA_CHECK = [
+ ("Candidature", [
+  ("cv", "Lebenslauf (CV allemand, 1–2 pages)", "Format tabulaire, ordre chronologique inversé, sans fautes. Le générateur NATHO te donne une base."),
+  ("lettre", "Anschreiben (lettre de motivation, 1 page)", "Une lettre adaptée à CHAQUE entreprise : son nom, le métier, pourquoi elle."),
+  ("photo", "Photo professionnelle", "Facultative en Allemagne, mais encore très courante. Fond neutre, tenue soignée."),
+  ("bac", "Diplôme de fin d'études + relevé de notes", "Ton diplôme le plus élevé (bac, BEPC, CAP…)."),
+  ("bulletins", "Derniers bulletins scolaires", "Souvent demandés pour une Ausbildung : les 2 dernières années."),
+  ("trad", "Traductions par un traducteur assermenté", "Diplômes et bulletins en allemand. Garde les originaux."),
+  ("langue", "Certificat de langue allemande", "En général B1 (Goethe, telc, ÖSD). Ajoute aussi tes certificats A1/A2."),
+  ("inscription", "Preuve d'inscription à l'examen B1/B2", "Utile si tu postules avant d'avoir le certificat."),
+  ("attest", "Attestations de travail / de stage", "En allemand : « Arbeitszeugnis » / « Praktikumsbescheinigung »."),
+  ("portfolio", "Portfolio ou preuves de compétences", "Photos de réalisations, projets, certificats de formation (facultatif)."),
+  ("email", "Adresse e-mail professionnelle", "Prénom.nom@… — jamais un pseudo."),
+ ]),
+ ("Visa et départ", [
+  ("pass", "Passeport valide", "Il doit être valable pendant tout le séjour prévu : vérifie la date tôt."),
+  ("contrat", "Ausbildungsvertrag (contrat de formation signé)", "Indispensable pour le visa Ausbildung."),
+  ("naissance", "Acte de naissance", "Conforme au registre d'état civil ; vérifie les exigences de l'ambassade."),
+  ("rdv", "Rendez-vous de visa (portail officiel de l'ambassade)", "Les délais peuvent être longs : réserve dès que le contrat est signé."),
+  ("finances", "Preuve de ressources", "Le salaire de formation suffit s'il atteint le minimum ; sinon compte bloqué ou garant."),
+  ("assurance", "Assurance maladie", "En Ausbildung, tu es en général couvert par l'assurance maladie légale dès le début du contrat."),
+  ("logement", "Logement en Allemagne", "Demande à l'entreprise : beaucoup aident à trouver un logement."),
+  ("billet", "Billet d'avion", "Après l'obtention du visa seulement."),
+ ]),
+]
+
+# Boîte à outils B1/B2 : (titre, [(allemand, français)])
+PA_REDEMITTEL = [
+ ("✉️ E-Mail : demander s'il y a encore des places", [
+  ("Sehr geehrte Damen und Herren,", "Madame, Monsieur,"),
+  ("ich interessiere mich sehr für eine Ausbildung als Mechatroniker in Ihrem Unternehmen.", "Je suis très intéressé(e) par une formation de mécatronicien dans votre entreprise."),
+  ("Könnten Sie mir bitte mitteilen, ob Sie für 2027 noch Ausbildungsplätze anbieten?", "Pourriez-vous m'indiquer si vous proposez encore des places de formation pour 2027 ?"),
+  ("Ich komme aus Kamerun, habe das Zertifikat B1 und kann zum 1. August beginnen.", "Je viens du Cameroun, j'ai le certificat B1 et je peux commencer le 1er août."),
+  ("Über eine kurze Antwort würde ich mich sehr freuen.", "Je serais très heureux(se) d'une courte réponse."),
+  ("Mit freundlichen Grüßen", "Veuillez agréer mes salutations distinguées."),
+ ]),
+ ("✉️ E-Mail : relancer après une candidature", [
+  ("Sehr geehrte Frau Müller,", "Madame Müller,"),
+  ("am 10. Januar habe ich mich online um einen Ausbildungsplatz als Elektroniker beworben.", "Le 10 janvier, j'ai postulé en ligne pour une place de formation d'électronicien."),
+  ("Ich wollte freundlich nachfragen, ob meine Unterlagen vollständig angekommen sind.", "Je voulais demander poliment si mon dossier est bien arrivé complet."),
+  ("Gern sende ich Ihnen weitere Dokumente, falls nötig.", "Je vous envoie volontiers d'autres documents si nécessaire."),
+ ]),
+ ("✉️ E-Mail : confirmer un entretien", [
+  ("Vielen Dank für Ihre Einladung zum Vorstellungsgespräch.", "Merci beaucoup pour votre invitation à l'entretien."),
+  ("Den Termin am Dienstag, dem 4. März, um 10 Uhr bestätige ich gern.", "Je confirme volontiers le rendez-vous du mardi 4 mars à 10 heures."),
+  ("Da ich in Kamerun wohne, wäre ein Gespräch per Video für mich ideal.", "Comme j'habite au Cameroun, un entretien en vidéo serait idéal pour moi."),
+ ]),
+ ("☎️ Au téléphone", [
+  ("Guten Tag, mein Name ist … Ich rufe wegen Ihrer Ausbildungsstelle als … an.", "Bonjour, je m'appelle … J'appelle au sujet de votre offre de formation de …"),
+  ("Mit wem spreche ich bitte?", "À qui ai-je l'honneur, s'il vous plaît ?"),
+  ("Könnten Sie das bitte wiederholen? Die Verbindung ist schlecht.", "Pourriez-vous répéter, s'il vous plaît ? La ligne est mauvaise."),
+  ("Darf ich Ihnen meine Unterlagen per E-Mail schicken?", "Puis-je vous envoyer mon dossier par e-mail ?"),
+  ("Vielen Dank für die Information. Auf Wiederhören!", "Merci beaucoup pour l'information. Au revoir !"),
+ ]),
+ ("💼 Entretien (B1/B2) : bien structurer ses réponses", [
+  ("Ich habe mich für diesen Beruf entschieden, weil …", "J'ai choisi ce métier parce que …"),
+  ("Besonders interessiert mich an Ihrem Unternehmen, dass …", "Ce qui m'intéresse particulièrement dans votre entreprise, c'est que …"),
+  ("Eine meiner Stärken ist …, zum Beispiel habe ich …", "L'une de mes qualités est …, par exemple j'ai …"),
+  ("Ich arbeite noch daran, … Deshalb …", "Je travaille encore sur … C'est pourquoi …"),
+  ("In fünf Jahren sehe ich mich als Fachkraft in Ihrem Betrieb.", "Dans cinq ans, je me vois comme professionnel(le) qualifié(e) dans votre entreprise."),
+  ("Darf ich auch eine Frage stellen? Wie sieht ein typischer Arbeitstag für Auszubildende aus?", "Puis-je aussi poser une question ? À quoi ressemble une journée type pour un apprenti ?"),
+  ("Unterstützen Sie Auszubildende aus dem Ausland bei der Wohnungssuche?", "Aidez-vous les apprentis venant de l'étranger à trouver un logement ?"),
+ ]),
+ ("🎯 B2 : nuancer et argumenter", [
+  ("Einerseits …, andererseits …", "D'un côté …, de l'autre …"),
+  ("Ich bin davon überzeugt, dass …", "Je suis convaincu(e) que …"),
+  ("Aus meiner Erfahrung kann ich sagen, dass …", "D'après mon expérience, je peux dire que …"),
+  ("Das hängt davon ab, ob …", "Cela dépend de si …"),
+  ("Wenn ich die Wahl hätte, würde ich …", "Si j'avais le choix, je …"),
+ ]),
+]
+
+# Sources officielles affichées sur la page
+PA_SOURCES = [
+ ("Ausbildungsplatzsuche — Agence fédérale pour l'emploi", "https://www.arbeitsagentur.de/ausbildungsplatzsuche"),
+ ("JOBSUCHE (offres d'Ausbildung) — Agence fédérale pour l'emploi", "https://www.arbeitsagentur.de/jobsuche/"),
+ ("IHK-Lehrstellenbörse (industrie et commerce)", "https://www.ihk-lehrstellenboerse.de"),
+ ("Lehrstellen-Radar (chambres des métiers, artisanat)", "https://www.lehrstellen-radar.de"),
+ ("Make it in Germany — offres et guide officiels", "https://www.make-it-in-germany.com/en/working-in-germany/job-listings"),
+ ("BERUFENET — fiches métiers officielles", "https://www.arbeitsagentur.de/berufenet"),
+ ("BIBB — liste officielle des 324 métiers reconnus", "https://www.bibb.de/verzeichnis-ausbildungsberufe"),
+ ("Make it in Germany — visa pour une formation professionnelle", "https://www.make-it-in-germany.com/de/visum-aufenthalt/arten/berufsausbildung"),
+ ("Loi : § 296a SGB III (une Ausbildung ne se paie jamais)", "https://www.gesetze-im-internet.de/sgb_3/__296a.html"),
+]
+
+# Accès privé : seul le HASH salé du code d'entrée est stocké (jamais le code en clair, ni dans le code, ni en base, ni dans les journaux)
+PA_CODE_HASH = "pbkdf2:sha256:600000$NfyKoI4lqtbfjFzS$d321ca6a6f781240dadfe276b1ebeadb274be08baa3cde391b18c64fef614a82"
+_PA_BUNDESLAENDER = ["", "Baden-Württemberg", "Bayern", "Berlin", "Brandenburg", "Bremen", "Hamburg", "Hessen", "Mecklenburg-Vorpommern", "Niedersachsen",
+                     "Nordrhein-Westfalen", "Rheinland-Pfalz", "Saarland", "Sachsen", "Sachsen-Anhalt", "Schleswig-Holstein", "Thüringen"]
+_PA_STATUTS = [("todo", "À envoyer", "#7F8C8D"), ("sent", "Envoyée", "#3498DB"), ("test", "Test / entretien", "#E67E22"),
+               ("offer", "Acceptée 🎉", "#27AE60"), ("no", "Refusée", "#C0392B")]
+_PA_ALL_CHECK = {k for _g, items in PA_CHECK for k, _l, _c in items}
+
+def _pa_tables(db):
+    db.execute("CREATE TABLE IF NOT EXISTS pa_access (user_id INTEGER PRIMARY KEY, created_at TEXT DEFAULT CURRENT_TIMESTAMP)")
+    db.execute("CREATE TABLE IF NOT EXISTS pa_profile (user_id INTEGER PRIMARY KEY, data_json TEXT NOT NULL DEFAULT '{}')")
+    db.execute("""CREATE TABLE IF NOT EXISTS pa_apps (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL, firma TEXT NOT NULL,
+                  beruf TEXT NOT NULL DEFAULT '', ort TEXT NOT NULL DEFAULT '', link TEXT NOT NULL DEFAULT '', frist TEXT NOT NULL DEFAULT '',
+                  statut TEXT NOT NULL DEFAULT 'todo', notes TEXT NOT NULL DEFAULT '', created_at TEXT DEFAULT CURRENT_TIMESTAMP)""")
+
+def _pa_has_access(uid):
+    if not uid:
+        return False
+    db = get_db()
+    _pa_tables(db)
+    return db.execute("SELECT 1 FROM pa_access WHERE user_id=?", (uid,)).fetchone() is not None
+
+def _pa_profile(uid):
+    db = get_db()
+    _pa_tables(db)
+    r = db.execute("SELECT data_json FROM pa_profile WHERE user_id=?", (uid,)).fetchone()
+    try:
+        d = json.loads(r["data_json"]) if r else {}
+    except Exception:
+        d = {}
+    return d if isinstance(d, dict) else {}
+
+def _pa_save_profile(uid, d):
+    db = get_db()
+    _pa_tables(db)
+    db.execute("INSERT INTO pa_profile(user_id, data_json) VALUES(?,?) ON CONFLICT(user_id) DO UPDATE SET data_json=excluded.data_json",
+               (uid, json.dumps(d, ensure_ascii=False)))
+    db.commit()
+
+def _pa_term(beruf):
+    """Intitulé officiel → mot de recherche (« Kaufmann/-frau im Einzelhandel » → « Kaufmann im Einzelhandel »)."""
+    t = re.sub(r"/-?[A-Za-zÄÖÜäöüß]+", "", beruf).replace("–", " ")
+    return re.sub(r"\s+", " ", t).strip()
+
+def _pa_links(beruf, region=""):
+    from urllib.parse import quote
+    t = _pa_term(beruf)
+    wo = f"&wo={quote(region)}" if region else ""
+    base = "https://www.arbeitsagentur.de/jobsuche/suche?angebotsart=4"
+    return [("🔎 Offres d'Ausbildung (Agence fédérale)", f"{base}&was={quote(t)}{wo}", "Toutes les places publiées pour ce métier, en direct."),
+            ("🌍 Offres ouvertes à l'international", f"{base}&was={quote(t + ' Ausland')}{wo}", "Annonces qui mentionnent l'étranger (Ausland)."),
+            ("🛂 Offres qui parlent de visa", f"{base}&was={quote(t + ' Visum')}{wo}", "Entreprises habituées aux candidats étrangers."),
+            ("🏭 IHK-Lehrstellenbörse", "https://www.ihk-lehrstellenboerse.de", "Places des entreprises de l'industrie et du commerce."),
+            ("🔨 Lehrstellen-Radar (artisanat)", "https://www.lehrstellen-radar.de", "Places des entreprises artisanales (chambres des métiers)."),
+            ("📘 Fiche métier officielle (BERUFENET)", "https://www.arbeitsagentur.de/berufenet", f"Cherche « {t} » : contenu, durée, salaire de formation.")]
+
+def _pa_month(ym, delta):
+    y, m = int(ym[:4]), int(ym[5:7])
+    m += delta
+    while m <= 0:
+        m += 12; y -= 1
+    while m > 12:
+        m -= 12; y += 1
+    return f"{y:04d}-{m:02d}"
+
+def _pa_month_label(ym):
+    mois = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"]
+    return f"{mois[int(ym[5:7]) - 1]} {ym[:4]}"
+
+def _pa_timeline(start):
+    """Calendrier calculé à partir du mois de début de l'Ausbildung (AAAA-MM)."""
+    steps = [(-12, -11, "Choisir le métier et le niveau visé", "Lis les fiches BERUFENET, choisis 1 ou 2 métiers et vise le B1 (B2 pour les soins)."),
+             (-11, -10, "Préparer les documents", "Traductions assermentées, photo, CV et lettre de motivation de base."),
+             (-10, -7, "Postuler en ligne", "Les grandes entreprises recrutent 9 à 12 mois à l'avance. Postule à plusieurs entreprises, une lettre adaptée à chacune."),
+             (-7, -6, "Obtenir le certificat B1", "Beaucoup d'entreprises l'exigent. Inscris-toi tôt : les places d'examen partent vite."),
+             (-6, -4, "Tests, entretiens et contrat", "Souvent en visio. Entraîne-toi avec Neferti, puis signe l'Ausbildungsvertrag."),
+             (-4, -2, "Demander le visa", "Rendez-vous à l'ambassade, avec le contrat. L'Agence fédérale pour l'emploi donne son accord à l'ambassade."),
+             (-2, -1, "Préparer le départ", "Logement, assurance, billet d'avion après le visa, documents originaux."),
+             (0, 0, "Début de l'Ausbildung 🎓", "Premier jour dans l'entreprise et à la Berufsschule.")]
+    today = datetime.now().strftime("%Y-%m")
+    out = []
+    for a, b, title, txt in steps:
+        s, e = _pa_month(start, a), _pa_month(start, b)
+        state = "done" if e < today else ("now" if s <= today <= e else "next")
+        when = _pa_month_label(s) if s == e else f"{_pa_month_label(s)} → {_pa_month_label(e)}"
+        out.append((when, title, txt, state))
+    return out
+
+PA_CSS = """<style>
+.pa-hero { background: linear-gradient(135deg, #0B2545 0%, #13315C 45%, #1E6F99 100%); color: #fff; border-radius: 20px; padding: 24px; margin-bottom: 16px;
+  box-shadow: 0 10px 28px rgba(11,37,69,.3); }
+.pa-hero h1, .pa-hero p { color: #fff; margin: 0; }
+.pa-flag { display: inline-block; width: 46px; height: 30px; border-radius: 5px; vertical-align: middle; margin-right: 8px;
+  background: linear-gradient(#000 0 33.3%, #DD0000 33.3% 66.6%, #FFCE00 66.6% 100%); box-shadow: 0 2px 6px rgba(0,0,0,.3); }
+.pa-nav { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 14px; }
+.pa-nav a { background: rgba(255,255,255,.14); color: #fff; padding: 6px 12px; border-radius: 99px; font-size: 13px; font-weight: 700; text-decoration: none; }
+.pa-nav a:hover { background: rgba(255,255,255,.28); }
+.pa-sec { scroll-margin-top: 80px; }
+.pa-sec > h2 { margin-top: 0; display: flex; align-items: center; gap: 8px; }
+.pa-num { display: inline-flex; width: 30px; height: 30px; border-radius: 50%; background: #13315C; color: #fff; align-items: center; justify-content: center; font-size: 15px; flex: none; }
+.pa-grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 0 14px; }
+.pa-grid2 label { display: block; font-weight: 700; font-size: 13px; margin-top: 8px; }
+.pa-links { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px; }
+.pa-link { display: block; border: 1px solid var(--border-light); border-radius: 14px; padding: 12px 14px; text-decoration: none; color: var(--ink); background: var(--card-bg); }
+.pa-link:hover { border-color: #1E6F99; box-shadow: 0 4px 14px rgba(30,111,153,.15); }
+.pa-link b { display: block; } .pa-link span { color: var(--muted); font-size: 13px; }
+.pa-time { position: relative; margin: 6px 0 0 14px; border-left: 3px solid var(--border-light); padding-left: 18px; }
+.pa-step { position: relative; padding: 6px 0 14px; }
+.pa-step::before { content: ""; position: absolute; left: -27px; top: 9px; width: 14px; height: 14px; border-radius: 50%; background: var(--card-bg); border: 3px solid #9AA5B1; }
+.pa-step.done::before { background: #27AE60; border-color: #27AE60; }
+.pa-step.now::before { background: #E67E22; border-color: #E67E22; box-shadow: 0 0 0 5px rgba(230,126,34,.2); }
+.pa-step small { color: #1E6F99; font-weight: 800; text-transform: uppercase; letter-spacing: .4px; font-size: 11px; }
+.pa-step.now small { color: #E67E22; }
+.pa-step b { display: block; } .pa-step p { margin: 2px 0 0; color: var(--muted); font-size: 14px; }
+.pa-check { list-style: none; padding: 0; margin: 6px 0 14px; }
+.pa-check li { display: flex; gap: 10px; align-items: flex-start; padding: 9px 4px; border-bottom: 1px solid var(--border-light); }
+.pa-check input { width: 20px; height: 20px; margin: 2px 0 0; flex: none; accent-color: #27AE60; }
+.pa-check label { cursor: pointer; } .pa-check li.ok label b { text-decoration: line-through; opacity: .6; }
+.pa-check small { display: block; color: var(--muted); font-size: 13px; }
+.pa-bar { height: 12px; background: var(--input-bg); border-radius: 99px; overflow: hidden; }
+.pa-bar div { height: 100%; background: linear-gradient(90deg, #27AE60, #2ECC71); }
+.pa-table { width: 100%; border-collapse: collapse; }
+.pa-table th, .pa-table td { padding: 8px 6px; border-bottom: 1px solid var(--border-light); text-align: left; font-size: 14px; vertical-align: top; }
+.pa-badge { display: inline-block; color: #fff; border-radius: 99px; padding: 2px 10px; font-size: 12px; font-weight: 800; }
+.pa-rule { border-left: 4px solid #1E6F99; background: var(--input-bg); border-radius: 10px; padding: 10px 12px; margin: 8px 0; line-height: 1.55; font-size: 14px; }
+.pa-rule.warn { border-left-color: #C0392B; }
+.pa-beruf { display: flex; justify-content: space-between; gap: 10px; align-items: center; padding: 9px 4px; border-bottom: 1px solid var(--border-light); }
+.pa-beruf b { display: block; } .pa-beruf span { color: var(--muted); font-size: 13px; }
+.pa-beruf .acts { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+.pa-beruf .acts a { font-size: 12px; padding: 5px 10px; }
+.pa-red h3 { margin: 14px 0 4px; font-size: 16px; }
+.pa-red p { margin: 4px 0; line-height: 1.5; } .pa-red p span { color: var(--muted); font-size: 13px; display: block; }
+.pa-soon { text-align: center; padding: 34px 18px; }
+.pa-soon h1 { font-size: 26px; }
+.pa-feat { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px; text-align: left; margin-top: 16px; }
+.pa-feat div { background: var(--input-bg); border-radius: 12px; padding: 12px; font-size: 14px; line-height: 1.45; }
+@media (max-width: 600px) { .pa-hero { padding: 18px 14px; } .pa-table th:nth-child(3), .pa-table td:nth-child(3) { display: none; } .pa-beruf { flex-direction: column; align-items: flex-start; } .pa-beruf .acts { justify-content: flex-start; } }
+@media print { .no-print { display: none !important; } }
+</style>"""
+
+def _pa_soon_page():
+    feats = [("🔎", "Les places d'Ausbildung publiées par les entreprises allemandes, selon ton métier, en direct depuis les sites officiels"),
+             ("🗂️", "La checklist complète des documents (candidature et visa)"), ("🗓️", "Ton calendrier personnel, du choix du métier jusqu'au départ"),
+             ("📋", "Le suivi de toutes tes candidatures"), ("✉️", "E-mails, téléphone et entretien : les phrases B1/B2 prêtes à l'emploi"),
+             ("⚖️", "Les règles officielles du visa et tes droits")]
+    f = "".join(f"<div>{ic} {h(t)}</div>" for ic, t in feats)
+    return f"""{PA_CSS}
+    <div class="card pa-soon">
+      <div class="pa-flag" style="width:64px;height:42px;margin:0 0 12px"></div>
+      <h1>Mon projet Allemagne</h1>
+      <p style="font-size:17px;font-weight:800;color:#1E6F99;margin:6px 0">À venir</p>
+      <p style="color:var(--muted);max-width:560px;margin:0 auto">Un espace complet pour préparer toi-même ta candidature à une Ausbildung en Allemagne,
+      pensé pour les élèves de niveau B1 et B2. Il ouvrira très bientôt.</p>
+      <div class="pa-feat">{f}</div>
+    </div>
+    <details class="no-print" style="margin-top:22px;text-align:center;color:var(--muted);font-size:12px"><summary style="cursor:pointer">🔒 Accès réservé</summary>
+      <form method="post" action="{url_for('pa_unlock')}" style="max-width:320px;margin:10px auto 0;display:flex;gap:6px">
+        <input type="password" name="code" autocomplete="off" placeholder="Code d'accès" maxlength="64" required style="margin:0;flex:1">
+        <button class="btn" type="submit">Entrer</button></form></details>"""
+
+@app.route("/projet-allemagne/acces", methods=["POST"])
+@login_required
+def pa_unlock():
+    ip = request.headers.get("X-Forwarded-For", request.remote_addr or "").split(",")[0].strip()
+    if not _rate_ok("pa_code_u", session["user_id"], 5, 900) or not _rate_ok("pa_code", ip, 20, 900):   # 5 essais par compte, 20 par adresse IP
+        flash("Trop d'essais. Réessaie dans 15 minutes.", "danger")
+        return redirect(url_for("projet_allemagne"))
+    code = request.form.get("code", "")
+    if code and check_password_hash(PA_CODE_HASH, code):
+        db = get_db()
+        _pa_tables(db)
+        db.execute("INSERT OR IGNORE INTO pa_access(user_id) VALUES(?)", (session["user_id"],))
+        db.commit()
+        flash("Accès autorisé. Bienvenue dans « Mon projet Allemagne ».", "success")
+    else:
+        flash("Code incorrect.", "danger")
+    return redirect(url_for("projet_allemagne"))
+
+@app.route("/projet-allemagne/verrouiller", methods=["POST"])
+@login_required
+def pa_lock():
+    db = get_db()
+    _pa_tables(db)
+    db.execute("DELETE FROM pa_access WHERE user_id=?", (session["user_id"],))
+    db.commit()
+    flash("Page verrouillée sur ce compte.", "success")
+    return redirect(url_for("projet_allemagne"))
+
+def _pa_guard():
+    return None if _pa_has_access(session.get("user_id")) else redirect(url_for("projet_allemagne"))
+
+@app.route("/projet-allemagne/profil", methods=["POST"])
+@login_required
+def pa_profil():
+    g_ = _pa_guard()
+    if g_:
+        return g_
+    d = _pa_profile(session["user_id"])
+    names = {b[1] for b in PA_BERUFE}
+    for k in ("beruf", "beruf2"):
+        v = request.form.get(k, "")
+        d[k] = v if v in names else ""
+    d["niveau"] = request.form.get("niveau", "") if request.form.get("niveau", "") in ("A1", "A2", "B1", "B2", "C1") else ""
+    d["examen"] = request.form.get("examen", "")[:60].strip()
+    ed = request.form.get("examen_date", "")
+    d["examen_date"] = ed if re.fullmatch(r"\d{4}-\d{2}-\d{2}", ed) else ""
+    st = request.form.get("start", "")
+    d["start"] = st if re.fullmatch(r"20\d{2}-(0[1-9]|1[0-2])", st) else ""
+    d["region"] = request.form.get("region", "") if request.form.get("region", "") in _PA_BUNDESLAENDER else ""
+    _pa_save_profile(session["user_id"], d)
+    flash("Projet enregistré.", "success")
+    return redirect(url_for("projet_allemagne") + "#offres")
+
+@app.route("/projet-allemagne/check", methods=["POST"])
+@login_required
+def pa_check():
+    if not _pa_has_access(session.get("user_id")):
+        return jsonify({"ok": False}), 403
+    data = request.get_json(silent=True) or {}
+    k = str(data.get("key", ""))
+    if k not in _PA_ALL_CHECK:
+        return jsonify({"ok": False}), 400
+    d = _pa_profile(session["user_id"])
+    chk = d.get("check") if isinstance(d.get("check"), dict) else {}
+    chk[k] = bool(data.get("val"))
+    d["check"] = chk
+    _pa_save_profile(session["user_id"], d)
+    return jsonify({"ok": True, "done": sum(1 for v in chk.values() if v)})
+
+@app.route("/projet-allemagne/candidature", methods=["POST"])
+@login_required
+def pa_add_app():
+    g_ = _pa_guard()
+    if g_:
+        return g_
+    firma = request.form.get("firma", "").strip()[:120]
+    if not firma:
+        flash("Indique au moins le nom de l'entreprise.", "warning")
+        return redirect(url_for("projet_allemagne") + "#suivi")
+    link = request.form.get("link", "").strip()[:400]
+    if link and not re.match(r"https?://", link):
+        link = ""
+    frist = request.form.get("frist", "")
+    db = get_db()
+    _pa_tables(db)
+    n = db.execute("SELECT COUNT(*) FROM pa_apps WHERE user_id=?", (session["user_id"],)).fetchone()[0]
+    if n >= 100:
+        flash("Maximum 100 candidatures.", "warning")
+        return redirect(url_for("projet_allemagne") + "#suivi")
+    db.execute("INSERT INTO pa_apps(user_id, firma, beruf, ort, link, frist, notes) VALUES(?,?,?,?,?,?,?)",
+               (session["user_id"], firma, request.form.get("beruf", "").strip()[:120], request.form.get("ort", "").strip()[:80], link,
+                frist if re.fullmatch(r"\d{4}-\d{2}-\d{2}", frist) else "", request.form.get("notes", "").strip()[:300]))
+    db.commit()
+    return redirect(url_for("projet_allemagne") + "#suivi")
+
+@app.route("/projet-allemagne/candidature/<int:aid>", methods=["POST"])
+@login_required
+def pa_edit_app(aid):
+    g_ = _pa_guard()
+    if g_:
+        return g_
+    db = get_db()
+    _pa_tables(db)
+    if request.form.get("delete") == "1":
+        db.execute("DELETE FROM pa_apps WHERE id=? AND user_id=?", (aid, session["user_id"]))
+    else:
+        st = request.form.get("statut", "")
+        if st in {s[0] for s in _PA_STATUTS}:
+            db.execute("UPDATE pa_apps SET statut=? WHERE id=? AND user_id=?", (st, aid, session["user_id"]))
+    db.commit()
+    return redirect(url_for("projet_allemagne") + "#suivi")
+
+@app.route("/projet-allemagne")
+@login_required
+def projet_allemagne():
+    uid = session["user_id"]
+    if not _pa_has_access(uid):
+        return page(layout("Mon projet Allemagne", _pa_soon_page(), {"is_admin": session.get("is_admin")}))
+    d = _pa_profile(uid)
+    db = get_db()
+    _pa_tables(db)
+    beruf, beruf2, region = d.get("beruf", ""), d.get("beruf2", ""), d.get("region", "")
+    start = d.get("start") or f"{datetime.now().year + 1}-08"
+    chk = d.get("check") if isinstance(d.get("check"), dict) else {}
+    # 1. profil
+    def sel(name, cur):
+        opts = '<option value="">— choisir —</option>'
+        last = None
+        for dom, b, fr, dur, ch in PA_BERUFE:
+            if dom != last:
+                opts += ("</optgroup>" if last else "") + f'<optgroup label="{h(dom, quote=True)}">'
+                last = dom
+            opts += f'<option value="{h(b, quote=True)}"{" selected" if b == cur else ""}>{h(b)} — {h(fr)}</option>'
+        return f'<select name="{name}" id="pa_{name}">{opts}</optgroup></select>'
+    niv_opts = "".join(f'<option{" selected" if d.get("niveau") == n else ""}>{n}</option>' for n in ("A1", "A2", "B1", "B2", "C1"))
+    reg_opts = "".join(f'<option value="{h(r, quote=True)}"{" selected" if r == region else ""}>{h(r) if r else "Toute l&#39;Allemagne"}</option>' for r in _PA_BUNDESLAENDER)
+    profil = f"""<form method="post" action="{url_for('pa_profil')}">
+      <div class="pa-grid2">
+        <div><label for="pa_beruf">Métier visé (intitulé officiel)</label>{sel("beruf", beruf)}</div>
+        <div><label for="pa_beruf2">2e choix (facultatif)</label>{sel("beruf2", beruf2)}</div>
+        <div><label for="pa_niveau">Mon niveau d'allemand</label><select name="niveau" id="pa_niveau"><option value="">—</option>{niv_opts}</select></div>
+        <div><label for="pa_examen">Mon prochain examen</label><input id="pa_examen" name="examen" maxlength="60" value="{h(d.get('examen', ''), quote=True)}" placeholder="telc Deutsch B1"></div>
+        <div><label for="pa_examen_date">Date de l'examen</label><input id="pa_examen_date" type="date" name="examen_date" value="{h(d.get('examen_date', ''), quote=True)}"></div>
+        <div><label for="pa_start">Début d'Ausbildung visé</label><input id="pa_start" type="month" name="start" value="{h(start, quote=True)}"></div>
+        <div><label for="pa_region">Région souhaitée</label><select name="region" id="pa_region">{reg_opts}</select></div>
+      </div>
+      <button class="btn ok" type="submit" style="margin-top:12px">💾 Enregistrer mon projet</button></form>"""
+    # 2. offres officielles
+    if beruf:
+        offres = ""
+        for b in [x for x in (beruf, beruf2) if x]:
+            links = "".join(f'<a class="pa-link" href="{h(u, quote=True)}" target="_blank" rel="noopener noreferrer"><b>{h(t)}</b><span>{h(s)}</span></a>' for t, u, s in _pa_links(b, region))
+            nk = PA_NATHO_JOB.get(b)
+            tools = (f'<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><a class="btn" href="/ausbildung/{nk}">📚 Vocabulaire du métier</a>'
+                     f'<a class="btn" href="/ausbildung/bewerbung?beruf={nk}">📝 CV + lettre</a><a class="btn ok" href="/a2/neferti?mode=interview&beruf={nk}">💼 Simuler l\'entretien</a></div>') if nk else (
+                     f'<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><a class="btn" href="/ausbildung/bewerbung?beruf_frei={urllib.parse.quote_plus(_pa_term(b))}">📝 CV + lettre</a>'
+                     f'<a class="btn ok" href="/a2/neferti?mode=interview">💼 Simuler l\'entretien</a></div>')
+            offres += f'<h3 style="margin:10px 0 8px">{h(b)}{(" · " + h(region)) if region else ""}</h3><div class="pa-links">{links}</div>{tools}'
+    else:
+        offres = '<p style="color:var(--muted)">Choisis d\'abord ton métier dans « Mon projet » : les liens vers les offres officielles s\'afficheront ici.</p>'
+    # 3. métiers officiels
+    rows, last = "", None
+    for dom, b, fr, dur, ch in PA_BERUFE:
+        if dom != last:
+            rows += f'<h3 style="margin:16px 0 4px" class="pa-dom">{h(dom)}</h3>'
+            last = dom
+        jl = f"https://www.arbeitsagentur.de/jobsuche/suche?angebotsart=4&was={urllib.parse.quote_plus(_pa_term(b))}"
+        rows += (f'<div class="pa-beruf" data-q="{h((b + " " + fr + " " + dom).lower(), quote=True)}"><div><b>{h(b)}</b><span>{h(fr)} · {h(dur)} ans · {h(ch)}</span></div>'
+                 f'<div class="acts"><a class="btn ghost" href="{h(jl, quote=True)}" target="_blank" rel="noopener noreferrer">Offres ↗</a></div></div>')
+    # 4. checklist
+    check_html, n_tot = "", 0
+    for grp, items in PA_CHECK:
+        lis = ""
+        for k, lab, tip in items:
+            n_tot += 1
+            on = bool(chk.get(k))
+            lis += (f'<li class="{"ok" if on else ""}"><input type="checkbox" id="ck_{k}" data-k="{k}"{" checked" if on else ""}>'
+                    f'<label for="ck_{k}"><b>{h(lab)}</b><small>{h(tip)}</small></label></li>')
+        check_html += f'<h3 style="margin:8px 0 2px">{h(grp)}</h3><ul class="pa-check">{lis}</ul>'
+    n_done = sum(1 for k in _PA_ALL_CHECK if chk.get(k))
+    # 5. calendrier
+    tl = "".join(f'<div class="pa-step {st}"><small>{h(w)}{" · maintenant" if st == "now" else ""}</small><b>{h(t)}</b><p>{h(x)}</p></div>' for w, t, x, st in _pa_timeline(start))
+    exam = ""
+    if d.get("examen_date"):
+        try:
+            days = (datetime.strptime(d["examen_date"], "%Y-%m-%d").date() - datetime.now().date()).days
+            exam = (f'<div class="pa-rule" style="border-left-color:#E67E22">🎯 <b>{h(d.get("examen") or "Examen")}</b> le {h(_de_date(d["examen_date"]))} — '
+                    f'{"dans " + str(days) + " jours" if days >= 0 else "passé"}</div>')
+        except Exception:
+            exam = ""
+    # 6. suivi
+    apps = db.execute("SELECT * FROM pa_apps WHERE user_id=? ORDER BY CASE WHEN frist='' THEN 1 ELSE 0 END, frist, id DESC", (uid,)).fetchall()
+    st_map = {s[0]: s for s in _PA_STATUTS}
+    trs = ""
+    for a in apps:
+        s = st_map.get(a["statut"], _PA_STATUTS[0])
+        sopts = "".join(f'<option value="{k}"{" selected" if k == a["statut"] else ""}>{h(lab)}</option>' for k, lab, _c in _PA_STATUTS)
+        name = (f'<a href="{h(a["link"], quote=True)}" target="_blank" rel="noopener noreferrer">{h(a["firma"])} ↗</a>' if a["link"] else h(a["firma"]))
+        trs += f"""<tr><td><b>{name}</b><br><span style="color:var(--muted);font-size:13px">{h(a['beruf'])}{(' · ' + h(a['ort'])) if a['ort'] else ''}</span>
+            {('<br><span style="font-size:12px;color:var(--muted)">' + h(a['notes']) + '</span>') if a['notes'] else ''}</td>
+          <td>{h(_de_date(a['frist'])) if a['frist'] else '—'}</td><td><span class="pa-badge" style="background:{s[2]}">{h(s[1])}</span></td>
+          <td><form method="post" action="{url_for('pa_edit_app', aid=a['id'])}" style="margin:0;display:flex;gap:4px;flex-wrap:wrap">
+            <select name="statut" style="margin:0;max-width:150px;padding:4px" onchange="this.form.requestSubmit ? this.form.requestSubmit() : this.form.submit()">{sopts}</select>
+            <button class="btn ghost" name="delete" value="1" type="submit" title="Supprimer" style="padding:4px 9px">🗑</button></form></td></tr>"""
+    counts = {k: sum(1 for a in apps if a["statut"] == k) for k, _l, _c in _PA_STATUTS}
+    stats = " · ".join(f'{h(lab)} : <b>{counts[k]}</b>' for k, lab, _c in _PA_STATUTS)
+    suivi = f"""<p style="margin:0 0 8px;color:var(--muted);font-size:14px">{len(apps)} candidature(s) — {stats}</p>
+      {('<table class="pa-table"><thead><tr><th>Entreprise</th><th>Date limite</th><th>Statut</th><th>Action</th></tr></thead><tbody>' + trs + '</tbody></table>') if apps else '<p style="color:var(--muted)">Aucune candidature pour l&#39;instant.</p>'}
+      <details style="margin-top:12px"{' open' if not apps else ''}><summary style="cursor:pointer;font-weight:800">➕ Ajouter une candidature</summary>
+      <form method="post" action="{url_for('pa_add_app')}"><div class="pa-grid2">
+        <div><label for="pa_firma">Entreprise *</label><input id="pa_firma" name="firma" maxlength="120" required></div>
+        <div><label for="pa_aberuf">Métier</label><input id="pa_aberuf" name="beruf" maxlength="120" value="{h(_pa_term(beruf) if beruf else '', quote=True)}"></div>
+        <div><label for="pa_ort">Ville</label><input id="pa_ort" name="ort" maxlength="80"></div>
+        <div><label for="pa_frist">Date limite</label><input id="pa_frist" type="date" name="frist"></div>
+        <div><label for="pa_link">Lien de l'offre (site officiel)</label><input id="pa_link" name="link" maxlength="400" placeholder="https://www.arbeitsagentur.de/jobsuche/jobdetail/…"></div>
+        <div><label for="pa_notes">Notes</label><input id="pa_notes" name="notes" maxlength="300" placeholder="B1 exigé, candidature en ligne uniquement…"></div>
+      </div><button class="btn ok" type="submit" style="margin-top:10px">Ajouter</button></form></details>"""
+    # 7. boîte à outils B1/B2
+    red = ""
+    for title, lines in PA_REDEMITTEL:
+        ps = "".join(f'<p><b>{h(de)}</b> {say_btn("🔊", "de", fr, de, css="nef2-say")}<span>{h(fr)}</span></p>' for de, fr in lines)
+        red += f"<h3>{h(title)}</h3>{ps}"
+    # 8. règles
+    rules = """
+      <div class="pa-rule warn">⚖️ <b>Une Ausbildung ne se paie jamais.</b> La loi allemande (§ 296a SGB III) interdit de faire payer un candidat pour lui trouver une place
+        d'Ausbildung : seule l'entreprise peut payer un intermédiaire. Toute agence qui te demande de l'argent pour une place est suspecte. NATHO t'aide à faire
+        ta candidature <b>toi-même</b> ; ce n'est pas une agence de placement.</div>
+      <div class="pa-rule">🛂 <b>Visa Ausbildung :</b> il faut un contrat d'Ausbildung, en général le niveau B1, et des ressources suffisantes. En 2026, un salaire
+        de formation d'au moins <b>1 048 € brut / 822 € net par mois</b> suffit ; sinon, compte bloqué ou garant pour compléter. Ces montants changent chaque année :
+        vérifie toujours sur Make it in Germany.</div>
+      <div class="pa-rule">🎂 <b>Âge :</b> la loi ne fixe pas d'âge maximum pour faire une Ausbildung. La limite de 35 ans concerne seulement le visa pour
+        <i>chercher</i> une place sur place (Ausbildungsplatzsuche).</div>
+      <div class="pa-rule">📅 <b>Calendrier :</b> la plupart des Ausbildungen commencent le 1er août ou le 1er septembre. Les grandes entreprises recrutent
+        9 à 12 mois à l'avance, et beaucoup traitent les candidatures dans l'ordre d'arrivée.</div>
+      <div class="pa-rule">🖥️ <b>Comment postuler :</b> beaucoup d'entreprises n'acceptent que leur propre portail en ligne. Lis bien l'annonce : documents
+        demandés, niveau d'allemand, date limite. Une candidature = une lettre adaptée à l'entreprise.</div>"""
+    src = "".join(f'<li><a href="{h(u, quote=True)}" target="_blank" rel="noopener noreferrer">{h(t)}</a></li>' for t, u in PA_SOURCES)
+    body = f"""{PA_CSS}{A2_CSS}
+    <div class="pa-hero">
+      <h1><span class="pa-flag"></span>Mon projet Allemagne</h1>
+      <p style="margin-top:8px;opacity:.95">Prépare toi-même ta candidature à une Ausbildung : ton métier, les offres officielles publiées par les entreprises
+      allemandes, tes documents, ton calendrier, le suivi de tes candidatures et les phrases B1/B2 pour écrire, téléphoner et passer l'entretien.</p>
+      <div class="pa-nav no-print"><a href="#projet">1 · Mon projet</a><a href="#offres">2 · Offres officielles</a><a href="#metiers">3 · Métiers</a>
+        <a href="#docs">4 · Documents</a><a href="#calendrier">5 · Calendrier</a><a href="#suivi">6 · Candidatures</a><a href="#outils">7 · B1/B2</a><a href="#regles">8 · Règles</a></div>
+    </div>
+    <div class="card pa-sec" id="projet"><h2><span class="pa-num">1</span> Mon projet</h2>{profil}{exam}</div>
+    <div class="card pa-sec" id="offres"><h2><span class="pa-num">2</span> Les offres officielles pour mon métier</h2>
+      <p style="color:var(--muted);font-size:14px;margin-top:0">Ces boutons ouvrent la recherche <b>en direct</b> sur les sites officiels allemands, là où les entreprises
+      publient leurs places d'Ausbildung. Ajoute les offres qui t'intéressent dans « 6 · Candidatures ».</p>{offres}</div>
+    <div class="card pa-sec" id="metiers"><h2><span class="pa-num">3</span> Les métiers d'Ausbildung reconnus</h2>
+      <p style="color:var(--muted);font-size:14px;margin-top:0">Intitulés officiels du registre fédéral (BIBB) : {len(PA_BERUFE)} métiers parmi les plus demandés.
+      La liste complète des 324 métiers est sur <a href="https://www.bibb.de/verzeichnis-ausbildungsberufe" target="_blank" rel="noopener noreferrer">bibb.de</a>.
+      IH = industrie et commerce · Hw = artisanat · Lw = agriculture.</p>
+      <input type="search" id="pa-q" placeholder="🔎 Chercher un métier (ex. : électro, boulanger, Lager…)" autocomplete="off" style="margin:0 0 6px">
+      <div id="pa-list">{rows}</div></div>
+    <div class="card pa-sec" id="docs"><h2><span class="pa-num">4</span> Mes documents</h2>
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><span id="pa-ck-txt"><b>{n_done}</b> / {n_tot} prêts</span></div>
+      <div class="pa-bar" style="margin:6px 0 10px"><div id="pa-ck-bar" style="width:{int(100 * n_done / n_tot) if n_tot else 0}%"></div></div>
+      {check_html}</div>
+    <div class="card pa-sec" id="calendrier"><h2><span class="pa-num">5</span> Mon calendrier</h2>
+      <p style="color:var(--muted);font-size:14px;margin-top:0">Calculé pour un début en <b>{h(_pa_month_label(start))}</b>. Change la date dans « Mon projet ».</p>
+      <div class="pa-time">{tl}</div></div>
+    <div class="card pa-sec" id="suivi"><h2><span class="pa-num">6</span> Mes candidatures</h2>{suivi}</div>
+    <div class="card pa-sec pa-red" id="outils"><h2><span class="pa-num">7</span> Boîte à outils B1/B2</h2>
+      <p style="color:var(--muted);font-size:14px;margin-top:0">Des phrases prêtes à l'emploi : adapte les noms, les dates et le métier. Touche 🔊 pour écouter.</p>{red}
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px"><a class="btn" href="/ausbildung/bewerbung">📝 Générer mon CV et ma lettre</a>
+        <a class="btn ok" href="/a2/neferti?mode=interview">💼 Entraînement à l'entretien</a><a class="btn ghost" href="/ausbildung">🧰 Deutsch für die Ausbildung</a></div></div>
+    <div class="card pa-sec" id="regles"><h2><span class="pa-num">8</span> Les règles à connaître</h2>{rules}
+      <h3 style="margin:16px 0 6px">Sources officielles</h3><ul style="line-height:1.8;margin:0">{src}</ul>
+      <p style="color:var(--muted);font-size:12px;margin:10px 0 0">Informations générales, vérifiées en 2026. Les conditions exactes dépendent de l'entreprise,
+      de l'ambassade et de la loi en vigueur : vérifie toujours sur les sites officiels avant une démarche.</p></div>
+    <form method="post" action="{url_for('pa_lock')}" class="no-print" style="text-align:center;margin:8px 0 0"><button class="btn ghost" type="submit" style="font-size:12px">🔒 Verrouiller cette page sur ce compte</button></form>
+    <script>
+    (function(){{
+      var CSRF = {_json_for_script(csrf_token())}, TOT = {n_tot};
+      document.querySelectorAll('.pa-check input[data-k]').forEach(function(cb){{
+        cb.addEventListener('change', function(){{
+          var li = cb.closest('li'); li.classList.toggle('ok', cb.checked);
+          fetch('/projet-allemagne/check', {{method: 'POST', credentials: 'same-origin', headers: {{'Content-Type': 'application/json', 'X-CSRF-Token': CSRF}},
+            body: JSON.stringify({{key: cb.getAttribute('data-k'), val: cb.checked}})}})
+            .then(function(r){{ return r.json(); }})
+            .then(function(d){{ if (!d.ok) throw 0; document.getElementById('pa-ck-txt').innerHTML = '<b>' + d.done + '</b> / ' + TOT + ' prêts';
+              document.getElementById('pa-ck-bar').style.width = Math.round(100 * d.done / TOT) + '%'; }})
+            .catch(function(){{ cb.checked = !cb.checked; li.classList.toggle('ok', cb.checked); alertBox(); }});
+        }});
+      }});
+      function alertBox(){{ var t = document.getElementById('pa-ck-txt'); if (t) t.innerHTML += ' <span style="color:#C0392B">— non enregistré, réessaie</span>'; }}
+      var q = document.getElementById('pa-q');
+      if (q) q.addEventListener('input', function(){{
+        var v = q.value.trim().toLowerCase();
+        document.querySelectorAll('#pa-list .pa-beruf').forEach(function(r){{ r.style.display = !v || r.getAttribute('data-q').indexOf(v) >= 0 ? '' : 'none'; }});
+        document.querySelectorAll('#pa-list .pa-dom').forEach(function(hd){{
+          var el = hd.nextElementSibling, any = false;
+          while (el && !el.classList.contains('pa-dom')) {{ if (el.style.display !== 'none') any = true; el = el.nextElementSibling; }}
+          hd.style.display = any ? '' : 'none';
+        }});
+      }});
+    }})();
+    </script>"""
+    return page(layout("Mon projet Allemagne", body, {"is_admin": session.get("is_admin")}))
+
 # =========================================================
 # === v5.6 : SPRECHEN-TRAINING A2 — Herr Natheno (Prüfer), Sankara et Nefertiti ===
 # Épreuve orale du Goethe-Zertifikat A2 jouée en entier (Teil 1, 2, 3). Chaque simulation tire d'autres cartes,
@@ -25240,7 +25876,7 @@ def a2_progres():
 
 # ---- Séparation des niveaux dans le menu ----
 _A2_PREFIX = ("/a2", "/ausbildung", "/tts-a2")
-_COMMON_PREFIX = ("/parcours", "/compte", "/rappels", "/admin", "/niveau", "/confidentialite", "/conditions", "/mentions")
+_COMMON_PREFIX = ("/projet-allemagne", "/parcours", "/compte", "/rappels", "/admin", "/niveau", "/confidentialite", "/conditions", "/mentions")
 
 def _display_level():
     """Niveau dont on montre le menu : celui de la page (A1 ou A2), ou le niveau choisi pour les pages communes."""
@@ -25305,7 +25941,7 @@ def _level_menu(admin_link, desktop=False):
     lvl = _display_level()
     a1 = "".join(f'<a href="{url_for(ep)}">{lab}</a>' for ep, lab in _a1_menu_links())
     a2 = "".join(f'<a href="{url_for(ep)}">{lab}</a>' for ep, lab in _a2_menu_links())
-    common = (f'<a href="{url_for("parcours")}">Mon parcours 📄</a><a href="{url_for("rappels")}">Réveil &amp; rappels ⏰</a>'
+    common = (f'<a href="{url_for("projet_allemagne")}">Mon projet Allemagne 🇩🇪</a><a href="{url_for("parcours")}">Mon parcours 📄</a><a href="{url_for("rappels")}">Réveil &amp; rappels ⏰</a>'
               f'<a href="{url_for("compte")}">Mon compte</a>{admin_link}<a href="{url_for("logout")}">Déconnexion</a>')
     if desktop:
         cur = a1 if lvl == "A1" else a2
