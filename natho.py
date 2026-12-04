@@ -24631,14 +24631,51 @@ A2_SIM_T3 = [
    ("S", "Super, ich reserviere einen Tisch für zwei Personen.", "Super, je réserve une table pour deux personnes.")]),
 ]
 
+# Échauffement (HORS EXAMEN, non noté) : présentation courte, 3 versions par candidat
+A2_SIM_WARMUP = {
+ "sankara": [
+  [("Guten Tag! Mein Name ist Sankara. Ich bin zweiundzwanzig Jahre alt und komme aus Douala in Kamerun.", "Bonjour ! Je m'appelle Sankara. J'ai vingt-deux ans et je viens de Douala, au Cameroun."),
+   ("Jetzt wohne ich in Yaoundé. Ich arbeite in einer Autowerkstatt und lerne seit einem Jahr Deutsch.", "Maintenant, j'habite à Yaoundé. Je travaille dans un garage et j'apprends l'allemand depuis un an."),
+   ("In meiner Freizeit spiele ich Fußball. Mein Ziel ist eine Ausbildung als Mechatroniker in Deutschland.", "Pendant mon temps libre, je joue au foot. Mon objectif est une formation de mécatronicien en Allemagne.")],
+  [("Hallo, ich heiße Sankara. Ich komme aus Kamerun und lebe in Yaoundé.", "Bonjour, je m'appelle Sankara. Je viens du Cameroun et je vis à Yaoundé."),
+   ("Ich habe zwei Brüder. Mein großer Bruder lebt schon in Stuttgart.", "J'ai deux frères. Mon grand frère vit déjà à Stuttgart."),
+   ("Ich interessiere mich sehr für Technik und Autos. Deshalb möchte ich in Deutschland Mechatroniker werden.", "Je m'intéresse beaucoup à la technique et aux voitures. C'est pourquoi je veux devenir mécatronicien en Allemagne.")],
+  [("Guten Tag, ich bin Sankara, zweiundzwanzig Jahre alt.", "Bonjour, je suis Sankara, j'ai vingt-deux ans."),
+   ("Ich spreche Französisch, Englisch und ein bisschen Deutsch. Ich habe Abitur gemacht und arbeite jetzt als Helfer in einer Werkstatt.", "Je parle français, anglais et un peu allemand. J'ai passé le bac et je travaille maintenant comme aide dans un garage."),
+   ("Am Wochenende treffe ich gern Freunde oder gehe joggen. Nächstes Jahr möchte ich nach Deutschland gehen.", "Le week-end, j'aime retrouver des amis ou aller courir. L'année prochaine, je veux aller en Allemagne.")],
+ ],
+ "nefertiti": [
+  [("Guten Tag! Ich heiße Nefertiti und bin einundzwanzig Jahre alt.", "Bonjour ! Je m'appelle Nefertiti et j'ai vingt et un ans."),
+   ("Ich komme aus Bafoussam und studiere Biologie an der Universität Yaoundé.", "Je viens de Bafoussam et j'étudie la biologie à l'université de Yaoundé."),
+   ("Ich lese gern und koche gern für meine Familie. Später möchte ich in Deutschland als Pflegefachfrau arbeiten.", "J'aime lire et cuisiner pour ma famille. Plus tard, je veux travailler en Allemagne comme infirmière.")],
+  [("Hallo, mein Name ist Nefertiti. Ich wohne mit meinen Eltern und meinen zwei Geschwistern in Bafoussam.", "Bonjour, je m'appelle Nefertiti. J'habite à Bafoussam avec mes parents et mes deux frère et sœur."),
+   ("Ich lerne seit zehn Monaten Deutsch. Die Sprache ist schwer, aber sie gefällt mir.", "J'apprends l'allemand depuis dix mois. La langue est difficile, mais elle me plaît."),
+   ("Ich helfe gern anderen Menschen. Deshalb möchte ich eine Ausbildung in der Pflege machen.", "J'aime aider les autres. C'est pourquoi je veux faire une formation dans les soins.")],
+  [("Guten Tag, ich bin Nefertiti. Ich komme aus Kamerun.", "Bonjour, je suis Nefertiti. Je viens du Cameroun."),
+   ("Ich spreche Französisch, Bamiléké und Deutsch. Englisch verstehe ich auch gut.", "Je parle français, bamiléké et allemand. Je comprends aussi bien l'anglais."),
+   ("In meiner Freizeit tanze ich gern und gehe mit Freundinnen spazieren. Mein Traum ist, in einem Krankenhaus in Deutschland zu arbeiten.", "Pendant mon temps libre, j'aime danser et me promener avec des amies. Mon rêve est de travailler dans un hôpital en Allemagne.")],
+ ],
+}
+
 def _a2sim_generate():
     P, S, N = "prof", "sankara", "nefertiti"
     who = {"S": S, "N": N}
     teile = []
-    # ---------------- TEIL 1 : Fragen zur Person ----------------
+    # ---------------- ÉCHAUFFEMENT (hors examen, non noté) ----------------
     b = [[[P, "Guten Tag und herzlich willkommen zur Prüfung Goethe-Zertifikat A2, Teil Sprechen. Mein Name ist Natheno und ich bin heute Ihr Prüfer.",
            "Bonjour et bienvenue à l'examen Goethe-Zertifikat A2, épreuve orale. Je m'appelle Natheno et je suis votre examinateur aujourd'hui."],
-          [P, "Die Prüfung hat drei Teile. Im Teil eins bekommen Sie Karten mit Wörtern. Stellen Sie Ihrem Partner Fragen und antworten Sie auf seine Fragen.",
+          [P, "Bevor wir beginnen, lernen wir uns kurz kennen. Dieser Teil wird nicht bewertet. Herr Sankara, stellen Sie sich bitte kurz vor.",
+           "Avant de commencer, faisons brièvement connaissance. Cette partie n'est pas notée. Monsieur Sankara, présentez-vous brièvement, s'il vous plaît."]]]
+    for spk in (S, N):
+        if spk == N:
+            b.append([[P, "Vielen Dank. Und jetzt Sie, Frau Nefertiti, bitte.", "Merci beaucoup. Et maintenant vous, Madame Nefertiti, s'il vous plaît."]])
+        intro = random.choice(A2_SIM_WARMUP[spk])
+        b.append([[spk, " ".join(x[0] for x in intro[:2]), " ".join(x[1] for x in intro[:2])]])
+        b.append([[spk, intro[2][0], intro[2][1]]])
+    b.append([[P, "Danke schön. Jetzt beginnt die Prüfung.", "Merci beaucoup. Maintenant, l'examen commence."]])
+    teile.append({"title": "Aufwärmen — Sich kurz vorstellen", "label": "Aufwärmen", "warmup": True, "blocks": b})
+    # ---------------- TEIL 1 : Fragen zur Person ----------------
+    b = [[[P, "Die Prüfung hat drei Teile. Im Teil eins bekommen Sie Karten mit Wörtern. Stellen Sie Ihrem Partner Fragen und antworten Sie auf seine Fragen.",
            "L'épreuve comporte trois parties. Dans la partie un, vous recevez des cartes avec des mots. Posez des questions à votre partenaire et répondez à ses questions."],
           [P, "Herr Sankara, bitte beginnen Sie.", "Monsieur Sankara, commencez s'il vous plaît."]]]
     for i, (word, q, qfr, sa, safr, na, nafr) in enumerate(random.sample(A2_SIM_T1, 8)):
@@ -24646,7 +24683,7 @@ def _a2sim_generate():
         ans, ansfr = (sa, safr) if answerer == S else (na, nafr)
         b.append([[asker, f"Meine Karte heißt „{word}“. {q}", f"Ma carte, c'est « {word} ». {qfr}"], [answerer, ans, ansfr]])
     b.append([[P, "Vielen Dank. Der Teil eins ist jetzt zu Ende.", "Merci beaucoup. La partie un est maintenant terminée."]])
-    teile.append({"title": "Teil 1 — Fragen zur Person", "blocks": b, "cards": 8})
+    teile.append({"title": "Teil 1 — Fragen zur Person", "label": "Teil 1", "blocks": b, "cards": 8})
     # ---------------- TEIL 2 : Über sich erzählen ----------------
     b = [[[P, "Wir kommen zum Teil zwei. Sie bekommen eine Karte mit einem Thema und vier Fragen. Erzählen Sie etwas über sich.",
            "Nous passons à la partie deux. Vous recevez une carte avec un thème et quatre questions. Parlez un peu de vous."]]]
@@ -24662,7 +24699,7 @@ def _a2sim_generate():
         b.append([[P, fq[0], fq[1]], [spk, fa[0], fa[1]]])
         b.append([[P, "Danke schön.", "Merci beaucoup."]])
     b.append([[P, "Der Teil zwei ist zu Ende.", "La partie deux est terminée."]])
-    teile.append({"title": "Teil 2 — Über sich erzählen", "blocks": b, "cards": 2})
+    teile.append({"title": "Teil 2 — Über sich erzählen", "label": "Teil 2", "blocks": b, "cards": 2})
     # ---------------- TEIL 3 : Gemeinsam etwas planen ----------------
     tt, task, taskfr, dlg = random.choice(A2_SIM_T3)
     b = [[[P, f"Jetzt kommt der Teil drei: gemeinsam etwas planen. {task}",
@@ -24674,8 +24711,8 @@ def _a2sim_generate():
                "Merci beaucoup. L'examen est maintenant terminé. Vous recevrez votre résultat dans quelques semaines. Au revoir !"],
               [S, "Vielen Dank, Herr Natheno. Auf Wiedersehen!", "Merci beaucoup, Monsieur Natheno. Au revoir !"],
               [N, "Danke schön. Auf Wiedersehen!", "Merci beaucoup. Au revoir !"]])
-    teile.append({"title": f"Teil 3 — Gemeinsam planen: {tt}", "blocks": b})
-    return {"teile": teile}
+    teile.append({"title": f"Teil 3 — Gemeinsam planen: {tt}", "label": "Teil 3", "blocks": b})
+    return {"v": 2, "teile": teile}
 
 def _a2sim_table(db):
     db.execute("""CREATE TABLE IF NOT EXISTS a2_sims (id TEXT PRIMARY KEY, user_id INTEGER NOT NULL, created_at TEXT NOT NULL, data_json TEXT NOT NULL)""")
@@ -24711,10 +24748,10 @@ def _a2sim_playlists(sid, data):
             for bi, block in enumerate(teil["blocks"]):
                 de = "  ".join(f"{A2_SIM_SPEAKERS[sp]['name']} : {txt}" for sp, txt, _fr in block)
                 fr = "  ".join(f"{A2_SIM_SPEAKERS[sp]['name']} : {frt}" for sp, _t, frt in block) if mode == "tr" else ""
-                items.append({"de": de, "fr": fr, "rate": 1, "url": url_for("tts_a2sim", sid=sid, t=ti + 1, b=bi) + ("?tr=1" if mode == "tr" else "?tr=0")})
-            out[f"Sprechen A2 Teil {ti + 1} ({'DE+FR' if mode == 'tr' else 'DE'})"] = items
+                items.append({"de": de, "fr": fr, "rate": 1, "url": url_for("tts_a2sim", sid=sid, t=ti, b=bi) + ("?tr=1" if mode == "tr" else "?tr=0")})
+            out[f"Sprechen A2 {teil['label']} ({'DE+FR' if mode == 'tr' else 'DE'})"] = items
             full += items
-        out[f"Sprechen A2 Teil 1+2+3 ({'DE+FR' if mode == 'tr' else 'DE'})"] = full
+        out[f"Sprechen A2 komplett ({'DE+FR' if mode == 'tr' else 'DE'})"] = full
     return out
 
 def _a2sim_block_file(sid, t, b, tr):
@@ -24760,9 +24797,9 @@ def _a2sim_prepare_ahead(sid, data, t, b, tr):
     nxt, tt, bb = [], t, b
     for _ in range(3):
         bb += 1
-        if bb >= len(data["teile"][tt - 1]["blocks"]):
+        if bb >= len(data["teile"][tt]["blocks"]):
             tt, bb = tt + 1, 0
-            if tt > len(data["teile"]):
+            if tt >= len(data["teile"]):
                 break
         nxt.append((tt, bb))
     todo = [(x, y) for x, y in nxt if not os.path.exists(_a2sim_block_file(sid, x, y, tr))]
@@ -24776,7 +24813,7 @@ def _a2sim_prepare_ahead(sid, data, t, b, tr):
                     continue
                 _tts_ahead_busy.add(key)
             try:
-                _a2sim_build_block(sid, x, y, tr, data["teile"][x - 1]["blocks"][y])
+                _a2sim_build_block(sid, x, y, tr, data["teile"][x]["blocks"][y])
             except Exception as e:
                 print("Préparation simulation A2 impossible :", str(e)[:200])
             finally:
@@ -24790,7 +24827,7 @@ def tts_a2sim(sid, t, b):
     if not TTS_OK or not re.fullmatch(r"[0-9a-f]{16}", sid or ""):
         return ("", 404)
     data = _a2sim_load(sid, session["user_id"])
-    if not data or not (1 <= t <= len(data["teile"])) or not (0 <= b < len(data["teile"][t - 1]["blocks"])):
+    if not data or not (0 <= t < len(data["teile"])) or not (0 <= b < len(data["teile"][t]["blocks"])):
         return ("", 404)
     tr = 1 if request.args.get("tr") == "1" else 0
     path = _a2sim_block_file(sid, t, b, tr)
@@ -24798,7 +24835,7 @@ def tts_a2sim(sid, t, b):
         if not _tts_rate_ok(session.get("user_id")):
             return ("", 429)
         try:
-            _a2sim_build_block(sid, t, b, tr, data["teile"][t - 1]["blocks"][b])
+            _a2sim_build_block(sid, t, b, tr, data["teile"][t]["blocks"][b])
         except Exception as e:
             print("Simulation A2 audio impossible :", str(e)[:300])
             return ("", 502)
@@ -24816,7 +24853,7 @@ def a2_sprechen_sim_new():
 @login_required
 def a2_sprechen_sim():
     row = _a2sim_latest(session["user_id"])
-    if not row:
+    if not row or json.loads(row["data_json"]).get("v") != 2:   # anciennes simulations (sans échauffement) : on en crée une nouvelle
         _a2sim_create(session["user_id"])
         row = _a2sim_latest(session["user_id"])
     sid, data = row["id"], json.loads(row["data_json"])
@@ -24834,17 +24871,24 @@ def a2_sprechen_sim():
                 side = " right" if sp == "nefertiti" else (" center" if sp == "prof" else "")
                 lines += f"""<div class="sim-line{side}" style="--c:{spk['color']}"><div class="sim-who">{spk['emoji']} {h(spk['name'])}</div>
                   <div class="sim-de">{h(de)}</div><div class="sim-fr">{h(fr)}</div></div>"""
-            rows += f"""<div class="sim-block" id="sim-{ti + 1}-{bi}" data-t="{ti + 1}" data-b="{bi}">
-              <button type="button" class="sim-play" data-t="{ti + 1}" data-b="{bi}" title="Écouter à partir d'ici">▶</button>{lines}</div>"""
-        teil_html += f"""<section class="sim-teil" id="teil-{ti + 1}"><div class="sim-teil-head">
-            <div><h2 style="margin:0">{h(teil['title'])}</h2><small style="color:var(--muted)">{len(teil['blocks'])} échanges</small></div>
-            <button type="button" class="btn ok sim-listen" data-t="{ti + 1}">▶ Écouter le Teil {ti + 1}</button></div>{rows}</section>"""
+            rows += f"""<div class="sim-block" id="sim-{ti}-{bi}" data-t="{ti}" data-b="{bi}">
+              <button type="button" class="sim-play" data-t="{ti}" data-b="{bi}" title="Écouter à partir d'ici">▶</button>{lines}</div>"""
+        if teil.get("warmup"):
+            badge = ('<div style="margin-top:6px"><span class="a2-tag" style="background:#FDEBD0;color:#7A4A00">Hors examen · non noté</span></div>'
+                     '<p style="margin:6px 0 0;color:var(--muted);font-size:13px">Au Goethe A2, il n\'y a pas de partie « présentation » notée. '
+                     'Cet échauffement t\'entraîne quand même à te présenter, ce qui sert aussi pour l\'oral du B1.</p>')
+            listen = "▶ Écouter l'échauffement"
+        else:
+            badge, listen = "", f"▶ Écouter le {h(teil['label'])}"
+        teil_html += f"""<section class="sim-teil{' sim-warm' if teil.get('warmup') else ''}" id="teil-{ti}"><div class="sim-teil-head">
+            <div><h2 style="margin:0">{h(teil['title'])}</h2><small style="color:var(--muted)">{len(teil['blocks'])} échanges</small>{badge}</div>
+            <button type="button" class="btn ok sim-listen" data-t="{ti}">{listen}</button></div>{rows}</section>"""
     note = "🔊 3 voix : Herr Natheno (prüfer), Sankara (jeune homme), Nefertiti (jeune femme)" if edge_tts is not None else ""
     body = f"""{A2_CSS}
     <div class="sim-hero" style="background:linear-gradient(135deg,#5B2DB0,#7B4BD6 60%,#9F7AEA)">
       <div><h1 style="margin:0">Sprechen-Training A2 🎤</h1>
-        <p style="margin:6px 0 0 0;opacity:.95">L'épreuve orale du Goethe-Zertifikat A2 jouée en entier : Teil 1 (questions avec des cartes), Teil 2 (parler de soi)
-        et Teil 3 (planifier ensemble). Clique sur « 🎲 Nouvelle simulation » : les cartes, les thèmes et le planning changent à chaque fois.</p></div>
+        <p style="margin:6px 0 0 0;opacity:.95">L'épreuve orale du Goethe-Zertifikat A2 jouée en entier : un échauffement pour se présenter (hors examen),
+        puis Teil 1 (questions avec des cartes), Teil 2 (parler de soi) et Teil 3 (planifier ensemble). Clique sur « 🎲 Nouvelle simulation » : les cartes, les thèmes et le planning changent à chaque fois.</p></div>
       <div class="sim-cast">{cast}</div></div>
     <div class="card sim-controls">
       <div class="sim-ctrl-row">
@@ -24855,9 +24899,10 @@ def a2_sprechen_sim():
       <form method="post" action="{url_for('a2_sprechen_sim_new')}" class="sim-ctrl-row"><button class="btn" type="submit">🎲 Nouvelle simulation</button></form>
       <div class="sim-meta"><span>📅 Créée le {h(row['created_at'])}</span><span>🗣️ {n_lines} répliques</span><span>{note}</span></div>
       <label class="sim-follow"><input type="checkbox" id="sim-follow" checked> Suivre la lecture dans le texte</label></div>
-    <div class="nk-chips"><a class="nk-chip" href="#teil-1">Teil 1 · Fragen</a><a class="nk-chip" href="#teil-2">Teil 2 · Erzählen</a><a class="nk-chip" href="#teil-3">Teil 3 · Planen</a></div>
+    <div class="nk-chips"><a class="nk-chip" href="#teil-0">Aufwärmen · Vorstellen</a><a class="nk-chip" href="#teil-1">Teil 1 · Fragen</a><a class="nk-chip" href="#teil-2">Teil 2 · Erzählen</a><a class="nk-chip" href="#teil-3">Teil 3 · Planen</a></div>
     <div class="card sim-tip">💡 <b>Comment t'entraîner :</b> écoute une réplique, mets en pause (⏸) et réponds à la place de Sankara ou de Nefertiti,
       puis compare. En mode « Allemand seulement », tu es dans les conditions de l'examen.</div>
+    <style>.sim-warm {{ border: 2px dashed #E6A23C; border-radius: 16px; padding: 10px; }} .sim-warm .a2-tag {{ margin: 6px 0 0 0; }}</style>
     <div id="sim-script" class="sim-mode-tr">{teil_html}</div>
     {playlist_data_script({"sprechen2": pls})}
     <script>
@@ -24865,7 +24910,7 @@ def a2_sprechen_sim():
       var mode = 'tr';
       try {{ mode = localStorage.getItem('natho_sim_mode') || 'tr'; }} catch(e) {{}}
       var script = document.getElementById('sim-script');
-      function key(t){{ return 'Sprechen A2 ' + (t ? 'Teil ' + t : 'Teil 1+2+3') + ' (' + (mode === 'tr' ? 'DE+FR' : 'DE') + ')'; }}
+      function key(t){{ return 'Sprechen A2 ' + (t === 'all' ? 'komplett' : (t === 0 ? 'Aufwärmen' : 'Teil ' + t)) + ' (' + (mode === 'tr' ? 'DE+FR' : 'DE') + ')'; }}
       function items(t){{ var d = (window.NATHO_PLAYLISTS || {{}}).sprechen2 || {{}}; return d[key(t)] || []; }}
       function setMode(m){{
         mode = m; try {{ localStorage.setItem('natho_sim_mode', m); }} catch(e) {{}}
@@ -24875,7 +24920,7 @@ def a2_sprechen_sim():
       setMode(mode);
       document.querySelectorAll('.sim-seg button').forEach(function(b){{ b.addEventListener('click', function(){{ setMode(b.getAttribute('data-mode')); }}); }});
       function play(t, b){{ if (!window.NathoAudio) return; NathoAudio.unlock(); NathoAudio.startPlaylist(items(t), key(t), b || 0); }}
-      document.getElementById('sim-all').addEventListener('click', function(){{ play(0, 0); }});
+      document.getElementById('sim-all').addEventListener('click', function(){{ play('all', 0); }});
       document.querySelectorAll('.sim-listen').forEach(function(btn){{ btn.addEventListener('click', function(){{ play(+btn.getAttribute('data-t'), 0); }}); }});
       document.querySelectorAll('.sim-play').forEach(function(btn){{ btn.addEventListener('click', function(){{ play(+btn.getAttribute('data-t'), +btn.getAttribute('data-b')); }}); }});
       var counts = [];
@@ -24888,11 +24933,12 @@ def a2_sprechen_sim():
         var st = NathoAudio.state();
         if (!st || !st.title || st.title.indexOf('Sprechen A2 ') !== 0) return;
         var m = st.title.match(/Teil (\\d)\\b/); var t, b;
-        if (st.title.indexOf('1+2+3') > 0) {{
-          var i = st.idx; t = 1;
-          while (t <= counts.length && i >= counts[t - 1]) {{ i -= counts[t - 1]; t++; }}
+        if (st.title.indexOf('komplett') > 0) {{
+          var i = st.idx; t = 0;
+          while (t < counts.length && i >= counts[t]) {{ i -= counts[t]; t++; }}
           b = i;
-        }} else if (m) {{ t = +m[1]; b = st.idx; }} else return;
+        }} else if (st.title.indexOf('Aufwärmen') > 0) {{ t = 0; b = st.idx; }}
+        else if (m) {{ t = +m[1]; b = st.idx; }} else return;
         var el = document.getElementById('sim-' + t + '-' + b);
         if (el === last) return;
         if (last) last.classList.remove('playing');
