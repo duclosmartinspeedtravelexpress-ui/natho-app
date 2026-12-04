@@ -7034,6 +7034,7 @@ def index():
         <div class="card"><h3>📝 Examen Goethe A1</h3><p>Hören, Lesen, Schreiben, Sprechen : un vrai simulateur d'examen.</p></div>
         <div class="card"><h3>📈 Suivi personnel</h3><p>Ton compte, tes progrès, tes résultats, à tout moment.</p></div>
     </div>
+    {wa_button()}
     """
     return page(layout("Accueil", body, user))
 
@@ -7247,6 +7248,7 @@ def dashboard():
     {nomakk_card}
     <div class="tabs">{tabs}</div>
     <div class="grid">{cards}</div>
+    {wa_button()}
     """
     return page(layout("Cours", body, {"is_admin": session.get("is_admin")}))
 
@@ -19916,7 +19918,8 @@ def a2_hub():
         <li><b>10 min</b> — écouter les Playlists A2 et un Dialogue A2 dans le bus ou en marchant</li>
         <li><b>1 fois par semaine</b> — un module de l'examen Goethe A2, puis regarde « Progrès A2 📈 »</li>
       </ul>
-    </div>"""
+    </div>
+    {wa_button()}"""
     return page(layout("Niveau A2", body, {"is_admin": session.get("is_admin")}))
 
 # ---------------------------------------------------------------------
@@ -24419,8 +24422,8 @@ PA_BERUFE = [
  ("Chemie & Labor", "Biologielaborant/-in", "Laborantin(e) en biologie", "3,5", "IH"),
  ("Chemie & Labor", "Verfahrensmechaniker/-in für Kunststoff- und Kautschuktechnik", "Plasturgiste", "3", "IH"),
  ("Chemie & Labor", "Maschinen- und Anlagenführer/-in", "Conducteur(trice) de machines et d'installations", "2", "IH"),
- ("Umwelt & Energie", "Fachkraft für Abwassertechnik", "Technicien(ne) traitement des eaux usées", "3", "IH, öD"),
- ("Umwelt & Energie", "Fachkraft für Kreislauf- und Abfallwirtschaft", "Technicien(ne) gestion des déchets", "3", "IH, öD"),
+ ("Umwelt & Energie", "Umwelttechnologe/-in für Abwasserbewirtschaftung", "Technicien(ne) traitement des eaux usées", "3", "IH, öD"),
+ ("Umwelt & Energie", "Umwelttechnologe/-in für Kreislauf- und Abfallwirtschaft", "Technicien(ne) gestion des déchets", "3", "IH, öD"),
  ("Umwelt & Energie", "Elektroniker/-in für Gebäude- und Infrastruktursysteme", "Électronicien(ne) bâtiments et infrastructures", "3,5", "IH"),
  ("Landwirtschaft & Natur", "Landwirt/-in", "Agriculteur / agricultrice", "3", "Lw"),
  ("Landwirtschaft & Natur", "Gärtner/-in", "Jardinier / jardinière", "3", "Lw"),
@@ -24521,7 +24524,88 @@ PA_SOURCES = [
  ("BIBB — liste officielle des 324 métiers reconnus", "https://www.bibb.de/verzeichnis-ausbildungsberufe"),
  ("Make it in Germany — visa pour une formation professionnelle", "https://www.make-it-in-germany.com/de/visum-aufenthalt/arten/berufsausbildung"),
  ("Loi : § 296a SGB III (une Ausbildung ne se paie jamais)", "https://www.gesetze-im-internet.de/sgb_3/__296a.html"),
+ ("BIBB — salaires de formation conventionnels 2025, par métier", "https://www.bibb.de/ausbildungsverguetung"),
+ ("Entgeltatlas — salaires par métier après la formation", "https://web.arbeitsagentur.de/entgeltatlas/"),
 ]
+
+# ---- Salaires de formation RÉELS (brut par mois, en €) ----
+# Source : BIBB, « Tarifliche Ausbildungsvergütungen 2025 » (tarifs conventionnels au 1er octobre 2025, moyenne Allemagne).
+# Pflegefachmann/-frau : tarif du service public TVAöD-Pflege, en vigueur depuis le 1er mai 2026.
+# Format : intitulé → [(chambre, [1re année, 2e, 3e, (4e)], moyenne sur toute la formation ou None, remarque)]
+PA_PAY = {
+ "Mechatroniker/-in": [("IH", [1224, 1297, 1387, 1472], 1324, "")],
+ "Elektroniker/-in für Betriebstechnik": [("IH", [1227, 1310, 1401, 1498], 1335, "")],
+ "Elektroniker/-in für Automatisierungstechnik": [("IH", [1211, 1283, 1380, 1475], 1316, "")],
+ "Elektroniker/-in für Geräte und Systeme": [("IH", [1236, 1298, 1381, 1451], 1326, "")],
+ "Elektroniker/-in – Energie- und Gebäudetechnik": [("Hw", [979, 1050, 1125, 1201], 1077, "moyenne de toutes les spécialités Elektroniker de l'artisanat")],
+ "Industriemechaniker/-in": [("IH", [1221, 1287, 1375, 1452], 1318, "")],
+ "Zerspanungsmechaniker/-in": [("IH", [1224, 1284, 1371, 1447], 1317, "")],
+ "Anlagenmechaniker/-in für Sanitär-, Heizungs- und Klimatechnik": [("Hw", [927, 986, 1071, 1140], 1021, "")],
+ "Metallbauer/-in": [("Hw", [968, 1045, 1142, 1204], 1086, "")],
+ "Konstruktionsmechaniker/-in": [("IH", [1225, 1295, 1381, 1451], 1326, "")],
+ "Mechatroniker/-in für Kältetechnik": [("Hw", [933, 985, 1080, 1156], 1026, "")],
+ "Kraftfahrzeugmechatroniker/-in": [("IH", [1202, 1276, 1384, 1463], 1311, ""), ("Hw", [1090, 1148, 1222, 1285], 1174, "")],
+ "Fluggerätmechaniker/-in": [("IH", [1268, 1323, 1378, 1431], 1332, "")],
+ "Land- und Baumaschinenmechatroniker/-in": [("IH", [1121, 1231, 1323, 1463], 1262, ""), ("Hw", [930, 1020, 1138, 1204], 1067, "")],
+ "Zweiradmechatroniker/-in": [("IH", [1110, 1206, 1336, 1405], 1248, ""), ("Hw", [1050, 1126, 1234, 1273], 1164, "")],
+ "Fachinformatiker/-in – Anwendungsentwicklung": [("IH", [1211, 1279, 1356], 1281, "moyenne de toutes les spécialités Fachinformatiker")],
+ "Fachinformatiker/-in – Systemintegration": [("IH", [1211, 1279, 1356], 1281, "moyenne de toutes les spécialités Fachinformatiker")],
+ "Fachinformatiker/-in – Daten- und Prozessanalyse": [("IH", [1211, 1279, 1356], 1281, "moyenne de toutes les spécialités Fachinformatiker")],
+ "Fachinformatiker/-in – Digitale Vernetzung": [("IH", [1211, 1279, 1356], 1281, "moyenne de toutes les spécialités Fachinformatiker")],
+ "IT-System-Elektroniker/-in": [("IH", [1219, 1289, 1376], 1293, "")],
+ "Kaufmann/-frau für IT-System-Management": [("IH", [1206, 1281, 1367], 1284, "")],
+ "Mediengestalter/-in Digital und Print": [("IH", [1156, 1227, 1305], 1235, "")],
+ "Tischler/-in": [("Hw", [827, 964, 1085], 981, "")],
+ "Zimmerer/Zimmerin": [("Hw", [1070, 1281, 1527], 1343, "")],
+ "Maurer/-in": [("Hw", [1079, 1286, 1533], 1332, "")],
+ "Maler/-in und Lackierer/-in": [("Hw", [868, 961, 1127], 985, "")],
+ "Dachdecker/-in": [("Hw", [1002, 1155, 1403], 1183, "")],
+ "Fliesen-, Platten- und Mosaikleger/-in": [("Hw", [1075, 1279, 1526], 1325, "")],
+ "Straßenbauer/-in": [("Hw", [1084, 1286, 1522], 1325, ""), ("IH", [1091, 1272, 1508], 1323, "")],
+ "Beton- und Stahlbetonbauer/-in": [("Hw", [1079, 1292, 1520], 1310, ""), ("IH", [1076, 1251, 1486], 1281, "")],
+ "Baugeräteführer/-in": [("IH", [1077, 1254, 1490], 1265, "")],
+ "Pflegefachmann/Pflegefachfrau": [("TVAöD-Pflege", [1490.69, 1552.07, 1653.38], None, "tarif du service public depuis le 1er mai 2026 ; ailleurs, le montant peut différer")],
+ "Medizinische/-r Fachangestellte/-r": [("FB", [1023, 1115, 1209], 1117, "")],
+ "Zahnmedizinische/-r Fachangestellte/-r": [("FB", [1021, 1115, 1213], 1109, "")],
+ "Pharmazeutisch-kaufmännische/-r Angestellte/-r": [("FB", [874, 927, 967], 925, "")],
+ "Bäcker/-in": [("Hw", [1021, 1091, 1232], 1106, "")],
+ "Konditor/-in": [("Hw", [1107, 1211, 1320], 1214, "")],
+ "Fleischer/-in": [("Hw", [1031, 1138, 1276], 1135, "")],
+ "Koch/Köchin": [("IH", [1120, 1233, 1346], 1223, "")],
+ "Fachkraft für Gastronomie": [("IH", [1114, 1224], 1165, "")],
+ "Fachmann/-frau für Restaurants und Veranstaltungsgastronomie": [("IH", [1099, 1220, 1332], 1204, "")],
+ "Hotelfachmann/-frau": [("IH", [1112, 1231, 1347], 1225, "")],
+ "Fachkraft für Lebensmitteltechnik": [("IH", [1203, 1320, 1456], 1313, "")],
+ "Kaufmann/-frau im Einzelhandel": [("IH", [1087, 1195, 1328], 1226, "")],
+ "Verkäufer/-in": [("IH", [1084, 1195], 1138, "")],
+ "Fachkraft für Lagerlogistik": [("IH", [1171, 1247, 1330], 1251, "")],
+ "Fachlagerist/-in": [("IH", [1151, 1231], 1192, "")],
+ "Berufskraftfahrer/-in": [("IH", [1114, 1200, 1290], 1195, "")],
+ "Kaufmann/-frau für Spedition und Logistikdienstleistung": [("IH", [1119, 1206, 1287], 1208, "")],
+ "Fachkraft für Kurier-, Express- und Postdienstleistungen": [("IH", [1294, 1377], 1330, "")],
+ "Kaufmann/-frau für Büromanagement": [("IH", [1161, 1245, 1342], 1248, ""), ("Hw", [1017, 1108, 1238], 1123, "")],
+ "Industriekaufmann/-frau": [("IH", [1195, 1267, 1362], 1275, "")],
+ "Bankkaufmann/-frau": [("IH", [1333, 1387, 1455], 1388, "")],
+ "Kaufmann/-frau im Groß- und Außenhandelsmanagement": [("IH", [1198, 1271, 1347], 1274, "")],
+ "Chemikant/-in": [("IH", [1185, 1274, 1345, 1447], 1295, "")],
+ "Chemielaborant/-in": [("IH", [1198, 1268, 1338, 1432], 1279, "")],
+ "Biologielaborant/-in": [("IH", [1202, 1270, 1323, 1407], 1275, "")],
+ "Maschinen- und Anlagenführer/-in": [("IH", [1177, 1247], 1211, "")],
+ "Umwelttechnologe/-in für Abwasserbewirtschaftung": [("ÖD", [1291, 1341, 1387], 1339, "")],
+ "Umwelttechnologe/-in für Kreislauf- und Abfallwirtschaft": [("IH", [1167, 1253, 1304], 1237, "")],
+ "Landwirt/-in": [("Lw", [902, 993, 1091], 1019, "")],
+ "Gärtner/-in": [("Lw", [1118, 1223, 1334], 1230, "")],
+ "Tierwirt/-in": [("Lw", [979, 1061, 1166], 1080, "")],
+ "Friseur/-in": [("Hw", [623, 723, 857], 727, "")],
+ "Gebäudereiniger/-in": [("Hw", [1004, 1152, 1302], 1140, "")],
+ "Fachkraft für Schutz und Sicherheit": [("IH", [1131, 1211, 1313], 1210, "")],
+ "Kaufmann/-frau für Tourismus und Freizeit": [("IH", [1004, 1109, 1212], 1110, "")],
+}
+# Après la formation : médiane officielle (Agence fédérale pour l'emploi, 2025) des salariés à temps plein ayant un diplôme professionnel reconnu
+PA_AFTER_MEDIAN = 4069
+PA_ENTGELTATLAS = "https://web.arbeitsagentur.de/entgeltatlas/"
+PA_PAY_SRC = "https://www.bibb.de/dokumente/pdf/2025_Dav-Gesamt%c3%bcbersicht_Ausbildungsverg%c3%bctungen_Bundesgebiet.pdf"
+PA_MIN_PAY_2026 = 724   # rémunération minimale légale 2026, 1re année (BIBB)
 
 # Accès privé : seul le HASH salé du code d'entrée est stocké (jamais le code en clair, ni dans le code, ni en base, ni dans les journaux)
 PA_CODE_HASH = "pbkdf2:sha256:600000$NfyKoI4lqtbfjFzS$d321ca6a6f781240dadfe276b1ebeadb274be08baa3cde391b18c64fef614a82"
@@ -24578,6 +24662,47 @@ def _pa_links(beruf, region=""):
             ("🏭 IHK-Lehrstellenbörse", "https://www.ihk-lehrstellenboerse.de", "Places des entreprises de l'industrie et du commerce."),
             ("🔨 Lehrstellen-Radar (artisanat)", "https://www.lehrstellen-radar.de", "Places des entreprises artisanales (chambres des métiers)."),
             ("📘 Fiche métier officielle (BERUFENET)", "https://www.arbeitsagentur.de/berufenet", f"Cherche « {t} » : contenu, durée, salaire de formation.")]
+
+def _pa_eur(v):
+    if isinstance(v, float) and v != int(v):
+        return f"{v:,.2f}".replace(",", " ").replace(".", ",").replace(" ", "\u202f") + " €"
+    return f"{int(v):,}".replace(",", "\u202f") + " €"
+
+_PA_CH = {"IH": "industrie et commerce", "Hw": "artisanat", "FB": "professions libérales", "ÖD": "service public", "Lw": "agriculture", "TVAöD-Pflege": "service public"}
+
+def _pa_pay_short(beruf):
+    rows = PA_PAY.get(beruf)
+    if not rows:
+        return f"Formation : pas de moyenne officielle publiée · minimum légal {_pa_eur(PA_MIN_PAY_2026)} en 1re année"
+    return "Formation : " + " · ".join(f"{_pa_eur(y[0])} → {_pa_eur(y[-1])}/mois ({ch})" for ch, y, _a, _n in rows)
+
+def _pa_pay_box(beruf):
+    """Salaire pendant et après la formation, avec les sources."""
+    rows = PA_PAY.get(beruf)
+    t = _pa_term(beruf)
+    if rows:
+        tab = ""
+        for ch, years, avg, note in rows:
+            note_html = f'<p style="margin:0;color:var(--muted);font-size:12px">{h(note)}</p>' if note else ""
+            chips = "".join(f'<span class="pa-chip"><small>{i + 1}{"re" if i == 0 else "e"} année</small><b>{_pa_eur(v)}</b></span>' for i, v in enumerate(years))
+            if avg:
+                chips += f'<span class="pa-chip avg"><small>moyenne</small><b>{_pa_eur(avg)}</b></span>'
+            tab += (f'<div style="margin:8px 0 2px;font-size:13px;font-weight:700">{h(ch)} · {h(_PA_CH.get(ch, ""))} — brut par mois</div>'
+                    f'<div class="pa-chips">{chips}</div>{note_html}')
+        src = ("Source : tarif TVAöD-Pflege (mai 2026)" if beruf.startswith("Pflegefach") else
+               f'Source : <a href="{PA_PAY_SRC}" target="_blank" rel="noopener noreferrer">BIBB, salaires de formation conventionnels 2025</a> (moyenne Allemagne, au 1er octobre 2025)')
+    else:
+        tab = (f'<p style="margin:4px 0">Le BIBB ne publie pas de moyenne pour ce métier. Le montant figure dans chaque offre ; il ne peut pas être inférieur au '
+               f'minimum légal ({_pa_eur(PA_MIN_PAY_2026)} par mois en 1re année en 2026).</p>')
+        src = "Source : BIBB (minimum légal 2026)"
+    return f"""<div class="pa-rule" style="border-left-color:#27AE60;margin-top:12px">
+      <b>💶 Salaire pendant la formation</b>{tab}
+      <p style="margin:4px 0 0;font-size:12px;color:var(--muted)">{src}. Les entreprises sans convention collective peuvent payer moins, mais jamais moins que le minimum légal.</p>
+      <b style="display:block;margin-top:10px">💼 Après la formation</b>
+      <p style="margin:4px 0">Le salaire dépend du métier, de l'entreprise et de la région. Repère officiel : en 2025, la moitié des salariés à temps plein
+      ayant un diplôme professionnel reconnu gagnaient plus de <b>{_pa_eur(PA_AFTER_MEDIAN)} brut par mois</b> (médiane, Agence fédérale pour l'emploi).
+      Pour le chiffre exact de ce métier, cherche « {h(t)} » dans le
+      <a href="{PA_ENTGELTATLAS}" target="_blank" rel="noopener noreferrer">Entgeltatlas officiel ↗</a>.</p></div>"""
 
 def _pa_month(ym, delta):
     y, m = int(ym[:4]), int(ym[5:7])
@@ -24646,6 +24771,10 @@ PA_CSS = """<style>
 .pa-bar div { height: 100%; background: linear-gradient(90deg, #27AE60, #2ECC71); }
 .pa-table { width: 100%; border-collapse: collapse; }
 .pa-table th, .pa-table td { padding: 8px 6px; border-bottom: 1px solid var(--border-light); text-align: left; font-size: 14px; vertical-align: top; }
+.pa-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.pa-chip { background: var(--card-bg); border: 1px solid var(--border-light); border-radius: 10px; padding: 5px 10px; text-align: center; min-width: 82px; }
+.pa-chip small { display: block; color: var(--muted); font-size: 11px; } .pa-chip b { font-size: 15px; white-space: nowrap; }
+.pa-chip.avg { background: #E8F8EF; border-color: #27AE60; } html[data-theme="dark"] .pa-chip.avg { background: #17402A; }
 .pa-badge { display: inline-block; color: #fff; border-radius: 99px; padding: 2px 10px; font-size: 12px; font-weight: 800; }
 .pa-rule { border-left: 4px solid #1E6F99; background: var(--input-bg); border-radius: 10px; padding: 10px 12px; margin: 8px 0; line-height: 1.55; font-size: 14px; }
 .pa-rule.warn { border-left-color: #C0392B; }
@@ -24659,7 +24788,7 @@ PA_CSS = """<style>
 .pa-soon h1 { font-size: 26px; }
 .pa-feat { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px; text-align: left; margin-top: 16px; }
 .pa-feat div { background: var(--input-bg); border-radius: 12px; padding: 12px; font-size: 14px; line-height: 1.45; }
-@media (max-width: 600px) { .pa-hero { padding: 18px 14px; } .pa-table th:nth-child(3), .pa-table td:nth-child(3) { display: none; } .pa-beruf { flex-direction: column; align-items: flex-start; } .pa-beruf .acts { justify-content: flex-start; } }
+@media (max-width: 600px) { .pa-hero { padding: 18px 14px; } .pa-apps th:nth-child(3), .pa-apps td:nth-child(3) { display: none; } .pa-beruf { flex-direction: column; align-items: flex-start; } .pa-beruf .acts { justify-content: flex-start; } }
 @media print { .no-print { display: none !important; } }
 </style>"""
 
@@ -24840,7 +24969,7 @@ def projet_allemagne():
                      f'<a class="btn" href="/ausbildung/bewerbung?beruf={nk}">📝 CV + lettre</a><a class="btn ok" href="/a2/neferti?mode=interview&beruf={nk}">💼 Simuler l\'entretien</a></div>') if nk else (
                      f'<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><a class="btn" href="/ausbildung/bewerbung?beruf_frei={urllib.parse.quote_plus(_pa_term(b))}">📝 CV + lettre</a>'
                      f'<a class="btn ok" href="/a2/neferti?mode=interview">💼 Simuler l\'entretien</a></div>')
-            offres += f'<h3 style="margin:10px 0 8px">{h(b)}{(" · " + h(region)) if region else ""}</h3><div class="pa-links">{links}</div>{tools}'
+            offres += f'<h3 style="margin:10px 0 8px">{h(b)}{(" · " + h(region)) if region else ""}</h3><div class="pa-links">{links}</div>{_pa_pay_box(b)}{tools}'
     else:
         offres = '<p style="color:var(--muted)">Choisis d\'abord ton métier dans « Mon projet » : les liens vers les offres officielles s\'afficheront ici.</p>'
     # 3. métiers officiels
@@ -24850,7 +24979,8 @@ def projet_allemagne():
             rows += f'<h3 style="margin:16px 0 4px" class="pa-dom">{h(dom)}</h3>'
             last = dom
         jl = f"https://www.arbeitsagentur.de/jobsuche/suche?angebotsart=4&was={urllib.parse.quote_plus(_pa_term(b))}"
-        rows += (f'<div class="pa-beruf" data-q="{h((b + " " + fr + " " + dom).lower(), quote=True)}"><div><b>{h(b)}</b><span>{h(fr)} · {h(dur)} ans · {h(ch)}</span></div>'
+        rows += (f'<div class="pa-beruf" data-q="{h((b + " " + fr + " " + dom).lower(), quote=True)}"><div><b>{h(b)}</b><span>{h(fr)} · {h(dur)} ans · {h(ch)}</span>'
+                 f'<span style="color:#1E8449;font-weight:600">💶 {h(_pa_pay_short(b))}</span></div>'
                  f'<div class="acts"><a class="btn ghost" href="{h(jl, quote=True)}" target="_blank" rel="noopener noreferrer">Offres ↗</a></div></div>')
     # 4. checklist
     check_html, n_tot = "", 0
@@ -24890,7 +25020,7 @@ def projet_allemagne():
     counts = {k: sum(1 for a in apps if a["statut"] == k) for k, _l, _c in _PA_STATUTS}
     stats = " · ".join(f'{h(lab)} : <b>{counts[k]}</b>' for k, lab, _c in _PA_STATUTS)
     suivi = f"""<p style="margin:0 0 8px;color:var(--muted);font-size:14px">{len(apps)} candidature(s) — {stats}</p>
-      {('<table class="pa-table"><thead><tr><th>Entreprise</th><th>Date limite</th><th>Statut</th><th>Action</th></tr></thead><tbody>' + trs + '</tbody></table>') if apps else '<p style="color:var(--muted)">Aucune candidature pour l&#39;instant.</p>'}
+      {('<table class="pa-table pa-apps"><thead><tr><th>Entreprise</th><th>Date limite</th><th>Statut</th><th>Action</th></tr></thead><tbody>' + trs + '</tbody></table>') if apps else '<p style="color:var(--muted)">Aucune candidature pour l&#39;instant.</p>'}
       <details style="margin-top:12px"{' open' if not apps else ''}><summary style="cursor:pointer;font-weight:800">➕ Ajouter une candidature</summary>
       <form method="post" action="{url_for('pa_add_app')}"><div class="pa-grid2">
         <div><label for="pa_firma">Entreprise *</label><input id="pa_firma" name="firma" maxlength="120" required></div>
@@ -24915,6 +25045,9 @@ def projet_allemagne():
         vérifie toujours sur Make it in Germany.</div>
       <div class="pa-rule">🎂 <b>Âge :</b> la loi ne fixe pas d'âge maximum pour faire une Ausbildung. La limite de 35 ans concerne seulement le visa pour
         <i>chercher</i> une place sur place (Ausbildungsplatzsuche).</div>
+      <div class="pa-rule">💶 <b>Salaires :</b> pendant la formation, NATHO affiche les moyennes officielles du BIBB (tarifs conventionnels 2025) ; le minimum légal
+        est de 724 € brut par mois en 1re année (2026). Après la formation, le repère officiel est la médiane de 4 069 € brut par mois (2025) pour les salariés
+        avec un diplôme professionnel reconnu ; le chiffre exact par métier est dans l'Entgeltatlas de l'Agence fédérale pour l'emploi.</div>
       <div class="pa-rule">📅 <b>Calendrier :</b> la plupart des Ausbildungen commencent le 1er août ou le 1er septembre. Les grandes entreprises recrutent
         9 à 12 mois à l'avance, et beaucoup traitent les candidatures dans l'ordre d'arrivée.</div>
       <div class="pa-rule">🖥️ <b>Comment postuler :</b> beaucoup d'entreprises n'acceptent que leur propre portail en ligne. Lis bien l'annonce : documents
@@ -24935,7 +25068,8 @@ def projet_allemagne():
     <div class="card pa-sec" id="metiers"><h2><span class="pa-num">3</span> Les métiers d'Ausbildung reconnus</h2>
       <p style="color:var(--muted);font-size:14px;margin-top:0">Intitulés officiels du registre fédéral (BIBB) : {len(PA_BERUFE)} métiers parmi les plus demandés.
       La liste complète des 324 métiers est sur <a href="https://www.bibb.de/verzeichnis-ausbildungsberufe" target="_blank" rel="noopener noreferrer">bibb.de</a>.
-      IH = industrie et commerce · Hw = artisanat · Lw = agriculture.</p>
+      IH = industrie et commerce · Hw = artisanat · Lw = agriculture · FB = professions libérales · ÖD = service public.
+      💶 Salaires de formation <b>bruts par mois</b> de la 1re à la dernière année : moyennes officielles du BIBB (tarifs 2025).</p>
       <input type="search" id="pa-q" placeholder="🔎 Chercher un métier (ex. : électro, boulanger, Lager…)" autocomplete="off" style="margin:0 0 6px">
       <div id="pa-list">{rows}</div></div>
     <div class="card pa-sec" id="docs"><h2><span class="pa-num">4</span> Mes documents</h2>
@@ -24983,6 +25117,37 @@ def projet_allemagne():
     }})();
     </script>"""
     return page(layout("Mon projet Allemagne", body, {"is_admin": session.get("is_admin")}))
+
+# ---- v5.6 : bouton « Contacter NATHO » (WhatsApp Business) ----
+WA_NUMBER = "237655530514"   # +237 655 53 05 14
+WA_SVG = ('<svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true" focusable="false">'
+          '<path fill="#fff" d="M16 3.2C8.9 3.2 3.2 8.8 3.2 15.7c0 2.4.7 4.7 2 6.7L3.4 28.8l6.6-1.7c1.9 1 4 1.6 6.1 1.6 7.1 0 12.8-5.6 12.8-12.6S23.1 3.2 16 3.2z"/>'
+          '<path fill="#25D366" d="M16 5.4c5.8 0 10.5 4.6 10.5 10.3S21.8 26 16 26c-1.9 0-3.8-.5-5.4-1.5l-.4-.2-3.9 1 1-3.7-.3-.4c-1.1-1.7-1.6-3.5-1.6-5.5C5.4 10 10.2 5.4 16 5.4z"/>'
+          '<path fill="#fff" d="M12.3 10.1c-.2-.5-.5-.5-.7-.5h-.6c-.2 0-.6.1-.9.4-.3.3-1.2 1.1-1.2 2.7s1.2 3.2 1.4 3.4c.2.2 2.3 3.6 5.6 4.9 2.8 1.1 3.3.9 3.9.8.6-.1 1.9-.8 2.2-1.5.3-.8.3-1.4.2-1.5-.1-.1-.3-.2-.6-.4l-2.1-1c-.3-.1-.5-.2-.7.2-.2.3-.8 1-1 1.2-.2.2-.4.2-.7.1-.3-.2-1.4-.5-2.6-1.6-1-.9-1.6-1.9-1.8-2.3-.2-.3 0-.5.1-.7l.5-.6c.2-.2.2-.3.3-.6.1-.2 0-.4 0-.6l-1-2.4z"/></svg>')
+
+def _wa_url():
+    """Lien WhatsApp avec un message prérempli (l'élève n'a plus qu'à appuyer sur Envoyer)."""
+    name = ""
+    uid = session.get("user_id")
+    if uid:
+        try:
+            r = get_db().execute("SELECT name FROM users WHERE id=?", (uid,)).fetchone()
+            name = (r["name"] if r else "") or ""
+        except Exception:
+            name = ""
+    msg = "Bonjour NATHO 👋\nJe vous écris depuis l'application NATHO."
+    if name:
+        msg += "\nMon nom : " + name[:60]
+    msg += "\nMa question : "
+    return "https://wa.me/" + WA_NUMBER + "?text=" + urllib.parse.quote(msg)
+
+def wa_button(size=58):
+    """Logo WhatsApp seul, centré : ouvre WhatsApp Business de NATHO avec le message automatique."""
+    return (f'<div class="wa-wrap" style="display:flex;justify-content:center;margin:26px 0 8px">'
+            f'<a class="wa-btn" href="{h(_wa_url(), quote=True)}" target="_blank" rel="noopener noreferrer" '
+            f'aria-label="Contacter NATHO sur WhatsApp" title="Contacter NATHO sur WhatsApp" '
+            f'style="width:{size}px;height:{size}px;border-radius:50%;background:#25D366;display:flex;align-items:center;justify-content:center;'
+            f'box-shadow:0 6px 18px rgba(37,211,102,.45);text-decoration:none">{WA_SVG}</a></div>')
 
 # =========================================================
 # === v5.6 : SPRECHEN-TRAINING A2 — Herr Natheno (Prüfer), Sankara et Nefertiti ===
@@ -25943,6 +26108,7 @@ def _level_menu(admin_link, desktop=False):
     a2 = "".join(f'<a href="{url_for(ep)}">{lab}</a>' for ep, lab in _a2_menu_links())
     common = (f'<a href="{url_for("projet_allemagne")}">Mon projet Allemagne 🇩🇪</a><a href="{url_for("parcours")}">Mon parcours 📄</a><a href="{url_for("rappels")}">Réveil &amp; rappels ⏰</a>'
               f'<a href="{url_for("compte")}">Mon compte</a>{admin_link}<a href="{url_for("logout")}">Déconnexion</a>')
+    wa = wa_button(48)
     if desktop:
         cur = a1 if lvl == "A1" else a2
         other = "A2" if lvl == "A1" else "A1"
@@ -25954,7 +26120,7 @@ def _level_menu(admin_link, desktop=False):
         <div class="drawer-links">{a1}</div></details>
       <details class="a2" name="natho-lvl"{" open" if lvl == "A2" else ""}><summary><span class="lv">A2</span><span>Niveau A2<br><small>Élémentaire</small></span></summary>
         <div class="drawer-links">{a2}</div></details></div>
-    <div class="lvl-common"><h4>Mon espace</h4><div class="drawer-links">{common}</div></div>
+    <div class="lvl-common"><h4>Mon espace</h4><div class="drawer-links">{common}</div>{wa}</div>
     <script>(function(){{var ds=document.querySelectorAll('.lvl-acc details');ds.forEach(function(d){{d.addEventListener('toggle',function(){{if(d.open)ds.forEach(function(o){{if(o!==d)o.open=false;}});}});}});}})();</script>""")
 
 # ---------------------------------------------------------
