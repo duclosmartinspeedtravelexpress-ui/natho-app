@@ -4,6 +4,8 @@
 # + Apprendre à parler + Essentiels A1 + Mode nuit + Menu mobile
 # + NOM/AKK (Nominativ vs Akkusativ) + NEFERTI (bot Sprechen)
 # v4.1 : correctifs (sécurité, playlists, progression, Goethe, Neferti, contenu)
+# v5.6 : niveau A2 — choix A1/A2, Grammatik A2, examen blanc Goethe A2 (4 modules), Neferti A2 + entretien d'embauche, Schreiben-Trainer,
+#        Deutsch für die Ausbildung (12 métiers, lettre + CV), Mon parcours (Lernbericht PDF)
 # v5.5 : chronomètre officiel à chaque Prüfung (envoi automatique), page Progrès = analyseur de compétences + coach Neferti
 # v5.4 : vraie traduction allemande (plusieurs services + secours), affichage PC avec menu ☰, micro sans bip
 # v5.3 : site en allemand/français, « Andere Prüfung », Neferti à mémoire, micro façon WhatsApp, réveil fiabilisé (mode réveil), 50 dialogues courts
@@ -6397,8 +6399,17 @@ def layout(title, body, user=None):
             <a href="{url_for('lesen_training')}">Lesen-Training 📖</a>
             <a href="{url_for('neferti')}">Neferti 🤖</a>
             <a href="{url_for('goethe')}">Examen Goethe</a>
+            <details class="nav-dd"><summary>Niveau A2 🚀 ▾</summary><div class="nav-dd-menu">
+              <a href="{url_for('a2_hub')}">Espace A2 🚀</a>
+              <a href="{url_for('a2_grammatik')}">Grammatik A2 📐</a>
+              <a href="{url_for('a2_pruefung')}">Examen Goethe A2 🎯</a>
+              <a href="{url_for('a2_neferti')}">Neferti A2 🤖</a>
+              <a href="{url_for('a2_schreiben')}">Schreiben-Trainer ✍️</a>
+              <a href="{url_for('ausbildung')}">Ausbildung 🧰</a>
+            </div></details>
             <details class="nav-dd"><summary>Mon espace ▾</summary><div class="nav-dd-menu">
               <a href="{url_for('progress')}">Progrès 📈</a>
+              <a href="{url_for('parcours')}">Mon parcours 📄</a>
               <a href="{url_for('rappels')}">Réveil &amp; rappels ⏰</a>
               <a href="{url_for('compte')}">Mon compte</a>
             </div></details>
@@ -6421,7 +6432,14 @@ def layout(title, body, user=None):
             <a href="{url_for('lesen_training')}">Lesen-Training 📖</a>
             <a href="{url_for('neferti')}">Neferti 🤖</a>
             <a href="{url_for('goethe')}">Examen Goethe</a>
+            <a href="{url_for('a2_hub')}" style="color:#7B4BD6;font-weight:800">Espace A2 🚀</a>
+            <a href="{url_for('a2_grammatik')}">Grammatik A2 📐</a>
+            <a href="{url_for('a2_pruefung')}">Examen Goethe A2 🎯</a>
+            <a href="{url_for('a2_neferti')}">Neferti A2 🤖</a>
+            <a href="{url_for('a2_schreiben')}">Schreiben-Trainer ✍️</a>
+            <a href="{url_for('ausbildung')}">Ausbildung 🧰</a>
             <a href="{url_for('progress')}">Progrès 📈</a>
+            <a href="{url_for('parcours')}">Mon parcours 📄</a>
             <a href="{url_for('rappels')}">Réveil &amp; rappels ⏰</a>
             <a href="{url_for('compte')}">Mon compte</a>
             {admin_link}
@@ -6440,7 +6458,7 @@ def layout(title, body, user=None):
                 <strong>A1</strong> <span style="font-size:11px;display:block;">Actuel</span>
             </div>
             <div class="level">
-                <strong>A2</strong> <span class="tag">Bientôt</span>
+                <strong>A2</strong> <span class="tag">Nouveau</span>
                 <span style="font-size:11px;display:block;margin-top:4px;">Élémentaire</span>
             </div>
             <div class="level">
@@ -6470,14 +6488,17 @@ def layout(title, body, user=None):
 
     mobile_drawer = ""
     if show_sidebar:
+        _niv = _user_niveau(session.get("user_id"))
+        lv_a1, lv_a2 = (" active", "") if _niv == "A1" else ("", " active")
+        lv_a1_txt, lv_a2_txt = (" · actuel", "") if _niv == "A1" else ("", " · actuel")
         mobile_drawer = f"""
         <div class="mobile-drawer" id="mobile-drawer">
             <button class="close-x" onclick="closeMobileMenu()">×</button>
             <h3>Menu</h3>
             {drawer_links}
             <h3 style="margin-top:18px;">Niveaux</h3>
-            <div class="level active"><strong>A1</strong> <span style="font-size:11px;display:block;">Actuel</span></div>
-            <div class="level"><strong>A2</strong> <span class="tag">Bientôt</span><span style="font-size:11px;display:block;margin-top:4px;">Élémentaire</span></div>
+            <a class="level{lv_a1}" href="{url_for('dashboard')}" style="display:block;text-decoration:none;color:inherit"><strong>A1</strong> <span style="font-size:11px;display:block;">Débutant{lv_a1_txt}</span></a>
+            <a class="level{lv_a2}" href="{url_for('a2_hub')}" style="display:block;text-decoration:none;color:inherit"><strong>A2</strong> <span class="tag" style="background:#7B4BD6;color:#fff">Nouveau</span><span style="font-size:11px;display:block;margin-top:4px;">Élémentaire{lv_a2_txt}</span></a>
             <div class="level"><strong>B1</strong> <span class="tag">Bientôt</span><span style="font-size:11px;display:block;margin-top:4px;">Intermédiaire</span></div>
             <div class="level"><strong>B2</strong> <span class="tag">Bientôt</span><span style="font-size:11px;display:block;margin-top:4px;">Avancé</span></div>
         </div>
@@ -6572,7 +6593,7 @@ def layout(title, body, user=None):
 <audio id="natho-audio" preload="auto" playsinline></audio>
 
 <footer>
-    © NATHO — Plateforme d'apprentissage de l'allemand A1 · v5.5<br>
+    © NATHO — Plateforme d'apprentissage de l'allemand A1 · A2 · v5.6<br>
     <a href="/politique">Politique de confidentialité</a> |
     <a href="/cgu">Conditions d'utilisation</a> |
     <a href="/mentions">Mentions légales</a>
@@ -7201,6 +7222,7 @@ def dashboard():
       <div class="stat"><div class="num">{total}</div><div class="lbl">Leçons totales</div></div>
       <div class="stat"><div class="num">{pct}%</div><div class="lbl">Progression</div></div>
     </div>
+    {_a2_dash_card(_user_niveau(session["user_id"]))}
     {neferti_card}
     {nomakk_card}
     <div class="tabs">{tabs}</div>
@@ -16672,6 +16694,8 @@ UI_DE = {
     "Neferti 🤖": "Neferti 🤖", "Examen Goethe": "Goethe-Prüfung", "Mon espace ▾": "Mein Bereich ▾", "Progrès": "Fortschritt", "Progrès 📈": "Fortschritt 📈",
     "Réveil & rappels ⏰": "Wecker & Erinnerungen ⏰", "Mon compte": "Mein Konto", "Déconnexion": "Abmelden",
     "Connexion": "Anmelden", "Inscription": "Registrieren", "Admin": "Admin", "Menu": "Menü", "Niveaux": "Niveaus",
+    "Nouveau": "Neu", "Niveau A2 🚀 ▾": "Niveau A2 🚀 ▾", "Espace A2 🚀": "A2-Bereich 🚀", "Mon parcours 📄": "Mein Lernweg 📄",
+    "Examen Goethe A2 🎯": "Goethe-Prüfung A2 🎯", "Débutant": "Anfänger", "Débutant · actuel": "Anfänger · aktuell", "Élémentaire · actuel": "Grundstufe · aktuell",
     "Actuel": "Aktuell", "Bientôt": "Bald", "Élémentaire": "Grundstufe", "Intermédiaire": "Mittelstufe", "Avancé": "Fortgeschritten",
     "📱 Installer l'app": "📱 App installieren", "📱 Ajouter l'APK": "📱 APK hinzufügen", "J'accepte": "Einverstanden",
     "Politique de confidentialité": "Datenschutzerklärung", "Conditions d'utilisation": "Nutzungsbedingungen",
@@ -18114,8 +18138,9 @@ def progress():
     lessons = (f'<div class="card"><details><summary style="cursor:pointer;font-weight:800;font-size:18px">📘 Mes leçons — {done}/{tot} terminées</summary>'
                f'<table style="margin-top:10px"><thead><tr><th>Catégorie</th><th>Allemand</th><th>Français</th><th>État</th><th>Audio</th></tr></thead>'
                f'<tbody>{lhtml}</tbody></table></details></div>')
-    body = f"""{PROGRESS_CSS}{hero}
+    body = f"""{PROGRESS_CSS}{A2_CSS}{hero}
     <div class="pg-skills">{cards}</div>
+    {_a2_progress_card(uid)}
     {chart_card}
     {sw}
     {coach}
@@ -18909,6 +18934,8 @@ def _gx_save(module, pct, detail):
     if ti:
         extra.update(ti)
     extra["src"] = "hx" if detail.startswith("Prüfungsmodus") else "goethe"
+    if module.startswith("A2 "):
+        extra["level"] = "A2"
     extra["parts"] = [{"teil": int(m.group(1)), "pct": int(round(100.0 * float(m.group(2).replace(",", ".")) / float(m.group(3))))}
                       for m in re.finditer(r"Teil (\d): ([\d.,]+)/(\d+)", detail)]
     _save_goethe(module, pct, GX_PASS, extra)
@@ -19723,11 +19750,2451 @@ def compte_supprimer():
         db.execute(f"DELETE FROM {table} WHERE user_id=?", (uid,))
     _sim_table(db)
     db.execute("DELETE FROM sprechen_sims WHERE user_id=?", (uid,))
+    _skill_tables(db)
+    _rappel_tables(db)
+    for table in ("skill_log", "rappels", "push_subs"):
+        db.execute(f"DELETE FROM {table} WHERE user_id=?", (uid,))
     db.execute("DELETE FROM users WHERE id=?", (uid,))
     db.commit()
     session.clear()
     flash("Ton compte et toutes tes données ont été supprimés.","success")
     return redirect(url_for("index"))
+
+# =====================================================================
+# === v5.6 : NIVEAU A2 — socle commun ===
+# Choix du niveau, espace A2, et moteur de correction allemand utilisé par
+# Neferti A2, le Schreiben-Trainer, l'examen A2 et l'entraînement à l'entretien.
+# =====================================================================
+A2_COLOR = "#7B4BD6"
+_NIV_COL = {}
+
+def _niveau_col(db):
+    if _NIV_COL.get("ok"):
+        return
+    cols = {r[1] for r in db.execute("PRAGMA table_info(users)").fetchall()}
+    if "niveau" not in cols:
+        db.execute("ALTER TABLE users ADD COLUMN niveau TEXT NOT NULL DEFAULT 'A1'")
+        db.commit()
+    _NIV_COL["ok"] = True
+
+def _user_niveau(uid):
+    if not uid:
+        return "A1"
+    try:
+        db = get_db()
+        _niveau_col(db)
+        r = db.execute("SELECT niveau FROM users WHERE id=?", (uid,)).fetchone()
+        return r["niveau"] if r and r["niveau"] in ("A1", "A2") else "A1"
+    except Exception:
+        return "A1"
+
+@app.route("/niveau", methods=["POST"])
+@login_required
+def niveau_set():
+    niv = request.form.get("niveau", "A1")
+    if niv not in ("A1", "A2"):
+        niv = "A1"
+    db = get_db()
+    _niveau_col(db)
+    db.execute("UPDATE users SET niveau=? WHERE id=?", (niv, session["user_id"]))
+    db.commit()
+    flash("Niveau A2 activé : bienvenue dans ton espace A2 ! 🚀" if niv == "A2" else "Niveau A1 activé.", "success")
+    return redirect(url_for("a2_hub") if niv == "A2" else url_for("dashboard"))
+
+def _niveau_switch_html(niv):
+    """Deux boutons A1 / A2 (formulaires : le changement est enregistré dans le compte)."""
+    def b(n, sub):
+        on = n == niv
+        return (f'<form method="post" action="{url_for("niveau_set")}" style="margin:0;flex:1">'
+                f'<input type="hidden" name="niveau" value="{n}">'
+                f'<button type="submit" class="niv-btn{" on" if on else ""}">{n}<small>{sub}</small></button></form>')
+    return f'<div class="niv-switch">{b("A1", "Débutant")}{b("A2", "Élémentaire")}</div>'
+
+A2_CSS = """<style>
+.niv-switch { display: flex; gap: 8px; margin: 6px 0 4px; }
+.niv-btn { width: 100%; border: 2px solid rgba(255,255,255,.35); background: rgba(255,255,255,.08); color: inherit; border-radius: 12px;
+  padding: 8px 6px; font-weight: 900; font-size: 18px; cursor: pointer; line-height: 1.1; }
+.niv-btn small { display: block; font-size: 11px; font-weight: 600; opacity: .85; }
+.niv-btn.on { background: #7B4BD6; border-color: #7B4BD6; color: #fff; }
+.a2-hero { background: linear-gradient(135deg, #5B2DB0 0%, #7B4BD6 50%, #9F7AEA 100%); color: #fff; border-radius: 20px; padding: 22px;
+  margin-bottom: 16px; box-shadow: 0 10px 28px rgba(91,45,176,.28); }
+.a2-hero h1, .a2-hero p { color: #fff; margin: 0; }
+.a2-hero .niv-btn { border-color: rgba(255,255,255,.5); }
+.a2-hero .niv-btn.on { background: #fff; color: #5B2DB0; border-color: #fff; }
+.a2-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 12px; }
+.a2-card { background: var(--card-bg); border-radius: 16px; padding: 16px; border-top: 5px solid var(--c, #7B4BD6);
+  box-shadow: 0 6px 18px rgba(91,45,176,.10); display: flex; flex-direction: column; gap: 8px; }
+.a2-card h3 { margin: 0; }
+.a2-card p { margin: 0; color: var(--muted); font-size: 14px; line-height: 1.5; flex: 1; }
+.a2-card .btn { align-self: flex-start; }
+.a2-tag { display: inline-block; font-size: 11px; font-weight: 800; padding: 2px 8px; border-radius: 99px; background: #EDE4FF; color: #5B2DB0; }
+html[data-theme="dark"] .a2-tag { background: #3A2A66; color: #E4D8FF; }
+.a2-btn { background: #7B4BD6 !important; color: #fff !important; }
+.chk-list { list-style: none; padding: 0; margin: 8px 0; }
+.chk-list li { border-left: 4px solid #E67E22; background: var(--input-bg); border-radius: 8px; padding: 8px 10px; margin: 6px 0; line-height: 1.5; font-size: 14px; }
+.chk-list li.ok { border-left-color: #27AE60; }
+.chk-list li b.fix { color: #27AE60; }
+.chk-mark { background: #FDEBD0; border-bottom: 2px solid #E67E22; border-radius: 3px; padding: 0 2px; }
+html[data-theme="dark"] .chk-mark { background: #5A3A10; }
+</style>"""
+
+def _a2_dash_card(niv):
+    if niv == "A2":
+        return (f'<div class="card" style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;border-left:5px solid {A2_COLOR};">'
+                f'<div><h3 style="margin:0">🚀 Ton espace A2</h3><p style="color:var(--muted);font-size:14px;margin:4px 0 0 0;">'
+                f'Grammaire A2, examen Goethe A2, Neferti A2, Schreiben-Trainer, Deutsch für die Ausbildung, Mon parcours.</p></div>'
+                f'<a href="{url_for("a2_hub")}" class="btn a2-btn">Ouvrir l\'espace A2</a></div>')
+    return (f'<div class="card" style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;border-left:5px solid {A2_COLOR};">'
+            f'<div><h3 style="margin:0">🎓 Tu as fini l\'A1 ? Passe au niveau A2</h3><p style="color:var(--muted);font-size:14px;margin:4px 0 0 0;">'
+            f'Grammaire, examen Goethe A2, Neferti A2 et préparation à l\'Ausbildung. Tes résultats A1 restent gardés.</p></div>'
+            f'<form method="post" action="{url_for("niveau_set")}" style="margin:0"><input type="hidden" name="niveau" value="A2">'
+            f'<button class="btn a2-btn" type="submit">Passer en A2</button></form></div>')
+
+A2_TOOLS = [
+    ("📐", "Grammatik A2", "11 chapitres : Perfekt, Präteritum, weil/dass, Dativ, Wechselpräpositionen, Komparativ, Adjektive, Konjunktiv II… Explications en français et exercices corrigés.", "a2_grammatik", "#7B4BD6"),
+    ("🎯", "Goethe-Zertifikat A2 — examen blanc", "Les 4 modules comme le jour J : Hören (30 min), Lesen (30 min), Schreiben (30 min), Sprechen (15 min). Chrono officiel et note sur 100.", "a2_pruefung", "#E67E22"),
+    ("🤖", "Neferti A2", "Conversation plus longue, au passé et avec des phrases liées. Neferti corrige ta grammaire et t'explique chaque erreur.", "a2_neferti", "#FF6FA5"),
+    ("✍️", "Schreiben-Trainer", "Écris un message ou un e-mail : NATHO vérifie la consigne, la longueur, la formule de politesse et la grammaire, puis te donne une note.", "a2_schreiben", "#27AE60"),
+    ("🧰", "Deutsch für die Ausbildung", "12 métiers (soins infirmiers, boulangerie, menuiserie, mécatronique…) : vocabulaire, lettre de motivation, CV et entretien d'embauche.", "ausbildung", "#1E6F99"),
+    ("📄", "Mon parcours (rapport PDF)", "Ton rapport d'apprentissage en allemand, à télécharger en PDF et à montrer à une école ou à un employeur.", "parcours", "#5B2DB0"),
+]
+
+@app.route("/a2")
+@login_required
+def a2_hub():
+    niv = _user_niveau(session["user_id"])
+    cards = "".join(f"""<div class="a2-card" style="--c:{c}"><h3>{ic} {h(t)}</h3><p>{h(d)}</p>
+        <a class="btn" style="background:{c};color:#fff" href="{url_for(ep)}">Ouvrir →</a></div>""" for ic, t, d, ep, c in A2_TOOLS)
+    cards += """<div class="a2-card" style="--c:#9AA5B1"><h3>📚 Cours « Menschen A2 » condensé <span class="a2-tag">Bientôt</span></h3>
+        <p>Les 24 leçons du livre, résumées avec dialogues, vocabulaire et audio. Elles arrivent dans la prochaine mise à jour.</p></div>"""
+    body = f"""{A2_CSS}
+    <div class="a2-hero">
+      <h1>Niveau A2 — Elementare Sprachverwendung 🚀</h1>
+      <p style="margin-top:6px;opacity:.95">À la fin de l'A2, tu peux parler de ton passé, de ton travail et de ta vie, comparer, donner ton avis simplement,
+      écrire un e-mail et comprendre des annonces et des conversations de tous les jours.</p>
+      <div style="max-width:320px;margin-top:12px">{_niveau_switch_html(niv)}</div>
+    </div>
+    <div class="a2-grid">{cards}</div>
+    <div class="card" style="margin-top:14px">
+      <h2 style="margin-top:0">🗓️ Ma semaine type en A2 (45 minutes par jour)</h2>
+      <ul style="line-height:1.8;margin:0">
+        <li><b>10 min</b> — vocabulaire (Dictionnaire, 500 verbes, vocabulaire de ton métier)</li>
+        <li><b>15 min</b> — un chapitre de Grammatik A2 avec ses exercices</li>
+        <li><b>10 min</b> — parler avec Neferti A2 (à voix haute, phrases complètes)</li>
+        <li><b>10 min</b> — écouter (Playlists, Hören-Training) dans le bus ou en marchant</li>
+        <li><b>1 fois par semaine</b> — un module de l'examen Goethe A2, puis regarde « Progrès 📈 »</li>
+      </ul>
+    </div>"""
+    return page(layout("Niveau A2", body, {"is_admin": session.get("is_admin")}))
+
+# ---------------------------------------------------------------------
+# Moteur de correction allemand (règles écrites à la main, pas une IA)
+# ---------------------------------------------------------------------
+_A2_SUBJ = {"ich", "du", "er", "sie", "es", "wir", "ihr", "man"}
+_A2_AUX = {"bin", "bist", "ist", "sind", "seid", "habe", "hast", "hat", "haben", "habt", "kann", "kannst", "können", "könnt", "muss", "musst",
+           "müssen", "müsst", "will", "willst", "wollen", "wollt", "möchte", "möchtest", "möchten", "möchtet", "darf", "darfst", "dürfen",
+           "soll", "sollst", "sollen", "werde", "wirst", "wird", "werden", "werdet", "war", "warst", "waren", "hatte", "hattest", "hatten"}
+_A2_SEIN_PART = ["gegangen", "gefahren", "gekommen", "geflogen", "gelaufen", "geblieben", "gewesen", "geworden", "aufgestanden",
+                 "eingeschlafen", "gereist", "umgezogen", "geschwommen", "gesprungen", "gestorben", "passiert", "angekommen",
+                 "abgefahren", "eingestiegen", "ausgestiegen", "zurückgekommen", "spazieren gegangen", "gewandert", "aufgewacht"]
+_A2_BAD_PART = {"gegeht": "gegangen", "gegehen": "gegangen", "gesehet": "gesehen", "gesieht": "gesehen", "geseht": "gesehen", "geesst": "gegessen",
+                "geessen": "gegessen", "getrinkt": "getrunken", "getrinken": "getrunken", "geschreibt": "geschrieben",
+                "gekommt": "gekommen", "gefahrt": "gefahren", "gefährt": "gefahren", "gebleibt": "geblieben", "geschlaft": "geschlafen",
+                "gelest": "gelesen", "geleset": "gelesen", "gesprecht": "gesprochen", "gesprechen": "gesprochen", "genehmt": "genommen",
+                "genehmen": "genommen", "gefindet": "gefunden", "getrefft": "getroffen", "getreffen": "getroffen", "gehelft": "geholfen",
+                "gehelfen": "geholfen", "gewisst": "gewusst", "gebringt": "gebracht", "gedenkt": "gedacht", "geschwimmt": "geschwommen",
+                "gefliegt": "geflogen", "gelauft": "gelaufen", "gegebt": "gegeben", "gegibt": "gegeben", "geruft": "gerufen",
+                "geschlafft": "geschlafen", "geseid": "gewesen", "gebinnt": "gewesen",
+                "gewerdet": "geworden", "gesingt": "gesungen", "geschliesst": "geschlossen", "geschließt": "geschlossen", "geöffent": "geöffnet",
+                "gearbeiten": "gearbeitet", "gekaufen": "gekauft", "gemachen": "gemacht", "gespielen": "gespielt", "geschenken": "geschenkt"}
+_A2_STOP_NOUN = {"morgen", "abend", "mittag", "nacht", "recht", "leid", "angst", "deutsch", "englisch", "französisch", "schuld", "bitte",
+                 "danke", "spaß", "zeit", "heute", "gestern", "ende", "mal", "teil", "weg", "wert", "arm", "laut", "laufen", "kaffee"}
+_A2_NOUNS = {}
+_A2_VFORMS = set()
+_A2_NOT_VERB = {"keine", "eine", "meine", "deine", "seine", "ihre", "unsere", "eure", "heute", "morgen", "gestern", "jetzt", "oft", "nicht", "gern",
+                "gerne", "sehr", "viel", "viele", "den", "dem", "der", "die", "das", "am", "im", "mit", "nach", "zu", "um", "in", "schon", "noch",
+                "auch", "immer", "nie", "selten", "manchmal", "bitte", "diese", "dieses", "alle", "beste", "erste", "zweite", "letzte", "nächste",
+                "gute", "liebe", "kleine", "große", "neue", "alte", "andere", "ganze", "lange", "müde", "bald", "dort", "hier", "dann", "zuerst", "fast",
+                "erst", "selbst", "sonst", "meist", "zuletzt", "mehr", "weniger", "einen", "einem", "einer", "kein", "nichts", "etwas", "leider"}
+_A2_IRREG = {"fährt", "fährst", "isst", "liest", "sieht", "siehst", "spricht", "sprichst", "nimmt", "nimmst", "gibt", "gibst", "trifft", "triffst",
+             "hilft", "hilfst", "läuft", "läufst", "schläft", "schläfst", "weiß", "weißt", "mag", "magst", "wäscht", "trägt", "vergisst",
+             "ging", "kam", "fuhr", "sah", "aß", "trank", "schrieb", "las", "sprach", "nahm", "gab", "traf", "half", "wusste", "dachte", "brachte"}
+_A2_SEP = ("auf", "an", "ab", "ein", "aus", "mit", "zu", "zurück", "vor", "fern", "los", "weg", "her", "hin", "nach", "um")
+
+def _a2_verbforms():
+    """Formes conjuguées des verbes connus de NATHO (pour savoir si un mot est un verbe)."""
+    if _A2_VFORMS:
+        return _A2_VFORMS
+    infs = set()
+    try:
+        for _t, lst in VERBES_500:
+            for v in lst:
+                infs.add(str(v[0]).lower().strip())
+    except Exception:
+        pass
+    for inf in infs:
+        if " " in inf or not inf.endswith("n"):
+            continue
+        for p in _A2_SEP:                         # verbe à particule : « aufstehen » → « stehe … auf »
+            if inf.startswith(p) and len(inf) > len(p) + 3:
+                inf = inf[len(p):]
+                break
+        stem = inf[:-2] if inf.endswith("en") else inf[:-1]
+        if len(stem) < 2:
+            continue
+        for f in (stem + "e", stem + "st", stem + "t", stem + "est", stem + "et", inf):
+            _A2_VFORMS.add(f)
+    _A2_VFORMS.update(_A2_IRREG)
+    _A2_VFORMS.update(_A2_AUX)
+    _A2_VFORMS.difference_update(_A2_NOT_VERB)
+    return _A2_VFORMS
+
+def _a2_nouns():
+    if _A2_NOUNS:
+        return _A2_NOUNS
+    verbs = set()
+    try:
+        for _t, lst in VERBES_500:
+            for v in lst:
+                verbs.add(str(v[0]).lower().split()[-1])
+    except Exception:
+        pass
+    try:
+        for _fr, de in DICO_FR_DE:
+            m = re.match(r"^(der|die|das)\s+([A-ZÄÖÜ][a-zäöüß]{3,})$", de.strip())
+            if m:
+                w = m.group(2)
+                lw = w.lower()
+                if lw in _A2_STOP_NOUN or lw in verbs or (lw.endswith("en") and lw in verbs):
+                    continue
+                _A2_NOUNS[lw] = w
+    except Exception:
+        pass
+    _A2_NOUNS.setdefault("_", "_")
+    return _A2_NOUNS
+
+def a2_check(text, max_items=8):
+    """Analyse un texte allemand. Renvoie une liste de remarques :
+    {"kind", "msg" (explication en français), "bad" (morceau fautif), "fix" (proposition)}."""
+    out = []
+    t = re.sub(r"\s+", " ", (text or "")).strip()
+    if not t:
+        return out
+    seen = set()
+    def add(kind, msg, bad="", fix=""):
+        k = (kind, bad.lower())
+        if k in seen or len(out) >= max_items:
+            return
+        seen.add(k)
+        out.append({"kind": kind, "msg": msg, "bad": bad, "fix": fix})
+    sentences = [s.strip() for s in re.split(r"(?<=[.!?])(?<!\d\.)\s+", t) if s.strip()]   # « vom 3. bis 6. August » : pas une fin de phrase
+    for s in sentences:
+        # 1. majuscule en début de phrase
+        if s[:1].isalpha() and s[:1].islower():
+            add("maj", "Une phrase commence toujours par une majuscule.", s.split()[0], s[:1].upper() + s.split()[0][1:])
+        # 2. inversion après un complément de temps placé en tête
+        m = re.match(r"^(Morgen|Heute|Gestern|Dann|Danach|Später|Jetzt|Leider|Am Wochenende|Am (?:Montag|Dienstag|Mittwoch|Donnerstag|Freitag|Samstag|Sonntag)|"
+                     r"Um \d{1,2}(?:[.:]\d{2})? Uhr|Im (?:Sommer|Winter|Urlaub)|Nach der Arbeit|Am Abend|Am Morgen|Letzte Woche|Nächste Woche|Zuerst)\s+"
+                     r"(ich|du|er|sie|es|wir|ihr)\s+(\w+)", s)
+        if m:
+            add("ordre", "Après un mot de temps en tête de phrase, le verbe vient en 2e position, AVANT le sujet.",
+                f"{m.group(1)} {m.group(2)} {m.group(3)}", f"{m.group(1)} {m.group(3)} {m.group(2)}")
+    low = " " + t.lower() + " "
+    # 3. verbe à la fin dans les subordonnées (weil, dass, wenn, ob, obwohl)
+    for m in re.finditer(r"\b(weil|dass|wenn|ob|obwohl)\s+([^.,;!?]+)", t, re.I):
+        words = m.group(2).split()
+        if len(words) >= 3 and words[0].lower() in _A2_SUBJ:
+            v = words[1]
+            vl = v.lower()
+            last = words[-1].lower()
+            if vl.endswith("en") and last in _A2_AUX:          # « weil ich arbeiten muss » : infinitif puis verbe conjugué à la fin = correct
+                continue
+            if vl in _a2_verbforms() and v[:1].islower():
+                rest = list(words[2:])
+                if rest and rest[-1].lower() in _A2_SEP:          # « weil ich stehe früh auf » → « weil ich früh aufstehe »
+                    v = rest.pop().lower() + vl
+                fixed = f"{m.group(1)} {words[0]} {' '.join(rest)} {v}"
+                add("ordre", f"Après « {m.group(1)} », le verbe conjugué va à la FIN de la proposition.",
+                    f"{m.group(1)} {' '.join(words[:min(len(words), 6)])}", fixed)
+    # 4. virgule avant weil / dass / obwohl
+    for m in re.finditer(r"([a-zäöüß])\s+(weil|dass|obwohl)\b", t):
+        add("virgule", f"En allemand, on met une virgule avant « {m.group(2)} ».", f"… {m.group(2)}", f"…, {m.group(2)}")
+    # 5. Perfekt avec « sein » pour les verbes de mouvement / changement
+    for m in re.finditer(r"\b(habe|hast|hat|haben|habt)\b([^.!?]{0,40}?)\b(" + "|".join(p.split()[-1] for p in _A2_SEIN_PART) + r")\b", low):
+        aux = {"habe": "bin", "hast": "bist", "hat": "ist", "haben": "sind", "habt": "seid"}[m.group(1)]
+        add("perfekt", f"« {m.group(3)} » se conjugue avec SEIN au Perfekt (mouvement ou changement d'état).",
+            f"{m.group(1)} … {m.group(3)}", f"{aux} … {m.group(3)}")
+    # 6. participes passés mal formés
+    for w in re.findall(r"\bge[a-zäöüß]+\b", low):
+        if w in _A2_BAD_PART and _A2_BAD_PART[w] != w:
+            add("participe", "Ce participe passé est irrégulier.", w, _A2_BAD_PART[w])
+    # 7. accord sujet / verbe (formes fréquentes)
+    pairs = [(r"\bich (bist|ist|sind|seid)\b", "bin", "Avec « ich », le verbe sein se conjugue : ich bin."),
+             (r"\bich (hast|hat|habt)\b", "habe", "Avec « ich » : ich habe."),
+             (r"\bdu (bin|ist|sind)\b", "bist", "Avec « du » : du bist."),
+             (r"\bdu (habe|hat|haben)\b", "hast", "Avec « du » : du hast."),
+             (r"\b(er|sie|es|man) (habe|hast|haben)\b(?! sie)", "hat", "Avec er/sie/es : er hat."),
+             (r"\b(er|es|man) (bin|bist|sind)\b", "ist", "Avec er/es : er ist."),
+             (r"\bwir (bin|bist|ist|seid)\b", "sind", "Avec « wir » : wir sind."),
+             (r"\bwir (habe|hast|hat|habt)\b", "haben", "Avec « wir » : wir haben."),
+             (r"\bich (kannst|könnt|musst|willst|darfst|sollst|möchtest)\b", None, "Avec « ich », les verbes de modalité n'ont pas de terminaison : ich kann, ich muss, ich will, ich möchte."),
+             (r"\bdu (kann|muss|will|darf|soll|möchte)\b", None, "Avec « du », le verbe de modalité prend -st : du kannst, du musst, du möchtest.")]
+    for rx, fix, msg in pairs:
+        m = re.search(rx, low)
+        if m:
+            bad = m.group(0).strip()
+            if fix is None:
+                base = m.group(1)
+                fix = {"kannst": "kann", "könnt": "kann", "musst": "muss", "willst": "will", "darfst": "darf", "sollst": "soll", "möchtest": "möchte",
+                       "kann": "kannst", "muss": "musst", "will": "willst", "darf": "darfst", "soll": "sollst", "möchte": "möchtest"}[base]
+                fix = bad.split()[0] + " " + fix
+            else:
+                fix = bad.split()[0] + " " + fix
+            add("accord", msg, bad, fix)
+    for m in re.finditer(r"\bich ([a-zäöüß]{3,}st)\b", low):
+        if m.group(1) in _a2_verbforms() and m.group(1) not in ("bist", "ist", "musst", "kannst", "willst", "darfst", "sollst", "möchtest", "weißt", "magst"):
+            add("accord", "Avec « ich », le verbe se termine en -e (ich lerne, ich arbeite), pas en -st.", f"ich {m.group(1)}",
+                f"ich {re.sub('e?st$', 'e', m.group(1))}")
+    for m in re.finditer(r"\bdu ([a-zäöüß]{3,}e)\b", low):
+        w = m.group(1)
+        if w in _a2_verbforms() and w not in ("möchte", "habe", "werde", "hatte", "wäre", "hätte", "würde", "könnte", "sollte", "müsste", "durfte", "wollte", "konnte", "musste"):
+            add("accord", "Avec « du », le verbe se termine en -st (du lernst, du arbeitest).", f"du {w}", f"du {w[:-1]}st")
+    # 8. deuxième verbe à l'infinitif à la fin après un verbe de modalité
+    m = re.search(r"\b(möchte|kann|muss|will|darf|soll|möchtest|kannst|musst|willst)\s+(gehe|komme|mache|spiele|lerne|arbeite|wohne|esse|trinke|kaufe|fahre|lese|sehe|schreibe|spreche|besuche|schlafe)\b", low)
+    if m:
+        add("modal", "Après un verbe de modalité (kann, muss, möchte…), le 2e verbe est à l'INFINITIF et va à la fin de la phrase.",
+            f"{m.group(1)} {m.group(2)}", f"{m.group(1)} … {m.group(2)[:-1]}en")
+    # 9. prépositions + datif
+    for m in re.finditer(r"\b(mit|von|zu|bei|nach|seit|aus)\s+(die|das|einen|meinen|deinen|seinen|ihren)\s+(\w+)", low):
+        prep, art = m.group(1), m.group(2)
+        good = {"die": "der (fém.) / den …n (pluriel)", "das": "dem", "einen": "einem", "meinen": "meinem", "deinen": "deinem", "seinen": "seinem", "ihren": "ihrem"}[art]
+        if prep == "zu" and art == "das":
+            good = "zum"
+        add("datif", f"« {prep} » est toujours suivi du DATIF.", f"{prep} {art} {m.group(3)}", f"{prep} {good}")
+    # 10. noms sans majuscule
+    nouns = _a2_nouns()
+    n_caps = 0
+    for s in sentences:
+        toks = re.findall(r"[A-Za-zÄÖÜäöüß]+", s)
+        for j, w in enumerate(toks[1:], 1):
+            if w.endswith("en") and re.search(r"\b(kann|kannst|können|könnt|muss|musst|müssen|will|willst|wollen|möchte|möchtest|möchten|darf|dürfen|soll|sollen|werde|wirst|wird|werden|zu|lassen|gehe|gehen)\b",
+                                              " ".join(toks[:j]).lower()):
+                continue                                       # « kann ich heute nicht joggen » : infinitif, pas le nom « das Joggen »
+            if w.islower() and w in nouns and n_caps < 3:
+                add("maj", "En allemand, tous les NOMS prennent une majuscule.", w, nouns[w])
+                n_caps += 1
+    return out
+
+def a2_highlight(text, issues):
+    """Le texte de l'élève, avec les passages fautifs surlignés."""
+    safe = h(text or "")
+    for it in issues:
+        bad = (it.get("bad") or "").replace("…", "").strip()
+        if len(bad) < 2:
+            continue
+        try:
+            safe = re.sub("(" + re.escape(h(bad)) + ")", r'<span class="chk-mark">\1</span>', safe, count=1, flags=re.I)
+        except re.error:
+            pass
+    return safe
+
+def a2_issues_html(issues, empty="Aucune erreur détectée par le correcteur automatique 👏"):
+    if not issues:
+        return f'<ul class="chk-list"><li class="ok">✔ {h(empty)}</li></ul>'
+    lis = ""
+    for it in issues:
+        fix = f'<br>➜ <b class="fix">{h(it["fix"])}</b>' if it.get("fix") else ""
+        bad = f' <span style="color:var(--muted)">(« {h(it["bad"])} »)</span>' if it.get("bad") else ""
+        lis += f"<li>⚠️ {h(it['msg'])}{bad}{fix}</li>"
+    return f'<ul class="chk-list">{lis}</ul>'
+
+def a2_words(text):
+    return len(re.findall(r"[A-Za-zÄÖÜäöüß]{2,}", text or ""))
+
+# ---- v5.6 : GRAMMATIK A2 — 11 chapitres ----
+# Exercices : ("qcm", consigne, [choix], index_correct, explication)
+#             ("gap", phrase avec ___, [réponses acceptées], explication)
+#             ("order", [mots dans le BON ordre], explication)   → affichés mélangés
+A2_GRAMMAR = [
+ {"key": "perfekt", "title": "Das Perfekt", "fr": "Raconter le passé (Perfekt)",
+  "rules": ["Le Perfekt sert à raconter ce qui s'est passé, surtout à l'oral : <b>haben/sein conjugué</b> en 2e position + <b>participe passé à la fin</b>.",
+            "Verbes réguliers : <b>ge- + radical + -t</b> → machen → gemacht, arbeiten → gearbeitet.",
+            "Verbes irréguliers : <b>ge- + radical (souvent changé) + -en</b> → sehen → gesehen, trinken → getrunken, schreiben → geschrieben.",
+            "Verbes à particule séparable : le <b>ge</b> se place au milieu → einkaufen → eingekauft, aufstehen → aufgestanden.",
+            "Pas de <b>ge-</b> pour les verbes en <b>-ieren</b> et ceux qui commencent par be-, ver-, er-, ent- : telefoniert, besucht, verstanden.",
+            "<b>sein</b> pour le mouvement d'un lieu à un autre et le changement d'état : gehen, fahren, kommen, fliegen, aufstehen, bleiben, werden, passieren."],
+  "table": [("machen", "ich habe gemacht"), ("lernen", "ich habe gelernt"), ("essen", "ich habe gegessen"), ("gehen", "ich bin gegangen"),
+            ("fahren", "ich bin gefahren"), ("aufstehen", "ich bin aufgestanden"), ("besuchen", "ich habe besucht"), ("telefonieren", "ich habe telefoniert")],
+  "examples": [("Gestern habe ich drei Stunden Deutsch gelernt.", "Hier, j'ai étudié l'allemand pendant trois heures."),
+               ("Am Wochenende sind wir nach Kribi gefahren.", "Le week-end, nous sommes allés à Kribi."),
+               ("Hast du schon gegessen?", "Tu as déjà mangé ?")],
+  "ex": [("qcm", "Ich ___ gestern ins Kino gegangen.", ["habe", "bin", "hat"], 1, "gehen = mouvement → sein : ich bin gegangen."),
+         ("qcm", "Wir ___ Pizza gegessen.", ["haben", "sind", "hat"], 0, "essen n'est pas un mouvement → haben."),
+         ("gap", "Er hat einen Brief ___. (schreiben)", ["geschrieben"], "schreiben est irrégulier : geschrieben."),
+         ("gap", "Ich habe meine Oma ___. (besuchen)", ["besucht"], "be- au début → pas de ge- : besucht."),
+         ("gap", "Wann bist du heute ___? (aufstehen)", ["aufgestanden"], "Particule séparable : auf-ge-standen, et avec sein."),
+         ("qcm", "Sie ___ zwei Stunden telefoniert.", ["ist", "hat", "haben"], 1, "telefonieren → haben, et sans ge- (-ieren)."),
+         ("gap", "Wir haben im Supermarkt ___. (einkaufen)", ["eingekauft"], "einkaufen → ein-ge-kauft."),
+         ("qcm", "Was ist passiert? — Ich ___ krank geworden.", ["habe", "bin", "war"], 1, "werden (changement d'état) → sein."),
+         ("order", ["Ich", "habe", "gestern", "viel", "gearbeitet"], "haben en 2e position, participe à la fin."),
+         ("order", ["Am", "Sonntag", "sind", "wir", "nach", "Hause", "gefahren"], "Le verbe reste en 2e position, le participe à la fin."),
+         ("gap", "Hast du den Film ___? (sehen)", ["gesehen"], "sehen → gesehen."),
+         ("qcm", "Der Zug ___ pünktlich angekommen.", ["hat", "ist", "sind"], 1, "ankommen = mouvement → sein, 3e personne : ist.")]},
+ {"key": "praeteritum", "title": "Präteritum: war, hatte, Modalverben", "fr": "Le passé de sein, haben et des verbes de modalité",
+  "rules": ["Pour <b>sein</b>, <b>haben</b> et les <b>verbes de modalité</b>, on utilise le Präteritum (même à l'oral) : « ich war », pas « ich bin gewesen ».",
+            "sein → ich war, du warst, er war, wir waren, ihr wart, sie waren.",
+            "haben → ich hatte, du hattest, er hatte, wir hatten, ihr hattet, sie hatten.",
+            "Modalverben : enlève l'Umlaut + <b>-te</b> → können → konnte, müssen → musste, wollen → wollte, dürfen → durfte, sollen → sollte.",
+            "Avec ich et er/sie/es, la forme est la même : ich war / er war, ich konnte / sie konnte."],
+  "table": [("sein", "ich war · wir waren"), ("haben", "ich hatte · wir hatten"), ("können", "ich konnte"), ("müssen", "ich musste"),
+            ("wollen", "ich wollte"), ("dürfen", "ich durfte"), ("sollen", "ich sollte")],
+  "examples": [("Gestern war ich krank und konnte nicht arbeiten.", "Hier, j'étais malade et je n'ai pas pu travailler."),
+               ("Als Kind hatte ich einen Hund.", "Enfant, j'avais un chien."),
+               ("Wir mussten lange warten.", "Nous avons dû attendre longtemps.")],
+  "ex": [("qcm", "Gestern ___ ich sehr müde.", ["war", "bin", "hatte"], 0, "Le passé de sein : ich war."),
+         ("qcm", "Wir ___ keine Zeit.", ["waren", "hatten", "hattet"], 1, "Le passé de haben avec wir : hatten."),
+         ("gap", "Ich ___ nicht kommen, weil ich arbeiten musste. (können)", ["konnte"], "können → konnte."),
+         ("gap", "Du ___ gestern zum Arzt gehen. (müssen)", ["musstest"], "müssen → musste, avec du : musstest."),
+         ("qcm", "Wo ___ ihr am Wochenende?", ["wart", "waren", "war"], 0, "ihr wart."),
+         ("gap", "Als Kind ___ ich Pilot werden. (wollen)", ["wollte"], "wollen → wollte."),
+         ("qcm", "Meine Eltern ___ ein kleines Haus.", ["hatte", "hatten", "hattet"], 1, "sie (pluriel) hatten."),
+         ("gap", "Früher ___ man hier nicht rauchen. (dürfen)", ["durfte"], "dürfen → durfte."),
+         ("order", ["Letzte", "Woche", "war", "ich", "in", "Douala"], "Mot de temps en tête → verbe en 2e position."),
+         ("order", ["Ich", "konnte", "gestern", "nicht", "schlafen"], "Le 2e verbe (infinitif) va à la fin."),
+         ("qcm", "Er ___ zu spät, weil der Bus nicht gekommen ist.", ["war", "hatte", "musste"], 0, "« zu spät sein » → er war zu spät."),
+         ("gap", "Wie ___ dein Urlaub? (sein)", ["war"], "Wie war …? = Comment était … ?")]},
+ {"key": "nebensatz", "title": "Nebensätze: weil, dass, wenn", "fr": "Relier deux phrases : weil, dass, wenn, ob",
+  "rules": ["Dans une proposition qui commence par <b>weil</b> (parce que), <b>dass</b> (que), <b>wenn</b> (si / quand) ou <b>ob</b> (si, question), le <b>verbe conjugué va à la FIN</b>.",
+            "On met toujours une <b>virgule</b> avant weil, dass, wenn, ob.",
+            "Avec un verbe de modalité ou le Perfekt, c'est l'auxiliaire qui va tout à la fin : « …, weil ich arbeiten <b>muss</b> », « …, dass er gekommen <b>ist</b> ».",
+            "Si la phrase commence par la proposition avec wenn/weil, la phrase principale commence par le VERBE : « Wenn ich Zeit habe, <b>komme</b> ich »."],
+  "table": [("Ich lerne Deutsch.", "…, weil ich in Deutschland arbeiten möchte."), ("Er ist krank.", "Ich glaube, dass er krank ist."),
+            ("Es regnet.", "Wenn es regnet, bleibe ich zu Hause."), ("Kommt er?", "Weißt du, ob er kommt?")],
+  "examples": [("Ich lerne Deutsch, weil ich eine Ausbildung machen möchte.", "J'apprends l'allemand parce que je veux faire une formation."),
+               ("Ich hoffe, dass du bald kommst.", "J'espère que tu viens bientôt."),
+               ("Wenn ich müde bin, trinke ich Kaffee.", "Quand je suis fatigué, je bois du café.")],
+  "ex": [("order", ["Ich", "bleibe", "zu", "Hause,", "weil", "ich", "krank", "bin"], "Après weil, le verbe conjugué (bin) va à la fin."),
+         ("order", ["Ich", "glaube,", "dass", "der", "Kurs", "um", "9", "Uhr", "beginnt"], "Après dass, verbe à la fin."),
+         ("qcm", "Ich komme nicht, weil ich ___.", ["habe keine Zeit", "keine Zeit habe", "keine habe Zeit"], 1, "Verbe à la fin : keine Zeit habe."),
+         ("qcm", "___ ich Zeit habe, besuche ich dich.", ["Wenn", "Dass", "Weil"], 0, "wenn = si / quand (condition)."),
+         ("qcm", "Weißt du, ___ der Supermarkt heute offen ist?", ["dass", "ob", "wenn"], 1, "Question oui/non indirecte → ob."),
+         ("gap", "Ich lerne viel, ___ ich die Prüfung bestehen möchte.", ["weil"], "weil = parce que."),
+         ("qcm", "Wenn es regnet, ___.", ["ich nehme einen Schirm", "nehme ich einen Schirm", "einen Schirm ich nehme"], 1, "Après la proposition avec wenn, la principale commence par le verbe."),
+         ("order", ["Er", "sagt,", "dass", "er", "heute", "arbeiten", "muss"], "Le verbe de modalité (muss) va tout à la fin."),
+         ("qcm", "Ich weiß, dass er gestern ___.", ["ist gekommen", "gekommen ist", "kommt gestern"], 1, "Au Perfekt dans la subordonnée : participe puis auxiliaire à la fin."),
+         ("gap", "Ich hoffe, ___ du mich bald besuchst.", ["dass"], "hoffen, dass … = espérer que …"),
+         ("order", ["Wenn", "ich", "müde", "bin,", "trinke", "ich", "Kaffee"], "Principale après la virgule : verbe d'abord."),
+         ("qcm", "Er kann nicht kommen, ___ sein Auto kaputt ist.", ["dass", "weil", "ob"], 1, "La raison → weil.")]},
+ {"key": "dativ", "title": "Der Dativ", "fr": "Le datif : articles et prépositions",
+  "rules": ["Le datif répond à la question <b>Wem?</b> (à qui ?) : « Ich gebe <b>dem</b> Kind ein Buch ».",
+            "Articles au datif : der → <b>dem</b>, das → <b>dem</b>, die → <b>der</b>, pluriel die → <b>den …n</b> (den Kindern).",
+            "ein → <b>einem</b>, eine → <b>einer</b> ; mein → <b>meinem</b>, meine → <b>meiner</b>.",
+            "Prépositions TOUJOURS suivies du datif : <b>aus, bei, mit, nach, seit, von, zu</b> (et gegenüber).",
+            "Contractions : zu dem = <b>zum</b>, zu der = <b>zur</b>, bei dem = <b>beim</b>, von dem = <b>vom</b>.",
+            "Pronoms au datif : mir, dir, ihm, ihr, uns, euch, ihnen, Ihnen."],
+  "table": [("der Mann", "mit dem Mann"), ("das Kind", "mit dem Kind"), ("die Frau", "mit der Frau"), ("die Kinder", "mit den Kindern"),
+            ("ich", "mir"), ("du", "dir"), ("er / sie", "ihm / ihr")],
+  "examples": [("Ich fahre mit dem Bus zur Arbeit.", "Je vais au travail en bus."),
+               ("Seit einem Jahr lerne ich Deutsch.", "J'apprends l'allemand depuis un an."),
+               ("Kannst du mir helfen?", "Peux-tu m'aider ?")],
+  "ex": [("qcm", "Ich fahre mit ___ Zug.", ["der", "dem", "den"], 1, "der Zug → mit dem Zug."),
+         ("qcm", "Er wohnt bei ___ Eltern.", ["seine", "seinen", "seinem"], 1, "Pluriel au datif → seinen Eltern."),
+         ("gap", "Ich gehe ___ Arzt. (zu + der)", ["zum"], "zu + dem (der Arzt) = zum."),
+         ("gap", "Sie geht ___ Schule. (zu + die)", ["zur"], "zu + der (die Schule) = zur."),
+         ("qcm", "Seit ___ Woche bin ich krank.", ["eine", "einer", "einem"], 1, "die Woche → seit einer Woche."),
+         ("qcm", "Kannst du ___ bitte helfen? (ich)", ["mich", "mir", "mein"], 1, "helfen + datif → mir."),
+         ("gap", "Das Buch gefällt ___ sehr. (er)", ["ihm"], "gefallen + datif → ihm."),
+         ("qcm", "Ich komme aus ___ Türkei.", ["die", "der", "dem"], 1, "die Türkei → aus der Türkei."),
+         ("order", ["Ich", "fahre", "mit", "dem", "Fahrrad", "zur", "Arbeit"], "mit + dem, zu + der = zur."),
+         ("qcm", "Nach ___ Essen trinke ich Tee.", ["das", "dem", "den"], 1, "das Essen → nach dem Essen."),
+         ("gap", "Ich telefoniere mit ___ Mutter. (meine)", ["meiner"], "die Mutter → mit meiner Mutter."),
+         ("qcm", "Wie geht es ___? (Sie, politesse)", ["Sie", "Ihnen", "Ihr"], 1, "Forme de politesse au datif : Ihnen.")]},
+ {"key": "wechsel", "title": "Wechselpräpositionen", "fr": "in, an, auf… : Wo? (datif) ou Wohin? (accusatif)",
+  "rules": ["9 prépositions changent de cas : <b>in, an, auf, über, unter, vor, hinter, neben, zwischen</b>.",
+            "<b>Wo?</b> (où l'on est, pas de mouvement) → <b>datif</b> : « Das Buch liegt <b>auf dem</b> Tisch ».",
+            "<b>Wohin?</b> (vers où, mouvement) → <b>accusatif</b> : « Ich lege das Buch <b>auf den</b> Tisch ».",
+            "Verbes de position (Wo?) : liegen, stehen, sitzen, hängen. Verbes de mouvement (Wohin?) : legen, stellen, setzen, hängen, gehen.",
+            "Contractions : in dem = <b>im</b>, in das = <b>ins</b>, an dem = <b>am</b>, an das = <b>ans</b>."],
+  "table": [("Wo bist du?", "Ich bin im Park. (datif)"), ("Wohin gehst du?", "Ich gehe in den Park. (accusatif)"),
+            ("Wo liegt das Handy?", "Auf dem Tisch."), ("Wohin legst du das Handy?", "Auf den Tisch.")],
+  "examples": [("Ich gehe ins Kino.", "Je vais au cinéma."), ("Ich bin im Kino.", "Je suis au cinéma."),
+               ("Das Bild hängt an der Wand.", "Le tableau est accroché au mur.")],
+  "ex": [("qcm", "Ich gehe ___ Supermarkt. (Wohin?)", ["im", "in den", "in dem"], 1, "Mouvement → accusatif : in den Supermarkt."),
+         ("qcm", "Ich bin ___ Supermarkt. (Wo?)", ["im", "in den", "ins"], 0, "Position → datif : im (in dem)."),
+         ("qcm", "Das Buch liegt auf ___ Tisch.", ["den", "dem", "der"], 1, "liegen (Wo?) → datif : dem Tisch."),
+         ("qcm", "Ich lege das Buch auf ___ Tisch.", ["den", "dem", "der"], 0, "legen (Wohin?) → accusatif : den Tisch."),
+         ("gap", "Wir gehen heute Abend ___ Kino. (in + das)", ["ins"], "in + das = ins (mouvement)."),
+         ("gap", "Das Auto steht ___ Haus. (vor + das, Wo?)", ["vor dem"], "Wo? → datif : vor dem Haus."),
+         ("qcm", "Stell die Flasche bitte in ___ Kühlschrank.", ["den", "dem", "der"], 0, "stellen (Wohin?) → den Kühlschrank."),
+         ("qcm", "Die Katze schläft unter ___ Bett.", ["das", "dem", "den"], 1, "schlafen (Wo?) → dem Bett."),
+         ("order", ["Ich", "hänge", "das", "Bild", "an", "die", "Wand"], "hängen + mouvement → accusatif : an die Wand."),
+         ("gap", "Wir treffen uns ___ Bahnhof. (an + dem)", ["am"], "an + dem = am."),
+         ("qcm", "Er setzt sich neben ___ Freundin.", ["seine", "seiner", "seinem"], 0, "sich setzen (Wohin?) → accusatif : seine."),
+         ("qcm", "Sie sitzt neben ___ Freundin.", ["seine", "ihrer", "ihre"], 1, "sitzen (Wo?) → datif : ihrer Freundin.")]},
+ {"key": "komparativ", "title": "Komparativ und Superlativ", "fr": "Comparer : größer, am größten",
+  "rules": ["Comparatif : adjectif + <b>-er</b> + <b>als</b> → « Berlin ist größer <b>als</b> Köln ».",
+            "Égalité : <b>so … wie</b> → « Er ist so groß wie ich ».",
+            "Superlatif : <b>am</b> + adjectif + <b>-sten</b> → « Der Zug ist am schnellsten ».",
+            "Beaucoup d'adjectifs courts prennent un Umlaut : alt → älter → am ältesten, groß → größer, jung → jünger.",
+            "Irréguliers à connaître : gut → <b>besser</b> → am besten · viel → <b>mehr</b> → am meisten · gern → <b>lieber</b> → am liebsten · hoch → höher."],
+  "table": [("klein", "kleiner · am kleinsten"), ("alt", "älter · am ältesten"), ("gut", "besser · am besten"), ("viel", "mehr · am meisten"),
+            ("gern", "lieber · am liebsten"), ("teuer", "teurer · am teuersten")],
+  "examples": [("Das Fahrrad ist billiger als das Auto.", "Le vélo est moins cher que la voiture."),
+               ("Ich trinke lieber Tee als Kaffee.", "Je préfère boire du thé plutôt que du café."),
+               ("Am liebsten esse ich Ndolé.", "Ce que je préfère manger, c'est le ndolé.")],
+  "ex": [("qcm", "Mein Bruder ist ___ als ich.", ["alt", "älter", "am ältesten"], 1, "Comparatif + als : älter als."),
+         ("qcm", "Das ist ___ Restaurant der Stadt.", ["das beste", "das gut", "das besser"], 0, "gut → besser → der/die/das beste."),
+         ("gap", "Ich trinke ___ Wasser als Cola. (gern)", ["lieber"], "gern → lieber."),
+         ("gap", "Im Winter ist es in Berlin ___ als in Yaoundé. (kalt)", ["kälter"], "kalt → kälter (Umlaut)."),
+         ("qcm", "Er ist so groß ___ sein Vater.", ["als", "wie", "dann"], 1, "Égalité : so … wie."),
+         ("qcm", "Wer läuft am ___?", ["schneller", "schnellsten", "schnell"], 1, "Superlatif : am schnellsten."),
+         ("gap", "Heute arbeite ich ___ als gestern. (viel)", ["mehr"], "viel → mehr."),
+         ("qcm", "Das Hotel ist teurer ___ die Pension.", ["wie", "als", "so"], 1, "Comparatif → als."),
+         ("order", ["Am", "liebsten", "spiele", "ich", "Fußball"], "Am liebsten en tête → verbe en 2e position."),
+         ("gap", "Der Mount Everest ist am ___. (hoch)", ["höchsten"], "hoch → höher → am höchsten."),
+         ("qcm", "Meine Wohnung ist ___ als deine.", ["kleiner", "kleinste", "klein"], 0, "Comparatif : kleiner als."),
+         ("gap", "Deutsch ist ___ als Englisch. (schwer)", ["schwerer"], "schwer → schwerer.")]},
+ {"key": "adjektiv", "title": "Adjektivdeklination", "fr": "Accorder l'adjectif devant le nom",
+  "rules": ["Après <b>der/die/das</b> : l'adjectif finit en <b>-e</b> (nominatif singulier) ou <b>-en</b> (presque partout ailleurs) : der neue Job, mit dem neuen Job.",
+            "Après <b>ein/kein/mein</b> au nominatif : l'adjectif montre le genre → ein neu<b>er</b> Job (der), ein neu<b>es</b> Auto (das), eine neu<b>e</b> Wohnung (die).",
+            "Accusatif masculin : <b>den neuen</b> / <b>einen neuen</b> Job.",
+            "Au datif, c'est toujours <b>-en</b> : mit dem neuen Auto, mit einer neuen Wohnung.",
+            "Sans article : l'adjectif prend la terminaison de l'article : kalt<b>es</b> Wasser, frisch<b>er</b> Kaffee, gut<b>e</b> Ideen."],
+  "table": [("der Job", "der neue Job · ein neuer Job"), ("das Auto", "das neue Auto · ein neues Auto"), ("die Stadt", "die neue Stadt · eine neue Stadt"),
+            ("accusatif m.", "den neuen Job · einen neuen Job"), ("datif", "mit dem neuen Auto · mit einer neuen Stadt")],
+  "examples": [("Ich habe einen neuen Job.", "J'ai un nouveau travail."), ("Das ist ein schönes Haus.", "C'est une belle maison."),
+               ("Ich wohne in einer kleinen Wohnung.", "J'habite dans un petit appartement.")],
+  "ex": [("qcm", "Das ist ein ___ Auto. (neu)", ["neuer", "neues", "neue"], 1, "das Auto, après ein → neues."),
+         ("qcm", "Ich suche eine ___ Wohnung. (groß)", ["große", "großen", "großer"], 0, "die Wohnung, accusatif féminin → große."),
+         ("gap", "Ich habe einen ___ Freund. (gut)", ["guten"], "Accusatif masculin : einen guten."),
+         ("qcm", "Der ___ Mann ist mein Lehrer. (alt)", ["alter", "alte", "alten"], 1, "Après der au nominatif → -e."),
+         ("gap", "Ich wohne in einer ___ Stadt. (klein)", ["kleinen"], "Datif → -en."),
+         ("qcm", "Er trinkt gern ___ Wasser. (kalt)", ["kalte", "kaltes", "kalten"], 1, "Sans article, das Wasser → kaltes."),
+         ("gap", "Das ist ein ___ Tag! (schön)", ["schöner"], "der Tag, après ein → schöner."),
+         ("qcm", "Mit dem ___ Fahrrad fahre ich schnell. (neu)", ["neue", "neuen", "neues"], 1, "Datif → neuen."),
+         ("order", ["Ich", "kaufe", "einen", "roten", "Pullover"], "Accusatif masculin : einen roten."),
+         ("qcm", "Die ___ Kinder spielen im Park. (klein)", ["kleine", "kleinen", "kleiner"], 1, "Pluriel avec die → -en."),
+         ("gap", "Sie hat ___ Haare. (lang, pluriel sans article)", ["lange"], "Pluriel sans article → -e."),
+         ("qcm", "Ich wünsche dir ein ___ neues Jahr! (glücklich)", ["glückliches", "glücklicher", "glücklichen"], 0, "das Jahr, après ein → glückliches.")]},
+ {"key": "konjunktiv", "title": "Konjunktiv II: würde, hätte, könnte", "fr": "Être poli, souhaiter, conseiller",
+  "rules": ["Pour une demande polie : <b>Könnten Sie</b> mir bitte helfen? / <b>Würden Sie</b> bitte das Fenster schließen?",
+            "Pour un souhait : <b>Ich hätte gern</b> einen Kaffee. / <b>Ich würde gern</b> in Deutschland arbeiten.",
+            "Pour un conseil : <b>Du solltest</b> mehr schlafen. / <b>An deiner Stelle würde ich</b> zum Arzt gehen.",
+            "Formes : ich würde, du würdest, er würde ; ich hätte, du hättest ; ich könnte, du könntest ; ich wäre, du wärst.",
+            "Avec würde, l'autre verbe est à l'infinitif à la fin : « Ich würde gern Arzt <b>werden</b> »."],
+  "table": [("Je voudrais (souhait)", "Ich würde gern … / Ich hätte gern …"), ("Pourriez-vous … ?", "Könnten Sie bitte … ?"),
+            ("Tu devrais …", "Du solltest …"), ("Ce serait bien", "Das wäre schön.")],
+  "examples": [("Ich hätte gern ein Brötchen, bitte.", "Je voudrais un petit pain, s'il vous plaît."),
+               ("Könnten Sie das bitte wiederholen?", "Pourriez-vous répéter, s'il vous plaît ?"),
+               ("Du solltest mehr Wasser trinken.", "Tu devrais boire plus d'eau.")],
+  "ex": [("qcm", "___ Sie mir bitte helfen?", ["Können", "Könnten", "Konnten"], 1, "Demande polie : Könnten Sie …?"),
+         ("qcm", "Ich ___ gern einen Tee.", ["hätte", "habe gern", "hatte"], 0, "Souhait poli : Ich hätte gern …"),
+         ("gap", "Ich ___ gern in Hamburg wohnen.", ["würde"], "Souhait : ich würde gern + infinitif."),
+         ("gap", "Du bist müde. Du ___ früher schlafen gehen. (conseil)", ["solltest"], "Conseil : du solltest."),
+         ("qcm", "Das ___ toll!", ["wäre", "war", "würde"], 0, "« Ce serait super » : Das wäre toll."),
+         ("qcm", "An deiner Stelle ___ ich mehr lernen.", ["werde", "würde", "wurde"], 1, "An deiner Stelle würde ich …"),
+         ("order", ["Könnten", "Sie", "bitte", "langsamer", "sprechen"], "Question polie : verbe en 1re position, infinitif à la fin."),
+         ("order", ["Ich", "würde", "gern", "eine", "Ausbildung", "machen"], "würde en 2e position, infinitif à la fin."),
+         ("gap", "Wenn ich Zeit ___, würde ich dich besuchen. (haben)", ["hätte"], "Irréel : wenn ich Zeit hätte."),
+         ("qcm", "Was ___ du an meiner Stelle machen?", ["würdest", "würde", "wirst"], 0, "du würdest."),
+         ("gap", "Wir ___ gern ein Doppelzimmer. (haben, souhait)", ["hätten"], "wir hätten gern."),
+         ("qcm", "Ihr ___ mehr Sport machen. (conseil)", ["solltet", "sollen", "solltest"], 0, "ihr solltet.")]},
+ {"key": "reflexiv", "title": "Reflexive Verben", "fr": "Les verbes pronominaux : sich freuen, sich waschen…",
+  "rules": ["Certains verbes s'utilisent avec un pronom réfléchi : sich freuen, sich waschen, sich anziehen, sich beeilen, sich ausruhen, sich treffen.",
+            "Pronoms (accusatif) : ich → <b>mich</b>, du → <b>dich</b>, er/sie/es → <b>sich</b>, wir → <b>uns</b>, ihr → <b>euch</b>, sie/Sie → <b>sich</b>.",
+            "Le pronom se place juste après le verbe conjugué : « Ich freue <b>mich</b> », « Wir treffen <b>uns</b> morgen ».",
+            "Dans une question ou après inversion : « Freust du <b>dich</b>? », « Morgen treffen wir <b>uns</b> »."],
+  "table": [("ich", "ich freue mich"), ("du", "du freust dich"), ("er / sie", "er freut sich"), ("wir", "wir freuen uns"),
+            ("ihr", "ihr freut euch"), ("sie / Sie", "sie freuen sich")],
+  "examples": [("Ich freue mich auf das Wochenende.", "J'ai hâte d'être au week-end."), ("Beeil dich, der Bus kommt!", "Dépêche-toi, le bus arrive !"),
+               ("Wir treffen uns um 8 Uhr.", "On se retrouve à 8 heures.")],
+  "ex": [("qcm", "Ich freue ___ auf den Urlaub.", ["mich", "mir", "sich"], 0, "ich → mich."),
+         ("qcm", "Wir treffen ___ vor dem Kino.", ["sich", "uns", "euch"], 1, "wir → uns."),
+         ("gap", "Er wäscht ___ jeden Morgen.", ["sich"], "er → sich."),
+         ("gap", "Beeilst du ___? Der Zug fährt gleich!", ["dich"], "du → dich."),
+         ("qcm", "Ihr müsst ___ ausruhen.", ["euch", "uns", "sich"], 0, "ihr → euch."),
+         ("qcm", "Sie (pluriel) interessieren ___ für Musik.", ["sie", "sich", "ihnen"], 1, "sie (pluriel) → sich."),
+         ("order", ["Ich", "ziehe", "mich", "schnell", "an"], "Le pronom suit le verbe conjugué ; la particule an va à la fin."),
+         ("order", ["Morgen", "treffen", "wir", "uns", "am", "Bahnhof"], "Inversion : verbe, sujet, puis pronom."),
+         ("gap", "Freust du ___ auf deine Ausbildung?", ["dich"], "du → dich."),
+         ("qcm", "Ich habe ___ erkältet.", ["mich", "mir", "sich"], 0, "sich erkälten → ich habe mich erkältet."),
+         ("gap", "Wir müssen ___ beeilen.", ["uns"], "wir → uns."),
+         ("qcm", "Wie fühlen Sie ___ heute?", ["sich", "Sie", "Ihnen"], 0, "Sie (politesse) → sich.")]},
+ {"key": "praeposition", "title": "Verben mit Präpositionen", "fr": "warten auf, denken an, sich interessieren für…",
+  "rules": ["Beaucoup de verbes vont avec une préposition fixe qu'il faut apprendre par cœur.",
+            "Avec accusatif : warten <b>auf</b>, denken <b>an</b>, sich freuen <b>auf</b> (futur), sich interessieren <b>für</b>, sich kümmern <b>um</b>, sich ärgern <b>über</b>.",
+            "Avec datif : sprechen <b>mit</b>, träumen <b>von</b>, Angst haben <b>vor</b>, sich freuen <b>über</b> (passé → accusatif !), teilnehmen <b>an</b>.",
+            "Questions : pour une chose → <b>Wo(r) + préposition</b> : Worauf wartest du? Wofür interessierst du dich? — pour une personne → <b>préposition + wen/wem</b> : Auf wen wartest du?"],
+  "table": [("warten auf + Akk.", "Ich warte auf den Bus."), ("denken an + Akk.", "Ich denke an dich."),
+            ("sich interessieren für", "Ich interessiere mich für Technik."), ("sprechen mit + Dat.", "Ich spreche mit dem Chef."),
+            ("Angst haben vor + Dat.", "Ich habe Angst vor der Prüfung.")],
+  "examples": [("Ich warte seit zehn Minuten auf den Bus.", "J'attends le bus depuis dix minutes."),
+               ("Ich interessiere mich für Elektronik.", "Je m'intéresse à l'électronique."),
+               ("Worauf freust du dich?", "De quoi te réjouis-tu ?")],
+  "ex": [("qcm", "Ich warte ___ den Zug.", ["für", "auf", "an"], 1, "warten auf."),
+         ("qcm", "Er interessiert sich ___ Fußball.", ["für", "auf", "über"], 0, "sich interessieren für."),
+         ("gap", "Ich denke oft ___ meine Familie.", ["an"], "denken an."),
+         ("gap", "Sie hat Angst ___ dem Hund.", ["vor"], "Angst haben vor + datif."),
+         ("qcm", "Ich spreche morgen ___ meinem Chef.", ["mit", "zu", "an"], 0, "sprechen mit + datif."),
+         ("qcm", "___ wartest du? — Auf den Bus.", ["Worauf", "Wofür", "Woran"], 0, "warten auf → Worauf?"),
+         ("qcm", "Ich freue mich ___ die Ferien. (elles arrivent bientôt)", ["über", "auf", "für"], 1, "Futur → sich freuen auf."),
+         ("gap", "Wir kümmern uns ___ die Kinder.", ["um"], "sich kümmern um."),
+         ("order", ["Ich", "träume", "von", "einer", "Ausbildung", "in", "Deutschland"], "träumen von + datif."),
+         ("qcm", "___ denkst du? — An meine Prüfung.", ["Worauf", "Woran", "Wovon"], 1, "denken an → Woran?"),
+         ("gap", "Ich ärgere mich ___ den Lärm.", ["über"], "sich ärgern über."),
+         ("qcm", "Ich nehme ___ einem Deutschkurs teil.", ["an", "auf", "in"], 0, "teilnehmen an + datif.")]},
+ {"key": "fragen", "title": "Indirekte Fragen und W-Fragen", "fr": "Poser une question polie : Können Sie mir sagen, wann …?",
+  "rules": ["Question directe : le verbe est en 2e position après le mot interrogatif : « Wann <b>beginnt</b> der Kurs? »",
+            "Question indirecte (plus polie) : « Können Sie mir sagen, wann der Kurs <b>beginnt</b>? » → le verbe va à la FIN.",
+            "Question sans mot interrogatif (oui/non) → <b>ob</b> : « Wissen Sie, <b>ob</b> der Bus heute fährt? »",
+            "Débuts utiles : Können Sie mir sagen, … / Wissen Sie, … / Ich möchte wissen, … / Ich weiß nicht, …"],
+  "table": [("Wo ist der Bahnhof?", "Können Sie mir sagen, wo der Bahnhof ist?"), ("Wie viel kostet das?", "Wissen Sie, wie viel das kostet?"),
+            ("Hat die Bank offen?", "Wissen Sie, ob die Bank offen hat?")],
+  "examples": [("Können Sie mir sagen, wann der Zug nach Berlin fährt?", "Pouvez-vous me dire quand part le train pour Berlin ?"),
+               ("Ich möchte wissen, ob ich hier parken darf.", "Je voudrais savoir si je peux me garer ici."),
+               ("Wissen Sie, wo die Toilette ist?", "Savez-vous où sont les toilettes ?")],
+  "ex": [("order", ["Können", "Sie", "mir", "sagen,", "wo", "der", "Bahnhof", "ist"], "Question indirecte : verbe (ist) à la fin."),
+         ("qcm", "Wissen Sie, wann ___?", ["beginnt der Kurs", "der Kurs beginnt", "der beginnt Kurs"], 1, "Verbe à la fin dans la question indirecte."),
+         ("qcm", "Ich möchte wissen, ___ das Museum heute offen ist.", ["wenn", "ob", "dass"], 1, "Question oui/non → ob."),
+         ("gap", "___ kostet das Ticket? — 3 Euro.", ["Wie viel", "Was"], "Le prix → Wie viel / Was kostet …?"),
+         ("gap", "___ kommst du? — Aus Kamerun.", ["Woher"], "L'origine → Woher?"),
+         ("qcm", "Können Sie mir sagen, wie ich zum Hotel ___?", ["komme", "kommen", "komme ich"], 0, "Verbe conjugué à la fin : komme."),
+         ("order", ["Ich", "weiß", "nicht,", "ob", "er", "heute", "kommt"], "ob + verbe à la fin."),
+         ("gap", "___ beginnt die Arbeit? — Um 7 Uhr.", ["Wann", "Um wie viel Uhr"], "L'heure → Wann? / Um wie viel Uhr?"),
+         ("qcm", "Wissen Sie, wo ___?", ["ist die Apotheke", "die Apotheke ist", "die ist Apotheke"], 1, "Verbe à la fin."),
+         ("gap", "___ lange dauert die Ausbildung? — Drei Jahre.", ["Wie"], "La durée → Wie lange?"),
+         ("order", ["Wissen", "Sie,", "wie", "viel", "die", "Fahrkarte", "kostet"], "kostet à la fin."),
+         ("qcm", "Ich frage mich, ___ ich das schaffe.", ["ob", "dass", "wann ob"], 0, "Doute oui/non → ob.")]},
+]
+
+_SKILL_SOURCES["grammatik"] = "Grammatik"
+
+A2_GRAM_CSS = """<style>
+.gr-rules li { margin: 6px 0; line-height: 1.6; }
+.gr-table { width: 100%; border-collapse: collapse; margin: 8px 0; }
+.gr-table td { padding: 7px 10px; border-bottom: 1px solid var(--border-light); }
+.gr-table td:first-child { font-weight: 700; width: 40%; }
+.gr-ex { background: var(--card-bg); border: 1px solid var(--border-light); border-radius: 12px; padding: 14px; margin: 10px 0; }
+.gr-ex.ok { border-color: #27AE60; box-shadow: inset 4px 0 0 #27AE60; } .gr-ex.ko { border-color: #E74C3C; box-shadow: inset 4px 0 0 #E74C3C; }
+.gr-q { font-weight: 700; margin-bottom: 8px; line-height: 1.5; }
+.gr-opts { display: flex; gap: 8px; flex-wrap: wrap; }
+.gr-opt { border: 2px solid var(--border-light); background: var(--input-bg); border-radius: 10px; padding: 8px 14px; cursor: pointer; font-weight: 600; color: var(--ink); }
+.gr-opt.sel { border-color: #7B4BD6; background: #EDE4FF; color: #3B1D80; }
+html[data-theme="dark"] .gr-opt.sel { background: #3A2A66; color: #fff; }
+.gr-gap { max-width: 260px; margin: 0; }
+.gr-pool, .gr-ans { display: flex; gap: 6px; flex-wrap: wrap; min-height: 44px; padding: 6px; border-radius: 10px; }
+.gr-ans { border: 2px dashed #7B4BD6; margin-bottom: 8px; }
+.gr-chip { border: none; background: #7B4BD6; color: #fff; padding: 7px 11px; border-radius: 8px; cursor: pointer; font-weight: 700; font-size: 15px; }
+.gr-pool .gr-chip { background: var(--sky-dark); }
+.gr-sol { display: none; margin-top: 8px; font-size: 14px; line-height: 1.5; }
+.gr-ex.done .gr-sol { display: block; }
+.gr-score { font-size: 26px; font-weight: 900; text-align: center; }
+.gr-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 10px; }
+.gr-item { display: block; background: var(--card-bg); border-radius: 14px; padding: 14px; text-decoration: none; color: var(--ink); border-left: 5px solid #7B4BD6;
+  box-shadow: 0 4px 14px rgba(91,45,176,.08); }
+.gr-item b { display: block; font-size: 17px; } .gr-item span { color: var(--muted); font-size: 13px; }
+.gr-best { float: right; font-weight: 800; color: #7B4BD6; }
+</style>"""
+
+@app.route("/a2/grammatik")
+@login_required
+def a2_grammatik():
+    items = "".join(f'<a class="gr-item" href="{url_for("a2_grammatik_kapitel", key=c["key"])}"><span class="gr-best" data-best="{c["key"]}"></span>'
+                    f'<b>{i + 1}. {h(c["title"])}</b><span>{h(c["fr"])} · {len(c["ex"])} exercices</span></a>' for i, c in enumerate(A2_GRAMMAR))
+    body = f"""{A2_CSS}{A2_GRAM_CSS}
+    <div class="a2-hero"><h1>📐 Grammatik A2</h1>
+      <p style="margin-top:6px;opacity:.95">Toute la grammaire du niveau A2, expliquée en français avec des exemples lus en audio.
+      Chaque chapitre se termine par 12 exercices corrigés : ton meilleur score est gardé.</p></div>
+    <div class="gr-list">{items}</div>
+    <script>
+    (function(){{
+      document.querySelectorAll('[data-best]').forEach(function(e){{
+        try {{ var v = localStorage.getItem('natho_gr_' + e.getAttribute('data-best')); if (v !== null) e.textContent = '🏅 ' + v + ' %'; }} catch(x) {{}}
+      }});
+    }})();
+    </script>"""
+    return page(layout("Grammatik A2", body, {"is_admin": session.get("is_admin")}))
+
+@app.route("/a2/grammatik/<key>")
+@login_required
+def a2_grammatik_kapitel(key):
+    idx = next((i for i, c in enumerate(A2_GRAMMAR) if c["key"] == key), None)
+    if idx is None:
+        return redirect(url_for("a2_grammatik"))
+    c = A2_GRAMMAR[idx]
+    rules = "".join(f"<li>{r}</li>" for r in c["rules"])          # texte écrit par NATHO (balises <b> voulues)
+    table = "".join(f"<tr><td>{h(a)}</td><td>{h(b)}</td></tr>" for a, b in c["table"])
+    exs = "".join(f'<div class="gr-ex-ex" style="display:flex;gap:10px;align-items:center;margin:6px 0;flex-wrap:wrap">'
+                  f'{say_btn("▶", "pair", fr, de, css="btn ghost", style="padding:4px 10px;font-size:13px")}'
+                  f'<div><b>{h(de)}</b><div class="fr" style="color:var(--muted);font-size:14px">{h(fr)}</div></div></div>' for de, fr in c["examples"])
+    data = []
+    for e in c["ex"]:
+        if e[0] == "qcm":
+            data.append({"t": "qcm", "q": e[1], "o": e[2], "a": e[3], "x": e[4]})
+        elif e[0] == "gap":
+            data.append({"t": "gap", "q": e[1], "a": e[2], "x": e[3]})
+        else:
+            data.append({"t": "order", "w": e[1], "x": e[2]})
+    prev_k = A2_GRAMMAR[idx - 1]["key"] if idx > 0 else None
+    next_k = A2_GRAMMAR[idx + 1]["key"] if idx + 1 < len(A2_GRAMMAR) else None
+    nav = ""
+    if prev_k:
+        nav += f'<a class="btn ghost" href="{url_for("a2_grammatik_kapitel", key=prev_k)}">← Chapitre précédent</a>'
+    if next_k:
+        nav += f'<a class="btn a2-btn" href="{url_for("a2_grammatik_kapitel", key=next_k)}">Chapitre suivant →</a>'
+    body = f"""{A2_CSS}{A2_GRAM_CSS}
+    <p><a href="{url_for('a2_grammatik')}">← Grammatik A2</a></p>
+    <div class="a2-hero"><h1>{idx + 1}. {h(c['title'])}</h1><p style="margin-top:6px;opacity:.95">{h(c['fr'])}</p></div>
+    <div class="card"><h2 style="margin-top:0">📌 La règle</h2><ul class="gr-rules">{rules}</ul>
+      <table class="gr-table">{table}</table></div>
+    <div class="card"><h2 style="margin-top:0">🔊 Exemples</h2>{exs}</div>
+    <div class="card"><h2 style="margin-top:0">✏️ Exercices ({len(data)})</h2>
+      <p style="color:var(--muted);font-size:14px;margin-top:0">Choisis, écris ou remets les mots dans l'ordre (touche les mots), puis clique sur « Corriger ».</p>
+      <div id="gr-box"></div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px">
+        <button type="button" class="btn ok" id="gr-check">✔ Corriger</button>
+        <button type="button" class="btn ghost" id="gr-again" style="display:none">🔄 Recommencer</button></div>
+      <div id="gr-res" class="card" style="display:none;text-align:center;margin-top:12px"></div></div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:space-between">{nav}</div>
+    <script>
+    (function(){{
+      var EX = {_json_for_script(data)}, KEY = {_json_for_script(c['key'])};
+      var box = document.getElementById('gr-box');
+      function esc(s){{ return String(s).replace(/[&<>"]/g, function(c){{ return {{'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}}[c]; }}); }}
+      function norm(s){{ return String(s || '').trim().replace(/\\s+/g, ' ').replace(/[.!?]$/, '').toLowerCase(); }}
+      function shuffle(src){{ var a = src.slice(); for (var i = a.length - 1; i > 0; i--) {{ var j = Math.floor(Math.random() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; }}
+        if (a.join(' ') === src.join(' ') && a.length > 1) {{ var t2 = a[0]; a[0] = a[1]; a[1] = t2; }} return a; }}
+      function render(){{
+        box.innerHTML = '';
+        EX.forEach(function(e, i){{
+          var d = document.createElement('div'); d.className = 'gr-ex'; d.setAttribute('data-i', i);
+          var html = '<div class="gr-q">' + (i + 1) + '. ' + (e.t === 'order' ? 'Remets les mots dans le bon ordre :' : esc(e.q)) + '</div>';
+          if (e.t === 'qcm') html += '<div class="gr-opts">' + e.o.map(function(o, k){{ return '<button type="button" class="gr-opt" data-k="' + k + '">' + esc(o) + '</button>'; }}).join('') + '</div>';
+          if (e.t === 'gap') html += '<input type="text" class="gr-gap" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Ta réponse">';
+          if (e.t === 'order') html += '<div class="gr-ans"></div><div class="gr-pool">' + shuffle(e.w).map(function(w){{ return '<button type="button" class="gr-chip">' + esc(w) + '</button>'; }}).join('') + '</div>';
+          html += '<div class="gr-sol"></div>';
+          d.innerHTML = html; box.appendChild(d);
+        }});
+      }}
+      box.addEventListener('click', function(ev){{
+        var b = ev.target.closest('button'); if (!b) return;
+        var ex = b.closest('.gr-ex'); if (!ex || ex.classList.contains('done')) return;
+        if (b.classList.contains('gr-opt')) {{ ex.querySelectorAll('.gr-opt').forEach(function(o){{ o.classList.remove('sel'); }}); b.classList.add('sel'); }}
+        if (b.classList.contains('gr-chip')) {{
+          var tgt = b.parentNode.classList.contains('gr-pool') ? ex.querySelector('.gr-ans') : ex.querySelector('.gr-pool');
+          tgt.appendChild(b);
+        }}
+      }});
+      document.getElementById('gr-check').addEventListener('click', function(){{
+        var good = 0;
+        EX.forEach(function(e, i){{
+          var ex = box.querySelector('[data-i="' + i + '"]'), ok = false, sol = '';
+          if (e.t === 'qcm') {{ var s = ex.querySelector('.gr-opt.sel'); ok = !!s && +s.getAttribute('data-k') === e.a; sol = e.o[e.a]; }}
+          if (e.t === 'gap') {{ var v = norm(ex.querySelector('.gr-gap').value); ok = e.a.some(function(a){{ return norm(a) === v; }}); sol = e.a[0]; }}
+          if (e.t === 'order') {{ var got = Array.prototype.map.call(ex.querySelectorAll('.gr-ans .gr-chip'), function(c){{ return c.textContent; }}).join(' ');
+                                  ok = norm(got) === norm(e.w.join(' ')); sol = e.w.join(' '); }}
+          if (ok) good++;
+          ex.classList.add('done'); ex.classList.toggle('ok', ok); ex.classList.toggle('ko', !ok);
+          ex.querySelector('.gr-sol').innerHTML = (ok ? '✔ <b>Juste !</b> ' : '✘ <b>Réponse :</b> ' + esc(sol) + '<br>') + '💡 ' + esc(e.x);
+          var inp = ex.querySelector('.gr-gap'); if (inp) inp.disabled = true;
+        }});
+        var pct = Math.round(100 * good / EX.length), r = document.getElementById('gr-res');
+        r.style.display = 'block';
+        r.innerHTML = '<div class="gr-score" style="color:' + (pct >= 80 ? '#27AE60' : pct >= 60 ? '#E67E22' : '#E74C3C') + '">' + good + ' / ' + EX.length + ' = ' + pct + ' %</div>'
+          + '<p style="margin:6px 0 0 0">' + (pct >= 80 ? 'Excellent, ce chapitre est acquis ! Passe au suivant.' : pct >= 60 ? 'Bien ! Relis la règle et refais les erreurs.' : 'Relis la règle et les exemples, puis recommence : tu vas y arriver.') + '</p>';
+        try {{ var old = parseInt(localStorage.getItem('natho_gr_' + KEY) || '-1', 10); if (pct > old) localStorage.setItem('natho_gr_' + KEY, pct); }} catch(x) {{}}
+        try {{ fetch('/skill/log', {{method: 'POST', credentials: 'same-origin', headers: {{'Content-Type': 'application/json', 'X-Natho-Log': '1'}}, body: JSON.stringify({{src: 'grammatik', score: pct, ref: KEY}})}}); }} catch(x) {{}}
+        this.style.display = 'none'; document.getElementById('gr-again').style.display = 'inline-flex';
+        r.scrollIntoView({{behavior: 'smooth', block: 'center'}});
+      }});
+      document.getElementById('gr-again').addEventListener('click', function(){{
+        render(); document.getElementById('gr-res').style.display = 'none'; this.style.display = 'none';
+        document.getElementById('gr-check').style.display = 'inline-flex'; box.scrollIntoView({{behavior: 'smooth'}});
+      }});
+      render();
+    }})();
+    </script>"""
+    return page(layout(c["title"], body, {"is_admin": session.get("is_admin")}))
+
+# ---- v5.6 : GOETHE-ZERTIFIKAT A2 — HÖREN (banques de 20 exercices par Teil) ----
+# Teil 1 / Teil 3 : (question, [(voix, texte)], [a, b, c], "a|b|c")
+A2_H1 = [
+ ("Wann fährt der Zug nach München ab?", [("ansage", "Achtung an Gleis 5: Der Intercity nach München, planmäßige Abfahrt 10 Uhr 15, hat heute etwa zwanzig Minuten Verspätung. Wir bitten um Entschuldigung.")], ["um 10.15 Uhr", "um 10.35 Uhr", "um 10.20 Uhr"], "b"),
+ ("Was soll Herr Becker mitbringen?", [("f", "Guten Tag, Herr Becker, hier ist die Praxis Doktor Wolf. Ihr Termin morgen um neun Uhr bleibt. Bitte bringen Sie Ihre Versicherungskarte und Ihre Röntgenbilder mit. Vielen Dank.")], ["nur die Versicherungskarte", "die Versicherungskarte und die Röntgenbilder", "ein Rezept"], "b"),
+ ("Wie wird das Wetter am Wochenende?", [("m2", "Und nun das Wetter: Morgen, am Samstag, scheint im ganzen Land die Sonne bei bis zu 25 Grad. Am Sonntag kommen von Westen Wolken und am Nachmittag gibt es Regen.")], ["Samstag Sonne, Sonntag Regen", "das ganze Wochenende Regen", "Samstag Regen, Sonntag Sonne"], "a"),
+ ("Wo kann man heute nicht einkaufen?", [("ansage", "Liebe Kundinnen und Kunden, unsere Bäckerei im Erdgeschoss ist heute wegen Renovierung geschlossen. Brot und Kuchen finden Sie heute im Supermarkt im ersten Stock.")], ["im Supermarkt", "im ersten Stock", "in der Bäckerei"], "c"),
+ ("Was macht Lisa heute Abend?", [("f2", "Hallo Jonas, hier ist Lisa. Ich kann heute Abend leider nicht ins Kino kommen. Ich muss für meine Prüfung morgen lernen. Gehen wir am Freitag? Ruf mich an!")], ["Sie geht ins Kino.", "Sie lernt für eine Prüfung.", "Sie ruft Jonas am Freitag an."], "b"),
+ ("Wohin sollen die Fahrgäste gehen?", [("ansage", "Sehr geehrte Fahrgäste, die U-Bahn-Linie 3 fährt heute wegen Bauarbeiten nicht. Bitte benutzen Sie die Busse vor dem Bahnhof, Ausgang Nord.")], ["zur U-Bahn-Linie 3", "zum Ausgang Süd", "zu den Bussen vor dem Bahnhof"], "c"),
+ ("Wann ist das Büro geöffnet?", [("f", "Sie haben die Nummer der Stadtverwaltung gewählt. Unser Büro ist von Montag bis Freitag von 8 bis 12 Uhr geöffnet, am Donnerstag auch von 14 bis 18 Uhr.")], ["jeden Tag bis 18 Uhr", "Montag bis Freitag vormittags, donnerstags auch nachmittags", "nur am Donnerstag"], "b"),
+ ("Was kostet das Konzert für Studenten?", [("m", "Am Samstag spielt die Band Sonnenklang im Stadtpark. Die Karten kosten 20 Euro, für Schüler und Studenten nur 12 Euro. Beginn ist um 20 Uhr.")], ["20 Euro", "12 Euro", "8 Euro"], "b"),
+ ("Was soll Maria tun?", [("m2", "Hallo Maria, hier ist Tobias. Ich habe meinen Schlüssel vergessen und komme heute erst um sieben nach Hause. Kannst du bitte die Pakete beim Nachbarn abholen? Danke!")], ["den Schlüssel bringen", "die Pakete beim Nachbarn abholen", "um sieben Uhr anrufen"], "b"),
+ ("Wo findet der Deutschkurs statt?", [("f2", "Information für alle Teilnehmer des Deutschkurses A2: Der Kurs findet ab nächster Woche nicht mehr in Raum 12 statt, sondern in Raum 25 im zweiten Stock.")], ["in Raum 12", "in Raum 25", "im ersten Stock"], "b"),
+ ("Was gibt es heute im Angebot?", [("ansage", "Heute im Angebot in Ihrem Frischemarkt: Tomaten aus der Region, ein Kilo für nur 1 Euro 99. Und an der Fleischtheke: Hähnchen zum halben Preis.")], ["Tomaten und Hähnchen", "nur Tomaten", "Brot und Käse"], "a"),
+ ("Wann beginnt der Film?", [("m", "Kino Lichtspiele, guten Abend. Der Film Die Reise beginnt heute um 20 Uhr 30. Die Kasse öffnet eine Stunde vorher.")], ["um 19.30 Uhr", "um 20.30 Uhr", "um 21.30 Uhr"], "b"),
+ ("Warum ruft Frau Klein an?", [("f", "Guten Tag, hier spricht Klein von der Firma Elektro Mayer. Ihre Waschmaschine ist repariert. Sie können sie ab Mittwoch bei uns abholen.")], ["Die Waschmaschine ist fertig.", "Sie braucht eine neue Waschmaschine.", "Der Termin ist am Mittwoch abgesagt."], "a"),
+ ("Was ist auf der Autobahn passiert?", [("m2", "Verkehrsmeldung: Auf der A3 Richtung Frankfurt gibt es nach einem Unfall fünf Kilometer Stau. Bitte fahren Sie vorsichtig.")], ["Es gibt einen Stau.", "Die Autobahn ist frei.", "Es regnet stark."], "a"),
+ ("Wann kommt der Techniker?", [("m", "Guten Morgen, hier ist der Kundendienst Ihres Internetanbieters. Unser Techniker kommt nicht heute, sondern morgen zwischen 10 und 12 Uhr. Bitte seien Sie zu Hause.")], ["heute zwischen 10 und 12 Uhr", "morgen zwischen 10 und 12 Uhr", "morgen am Nachmittag"], "b"),
+ ("Was müssen die Gäste machen?", [("ansage", "Liebe Gäste, das Schwimmbad schließt in fünfzehn Minuten. Bitte verlassen Sie jetzt das Wasser und gehen Sie zu den Umkleiden.")], ["das Schwimmbad bezahlen", "das Wasser verlassen", "in fünfzehn Minuten kommen"], "b"),
+ ("Was möchte Paul am Sonntag machen?", [("m2", "Hi Anna, hier ist Paul. Am Sonntag ist schönes Wetter. Wollen wir mit dem Fahrrad an den See fahren? Ich bringe etwas zu essen mit.")], ["ins Kino gehen", "mit dem Fahrrad an den See fahren", "zu Hause kochen"], "b"),
+ ("Wo ist die Apotheke jetzt?", [("f2", "Die Stadt-Apotheke ist umgezogen. Sie finden uns jetzt in der Bahnhofstraße 14, direkt neben der Post.")], ["neben dem Bahnhof", "neben der Post", "in der Post"], "b"),
+ ("Wie lange dauert die Pause?", [("m", "So, liebe Teilnehmer, wir machen jetzt eine Pause. In zwanzig Minuten, also um halb elf, geht es weiter mit Teil zwei.")], ["10 Minuten", "20 Minuten", "30 Minuten"], "b"),
+ ("Was ist morgen anders in der Firma?", [("f", "Hallo Kolleginnen und Kollegen, eine Information: Morgen beginnt die Arbeit schon um sieben Uhr, weil am Nachmittag die Betriebsversammlung ist.")], ["Die Arbeit beginnt früher.", "Es gibt keine Arbeit.", "Die Arbeit beginnt später."], "a"),
+]
+# Teil 2 : (titre, [(voix, texte)], [items], [options a–h], [réponses])
+A2_H2 = [
+ ("Was macht Jana nächste Woche?", [
+   ("m", "Jana, hast du nächste Woche Zeit? Wir könnten mal zusammen essen gehen."),
+   ("f", "Hm, nächste Woche ist ziemlich voll. Am Montag gehe ich zum Zahnarzt, das habe ich schon lange geplant."),
+   ("m", "Und am Dienstag?"),
+   ("f", "Am Dienstag habe ich meinen Deutschkurs, wie immer. Am Mittwoch helfe ich meiner Schwester beim Umzug."),
+   ("m", "Oh, das ist viel Arbeit. Und Donnerstag?"),
+   ("f", "Am Donnerstag gehe ich schwimmen, das mache ich jede Woche. Und am Freitag habe ich Zeit! Da können wir essen gehen."),
+   ("m", "Super, dann am Freitag!")],
+  ["Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag"],
+  ["essen gehen", "Zahnarzt", "Deutschkurs", "Umzug helfen", "schwimmen", "Kino", "einkaufen", "arbeiten"], ["b", "c", "d", "e", "a"]),
+ ("Welches Geschenk bekommt wer?", [
+   ("f", "Weihnachten kommt bald. Hast du schon alle Geschenke?"),
+   ("m", "Fast. Für meine Mutter habe ich einen schönen Schal gekauft. Mein Vater bekommt ein Buch über Geschichte."),
+   ("f", "Und deine Schwester?"),
+   ("m", "Sie liest nicht gern, also bekommt sie Kinokarten. Mein Bruder wünscht sich Kopfhörer, die habe ich gestern bestellt."),
+   ("f", "Und deine Oma?"),
+   ("m", "Für Oma habe ich Blumen und einen Kalender mit Fotos von uns gemacht. Darüber freut sie sich bestimmt.")],
+  ["Mutter", "Vater", "Schwester", "Bruder", "Oma"],
+  ["Kopfhörer", "Schal", "Uhr", "Fotokalender", "Buch", "Kinokarten", "Parfüm", "Handy"], ["b", "e", "f", "a", "d"]),
+ ("Wo arbeiten die Freunde von Ali?", [
+   ("f", "Ali, deine Freunde aus der Schule, was machen die jetzt eigentlich?"),
+   ("m", "Ganz verschieden! Tim macht eine Ausbildung als Koch in einem Hotel. Sara arbeitet als Krankenpflegerin im Krankenhaus."),
+   ("f", "Und Ben?"),
+   ("m", "Ben ist Verkäufer in einem Supermarkt. Lea studiert noch, sie jobbt aber in einer Bäckerei. Und Murat arbeitet in einer Autowerkstatt als Mechatroniker."),
+   ("f", "Interessant, alle in einem anderen Beruf!")],
+  ["Tim", "Sara", "Ben", "Lea", "Murat"],
+  ["Bank", "Autowerkstatt", "Bäckerei", "Hotel", "Schule", "Supermarkt", "Krankenhaus", "Büro"], ["d", "g", "f", "c", "b"]),
+ ("Was hat Frau Schulz am Wochenende gemacht?", [
+   ("m", "Frau Schulz, wie war Ihr langes Wochenende?"),
+   ("f", "Sehr schön, danke! Am Freitag habe ich die Wohnung geputzt, das war nötig. Am Samstagvormittag war ich auf dem Markt."),
+   ("m", "Und am Samstagabend?"),
+   ("f", "Da war ich mit Freunden im Theater. Am Sonntag haben wir einen Ausflug in die Berge gemacht. Und am Montag habe ich nur gelesen und mich ausgeruht."),
+   ("m", "Das klingt gut!")],
+  ["Freitag", "Samstagvormittag", "Samstagabend", "Sonntag", "Montag"],
+  ["Sport", "Theater", "Arbeit", "lesen und ausruhen", "Markt", "Kino", "Ausflug in die Berge", "Wohnung putzen"], ["h", "e", "b", "g", "d"]),
+]
+A2_H3 = [
+ ("Was kauft die Frau?", [("f", "Ich hätte gern ein Kilo Äpfel."), ("m", "Die roten oder die grünen?"), ("f", "Die grünen, bitte. Und noch drei Bananen."), ("m", "Gern. Das macht 4 Euro 20.")], ["rote Äpfel und Bananen", "grüne Äpfel und Bananen", "nur Bananen"], "b"),
+ ("Wie fährt der Mann zur Arbeit?", [("f", "Fährst du immer mit dem Auto zur Arbeit?"), ("m", "Früher ja, aber jetzt fahre ich mit dem Fahrrad. Das ist gesünder und billiger."), ("f", "Und wenn es regnet?"), ("m", "Dann nehme ich die Straßenbahn.")], ["meistens mit dem Fahrrad", "immer mit dem Auto", "immer mit der Straßenbahn"], "a"),
+ ("Wann treffen sich die beiden?", [("m", "Wollen wir morgen zusammen lernen?"), ("f", "Gern, aber nicht am Vormittag. Da arbeite ich."), ("m", "Um drei Uhr?"), ("f", "Um drei habe ich noch einen Termin. Um vier ist besser."), ("m", "Gut, dann um vier.")], ["um 15 Uhr", "um 16 Uhr", "am Vormittag"], "b"),
+ ("Was ist das Problem?", [("m", "Entschuldigung, mein Zimmer ist sehr laut."), ("f", "Oh, das tut mir leid. Liegt es zur Straße?"), ("m", "Ja, und ich kann nicht schlafen."), ("f", "Ich gebe Ihnen ein Zimmer zum Garten.")], ["Das Zimmer ist zu klein.", "Das Zimmer ist zu laut.", "Das Zimmer ist zu teuer."], "b"),
+ ("Was möchte der Mann essen?", [("f", "Was nehmen Sie?"), ("m", "Ich möchte gern das Schnitzel, aber ohne Pommes."), ("f", "Mit Salat oder Kartoffeln?"), ("m", "Mit Salat, bitte.")], ["Schnitzel mit Pommes", "Schnitzel mit Salat", "Salat mit Kartoffeln"], "b"),
+ ("Wo ist die Brille?", [("f", "Hast du meine Brille gesehen?"), ("m", "Liegt sie nicht auf dem Tisch?"), ("f", "Nein, da habe ich schon gesucht."), ("m", "Ah, hier ist sie, im Bad neben dem Spiegel.")], ["auf dem Tisch", "im Bad", "in der Küche"], "b"),
+ ("Warum kommt die Frau zu spät?", [("m", "Da bist du ja endlich! Was ist passiert?"), ("f", "Mein Bus hatte einen Unfall. Niemand ist verletzt, aber wir mussten zwanzig Minuten warten."), ("m", "Ach so, gut, dass dir nichts passiert ist.")], ["Sie hat verschlafen.", "Der Bus hatte einen Unfall.", "Sie hat den Bus verpasst."], "b"),
+ ("Was kostet das Zimmer pro Nacht?", [("m", "Was kostet ein Doppelzimmer?"), ("f", "80 Euro pro Nacht, mit Frühstück 95 Euro."), ("m", "Dann nehmen wir es mit Frühstück.")], ["80 Euro", "95 Euro", "15 Euro"], "b"),
+ ("Was macht der Mann am Wochenende?", [("f", "Hast du am Wochenende schon etwas vor?"), ("m", "Ja, ich besuche meine Eltern in Hamburg."), ("f", "Fährst du mit dem Zug?"), ("m", "Nein, ich fliege. Das ist schneller.")], ["Er fährt mit dem Zug nach Hamburg.", "Er fliegt zu seinen Eltern.", "Er bleibt zu Hause."], "b"),
+ ("Welche Größe braucht die Frau?", [("f", "Haben Sie die Hose auch in Größe 38?"), ("m", "Nein, leider nur noch in 36 und 40."), ("f", "Dann probiere ich die 40.")], ["36", "38", "40"], "c"),
+ ("Wann ist die Party?", [("m", "Kommst du zu meiner Party am Samstag?"), ("f", "Am Samstag? Ich dachte, am Freitag!"), ("m", "Nein, wir haben sie verschoben, weil Max am Freitag arbeiten muss.")], ["am Freitag", "am Samstag", "am Sonntag"], "b"),
+ ("Was hat der Mann verloren?", [("m", "Ich glaube, ich habe meinen Geldbeutel im Restaurant vergessen."), ("f", "Ihren Geldbeutel? Einen Moment … Ist er braun?"), ("m", "Ja, genau! Vielen Dank!")], ["sein Handy", "seinen Geldbeutel", "seine Jacke"], "b"),
+ ("Wie ist das Wetter heute?", [("f", "Brauche ich heute einen Regenschirm?"), ("m", "Nein, es ist zwar bewölkt, aber es regnet heute nicht."), ("f", "Gut, dann lasse ich ihn zu Hause.")], ["Es regnet.", "Es ist bewölkt, aber trocken.", "Die Sonne scheint."], "b"),
+ ("Was soll der Mann tun?", [("f", "Herr Braun, der Drucker funktioniert schon wieder nicht."), ("m", "Soll ich den Techniker anrufen?"), ("f", "Ja, bitte. Und schreiben Sie ihm auch eine E-Mail.")], ["den Drucker reparieren", "den Techniker anrufen und ihm schreiben", "einen neuen Drucker kaufen"], "b"),
+ ("Wohin fährt die Familie in den Urlaub?", [("m", "Fahrt ihr dieses Jahr wieder ans Meer?"), ("f", "Nein, diesmal fahren wir in die Berge. Die Kinder wollen wandern."), ("m", "Schön! Nach Österreich?"), ("f", "Nein, in die Schweiz.")], ["ans Meer", "nach Österreich", "in die Schweiz"], "c"),
+ ("Was trinkt die Frau?", [("m", "Möchtest du einen Kaffee?"), ("f", "Nein danke, ich trinke abends keinen Kaffee. Hast du Tee?"), ("m", "Ja, Pfefferminztee."), ("f", "Perfekt.")], ["Kaffee", "Pfefferminztee", "Wasser"], "b"),
+ ("Wann ist die Ärztin wieder da?", [("m", "Ich möchte gern einen Termin bei Frau Doktor Roth."), ("f", "Frau Doktor Roth ist bis Ende der Woche im Urlaub. Ab Montag ist sie wieder da."), ("m", "Dann bitte am Montag.")], ["heute", "Ende der Woche", "ab Montag"], "c"),
+ ("Wie viele Personen kommen zum Essen?", [("f", "Für wie viele Personen soll ich reservieren?"), ("m", "Wir sind vier, aber meine Schwester bringt ihren Freund mit."), ("f", "Also fünf Personen.")], ["vier", "fünf", "sechs"], "b"),
+ ("Was macht die Frau nach der Arbeit?", [("m", "Kommst du nach der Arbeit mit ins Café?"), ("f", "Heute nicht, ich gehe zum Sport. Aber morgen gern!")], ["Sie geht ins Café.", "Sie geht zum Sport.", "Sie arbeitet länger."], "b"),
+ ("Wo wohnt der Mann jetzt?", [("f", "Wohnst du noch in der Altstadt?"), ("m", "Nein, ich bin umgezogen. Jetzt wohne ich am Stadtrand, in der Nähe vom Wald."), ("f", "Oh, schön ruhig!")], ["in der Altstadt", "am Stadtrand", "im Zentrum"], "b"),
+]
+# Teil 4 : (titre, [(voix, texte)], [affirmations], [réponses "j" ou "n"])
+A2_H4 = [
+ ("Interview: Ein Bäcker erzählt", [
+   ("f", "Herr Yilmaz, Sie sind Bäcker. Wann beginnt Ihr Arbeitstag?"),
+   ("m", "Sehr früh! Ich stehe um drei Uhr auf und um halb vier bin ich in der Backstube."),
+   ("f", "Ist das nicht schwer?"),
+   ("m", "Am Anfang schon. Aber ich gehe dafür früh ins Bett, meistens um acht Uhr abends."),
+   ("f", "Was backen Sie am liebsten?"),
+   ("m", "Brot! Jeden Tag machen wir zwölf verschiedene Brotsorten. Kuchen backt meine Kollegin."),
+   ("f", "Und was gefällt Ihnen an Ihrem Beruf?"),
+   ("m", "Ich arbeite gern mit den Händen, und die Kunden freuen sich über frisches Brot. Das macht mich glücklich.")],
+  ["Herr Yilmaz beginnt um halb vier in der Backstube.", "Er geht spät ins Bett.", "Er backt am liebsten Kuchen.", "Die Bäckerei macht zwölf Brotsorten.", "Er arbeitet gern mit den Händen."], ["j", "n", "n", "j", "j"]),
+ ("Interview: Eine Krankenpflegerin aus Kamerun", [
+   ("m", "Frau Nkeng, Sie arbeiten seit zwei Jahren in einem Krankenhaus in Stuttgart. Wie haben Sie Deutsch gelernt?"),
+   ("f", "Zuerst in Yaoundé, am Goethe-Institut. Dann habe ich in Deutschland noch einen B2-Kurs gemacht."),
+   ("m", "War der Anfang schwer?"),
+   ("f", "Ja, besonders das Telefonieren. Die Leute sprechen schnell und mit Dialekt."),
+   ("m", "Was machen Sie in Ihrer Freizeit?"),
+   ("f", "Ich singe in einem Chor und am Wochenende koche ich oft für meine Kollegen. Sie lieben Ndolé!"),
+   ("m", "Möchten Sie in Deutschland bleiben?"),
+   ("f", "Ja, ich möchte hier bleiben und später eine Weiterbildung machen.")],
+  ["Frau Nkeng arbeitet seit zwei Jahren in Stuttgart.", "Sie hat nur in Deutschland Deutsch gelernt.", "Telefonieren war am Anfang schwer.", "Sie singt in einem Chor.", "Sie möchte zurück nach Kamerun."], ["j", "n", "j", "j", "n"]),
+ ("Interview: Ein Azubi in der Tischlerei", [
+   ("f", "Jonas, du machst eine Ausbildung zum Tischler. In welchem Jahr bist du?"),
+   ("m", "Im zweiten Jahr. Die Ausbildung dauert drei Jahre."),
+   ("f", "Was machst du in der Werkstatt?"),
+   ("m", "Wir bauen Tische, Schränke und Küchen. Ich arbeite mit Holz und mit großen Maschinen."),
+   ("f", "Gehst du auch zur Berufsschule?"),
+   ("m", "Ja, zwei Tage pro Woche bin ich in der Berufsschule, drei Tage im Betrieb."),
+   ("f", "Was ist dein Traum?"),
+   ("m", "Später möchte ich Meister werden und eine eigene Werkstatt haben.")],
+  ["Die Ausbildung zum Tischler dauert drei Jahre.", "Jonas ist im ersten Jahr.", "Er arbeitet nur mit Holz, nicht mit Maschinen.", "Er ist zwei Tage pro Woche in der Berufsschule.", "Er möchte eine eigene Werkstatt haben."], ["j", "n", "n", "j", "j"]),
+ ("Interview: Leben in einer neuen Stadt", [
+   ("m", "Frau Lopez, Sie sind vor einem Jahr nach Leipzig gezogen. Warum?"),
+   ("f", "Wegen meiner Arbeit. Ich habe eine Stelle als Ingenieurin bekommen."),
+   ("m", "Wie gefällt Ihnen die Stadt?"),
+   ("f", "Sehr gut! Die Mieten sind nicht so teuer wie in München und es gibt viele Parks."),
+   ("m", "Haben Sie schon Freunde gefunden?"),
+   ("f", "Ja, in meinem Sportverein. Wir spielen zweimal pro Woche Volleyball."),
+   ("m", "Gibt es auch etwas Negatives?"),
+   ("f", "Der Winter ist lang und kalt. Ich vermisse die Sonne aus Spanien.")],
+  ["Frau Lopez ist wegen ihrer Arbeit nach Leipzig gezogen.", "Die Mieten in Leipzig sind teurer als in München.", "Sie hat Freunde im Sportverein gefunden.", "Sie spielt einmal pro Woche Volleyball.", "Sie findet den Winter in Leipzig lang."], ["j", "n", "j", "n", "j"]),
+]
+
+# ---- v5.6 : GOETHE-ZERTIFIKAT A2 — LESEN (4 sujets × 5 questions par Teil = 20 exercices par Teil) ----
+# Teil 1 (Zeitungstext) et Teil 3 (E-Mail) : (titre, texte, [(question, [a, b, c], "a|b|c")] × 5)
+A2_L1 = [
+ ("Neues Café für Studenten", "Seit Montag gibt es in der Goethestraße ein neues Café: das „Lesecafé“. Die Besitzerin, Maria Costa, kommt aus Portugal und lebt seit zehn Jahren in Freiburg. "
+  "Im Lesecafé kann man nicht nur Kaffee trinken und Kuchen essen, sondern auch Bücher lesen und ausleihen. Mehr als 500 Bücher stehen in den Regalen. Studenten bekommen jeden Tag "
+  "von 14 bis 16 Uhr einen Kaffee für nur einen Euro. Am Wochenende gibt es Frühstück bis 13 Uhr. Am Freitagabend liest ein Autor aus seinem neuen Buch. Das Café ist täglich von 8 bis 20 Uhr geöffnet, nur am Dienstag ist es geschlossen.",
+  [("Maria Costa …", ["kommt aus Freiburg.", "wohnt seit zehn Jahren in Freiburg.", "ist Studentin."], "b"),
+   ("Im Lesecafé kann man …", ["Bücher kaufen.", "Bücher ausleihen.", "nur Kaffee trinken."], "b"),
+   ("Studenten bezahlen weniger …", ["am Wochenende.", "den ganzen Tag.", "am Nachmittag."], "c"),
+   ("Am Freitagabend …", ["gibt es Frühstück.", "liest ein Autor.", "ist das Café geschlossen."], "b"),
+   ("Das Café ist geschlossen …", ["am Dienstag.", "am Sonntag.", "jeden Tag ab 18 Uhr."], "a")]),
+ ("Junge Leute helfen alten Menschen", "In Dresden gibt es seit drei Jahren das Projekt „Jung hilft Alt“. Schüler zwischen 15 und 18 Jahren besuchen einmal pro Woche alte Menschen. Sie gehen mit ihnen "
+  "spazieren, kaufen ein oder erklären ihnen das Smartphone. Die Schüler bekommen kein Geld, aber ein Zertifikat. Das hilft später bei der Bewerbung für eine Ausbildung. "
+  "„Ich habe viel gelernt“, sagt die 17-jährige Lena. „Frau Weber erzählt mir Geschichten von früher und ich zeige ihr, wie WhatsApp funktioniert.“ Im Moment machen 60 Schüler mit. Das Projekt sucht noch mehr Helfer.",
+  [("Das Projekt gibt es …", ["seit drei Jahren.", "seit 15 Jahren.", "seit einem Jahr."], "a"),
+   ("Die Schüler besuchen die alten Menschen …", ["jeden Tag.", "einmal pro Woche.", "einmal im Monat."], "b"),
+   ("Für ihre Hilfe bekommen die Schüler …", ["Geld.", "ein Zertifikat.", "ein Smartphone."], "b"),
+   ("Lena …", ["erklärt Frau Weber WhatsApp.", "ist 15 Jahre alt.", "sucht eine Ausbildung."], "a"),
+   ("Das Projekt …", ["hat genug Helfer.", "sucht noch Helfer.", "ist zu Ende."], "b")]),
+ ("Mit dem Fahrrad zur Arbeit", "Immer mehr Menschen in Münster fahren mit dem Fahrrad zur Arbeit. Laut einer Umfrage sind es jetzt 40 Prozent – vor zehn Jahren waren es nur 25 Prozent. "
+  "Die Stadt hat in den letzten Jahren viele neue Radwege gebaut. Am Bahnhof gibt es jetzt ein großes Fahrradparkhaus mit 3000 Plätzen. Auch viele Firmen helfen: Sie bezahlen ihren Mitarbeitern "
+  "einen Teil von einem neuen Fahrrad. „Ich bin schneller als mit dem Auto und ich spare Geld“, sagt Thomas Berg, Mechaniker. Nur im Winter, wenn es schneit, fährt er mit dem Bus.",
+  [("Heute fahren in Münster …", ["25 % der Menschen mit dem Rad zur Arbeit.", "40 % der Menschen mit dem Rad zur Arbeit.", "alle mit dem Rad."], "b"),
+   ("Die Stadt hat …", ["neue Radwege gebaut.", "einen neuen Bahnhof gebaut.", "Autos verboten."], "a"),
+   ("Im Fahrradparkhaus gibt es …", ["300 Plätze.", "3000 Plätze.", "30 Plätze."], "b"),
+   ("Viele Firmen …", ["bezahlen einen Teil vom Fahrrad.", "schenken ein Auto.", "haben eigene Busse."], "a"),
+   ("Thomas Berg fährt mit dem Bus, …", ["wenn es regnet.", "wenn es schneit.", "jeden Montag."], "b")]),
+ ("Sprachcafé in der Stadtbibliothek", "Jeden Mittwoch um 18 Uhr trifft man sich in der Stadtbibliothek Bremen zum Sprachcafé. Hier sprechen Deutsche und Menschen aus anderen Ländern miteinander. "
+  "Man sitzt an kleinen Tischen und jeder Tisch hat ein Thema, zum Beispiel Reisen, Essen oder Arbeit. Nach 20 Minuten wechselt man den Tisch. Das Sprachcafé ist kostenlos, eine Anmeldung ist nicht nötig. "
+  "„Hier habe ich mehr gesprochen als in meinem Kurs“, sagt Ahmed aus Syrien. Getränke gibt es für 50 Cent. Im August macht das Sprachcafé Pause.",
+  [("Das Sprachcafé ist …", ["jeden Mittwoch.", "jeden Montag.", "einmal im Monat."], "a"),
+   ("An jedem Tisch …", ["spricht man über ein Thema.", "lernt man Grammatik.", "isst man zusammen."], "a"),
+   ("Nach 20 Minuten …", ["ist das Sprachcafé zu Ende.", "wechselt man den Tisch.", "gibt es eine Pause."], "b"),
+   ("Für das Sprachcafé …", ["muss man sich anmelden.", "muss man nichts bezahlen.", "braucht man ein Zertifikat."], "b"),
+   ("Im August …", ["gibt es kein Sprachcafé.", "ist das Sprachcafé jeden Tag.", "sind die Getränke gratis."], "a")]),
+]
+# Teil 2 : (titre, tableau (lignes), [(situation, [a, b, c], "a|b|c")] × 5)
+A2_L2 = [
+ ("Kaufhaus Zentrum — Wegweiser", ["5. Stock: Restaurant · Terrasse · Toiletten", "4. Stock: Elektro · Handys · Computer · Kundenservice", "3. Stock: Sport · Fahrräder · Spielwaren",
+   "2. Stock: Herrenmode · Schuhe", "1. Stock: Damenmode · Kindermode · Schmuck", "Erdgeschoss: Kosmetik · Zeitschriften · Uhren", "Untergeschoss: Lebensmittel · Getränke · Haushaltswaren"],
+  [("Sie möchten Fußballschuhe für Ihren Sohn kaufen.", ["2. Stock", "3. Stock", "1. Stock"], "b"),
+   ("Ihr neues Handy ist kaputt und Sie möchten es reklamieren.", ["4. Stock", "Erdgeschoss", "5. Stock"], "a"),
+   ("Sie brauchen Brot und Milch.", ["Erdgeschoss", "Untergeschoss", "5. Stock"], "b"),
+   ("Sie möchten Ihrer Freundin eine Kette schenken.", ["1. Stock", "Erdgeschoss", "3. Stock"], "a"),
+   ("Sie möchten etwas essen.", ["Untergeschoss", "5. Stock", "4. Stock"], "b")]),
+ ("Städtisches Klinikum — Information", ["Erdgeschoss: Anmeldung · Notaufnahme · Cafeteria · Apotheke", "1. Stock: Röntgen · Labor · Physiotherapie", "2. Stock: Kinderklinik · Geburtshilfe",
+   "3. Stock: Innere Medizin · Herz", "4. Stock: Chirurgie · Unfallchirurgie", "5. Stock: Augenklinik · HNO (Hals, Nase, Ohren)", "Haus B: Verwaltung · Personalabteilung · Ausbildungsbüro"],
+  [("Ihr Kind ist krank und Sie suchen die Kinderärzte.", ["1. Stock", "2. Stock", "3. Stock"], "b"),
+   ("Sie haben ein Vorstellungsgespräch für eine Ausbildung zur Pflegefachfrau.", ["Erdgeschoss", "Haus B", "4. Stock"], "b"),
+   ("Ihr Arzt möchte ein Röntgenbild von Ihrem Bein.", ["1. Stock", "4. Stock", "Erdgeschoss"], "a"),
+   ("Sie haben Ohrenschmerzen.", ["3. Stock", "5. Stock", "2. Stock"], "b"),
+   ("Sie möchten einen Kaffee trinken.", ["Erdgeschoss", "Haus B", "1. Stock"], "a")]),
+ ("Volkshochschule — Kursprogramm im Haus", ["Raum 001–010 (Erdgeschoss): Anmeldung · Kasse · Information", "Raum 101–110 (1. Stock): Sprachen: Deutsch, Englisch, Französisch",
+   "Raum 201–208 (2. Stock): Computer und Internet · Bewerbungstraining", "Raum 301–305 (3. Stock): Kochen · Backen (Lehrküche)", "Turnhalle (Untergeschoss): Yoga · Tanzen · Rückengymnastik",
+   "Raum 401 (4. Stock): Malen · Fotografie"],
+  [("Sie möchten einen Kurs bezahlen.", ["Erdgeschoss", "1. Stock", "2. Stock"], "a"),
+   ("Sie wollen lernen, wie man einen Lebenslauf schreibt.", ["1. Stock", "2. Stock", "4. Stock"], "b"),
+   ("Sie suchen den Deutschkurs B1.", ["1. Stock", "3. Stock", "Untergeschoss"], "a"),
+   ("Sie möchten deutschen Kuchen backen lernen.", ["Untergeschoss", "3. Stock", "4. Stock"], "b"),
+   ("Sie haben Rückenschmerzen und suchen einen Sportkurs.", ["Untergeschoss", "2. Stock", "Erdgeschoss"], "a")]),
+ ("Rathaus — Bürgerservice", ["Erdgeschoss: Bürgerbüro (Ausweis, Pass, Anmeldung der Wohnung) · Fundbüro", "1. Stock: Ausländerbehörde · Einbürgerung", "2. Stock: Standesamt (Heirat, Geburt)",
+   "3. Stock: Jugendamt · Kindergärten · Schulen", "4. Stock: Bauamt · Verkehr · Parkausweise", "Nebengebäude: Jobcenter · Arbeitsvermittlung"],
+  [("Sie sind umgezogen und müssen Ihre neue Adresse melden.", ["Erdgeschoss", "1. Stock", "4. Stock"], "a"),
+   ("Sie möchten Ihr Visum verlängern.", ["Erdgeschoss", "1. Stock", "Nebengebäude"], "b"),
+   ("Sie möchten heiraten.", ["2. Stock", "3. Stock", "Erdgeschoss"], "a"),
+   ("Sie suchen einen Platz im Kindergarten für Ihre Tochter.", ["2. Stock", "3. Stock", "1. Stock"], "b"),
+   ("Sie haben Ihren Schlüssel verloren und hoffen, dass jemand ihn gefunden hat.", ["Erdgeschoss", "4. Stock", "Nebengebäude"], "a")]),
+]
+A2_L3 = [
+ ("E-Mail von Sofia", "Liebe Clara,\nwie geht es dir? Ich habe tolle Neuigkeiten: Ich habe endlich einen Ausbildungsplatz gefunden! Ab September mache ich eine Ausbildung zur Hotelfachfrau in einem großen Hotel in Hamburg. "
+  "Letzte Woche war ich dort zum Vorstellungsgespräch. Ich war sehr nervös, aber die Chefin war sehr nett. Jetzt muss ich eine Wohnung in Hamburg suchen. Das ist nicht leicht, weil die Mieten sehr hoch sind. "
+  "Vielleicht wohne ich am Anfang in einem Wohnheim für Auszubildende. Im Juli mache ich noch einen Deutschkurs, damit mein Deutsch besser wird. Kannst du mich vielleicht im August besuchen? Dann zeige ich dir die Stadt.\nLiebe Grüße\nSofia",
+  [("Sofia macht ab September …", ["eine Ausbildung im Hotel.", "einen Deutschkurs.", "Urlaub in Hamburg."], "a"),
+   ("Beim Vorstellungsgespräch …", ["war die Chefin unfreundlich.", "war Sofia nervös.", "hat Sofia die Stadt gesehen."], "b"),
+   ("Eine Wohnung in Hamburg zu finden …", ["ist einfach.", "ist schwer, weil sie teuer sind.", "ist nicht nötig."], "b"),
+   ("Im Juli …", ["fängt die Ausbildung an.", "macht Sofia einen Deutschkurs.", "besucht Clara Sofia."], "b"),
+   ("Sofia möchte, dass Clara …", ["im August kommt.", "eine Wohnung sucht.", "Deutsch lernt."], "a")]),
+ ("E-Mail an Herrn Wagner", "Sehr geehrter Herr Wagner,\nvielen Dank für Ihre Einladung zum Praktikum in Ihrer Bäckerei. Leider kann ich am Montag, dem 3. Mai, nicht beginnen, weil ich an diesem Tag meine Deutschprüfung habe. "
+  "Ist es möglich, dass ich am Mittwoch, dem 5. Mai, anfange? Ich kann jeden Tag ab 5 Uhr morgens arbeiten, das ist für mich kein Problem. Außerdem habe ich noch eine Frage: Brauche ich spezielle Arbeitskleidung "
+  "oder bekomme ich sie von Ihnen? Ich freue mich sehr auf das Praktikum.\nMit freundlichen Grüßen\nIbrahim Diallo",
+  [("Ibrahim schreibt, weil …", ["er das Praktikum nicht machen möchte.", "er später anfangen möchte.", "er keine Zeit hat."], "b"),
+   ("Am 3. Mai …", ["hat Ibrahim eine Prüfung.", "beginnt das Praktikum.", "ist die Bäckerei geschlossen."], "a"),
+   ("Ibrahim möchte …", ["am Mittwoch anfangen.", "am Freitag anfangen.", "nur nachmittags arbeiten."], "a"),
+   ("Früh am Morgen zu arbeiten …", ["ist für Ibrahim schwierig.", "ist für Ibrahim kein Problem.", "möchte Ibrahim nicht."], "b"),
+   ("Ibrahim fragt nach …", ["dem Lohn.", "der Arbeitskleidung.", "dem Urlaub."], "b")]),
+ ("E-Mail von der Sprachschule", "Liebe Kursteilnehmerinnen und Kursteilnehmer,\nab nächster Woche ändern sich unsere Kurszeiten: Der Kurs A2 findet nicht mehr am Montag und Mittwoch statt, sondern am Dienstag und Donnerstag, "
+  "jeweils von 18 bis 20 Uhr 30. Der Grund: Unsere Lehrerin, Frau Peters, hat montags eine neue Klasse. Auch der Raum ist neu: Wir treffen uns jetzt in Raum 204 im zweiten Stock. Die Prüfung A2 ist am 20. Juni. "
+  "Wer an der Prüfung teilnehmen möchte, muss sich bis zum 15. Mai im Sekretariat anmelden. Die Prüfung kostet 150 Euro.\nViele Grüße\nIhr Team der Sprachschule Lingua",
+  [("Der Kurs A2 ist jetzt …", ["montags und mittwochs.", "dienstags und donnerstags.", "jeden Tag."], "b"),
+   ("Die Kurszeiten ändern sich, weil …", ["die Lehrerin eine neue Klasse hat.", "der Raum zu klein ist.", "die Prüfung bald ist."], "a"),
+   ("Der Kurs findet …", ["im Raum 204 statt.", "im Erdgeschoss statt.", "online statt."], "a"),
+   ("Für die Prüfung muss man sich …", ["bis zum 20. Juni anmelden.", "bis zum 15. Mai anmelden.", "nicht anmelden."], "b"),
+   ("Die Prüfung …", ["ist kostenlos.", "kostet 150 Euro.", "ist am 15. Mai."], "b")]),
+ ("E-Mail von Onkel Paul", "Lieber Daniel,\nherzlichen Glückwunsch zu deiner bestandenen Prüfung! Deine Mutter hat mir erzählt, dass du jetzt eine Stelle als Elektroniker suchst. Ich habe eine Idee: Mein Freund Klaus hat eine kleine Firma "
+  "in Köln. Er sucht einen jungen Mitarbeiter, der gern mit Technik arbeitet. Die Firma repariert Solaranlagen auf Dächern. Du musst also keine Angst vor der Höhe haben! Wenn du Interesse hast, schicke Klaus deinen Lebenslauf. "
+  "Seine E-Mail-Adresse schreibe ich dir unten. Ich komme übrigens nächsten Monat nach Köln. Dann können wir zusammen essen gehen.\nAlles Gute\nDein Onkel Paul",
+  [("Daniel hat …", ["eine Prüfung bestanden.", "eine Stelle gefunden.", "eine Firma gegründet."], "a"),
+   ("Klaus …", ["sucht eine Stelle.", "hat eine Firma.", "ist Daniels Vater."], "b"),
+   ("Die Firma repariert …", ["Autos.", "Solaranlagen.", "Computer."], "b"),
+   ("Für die Arbeit darf man keine Angst haben …", ["vor Tieren.", "vor der Höhe.", "vor Wasser."], "b"),
+   ("Onkel Paul möchte …", ["mit Daniel essen gehen.", "nach Köln ziehen.", "Daniels Lebenslauf lesen."], "a")]),
+]
+# Teil 4 : (consigne, [6 annonces a–f], [(situation, "a"…"f" ou "x")] × 5)   « x » = aucune annonce ne convient
+A2_L4 = [
+ ("Freizeit in der Stadt", [
+   "a) Tanzschule Swing: Salsa-Kurs für Anfänger, jeden Freitag 19 Uhr, 8 Abende für 60 €.",
+   "b) Kletterhalle Gipfel: Klettern für die ganze Familie, Kinder ab 6 Jahren. Geöffnet täglich 10–22 Uhr.",
+   "c) Kochkurs „Afrika“: Wir kochen zusammen Gerichte aus Kamerun und Senegal. Samstag 15 Uhr, 25 €.",
+   "d) Stadtführung auf Englisch und Deutsch: jeden Sonntag um 11 Uhr am Rathaus. Kostenlos.",
+   "e) Fotokurs für Smartphone-Fotografen: Lernen Sie, schöne Bilder mit dem Handy zu machen. Dienstag 18 Uhr.",
+   "f) Schwimmbad Nord: Neu! Aqua-Fitness für Senioren, montags und donnerstags 9 Uhr."],
+  [("Sie möchten mit Ihren Kindern (7 und 10 Jahre) am Wochenende Sport machen.", "b"),
+   ("Sie möchten die Stadt kennenlernen, aber nichts bezahlen.", "d"),
+   ("Sie möchten tanzen lernen.", "a"),
+   ("Sie möchten Gerichte aus Afrika kochen lernen.", "c"),
+   ("Sie möchten Gitarre spielen lernen.", "x")]),
+ ("Wohnung gesucht", [
+   "a) 1-Zimmer-Wohnung, 30 m², möbliert, Nähe Universität, 420 € warm. Nur für Studenten.",
+   "b) Große 4-Zimmer-Wohnung mit Garten, ideal für Familien, 1200 €, frei ab 1. Juli.",
+   "c) WG-Zimmer frei! Wir sind drei Azubis und suchen eine nette Mitbewohnerin. 300 € inklusive Internet.",
+   "d) 2-Zimmer-Wohnung im Zentrum, Balkon, Haustiere erlaubt, 650 € kalt.",
+   "e) Ferienwohnung an der Ostsee, wochenweise zu vermieten, 400 € pro Woche.",
+   "f) Zimmer bei älterer Dame, günstig (200 €) gegen Hilfe im Haushalt und Einkaufen."],
+  [("Sie sind Auszubildende und möchten mit anderen jungen Leuten wohnen.", "c"),
+   ("Sie haben einen Hund und suchen eine Wohnung in der Stadtmitte.", "d"),
+   ("Sie haben wenig Geld und helfen gern anderen Menschen.", "f"),
+   ("Sie möchten im Sommer eine Woche Urlaub am Meer machen.", "e"),
+   ("Sie suchen ein Haus zum Kaufen.", "x")]),
+ ("Jobs und Ausbildung", [
+   "a) Bäckerei Kraus sucht Aushilfe für das Wochenende, Arbeitszeit ab 5 Uhr morgens.",
+   "b) Ausbildung zum Mechatroniker (m/w/d) bei AutoTec, Start 1. August, Realschulabschluss erwünscht.",
+   "c) Pflegeheim Sonnenhof: Ausbildung Pflegefachfrau / Pflegefachmann, auch für Bewerber aus dem Ausland, Deutsch B1.",
+   "d) Restaurant Da Mario sucht Kellner/in für den Abend, Erfahrung nötig.",
+   "e) Tischlerei Holz & Form: Praktikum für 4 Wochen, ideal vor der Ausbildung.",
+   "f) Büro sucht Sekretärin mit sehr guten Englischkenntnissen, Vollzeit."],
+  [("Sie möchten zuerst einige Wochen in einer Werkstatt für Möbel arbeiten, bevor Sie eine Ausbildung beginnen.", "e"),
+   ("Sie kommen aus dem Ausland und möchten kranken und alten Menschen helfen.", "c"),
+   ("Sie interessieren sich für Autos und Technik.", "b"),
+   ("Sie studieren und können nur samstags und sonntags arbeiten.", "a"),
+   ("Sie möchten als Fahrer für einen Lieferdienst arbeiten.", "x")]),
+ ("Reisen und Ausflüge", [
+   "a) Busreise nach Prag: 3 Tage, Hotel mit Frühstück, 199 € pro Person.",
+   "b) Fahrradverleih am Bahnhof: Fahrräder ab 10 € pro Tag, E-Bikes 25 €.",
+   "c) Schiffsfahrt auf dem Rhein: jeden Tag um 10 und 14 Uhr, Dauer 3 Stunden, Kinder fahren gratis.",
+   "d) Wanderung mit Führer in den Alpen: für geübte Wanderer, Samstag, 6 Uhr Abfahrt.",
+   "e) Sprachreise nach Malta: Englischkurs und Unterkunft in einer Familie, 2 Wochen.",
+   "f) Museumsnacht: Am Samstag sind alle Museen bis 1 Uhr geöffnet, ein Ticket für alle: 15 €."],
+  [("Sie möchten mit Ihrer Familie einen Ausflug auf dem Wasser machen.", "c"),
+   ("Sie möchten am Abend Kunst und Geschichte sehen.", "f"),
+   ("Sie möchten die Stadt mit dem Fahrrad entdecken, haben aber kein eigenes.", "b"),
+   ("Sie möchten ein Wochenende in einer anderen Stadt verbringen.", "a"),
+   ("Sie möchten einen Flug nach Spanien buchen.", "x")]),
+]
+
+# ---- v5.6 : GOETHE-ZERTIFIKAT A2 — SCHREIBEN (10 + 10 sujets) et SPRECHEN (20 cartes, 10 thèmes, 10 plannings) ----
+# Schreiben : (situation, [3 points], [mots-clés par point], formel True/False, exemple)
+A2_S1 = [
+ ("Sie sind im Bus und kommen zu spät zum Treffen mit Ihrem Freund Max. Schreiben Sie Max eine SMS.", ["Entschuldigung", "Grund für die Verspätung", "Wann kommen Sie an?"],
+  [("entschuldig", "tut mir leid", "sorry", "leider"), ("bus", "stau", "zug", "verpasst", "verspät", "weil"), ("uhr", "minuten", "gleich", "bald", "um")], False,
+  "Hallo Max, entschuldige bitte! Ich komme zu spät, weil der Bus im Stau steht. Ich bin in zwanzig Minuten da. Bis gleich, Amina"),
+ ("Ihre Freundin Anna hat Geburtstag. Sie können nicht zur Party kommen. Schreiben Sie Anna eine Nachricht.", ["Gratulieren", "Warum kommen Sie nicht?", "Neuen Termin vorschlagen"],
+  [("glückwunsch", "gratul", "alles gute", "geburtstag"), ("weil", "arbeit", "krank", "muss", "leider"), ("treffen", "nächste", "sonntag", "samstag", "wochenende", "kaffee", "wollen wir")], False,
+  "Liebe Anna, alles Gute zum Geburtstag! Leider kann ich nicht kommen, weil ich arbeiten muss. Wollen wir uns am Sonntag zum Kaffee treffen? Liebe Grüße"),
+ ("Sie sind krank und können heute nicht mit Ihrer Kollegin Lea joggen gehen. Schreiben Sie Lea.", ["Absagen", "Was haben Sie?", "Wann können Sie wieder?"],
+  [("nicht", "absag", "leider", "kann nicht"), ("krank", "fieber", "erkält", "kopfschmerz", "husten", "bauch"), ("woche", "montag", "nächste", "wieder", "gesund", "tag")], False,
+  "Hallo Lea, leider kann ich heute nicht joggen. Ich bin erkältet und habe Fieber. Nächste Woche bin ich bestimmt wieder gesund. Viele Grüße"),
+ ("Sie möchten mit Ihrem Freund Tom am Samstag ins Kino gehen. Schreiben Sie Tom.", ["Einladung", "Welcher Film / wann?", "Wo treffen Sie sich?"],
+  [("kino", "lust", "mitkommen", "kommst du", "wollen wir"), ("film", "uhr", "samstag", "abend"), ("treffen", "vor dem", "bahnhof", "eingang", "bei mir")], False,
+  "Hallo Tom, hast du Lust, am Samstag ins Kino zu gehen? Der neue Actionfilm läuft um 20 Uhr. Wir treffen uns um halb acht vor dem Kino. Bis dann!"),
+ ("Sie haben eine neue Wohnung. Schreiben Sie Ihrer Freundin Sara.", ["Wie ist die Wohnung?", "Wann ist die Party?", "Bitte um Hilfe beim Umzug"],
+  [("wohnung", "zimmer", "groß", "klein", "schön", "balkon", "hell"), ("party", "feier", "samstag", "sonntag", "uhr", "einweih"), ("helfen", "hilfe", "umzug", "kannst du")], False,
+  "Liebe Sara, ich habe eine neue Wohnung! Sie hat drei Zimmer und einen Balkon. Die Party ist am Samstag um 19 Uhr. Kannst du mir am Freitag beim Umzug helfen? Liebe Grüße"),
+ ("Sie warten auf Ihren Kollegen Herrn Fischer, aber er kommt nicht. Schreiben Sie ihm eine SMS.", ["Wo sind Sie?", "Wie lange warten Sie schon?", "Was sollen Sie jetzt tun?"],
+  [("bin", "warte", "vor", "im", "am", "eingang", "café"), ("minuten", "seit", "halbe stunde", "lange"), ("soll ich", "anrufen", "gehen", "warten", "was"), ], False,
+  "Hallo Herr Fischer, ich stehe vor dem Eingang der Firma. Ich warte schon seit 20 Minuten. Soll ich noch warten oder gehe ich allein hinein? Viele Grüße"),
+ ("Ihr Nachbar hat Ihnen beim Umzug geholfen. Schreiben Sie ihm eine kurze Nachricht.", ["Danke sagen", "Einladung zum Essen", "Wann?"],
+  [("dank", "danke"), ("essen", "einlad", "kochen", "abendessen"), ("uhr", "samstag", "sonntag", "freitag", "abend", "morgen")], False,
+  "Lieber Herr Klein, vielen Dank für Ihre Hilfe beim Umzug! Ich möchte Sie gern zum Essen einladen. Haben Sie am Samstag um 19 Uhr Zeit? Viele Grüße"),
+ ("Sie haben Ihr Handy bei Ihrer Freundin Julia vergessen. Schreiben Sie ihr eine Nachricht von einem anderen Telefon.", ["Was haben Sie vergessen?", "Wo liegt es vielleicht?", "Wann holen Sie es?"],
+  [("handy", "telefon", "vergessen"), ("tisch", "küche", "sofa", "bad", "wohnzimmer", "liegt"), ("hole", "abholen", "morgen", "heute", "uhr", "komme")], False,
+  "Hallo Julia, ich habe mein Handy bei dir vergessen. Ich glaube, es liegt auf dem Sofa im Wohnzimmer. Kann ich es morgen um 10 Uhr abholen? Danke, Amina"),
+ ("Sie gehen am Wochenende wandern. Schreiben Sie Ihrem Freund Ali.", ["Wohin?", "Wann fahren Sie los?", "Was soll Ali mitbringen?"],
+  [("berg", "see", "wald", "nach", "wander"), ("uhr", "samstag", "sonntag", "morgen", "los", "fahren"), ("mitbring", "bring", "nimm", "essen", "wasser", "schuhe")], False,
+  "Hallo Ali, wir gehen am Sonntag in den Bergen wandern. Wir fahren um 8 Uhr am Bahnhof los. Bring bitte gute Schuhe und Wasser mit! Bis Sonntag"),
+ ("Sie haben morgen einen Termin beim Arzt. Ihr Bruder soll Ihr Kind vom Kindergarten abholen. Schreiben Sie ihm.", ["Bitte um Hilfe", "Wann und wo?", "Danke / Angebot"],
+  [("kannst du", "bitte", "abholen", "hilf"), ("uhr", "kindergarten", "morgen"), ("dank", "danke", "dafür", "koche", "einlad")], False,
+  "Hallo Bruder, kannst du bitte morgen Lina vom Kindergarten abholen? Sie ist um 15 Uhr fertig. Vielen Dank, dafür koche ich am Wochenende für dich!"),
+]
+A2_S2 = [
+ ("Sie möchten einen Deutschkurs an der Volkshochschule machen. Schreiben Sie an die Volkshochschule.", ["Welcher Kurs?", "Wann haben Sie Zeit?", "Frage nach dem Preis"],
+  [("kurs", "a2", "b1", "deutsch"), ("abend", "vormittag", "montag", "dienstag", "mittwoch", "donnerstag", "freitag", "uhr", "zeit"), ("kost", "preis", "bezahl")], True,
+  "Sehr geehrte Damen und Herren, ich möchte gern einen Deutschkurs B1 machen. Ich habe am Abend Zeit, weil ich tagsüber arbeite. Können Sie mir bitte sagen, was der Kurs kostet? Mit freundlichen Grüßen, Amina Ndongo"),
+ ("Sie haben einen Termin für ein Vorstellungsgespräch, können aber nicht kommen. Schreiben Sie an Frau Schmidt von der Firma.", ["Entschuldigung", "Grund", "Bitte um einen neuen Termin"],
+  [("entschuldig", "leider", "tut mir leid"), ("weil", "krank", "arzt", "prüfung", "zug"), ("neu", "anderen termin", "verschieben", "nächste woche")], True,
+  "Sehr geehrte Frau Schmidt, leider kann ich morgen nicht zum Vorstellungsgespräch kommen, weil ich krank bin. Entschuldigen Sie bitte. Wäre ein neuer Termin nächste Woche möglich? Mit freundlichen Grüßen, Amina Ndongo"),
+ ("Sie haben im Internet eine Jacke gekauft, aber sie ist zu klein. Schreiben Sie an das Geschäft.", ["Was ist das Problem?", "Was möchten Sie? (Umtausch / Geld zurück)", "Frage: Wie schicken Sie die Jacke zurück?"],
+  [("jacke", "klein", "größe", "passt nicht"), ("umtausch", "tauschen", "geld zurück", "größere", "möchte"), ("zurückschicken", "schicken", "paket", "adresse", "wie")], True,
+  "Sehr geehrte Damen und Herren, ich habe bei Ihnen eine Jacke gekauft, aber sie ist zu klein. Ich möchte sie gern gegen eine größere Größe umtauschen. Wie kann ich die Jacke zurückschicken? Mit freundlichen Grüßen, Amina Ndongo"),
+ ("Ihre Kollegin Frau Weber hat Sie zu ihrer Abschiedsfeier eingeladen. Schreiben Sie ihr.", ["Danke für die Einladung", "Sie kommen gern / mit wem?", "Frage: Was können Sie mitbringen?"],
+  [("dank", "einladung"), ("komme", "gern", "mit meiner", "mit meinem", "zusammen"), ("mitbring", "bringen", "salat", "kuchen", "getränke")], True,
+  "Liebe Frau Weber, vielen Dank für Ihre Einladung! Ich komme sehr gern, zusammen mit meiner Frau. Was können wir mitbringen? Vielleicht einen Salat? Viele Grüße, Amina Ndongo"),
+ ("Sie interessieren sich für ein Praktikum in einer Bäckerei. Schreiben Sie an den Bäckermeister Herrn Kraus.", ["Wer sind Sie?", "Warum interessieren Sie sich für das Praktikum?", "Wann können Sie anfangen?"],
+  [("ich heiße", "ich bin", "jahre", "komme aus", "mein name"), ("weil", "interessier", "backen", "gern", "beruf", "ausbildung"), ("anfangen", "beginnen", "ab", "juli", "august", "september", "sofort", "montag")], True,
+  "Sehr geehrter Herr Kraus, ich heiße Amina Ndongo und bin 24 Jahre alt. Ich interessiere mich für ein Praktikum, weil ich später eine Ausbildung zum Bäcker machen möchte. Ich kann ab August anfangen. Mit freundlichen Grüßen, Amina Ndongo"),
+ ("Ihre Heizung funktioniert nicht. Schreiben Sie an Ihren Vermieter, Herrn Bauer.", ["Was ist das Problem?", "Seit wann?", "Bitte um Reparatur / wann sind Sie zu Hause?"],
+  [("heizung", "kalt", "funktioniert nicht", "kaputt"), ("seit", "gestern", "tagen", "woche", "montag"), ("reparier", "techniker", "zu hause", "kommen", "bitte")], True,
+  "Sehr geehrter Herr Bauer, die Heizung in meiner Wohnung funktioniert nicht. Seit gestern ist es sehr kalt. Können Sie bitte einen Techniker schicken? Ich bin ab 17 Uhr zu Hause. Mit freundlichen Grüßen, Amina Ndongo"),
+ ("Sie möchten ein Zimmer in einem Hotel für Ihre Familie reservieren. Schreiben Sie an das Hotel.", ["Wann und wie lange?", "Für wie viele Personen?", "Frage nach Frühstück / Parkplatz"],
+  [("vom", "bis", "nächte", "juli", "august", "wochenende", "tage"), ("personen", "kinder", "familie", "erwachsene", "doppelzimmer"), ("frühstück", "parkplatz", "parken")], True,
+  "Sehr geehrte Damen und Herren, ich möchte vom 3. bis 6. August ein Zimmer reservieren. Wir sind zwei Erwachsene und zwei Kinder. Gibt es Frühstück und einen Parkplatz? Mit freundlichen Grüßen, Amina Ndongo"),
+ ("Sie haben Ihren Deutschkurs beendet. Schreiben Sie Ihrer Lehrerin Frau Peters.", ["Danke", "Was hat Ihnen gefallen?", "Ihre Pläne"],
+  [("dank", "danke"), ("gefallen", "gut", "spaß", "interessant", "unterricht"), ("plan", "möchte", "ausbildung", "b1", "arbeiten", "deutschland", "weiter")], True,
+  "Liebe Frau Peters, vielen Dank für den schönen Kurs! Besonders die Gespräche und Spiele haben mir gefallen. Jetzt möchte ich den Kurs B1 machen und später eine Ausbildung in Deutschland beginnen. Viele Grüße, Amina Ndongo"),
+ ("Sie haben eine Rechnung von der Telefonfirma bekommen, aber sie ist falsch. Schreiben Sie an den Kundenservice.", ["Was ist falsch?", "Was möchten Sie?", "Wie kann man Sie erreichen?"],
+  [("rechnung", "falsch", "zu hoch", "euro", "zweimal"), ("korrigier", "geld zurück", "neue rechnung", "bitte", "möchte"), ("telefon", "nummer", "e-mail", "erreichen", "anrufen")], True,
+  "Sehr geehrte Damen und Herren, meine Rechnung für Mai ist falsch: Sie ist 30 Euro zu hoch. Bitte schicken Sie mir eine neue Rechnung. Sie erreichen mich unter 0151 2345678. Mit freundlichen Grüßen, Amina Ndongo"),
+ ("Ein Freund aus Deutschland, Lukas, möchte Sie in Ihrer Heimatstadt besuchen. Schreiben Sie ihm eine E-Mail.", ["Sie freuen sich", "Beste Reisezeit / Wetter", "Was können Sie zusammen machen?"],
+  [("freu", "toll", "super", "schön"), ("wetter", "warm", "regen", "zeit", "monat", "dezember", "januar", "trocken"), ("zusammen", "zeigen", "markt", "essen", "strand", "besuchen", "wir können")], False,
+  "Lieber Lukas, ich freue mich sehr auf deinen Besuch! Am besten kommst du im Dezember, dann ist es trocken und warm. Wir können zusammen auf den Markt gehen und ich zeige dir die Stadt. Bis bald, Amina"),
+]
+# Sprechen Teil 1 : cartes (mot-thème, mots-clés de réponse)
+A2_P1 = [("Geburtstag", ("geburtstag", "januar", "februar", "märz", "april", "mai", "juni", "juli", "august", "september", "oktober", "november", "dezember", "am")),
+ ("Wohnort", ("wohne", "in", "stadt", "dorf")), ("Beruf", ("bin", "arbeite", "beruf", "als", "student", "schüler")), ("Hobby", ("gern", "hobby", "spiele", "lese", "mache")),
+ ("Sprachen", ("spreche", "deutsch", "englisch", "französisch", "sprache")), ("Familie", ("habe", "bruder", "schwester", "kinder", "eltern", "familie", "verheiratet")),
+ ("Lieblingsessen", ("esse", "gern", "lieblings", "essen")), ("Wochenende", ("wochenende", "samstag", "sonntag", "mache", "gehe")), ("Urlaub", ("urlaub", "fahre", "reise", "war", "ferien")),
+ ("Sport", ("spiele", "fußball", "laufe", "schwimme", "sport", "mache")), ("Musik", ("höre", "musik", "gern", "singe")), ("Wohnung", ("wohnung", "zimmer", "wohne", "haus", "groß", "klein")),
+ ("Arbeitsweg", ("bus", "fahrrad", "auto", "zu fuß", "fahre", "minuten")), ("Frühstück", ("frühstücke", "esse", "trinke", "kaffee", "tee", "brot")), ("Fernsehen", ("sehe", "fern", "film", "serie", "nachrichten")),
+ ("Freunde", ("freund", "treffe", "freundin", "freunde")), ("Kochen", ("koche", "gern", "essen", "kochen")), ("Lernen", ("lerne", "deutsch", "stunden", "jeden tag", "kurs")),
+ ("Wetter", ("warm", "kalt", "regen", "sonne", "wetter", "mag")), ("Zukunft", ("möchte", "will", "ausbildung", "später", "arbeiten", "deutschland"))]
+# Sprechen Teil 2 : (question, [4 points], mots-clés)
+A2_P2 = [
+ ("Was machen Sie am Wochenende?", ["Wann stehen Sie auf?", "Mit wem?", "Wo?", "Was machen Sie gern?"], ("stehe", "auf", "mit", "freund", "familie", "gehe", "mache", "gern", "zu hause")),
+ ("Wie wohnen Sie?", ["Wohnung oder Haus?", "Wie viele Zimmer?", "Mit wem?", "Was gefällt Ihnen (nicht)?"], ("wohnung", "haus", "zimmer", "wohne", "mit", "gefällt", "groß", "klein")),
+ ("Was essen Sie gern?", ["Frühstück?", "Mittagessen?", "Kochen Sie selbst?", "Lieblingsessen?"], ("frühstück", "esse", "koche", "gern", "lieblings", "mittag", "trinke")),
+ ("Wie fahren Sie zur Arbeit oder zur Schule?", ["Verkehrsmittel?", "Wie lange?", "Wann?", "Was machen Sie unterwegs?"], ("bus", "auto", "fahrrad", "zu fuß", "minuten", "uhr", "höre", "lese", "fahre")),
+ ("Was haben Sie im letzten Urlaub gemacht?", ["Wohin?", "Mit wem?", "Wie war das Wetter?", "Was hat Ihnen gefallen?"], ("war", "bin", "gefahren", "habe", "gemacht", "wetter", "gefallen", "mit")),
+ ("Ihre Freizeit", ["Hobbys?", "Sport?", "Freunde?", "Wie oft?"], ("hobby", "spiele", "gern", "sport", "freunde", "treffe", "woche", "oft", "mal")),
+ ("Ihr Beruf oder Ihre Ausbildung", ["Was machen Sie?", "Wo?", "Was gefällt Ihnen?", "Pläne?"], ("arbeite", "beruf", "ausbildung", "möchte", "gefällt", "firma", "später")),
+ ("Feste in Ihrem Land", ["Welches Fest?", "Wann?", "Was isst man?", "Was macht man?"], ("fest", "feiern", "weihnachten", "familie", "essen", "tanzen", "im", "dezember")),
+ ("Deutsch lernen", ["Seit wann?", "Wie lernen Sie?", "Was ist schwer?", "Warum lernen Sie Deutsch?"], ("seit", "lerne", "schwer", "weil", "grammatik", "app", "kurs", "möchte")),
+ ("Ihre Familie", ["Wer?", "Wo wohnen sie?", "Was machen sie?", "Wie oft sehen Sie sie?"], ("eltern", "bruder", "schwester", "wohnen", "arbeiten", "sehe", "familie", "mutter", "vater")),
+]
+# Sprechen Teil 3 : (situation, vos rendez-vous, rendez-vous du partenaire, [créneaux proposés], index du créneau libre pour les deux)
+A2_P3 = [
+ ("Sie möchten mit einem Freund am Samstag ein Geschenk für Ihre Kollegin kaufen.", ["9–11 Uhr: Deutschkurs", "13–14 Uhr: Mittagessen mit Mama", "17–19 Uhr: Fußball"],
+  ["10–12 Uhr: Arzt", "14–16 Uhr: Wohnung putzen", "18 Uhr: Kino"], ["11 Uhr", "13 Uhr", "16 Uhr", "18 Uhr"], 2),
+ ("Sie möchten mit einer Freundin am Sonntag zusammen für die Prüfung lernen.", ["8–10 Uhr: Joggen", "12–15 Uhr: Familie besuchen", "19 Uhr: Abendessen"],
+  ["9–11 Uhr: Kirche", "15–17 Uhr: Arbeit", "18–19 Uhr: Telefon mit Eltern"], ["11 Uhr", "13 Uhr", "16 Uhr", "18 Uhr"], 0),
+ ("Sie wollen mit einem Kollegen am Freitag einen Kuchen für die Firmenfeier backen.", ["8–16 Uhr: Arbeit", "17–18 Uhr: Einkaufen", "20 Uhr: Theater"],
+  ["8–15 Uhr: Arbeit", "16–17 Uhr: Zahnarzt", "18–19 Uhr: Sport"], ["15 Uhr", "17 Uhr", "18 Uhr", "19 Uhr"], 3),
+ ("Sie möchten mit einem Freund am Samstag ein Fahrrad reparieren.", ["10–12 Uhr: Markt", "14–15 Uhr: Friseur", "18 Uhr: Party"],
+  ["9–10 Uhr: Frühstück mit Oma", "12–14 Uhr: Arbeit", "15–17 Uhr: Fußballtraining"], ["10 Uhr", "12 Uhr", "15 Uhr", "17 Uhr"], 3),
+ ("Sie möchten mit einer Kollegin am Mittwoch eine Präsentation vorbereiten.", ["8–12 Uhr: Berufsschule", "13–15 Uhr: Betrieb", "18 Uhr: Deutschkurs"],
+  ["9–11 Uhr: Meeting", "12–14 Uhr: Mittagspause und Arzt", "16–17 Uhr: Kinder abholen"], ["12 Uhr", "15 Uhr", "16 Uhr", "18 Uhr"], 1),
+ ("Sie wollen mit einem Freund am Sonntag einen Ausflug machen.", ["7–9 Uhr: Schlafen", "11–13 Uhr: Kochen", "16–18 Uhr: Hausaufgaben"],
+  ["9–11 Uhr: Joggen", "13–14 Uhr: Telefonieren", "18 Uhr: Abendessen"], ["9 Uhr", "11 Uhr", "14 Uhr", "16 Uhr"], 2),
+ ("Sie möchten mit Ihrer Nachbarin am Samstag die Party im Haus vorbereiten.", ["9–10 Uhr: Bäcker", "11–13 Uhr: Waschen und Putzen", "15–16 Uhr: Kaffee mit Tom"],
+  ["8–10 Uhr: Sport", "10–12 Uhr: Einkaufen", "13–14 Uhr: Mittagessen"], ["10 Uhr", "12 Uhr", "14 Uhr", "15 Uhr"], 2),
+ ("Sie wollen mit einem Freund am Donnerstag zusammen für ein Vorstellungsgespräch üben.", ["7–15 Uhr: Praktikum", "16–17 Uhr: Bank", "19–21 Uhr: Kurs"],
+  ["8–16 Uhr: Arbeit", "17–18 Uhr: Fitness", "20 Uhr: Kino"], ["15 Uhr", "16 Uhr", "17 Uhr", "18 Uhr"], 3),
+ ("Sie möchten mit einer Freundin am Samstag einen Flohmarkt besuchen.", ["8–10 Uhr: Frühstück mit Familie", "12–14 Uhr: Arbeit", "17 Uhr: Geburtstag"],
+  ["9–11 Uhr: Schwimmen", "13–15 Uhr: Besuch bei Oma", "16–18 Uhr: Babysitten"], ["10 Uhr", "11 Uhr", "14 Uhr", "16 Uhr"], 1),
+ ("Sie wollen mit einem Kollegen am Montag ein Geschenk für den Chef aussuchen.", ["8–12 Uhr: Arbeit", "13–14 Uhr: Mittagessen", "17 Uhr: Elternabend"],
+  ["8–11 Uhr: Arbeit", "12–13 Uhr: Telefon-Konferenz", "15–16 Uhr: Kunde"], ["12 Uhr", "14 Uhr", "15 Uhr", "17 Uhr"], 1),
+]
+
+# ---- v5.6 : DEUTSCH FÜR DIE AUSBILDUNG — 12 métiers ----
+# clé : (icône, titre allemand, titre français, durée, description FR, vocabulaire [(de, fr)] × 12,
+#        tâches [(de, fr)] × 3, questions d'entretien [(de, fr, réponse modèle)] × 3, phrase de motivation DE)
+AUSB_JOBS = {
+ "pflege": ("🩺", "Pflegefachfrau / Pflegefachmann", "Infirmier / infirmière", "3 Jahre",
+  "Tu soignes et accompagnes des malades et des personnes âgées à l'hôpital, en maison de retraite ou à domicile. Formation en alternance (école + établissement), "
+  "souvent rémunérée dès la 1re année. Niveau B1 (parfois B2) demandé. Beaucoup de places pour les candidats étrangers.",
+  [("der Patient / die Patientin", "le patient / la patiente"), ("die Station", "le service (à l'hôpital)"), ("der Blutdruck", "la tension artérielle"),
+   ("das Fieber messen", "prendre la température"), ("die Spritze", "la piqûre"), ("das Medikament", "le médicament"), ("die Schicht", "le poste (horaire)"),
+   ("der Nachtdienst", "le service de nuit"), ("waschen und anziehen", "laver et habiller"), ("die Pflegedokumentation", "le dossier de soins"),
+   ("der Notfall", "l'urgence"), ("das Altenheim", "la maison de retraite")],
+  [("Ich messe jeden Morgen den Blutdruck der Patienten.", "Je prends chaque matin la tension des patients."),
+   ("Ich helfe alten Menschen beim Waschen und Anziehen.", "J'aide les personnes âgées à se laver et à s'habiller."),
+   ("Ich schreibe alles in die Pflegedokumentation.", "J'écris tout dans le dossier de soins.")],
+  [("Warum möchten Sie Pflegefachfrau oder Pflegefachmann werden?", "Pourquoi voulez-vous devenir infirmier/infirmière ?", "Ich möchte Menschen helfen. Meine Großmutter war lange krank und ich habe gesehen, wie wichtig gute Pflege ist."),
+   ("Können Sie im Schichtdienst arbeiten, auch nachts und am Wochenende?", "Pouvez-vous travailler en horaires décalés, la nuit et le week-end ?", "Ja, das ist für mich kein Problem. Ich weiß, dass Patienten immer Hilfe brauchen."),
+   ("Wie reagieren Sie, wenn ein Patient unfreundlich ist?", "Comment réagissez-vous si un patient est désagréable ?", "Ich bleibe ruhig und freundlich. Oft hat der Patient Schmerzen oder Angst. Ich höre ihm zu.")],
+  "Ich möchte Menschen helfen und arbeite gern im Team. Die Pflege ist für mich ein sinnvoller Beruf mit Zukunft."),
+ "baecker": ("🥖", "Bäcker / Bäckerin", "Boulanger / boulangère", "3 Jahre",
+  "Tu fabriques le pain, les petits pains, les gâteaux et les pâtisseries. Le travail commence très tôt (souvent vers 3 ou 4 heures). Beaucoup de boulangeries cherchent des apprentis.",
+  [("der Teig", "la pâte"), ("das Mehl", "la farine"), ("die Hefe", "la levure"), ("der Backofen", "le four"), ("das Brötchen", "le petit pain"),
+   ("die Backstube", "le fournil"), ("kneten", "pétrir"), ("backen", "cuire au four"), ("das Rezept", "la recette"), ("die Hygiene", "l'hygiène"),
+   ("früh aufstehen", "se lever tôt"), ("das Vollkornbrot", "le pain complet")],
+  [("Ich knete den Teig für die Brötchen.", "Je pétris la pâte pour les petits pains."),
+   ("Ich stelle das Brot um vier Uhr in den Backofen.", "Je mets le pain au four à quatre heures."),
+   ("Ich achte auf die Hygiene in der Backstube.", "Je fais attention à l'hygiène dans le fournil.")],
+  [("Haben Sie ein Problem damit, sehr früh aufzustehen?", "Avez-vous un problème pour vous lever très tôt ?", "Nein, ich stehe gern früh auf. Ich gehe dafür am Abend früh ins Bett."),
+   ("Was backen Sie gern?", "Qu'aimez-vous cuisiner / cuire ?", "Ich backe gern Brot und Kuchen. Zu Hause backe ich oft für meine Familie."),
+   ("Warum ist Hygiene in der Bäckerei wichtig?", "Pourquoi l'hygiène est-elle importante en boulangerie ?", "Weil wir Lebensmittel herstellen. Die Kunden sollen gesund bleiben.")],
+  "Ich arbeite gern mit meinen Händen und mag frische Lebensmittel. Brot backen ist für mich ein schönes Handwerk."),
+ "tischler": ("🪚", "Tischler / Tischlerin (Schreiner)", "Menuisier / menuisière", "3 Jahre",
+  "Tu fabriques et poses des meubles, des portes, des fenêtres et des escaliers en bois. Travail en atelier et sur les chantiers, avec des machines et des outils.",
+  [("das Holz", "le bois"), ("die Säge", "la scie"), ("der Hammer", "le marteau"), ("die Schraube", "la vis"), ("der Schrank", "l'armoire"),
+   ("die Werkstatt", "l'atelier"), ("messen", "mesurer"), ("die Maschine", "la machine"), ("die Zeichnung", "le plan / dessin"), ("die Baustelle", "le chantier"),
+   ("die Schutzbrille", "les lunettes de protection"), ("schleifen", "poncer")],
+  [("Ich messe das Holz genau, bevor ich säge.", "Je mesure le bois précisément avant de scier."),
+   ("Wir bauen einen Schrank nach der Zeichnung.", "Nous construisons une armoire d'après le plan."),
+   ("Ich trage immer eine Schutzbrille an der Maschine.", "Je porte toujours des lunettes de protection à la machine.")],
+  [("Haben Sie schon einmal mit Holz gearbeitet?", "Avez-vous déjà travaillé le bois ?", "Ja, ich habe mit meinem Onkel einen Tisch gebaut. Das hat mir sehr gefallen."),
+   ("Sind Sie gut in Mathematik?", "Êtes-vous bon en mathématiques ?", "Ja, ich kann gut rechnen und messen. Das ist für Tischler sehr wichtig."),
+   ("Warum ist Sicherheit in der Werkstatt wichtig?", "Pourquoi la sécurité est-elle importante à l'atelier ?", "Die Maschinen sind gefährlich. Ich trage Schutzkleidung und arbeite konzentriert.")],
+  "Ich arbeite gern mit Holz und meinen Händen. Ich freue mich, wenn aus meiner Arbeit ein schönes Möbelstück entsteht."),
+ "mechatroniker": ("⚙️", "Mechatroniker / Mechatronikerin", "Mécatronicien / mécatronicienne", "3,5 Jahre",
+  "Tu montes, programmes et répares des machines et des installations qui combinent mécanique, électronique et informatique (usines, aéronautique, automobile).",
+  [("die Anlage", "l'installation"), ("der Sensor", "le capteur"), ("die Steuerung", "la commande / l'automate"), ("programmieren", "programmer"), ("die Schaltung", "le circuit"),
+   ("der Fehler", "la panne / l'erreur"), ("warten", "entretenir (une machine)"), ("die Wartung", "la maintenance"), ("montieren", "monter / assembler"),
+   ("der Schaltplan", "le schéma électrique"), ("die Hydraulik", "l'hydraulique"), ("das Werkzeug", "l'outil")],
+  [("Ich suche den Fehler in der Anlage.", "Je cherche la panne dans l'installation."),
+   ("Ich programmiere die Steuerung der Maschine.", "Je programme la commande de la machine."),
+   ("Ich lese den Schaltplan und montiere die Sensoren.", "Je lis le schéma et je monte les capteurs.")],
+  [("Was interessiert Sie an der Mechatronik?", "Qu'est-ce qui vous intéresse dans la mécatronique ?", "Mich interessiert die Verbindung von Mechanik, Elektronik und Informatik. Ich habe schon Programme und Websites entwickelt."),
+   ("Welche Erfahrungen haben Sie mit Technik?", "Quelle expérience avez-vous en technique ?", "Ich programmiere seit Jahren Apps und repariere gern Geräte. Ich habe ein Abitur in Naturwissenschaften."),
+   ("Arbeiten Sie lieber allein oder im Team?", "Préférez-vous travailler seul ou en équipe ?", "Ich arbeite gern im Team, aber ich kann auch selbstständig arbeiten, wenn es nötig ist.")],
+  "Ich interessiere mich sehr für Technik und Informatik. Die Mechatronik verbindet beides, deshalb ist sie der perfekte Beruf für mich."),
+ "elektroniker": ("💡", "Elektroniker / Elektronikerin", "Électronicien / électricien", "3,5 Jahre",
+  "Tu installes et répares des installations électriques dans les bâtiments ou les machines (lumière, prises, systèmes intelligents, photovoltaïque).",
+  [("der Strom", "le courant"), ("die Spannung", "la tension"), ("das Kabel", "le câble"), ("die Steckdose", "la prise"), ("der Schalter", "l'interrupteur"),
+   ("die Leitung", "la ligne / le fil"), ("installieren", "installer"), ("prüfen", "contrôler / tester"), ("die Solaranlage", "l'installation solaire"),
+   ("der Kurzschluss", "le court-circuit"), ("das Messgerät", "l'appareil de mesure"), ("die Sicherung", "le fusible")],
+  [("Ich verlege Kabel in einem neuen Haus.", "Je pose des câbles dans une maison neuve."),
+   ("Ich prüfe die Spannung mit dem Messgerät.", "Je contrôle la tension avec l'appareil de mesure."),
+   ("Ich installiere eine Solaranlage auf dem Dach.", "J'installe des panneaux solaires sur le toit.")],
+  [("Warum möchten Sie Elektroniker werden?", "Pourquoi voulez-vous devenir électronicien ?", "Strom ist überall wichtig, und ich arbeite gern genau und technisch. Die Zukunft mit Solarenergie interessiert mich."),
+   ("Haben Sie Höhenangst?", "Avez-vous le vertige ?", "Nein, ich habe keine Höhenangst. Ich kann auch auf Dächern und Leitern arbeiten."),
+   ("Was machen Sie, wenn Sie einen Fehler gemacht haben?", "Que faites-vous si vous avez fait une erreur ?", "Ich sage es sofort meinem Ausbilder. Bei Strom ist Sicherheit das Wichtigste.")],
+  "Ich arbeite gern genau und interessiere mich für Elektronik und erneuerbare Energien."),
+ "koch": ("👨‍🍳", "Koch / Köchin", "Cuisinier / cuisinière", "3 Jahre",
+  "Tu prépares les plats au restaurant, à l'hôtel ou à la cantine : préparation, cuisson, présentation, hygiène et commandes de marchandises.",
+  [("die Küche", "la cuisine"), ("schneiden", "couper"), ("braten", "frire / rôtir"), ("kochen", "cuire / cuisiner"), ("das Gewürz", "l'épice"),
+   ("die Zutat", "l'ingrédient"), ("die Speisekarte", "la carte / le menu"), ("der Kühlschrank", "le réfrigérateur"), ("das Messer", "le couteau"),
+   ("die Bestellung", "la commande"), ("der Stress", "le stress"), ("abschmecken", "goûter / assaisonner")],
+  [("Ich schneide das Gemüse für die Suppe.", "Je coupe les légumes pour la soupe."),
+   ("Ich brate das Fleisch und schmecke die Soße ab.", "Je fais cuire la viande et j'assaisonne la sauce."),
+   ("Ich kontrolliere die Temperatur im Kühlschrank.", "Je contrôle la température du réfrigérateur.")],
+  [("Kochen Sie gern? Was ist Ihr Lieblingsgericht?", "Aimez-vous cuisiner ? Quel est votre plat préféré ?", "Ja, sehr gern. Mein Lieblingsgericht ist Ndolé aus Kamerun, aber ich möchte auch die deutsche Küche lernen."),
+   ("Können Sie unter Stress arbeiten?", "Pouvez-vous travailler sous pression ?", "Ja. Ich bleibe ruhig, organisiere meine Arbeit und arbeite schnell und sauber."),
+   ("Sie arbeiten oft abends und am Wochenende. Ist das ein Problem?", "Vous travaillez souvent le soir et le week-end. Est-ce un problème ?", "Nein, das weiß ich und das ist für mich in Ordnung.")],
+  "Kochen ist meine Leidenschaft. Ich möchte die deutsche und internationale Küche professionell lernen."),
+ "kfz": ("🚗", "Kfz-Mechatroniker / Kfz-Mechatronikerin", "Mécanicien automobile", "3,5 Jahre",
+  "Tu entretiens et répares les voitures et camions : moteur, freins, électronique, diagnostic par ordinateur, voitures électriques.",
+  [("der Motor", "le moteur"), ("die Bremse", "le frein"), ("der Reifen", "le pneu"), ("das Öl", "l'huile"), ("die Werkstatt", "le garage / l'atelier"),
+   ("die Inspektion", "la révision"), ("reparieren", "réparer"), ("der Diagnosecomputer", "l'ordinateur de diagnostic"), ("das Elektroauto", "la voiture électrique"),
+   ("die Batterie", "la batterie"), ("wechseln", "changer"), ("die Hebebühne", "le pont élévateur")],
+  [("Ich wechsle das Öl und die Reifen.", "Je change l'huile et les pneus."),
+   ("Ich lese den Fehler mit dem Diagnosecomputer aus.", "Je lis la panne avec l'ordinateur de diagnostic."),
+   ("Ich kontrolliere die Bremsen bei der Inspektion.", "Je contrôle les freins lors de la révision.")],
+  [("Interessieren Sie sich für Autos?", "Vous intéressez-vous aux voitures ?", "Ja, schon als Kind. Ich habe meinem Vater oft beim Reparieren geholfen."),
+   ("Was wissen Sie über Elektroautos?", "Que savez-vous des voitures électriques ?", "Sie haben keinen Benzinmotor, sondern eine große Batterie. Ich möchte lernen, wie man sie sicher repariert."),
+   ("Macht es Ihnen etwas aus, schmutzige Hände zu haben?", "Cela vous dérange-t-il d'avoir les mains sales ?", "Nein, das gehört zum Beruf. Ich arbeite gern praktisch.")],
+  "Autos und moderne Technik faszinieren mich. Ich möchte lernen, wie man klassische Autos und Elektroautos repariert."),
+ "informatik": ("💻", "Fachinformatiker / Fachinformatikerin", "Informaticien (développement ou systèmes)", "3 Jahre",
+  "Tu développes des logiciels et applications (Anwendungsentwicklung) ou tu installes et gères des réseaux et serveurs (Systemintegration).",
+  [("die Software", "le logiciel"), ("das Netzwerk", "le réseau"), ("der Server", "le serveur"), ("programmieren", "programmer"), ("die Datenbank", "la base de données"),
+   ("der Kunde", "le client"), ("die Sicherheit", "la sécurité"), ("installieren", "installer"), ("der Fehler / der Bug", "le bug"), ("testen", "tester"),
+   ("die Programmiersprache", "le langage de programmation"), ("die Anwendung", "l'application")],
+  [("Ich programmiere eine App für einen Kunden.", "Je programme une application pour un client."),
+   ("Ich installiere das Netzwerk im Büro.", "J'installe le réseau du bureau."),
+   ("Ich teste die Software und suche Fehler.", "Je teste le logiciel et je cherche les bugs.")],
+  [("Welche Programmiersprachen können Sie?", "Quels langages de programmation connaissez-vous ?", "Ich kenne Python, JavaScript, HTML und CSS. Ich habe eigene Web-Apps mit Flask und SQLite gebaut."),
+   ("Erzählen Sie von einem Projekt.", "Parlez-nous d'un projet.", "Ich habe eine kleine Web-App für einen Laden entwickelt. Damit kann der Chef seine Bestellungen verwalten."),
+   ("Wie lernen Sie neue Technologien?", "Comment apprenez-vous les nouvelles technologies ?", "Ich lese Dokumentationen, mache kleine Projekte und frage, wenn ich nicht weiterkomme.")],
+  "Ich programmiere seit Jahren Apps und Websites. Ich möchte meine Kenntnisse professionell vertiefen."),
+ "hotel": ("🏨", "Hotelfachfrau / Hotelfachmann", "Employé(e) d'hôtellerie", "3 Jahre",
+  "Tu travailles à la réception, au restaurant, dans les chambres et à l'administration d'un hôtel. Contact permanent avec les clients du monde entier.",
+  [("die Rezeption", "la réception"), ("der Gast", "le client / l'hôte"), ("das Zimmer", "la chambre"), ("die Buchung", "la réservation"), ("einchecken", "enregistrer (arrivée)"),
+   ("auschecken", "partir / régler la note"), ("die Rechnung", "la facture"), ("das Frühstück", "le petit-déjeuner"), ("servieren", "servir"),
+   ("die Beschwerde", "la réclamation"), ("freundlich", "aimable"), ("die Fremdsprache", "la langue étrangère")],
+  [("Ich begrüße die Gäste an der Rezeption.", "J'accueille les clients à la réception."),
+   ("Ich nehme Buchungen am Telefon an.", "Je prends les réservations au téléphone."),
+   ("Ich serviere das Frühstück im Restaurant.", "Je sers le petit-déjeuner au restaurant.")],
+  [("Welche Sprachen sprechen Sie?", "Quelles langues parlez-vous ?", "Ich spreche Französisch, Englisch und Deutsch. Das ist im Hotel sehr nützlich."),
+   ("Ein Gast beschwert sich über sein Zimmer. Was machen Sie?", "Un client se plaint de sa chambre. Que faites-vous ?", "Ich entschuldige mich, höre gut zu und suche schnell eine Lösung, zum Beispiel ein anderes Zimmer."),
+   ("Warum möchten Sie im Hotel arbeiten?", "Pourquoi voulez-vous travailler à l'hôtel ?", "Ich habe gern Kontakt mit Menschen aus vielen Ländern und bin immer freundlich.")],
+  "Ich habe gern Kontakt mit Menschen und spreche mehrere Sprachen. Die Hotellerie ist für mich ideal."),
+ "lager": ("📦", "Fachkraft für Lagerlogistik", "Agent(e) logistique", "3 Jahre",
+  "Tu réceptionnes, contrôles, stockes et expédies les marchandises dans un entrepôt. Tu conduis souvent un chariot élévateur (permis interne).",
+  [("das Lager", "l'entrepôt"), ("die Ware", "la marchandise"), ("die Lieferung", "la livraison"), ("der Gabelstapler", "le chariot élévateur"), ("das Paket", "le colis"),
+   ("verpacken", "emballer"), ("kontrollieren", "contrôler"), ("der Lieferschein", "le bon de livraison"), ("das Regal", "l'étagère / le rayonnage"),
+   ("der Scanner", "le scanner"), ("versenden", "expédier"), ("die Bestellung", "la commande")],
+  [("Ich kontrolliere die Lieferung mit dem Lieferschein.", "Je contrôle la livraison avec le bon de livraison."),
+   ("Ich fahre die Ware mit dem Gabelstapler ins Regal.", "Je range la marchandise dans le rayonnage avec le chariot."),
+   ("Ich verpacke die Bestellungen und versende sie.", "J'emballe les commandes et je les expédie.")],
+  [("Arbeiten Sie genau und ordentlich?", "Travaillez-vous avec précision et ordre ?", "Ja, ich bin sehr ordentlich. Im Lager muss alles am richtigen Platz sein."),
+   ("Können Sie körperlich schwer arbeiten?", "Pouvez-vous faire un travail physique ?", "Ja, ich bin fit und mache Sport. Schwere Arbeit ist für mich kein Problem."),
+   ("Was machen Sie, wenn eine Lieferung nicht vollständig ist?", "Que faites-vous si une livraison est incomplète ?", "Ich notiere das auf dem Lieferschein und informiere sofort meinen Chef.")],
+  "Ich arbeite gern ordentlich und organisiert. Die Logistik ist ein Beruf mit großer Zukunft."),
+ "einzelhandel": ("🛒", "Kaufmann / Kauffrau im Einzelhandel", "Vendeur / vendeuse (commerce)", "3 Jahre",
+  "Tu conseilles les clients, tu vends, tu passes les commandes et tu t'occupes de la caisse et des rayons dans un magasin.",
+  [("der Kunde / die Kundin", "le client / la cliente"), ("beraten", "conseiller"), ("die Kasse", "la caisse"), ("das Angebot", "l'offre / la promotion"), ("der Preis", "le prix"),
+   ("das Regal", "le rayon"), ("die Quittung", "le ticket de caisse"), ("umtauschen", "échanger"), ("die Ware einräumen", "mettre la marchandise en rayon"),
+   ("der Umsatz", "le chiffre d'affaires"), ("bestellen", "commander"), ("die Größe", "la taille")],
+  [("Ich berate die Kunden im Geschäft.", "Je conseille les clients dans le magasin."),
+   ("Ich arbeite an der Kasse und gebe die Quittung.", "Je travaille à la caisse et je donne le ticket."),
+   ("Ich räume die neue Ware in die Regale ein.", "Je range la nouvelle marchandise dans les rayons.")],
+  [("Warum möchten Sie im Verkauf arbeiten?", "Pourquoi voulez-vous travailler dans la vente ?", "Ich spreche gern mit Menschen und helfe ihnen, das richtige Produkt zu finden."),
+   ("Ein Kunde möchte etwas umtauschen, hat aber keine Quittung. Was tun Sie?", "Un client veut échanger un article sans ticket. Que faites-vous ?", "Ich bleibe freundlich, erkläre die Regeln und frage meine Chefin, ob es eine Lösung gibt."),
+   ("Können Sie auch samstags arbeiten?", "Pouvez-vous aussi travailler le samedi ?", "Ja, natürlich. Am Samstag kommen viele Kunden.")],
+  "Ich bin kommunikativ, freundlich und berate gern Menschen."),
+ "friseur": ("💇", "Friseur / Friseurin", "Coiffeur / coiffeuse", "3 Jahre",
+  "Tu laves, coupes, colores et coiffes les cheveux, tu conseilles les clients et tu t'occupes des rendez-vous et de la caisse.",
+  [("die Haare", "les cheveux"), ("schneiden", "couper"), ("färben", "colorer"), ("waschen", "laver"), ("föhnen", "sécher au sèche-cheveux"),
+   ("die Frisur", "la coiffure"), ("der Termin", "le rendez-vous"), ("die Schere", "les ciseaux"), ("der Kamm", "le peigne"), ("die Beratung", "le conseil"),
+   ("lockig", "bouclé"), ("glatt", "lisse")],
+  [("Ich wasche und schneide die Haare der Kunden.", "Je lave et coupe les cheveux des clients."),
+   ("Ich berate die Kundin bei der neuen Frisur.", "Je conseille la cliente pour sa nouvelle coiffure."),
+   ("Ich vereinbare Termine am Telefon.", "Je prends les rendez-vous au téléphone.")],
+  [("Warum möchten Sie Friseur oder Friseurin werden?", "Pourquoi voulez-vous devenir coiffeur/coiffeuse ?", "Ich bin kreativ und mache gern Menschen glücklich. Ich frisiere schon meine Familie und Freunde."),
+   ("Können Sie lange stehen?", "Pouvez-vous rester longtemps debout ?", "Ja, das ist kein Problem für mich."),
+   ("Was machen Sie, wenn eine Kundin mit der Frisur nicht zufrieden ist?", "Que faites-vous si une cliente n'est pas satisfaite ?", "Ich frage genau, was sie anders möchte, und korrigiere die Frisur freundlich.")],
+  "Ich bin kreativ, arbeite gern mit den Händen und habe Freude am Kontakt mit Kunden."),
+}
+
+# Questions d'entretien communes à tous les métiers : (de, fr, réponse modèle, mots-clés attendus)
+AUSB_INTERVIEW = [
+ ("Stellen Sie sich bitte kurz vor.", "Présentez-vous brièvement.", "Ich heiße Amina Ndongo, ich bin 24 Jahre alt und komme aus Kamerun. Ich habe Abitur gemacht und lerne seit einem Jahr Deutsch.", ("heiße", "jahre", "komme", "abitur", "lerne")),
+ ("Warum möchten Sie eine Ausbildung in Deutschland machen?", "Pourquoi voulez-vous faire une formation en Allemagne ?", "Die duale Ausbildung in Deutschland ist sehr gut, weil man Theorie und Praxis lernt. Ich möchte hier arbeiten und mich weiterentwickeln.", ("weil", "ausbildung", "praxis", "lernen", "arbeiten")),
+ ("Warum haben Sie sich bei unserer Firma beworben?", "Pourquoi avez-vous postulé chez nous ?", "Ihre Firma ist bekannt für gute Qualität und bildet viele Azubis aus. Auf Ihrer Website habe ich gelesen, dass Sie moderne Technik benutzen.", ("firma", "weil", "qualität", "gelesen", "interessiert")),
+ ("Was sind Ihre Stärken?", "Quelles sont vos qualités ?", "Ich bin zuverlässig, pünktlich und lerne schnell. Außerdem arbeite ich gern im Team.", ("zuverlässig", "pünktlich", "team", "lerne", "motiviert")),
+ ("Und Ihre Schwächen?", "Et vos défauts ?", "Manchmal bin ich zu ungeduldig. Aber ich lerne, ruhiger zu bleiben und mir Zeit zu nehmen.", ("manchmal", "aber", "lerne", "ungeduldig", "perfektionist")),
+ ("Wie gut sprechen Sie Deutsch?", "Quel est votre niveau d'allemand ?", "Ich habe das Zertifikat A1 und lerne jetzt für A2 und B1. Ich lerne jeden Tag mit einer App und in einem Kurs.", ("zertifikat", "lerne", "b1", "a2", "jeden tag")),
+ ("Was machen Sie in Ihrer Freizeit?", "Que faites-vous pendant votre temps libre ?", "Ich mache gern Sport und lese. Am Wochenende treffe ich Freunde.", ("gern", "sport", "lese", "freunde", "programmiere")),
+ ("Wo sehen Sie sich in fünf Jahren?", "Où vous voyez-vous dans cinq ans ?", "In fünf Jahren habe ich meine Ausbildung abgeschlossen und arbeite als Fachkraft. Vielleicht mache ich dann eine Weiterbildung.", ("jahren", "ausbildung", "arbeite", "weiterbildung", "möchte")),
+ ("Wie gehen Sie mit Kritik um?", "Comment réagissez-vous à la critique ?", "Ich höre gut zu und nehme Kritik ernst. Ich sehe sie als Chance, besser zu werden.", ("höre", "kritik", "lernen", "besser", "chance")),
+ ("Haben Sie schon Berufserfahrung?", "Avez-vous déjà une expérience professionnelle ?", "Ja, ich habe zwei Jahre in einem Geschäft in Yaoundé gearbeitet. Dabei habe ich gelernt, pünktlich und genau zu arbeiten.", ("ja", "habe", "gearbeitet", "erfahrung", "gelernt")),
+ ("Warum sollen wir gerade Sie nehmen?", "Pourquoi devrions-nous vous choisir ?", "Ich bin sehr motiviert, habe schon praktische Erfahrung und bin bereit, viel zu lernen. Ich bleibe nach der Ausbildung gern in Ihrer Firma.", ("motiviert", "erfahrung", "lernen", "weil", "bereit")),
+ ("Wie stellen Sie sich einen normalen Arbeitstag vor?", "Comment imaginez-vous une journée de travail normale ?", "Ich komme pünktlich, bespreche die Aufgaben mit dem Team und arbeite konzentriert. In der Berufsschule lerne ich die Theorie.", ("pünktlich", "team", "aufgaben", "berufsschule", "arbeite")),
+ ("Haben Sie noch Fragen an uns?", "Avez-vous des questions pour nous ?", "Ja: Wie viele Azubis haben Sie? Und gibt es Hilfe bei der Wohnungssuche oder beim Deutschlernen?", ("ja", "wie viele", "gibt es", "frage", "wohnung")),
+ ("Wann können Sie anfangen?", "Quand pouvez-vous commencer ?", "Ich kann am 1. September anfangen, sobald ich mein Visum habe.", ("september", "august", "anfangen", "visum", "sofort")),
+ ("Wie kommen Sie mit Menschen aus anderen Kulturen zurecht?", "Comment vous entendez-vous avec des personnes d'autres cultures ?", "Sehr gut. In Kamerun leben viele Kulturen und Sprachen zusammen. Ich bin offen und neugierig.", ("offen", "kulturen", "gut", "respekt", "neugierig")),
+]
+
+# ---- v5.6 : GOETHE-ZERTIFIKAT A2 — pages d'examen (même moteur que l'A1 : chrono, « Andere Prüfung », note sur 100) ----
+GX_LIMITS.update({"a2horen": 30, "a2lesen": 30, "a2schreiben": 30, "a2sprechen": 15})
+_GX_SKEY.update({"a2horen": "gx_a2horen", "a2lesen": "gx_a2lesen", "a2schreiben": "gx_a2schreiben", "a2sprechen": "gx_a2sprechen"})
+A2_MODULES = [
+    ("horen", "Hören", "4 Teile · 20 Aufgaben · 30 Minuten", "Durchsagen, Nachrichten am Telefon, Gespräche und ein Interview."),
+    ("lesen", "Lesen", "4 Teile · 20 Aufgaben · 30 Minuten", "Zeitungstexte, Wegweiser, E-Mails und Anzeigen."),
+    ("schreiben", "Schreiben", "2 Teile · 30 Minuten", "Eine SMS an einen Freund und eine E-Mail (oft formell)."),
+    ("sprechen", "Sprechen", "3 Teile · 15 Minuten", "Fragen zur Person, über sich erzählen und gemeinsam etwas planen."),
+]
+_A2_BANK_N = {1: len(A2_H1), 2: len(A2_H2), 3: len(A2_H3), 4: len(A2_H4)}
+
+def _a2_hoer_lines(teil, i):
+    if teil == 1:
+        txt, intro, twice = A2_H1[i][1], "Sie hören jetzt einen kurzen Text. Sie hören den Text zweimal.", True
+    elif teil == 2:
+        txt, intro, twice = A2_H2[i][1], "Sie hören jetzt ein Gespräch. Sie hören den Text einmal.", False
+    elif teil == 3:
+        txt, intro, twice = A2_H3[i][1], "Sie hören jetzt ein kurzes Gespräch. Sie hören den Text zweimal.", True
+    else:
+        txt, intro, twice = A2_H4[i][1], "Sie hören jetzt ein Interview. Sie hören den Text zweimal.", True
+    lines = [["ansage", intro, ""], ["_pause", 1.0, ""]] + [[v, t, ""] for v, t in txt]
+    if twice:
+        lines += [["_pause", 3.0, ""], ["ansage", "Sie hören den Text noch einmal.", ""], ["_pause", 0.8, ""]] + [[v, t, ""] for v, t in txt]
+    return lines
+
+@app.route("/tts-a2/<int:teil>/<int:i>")
+@login_required
+def tts_a2(teil, i):
+    if not TTS_OK or teil not in _A2_BANK_N or not (0 <= i < _A2_BANK_N[teil]):
+        return ("", 404)
+    lines = _a2_hoer_lines(teil, i)
+    try:
+        key = hashlib.sha1(("hoer-v1|" + json.dumps(lines, ensure_ascii=False)).encode("utf-8")).hexdigest()
+        if not os.path.exists(os.path.join(TTS_DIR, "hoer_" + key + ".mp3")) and not _tts_rate_ok(session.get("user_id")):
+            return ("", 429)
+        path = _hoer_mp3(lines)
+    except Exception as e:
+        print("Audio A2 impossible :", str(e)[:300])
+        return ("", 502)
+    return send_file(path, mimetype="audio/mpeg", conditional=True, max_age=604800)
+
+def _a2_play(teil, i, label):
+    u = url_for("tts_a2", teil=teil, i=i)
+    return (f'<div class="hz-play-wrap" style="display:flex;align-items:center;gap:10px;margin:6px 0;">'
+            f'<button type="button" class="btn ok hz-play hz-once" data-src="{u}">▶ {h(label)}</button><span class="hz-state"></span></div>')
+
+def _a2_select(name, n_opts, with_x=False):
+    letters = "abcdefgh"[:n_opts]
+    opts = '<option value="">— wählen —</option>' + "".join(f'<option value="{c}">{c}</option>' for c in letters)
+    if with_x:
+        opts += '<option value="x">x (keine Anzeige)</option>'
+    return f'<select name="{name}" style="max-width:220px">{opts}</select>'
+
+def _a2_end(mod):
+    return (f'<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:16px;">'
+            f'<a href="/a2/pruefung/{mod}?neu={secrets.token_hex(3)}" class="btn">Neue Prüfung</a>'
+            f'<a href="/a2/pruefung" class="btn ghost">Zur Übersicht A2</a><a href="/progress" class="btn ghost">📈 Mein Fortschritt</a></div>')
+
+@app.route("/a2/pruefung")
+@login_required
+def a2_pruefung():
+    res = _gx_results(session["user_id"])
+    cards = ""
+    for key, name, meta, desc in A2_MODULES:
+        r = res.get("A2 " + name)
+        if r:
+            cls = "res-ok" if r["last"] >= 80 else ("res-mid" if r["last"] >= GX_PASS else "res-bad")
+            stat = f'<p style="margin:6px 0 0 0">Letztes Ergebnis: <span class="{cls}" style="font-weight:800">{r["last"]} %</span> · Bestes: {r["best"]} % · {r["n"]}×</p>'
+        else:
+            stat = '<p style="margin:6px 0 0 0;color:var(--muted)">Noch nicht gemacht.</p>'
+        cards += f"""<div class="a2-card" style="--c:#E67E22"><h3>{h(name)}</h3><p><b>{h(meta)}</b><br>{h(desc)}</p>{stat}
+          <a class="btn ok" href="/a2/pruefung/{key}">Prüfung starten</a></div>"""
+    body = f"""{A2_CSS}{GX_CSS}
+    <div class="a2-hero"><h1>🎯 Goethe-Zertifikat A2 — Modellprüfung</h1>
+      <p style="margin-top:6px;opacity:.95">Wie die echte Prüfung: vier Module, die offiziellen Zeiten, automatische Abgabe am Ende der Zeit
+      und ein Ergebnis von 0 bis 100 Punkten. Bestanden ab {GX_PASS} %. Jede Prüfung ist anders.</p></div>
+    <div class="a2-grid">{cards}</div>
+    <p style="color:var(--muted);font-size:13px;margin-top:12px">Hinweis: Dies ist ein Training nach dem Modell des Goethe-Zertifikats A2, keine offizielle Prüfung.
+    Schreiben und Sprechen werden automatisch bewertet — ein echter Prüfer achtet zusätzlich auf Aussprache und Flüssigkeit.</p>"""
+    return page(layout("Goethe A2", body, {"is_admin": session.get("is_admin")}))
+
+# ------------------------------- HÖREN -------------------------------
+@app.route("/a2/pruefung/horen", methods=["GET", "POST"])
+@login_required
+def a2_horen():
+    if request.method == "POST":
+        st = session.get("gx_a2horen")
+        try:
+            t1, t3 = [int(x) for x in st["t1"]], [int(x) for x in st["t3"]]
+            t2, t4 = int(st["t2"]), int(st["t4"])
+        except Exception:
+            return redirect(url_for("a2_horen"))
+        session.pop("gx_a2horen", None)
+        tinfo = _gx_timeinfo("a2horen", st)
+        pts, out = [0, 0, 0, 0], ["", "", "", ""]
+        for k, i in enumerate(t1):
+            q = A2_H1[i]; rep = request.form.get(f"a1_{k}", ""); ok = rep == q[3]; pts[0] += ok
+            out[0] += _gx_item(ok, f"{k + 1}. {q[0]}", (rep + ") " + q[2]["abc".index(rep)]) if rep in ("a", "b", "c") else "", q[3] + ") " + q[2]["abc".index(q[3])])
+        d2 = A2_H2[t2]
+        for k, item in enumerate(d2[2]):
+            rep = request.form.get(f"a2_{k}", ""); sol = d2[4][k]; ok = rep == sol; pts[1] += ok
+            yours = f"{rep}) {d2[3]['abcdefgh'.index(rep)]}" if rep and rep in "abcdefgh"[:len(d2[3])] else ""
+            out[1] += _gx_item(ok, f"{k + 6}. {item}", yours, f"{sol}) {d2[3]['abcdefgh'.index(sol)]}")
+        for k, i in enumerate(t3):
+            q = A2_H3[i]; rep = request.form.get(f"a3_{k}", ""); ok = rep == q[3]; pts[2] += ok
+            out[2] += _gx_item(ok, f"{k + 11}. {q[0]}", (rep + ") " + q[2]["abc".index(rep)]) if rep in ("a", "b", "c") else "", q[3] + ") " + q[2]["abc".index(q[3])])
+        d4 = A2_H4[t4]
+        for k, stmt in enumerate(d4[2]):
+            rep = request.form.get(f"a4_{k}", ""); sol = d4[3][k]; ok = rep == sol; pts[3] += ok
+            lab = {"j": "Ja", "n": "Nein"}
+            out[3] += _gx_item(ok, f"{k + 16}. {stmt}", lab.get(rep, ""), lab[sol])
+        tot = sum(pts)
+        pct = _gx_pct(tot, 20)
+        _gx_save("A2 Hören", pct, f"Teil 1: {pts[0]}/5, Teil 2: {pts[1]}/5, Teil 3: {pts[2]}/5, Teil 4: {pts[3]}/5")
+        trans = "".join(f"<p><b>{h(v)}:</b> {h(t)}</p>" for v, t in d2[1])
+        body = f"""{GX_CSS}{A2_CSS}
+        {_gx_head("A2 Hören — Ergebnis", f"Sie haben {tot} von 20 Aufgaben richtig gelöst.")}
+        {_gx_verdict(pct)}{tinfo}
+        <div class="card"><h2>Teil 1 — {pts[0]} / 5</h2>{out[0]}</div>
+        <div class="card"><h2>Teil 2 — {pts[1]} / 5</h2>{out[1]}<details><summary>📄 Text lesen</summary><div class="gx-text">{trans}</div></details></div>
+        <div class="card"><h2>Teil 3 — {pts[2]} / 5</h2>{out[2]}</div>
+        <div class="card"><h2>Teil 4 — {pts[3]} / 5</h2>{out[3]}</div>
+        {_a2_end("horen")}"""
+        return _gx_page("A2 Hören — Ergebnis", body)
+    st = {"t1": _gx_pick("a2horen", "t1", len(A2_H1), 5), "t2": _gx_pick("a2horen", "t2", len(A2_H2), 1)[0],
+          "t3": _gx_pick("a2horen", "t3", len(A2_H3), 5), "t4": _gx_pick("a2horen", "t4", len(A2_H4), 1)[0]}
+    st = _gx_begin("a2horen", st)
+    html1 = "".join(f'<div class="gx-q"><h4>{k + 1}. {h(A2_H1[i][0])}</h4>{_a2_play(1, i, "Text hören (2×)")}{_gx_abc(f"a1_{k}", A2_H1[i][2])}</div>'
+                    for k, i in enumerate(st["t1"]))
+    d2 = A2_H2[st["t2"]]
+    opts2 = "".join(f"<li><b>{'abcdefgh'[j]})</b> {h(o)}</li>" for j, o in enumerate(d2[3]))
+    rows2 = "".join(f'<div class="gx-q" style="display:flex;gap:12px;align-items:center;flex-wrap:wrap"><h4 style="margin:0;min-width:150px">{k + 6}. {h(it)}</h4>{_a2_select(f"a2_{k}", len(d2[3]))}</div>'
+                    for k, it in enumerate(d2[2]))
+    html3 = "".join(f'<div class="gx-q"><h4>{k + 11}. {h(A2_H3[i][0])}</h4>{_a2_play(3, i, "Gespräch hören (2×)")}{_gx_abc(f"a3_{k}", A2_H3[i][2])}</div>'
+                    for k, i in enumerate(st["t3"]))
+    d4 = A2_H4[st["t4"]]
+    rows4 = "".join(f'<div class="gx-q"><h4>{k + 16}. {h(s)}</h4>{_gx_radio(f"a4_{k}", [("j", "Ja"), ("n", "Nein")])}</div>' for k, s in enumerate(d4[2]))
+    body = f"""{GX_CSS}{HOER_CSS}{A2_CSS}
+    {_gx_head("Goethe A2 — Hören", "Modul Hören · 4 Teile · 20 Aufgaben · 30 Minuten. Lesen Sie zuerst die Aufgaben, dann hören Sie den Text.")}
+    {_gx_switch("a2horen", "/a2/pruefung/horen")}
+    <form method="post" id="gx-form">
+      {_gx_teil(1, "Kurze Texte", "Sie hören fünf kurze Texte. Sie hören jeden Text zweimal. Kreuzen Sie an: a, b oder c.")}
+      {html1}
+      {_gx_teil(2, "Gespräch", "Sie hören ein Gespräch. Sie hören den Text einmal. Wählen Sie für die Aufgaben 6–10 einen passenden Buchstaben.")}
+      <div class="gx-q"><h4>{h(d2[0])}</h4>{_a2_play(2, st["t2"], "Gespräch hören (1×)")}<ul style="columns:2;margin:8px 0">{opts2}</ul></div>
+      {rows2}
+      {_gx_teil(3, "Kurze Gespräche", "Sie hören fünf kurze Gespräche. Sie hören jeden Text zweimal. Kreuzen Sie an: a, b oder c.")}
+      {html3}
+      {_gx_teil(4, "Interview", "Sie hören ein Interview. Sie hören den Text zweimal. Wählen Sie für die Aufgaben 16–20: Ja oder Nein.")}
+      <div class="gx-q"><h4>{h(d4[0])}</h4>{_a2_play(4, st["t4"], "Interview hören (2×)")}</div>
+      {rows4}
+      <button class="btn ok" type="submit" style="margin-top:16px;">Prüfung abgeben</button>
+      <a href="/a2/pruefung" class="btn ghost">Abbrechen</a>
+    </form>
+    {HOER_PLAYER_JS}"""
+    return _gx_page("Goethe A2 — Hören", body)
+
+# ------------------------------- LESEN -------------------------------
+@app.route("/a2/pruefung/lesen", methods=["GET", "POST"])
+@login_required
+def a2_lesen():
+    if request.method == "POST":
+        st = session.get("gx_a2lesen")
+        try:
+            sel = [int(st["t1"]), int(st["t2"]), int(st["t3"]), int(st["t4"])]
+        except Exception:
+            return redirect(url_for("a2_lesen"))
+        session.pop("gx_a2lesen", None)
+        tinfo = _gx_timeinfo("a2lesen", st)
+        pts, out = [0, 0, 0, 0], ["", "", "", ""]
+        for t, bank, off in ((0, A2_L1, 1), (1, A2_L2, 6), (2, A2_L3, 11)):
+            for k, (q, opts, sol) in enumerate(bank[sel[t]][2]):
+                rep = request.form.get(f"l{t + 1}_{k}", ""); ok = rep == sol; pts[t] += ok
+                out[t] += _gx_item(ok, f"{k + off}. {q}", (rep + ") " + opts["abc".index(rep)]) if rep in ("a", "b", "c") else "", sol + ") " + opts["abc".index(sol)])
+        d4 = A2_L4[sel[3]]
+        for k, (sit, sol) in enumerate(d4[2]):
+            rep = request.form.get(f"l4_{k}", ""); ok = rep == sol; pts[3] += ok
+            solt = "x (keine passende Anzeige)" if sol == "x" else d4[1]["abcdef".index(sol)]
+            yours = "" if not rep else ("x" if rep == "x" else (d4[1]["abcdef".index(rep)] if rep in "abcdef" else ""))
+            out[3] += _gx_item(ok, f"{k + 16}. {sit}", yours, solt)
+        tot = sum(pts)
+        pct = _gx_pct(tot, 20)
+        _gx_save("A2 Lesen", pct, f"Teil 1: {pts[0]}/5, Teil 2: {pts[1]}/5, Teil 3: {pts[2]}/5, Teil 4: {pts[3]}/5")
+        body = f"""{GX_CSS}{A2_CSS}
+        {_gx_head("A2 Lesen — Ergebnis", f"Sie haben {tot} von 20 Aufgaben richtig gelöst.")}
+        {_gx_verdict(pct)}{tinfo}
+        <div class="card"><h2>Teil 1 — {pts[0]} / 5</h2>{out[0]}</div>
+        <div class="card"><h2>Teil 2 — {pts[1]} / 5</h2>{out[1]}</div>
+        <div class="card"><h2>Teil 3 — {pts[2]} / 5</h2>{out[2]}</div>
+        <div class="card"><h2>Teil 4 — {pts[3]} / 5</h2>{out[3]}</div>
+        {_a2_end("lesen")}"""
+        return _gx_page("A2 Lesen — Ergebnis", body)
+    st = {"t1": _gx_pick("a2lesen", "t1", len(A2_L1), 1)[0], "t2": _gx_pick("a2lesen", "t2", len(A2_L2), 1)[0],
+          "t3": _gx_pick("a2lesen", "t3", len(A2_L3), 1)[0], "t4": _gx_pick("a2lesen", "t4", len(A2_L4), 1)[0]}
+    st = _gx_begin("a2lesen", st)
+    def qs(bank, idx, t, off):
+        return "".join(f'<div class="gx-q"><h4>{k + off}. {h(q)}</h4>{_gx_abc(f"l{t}_{k}", opts)}</div>' for k, (q, opts, _s) in enumerate(bank[idx][2]))
+    d1, d2, d3, d4 = A2_L1[st["t1"]], A2_L2[st["t2"]], A2_L3[st["t3"]], A2_L4[st["t4"]]
+    board = "".join(f"<div style='padding:5px 0;border-bottom:1px dashed var(--border-light)'>{h(r)}</div>" for r in d2[1])
+    ads = "".join(f'<div class="gx-text" style="margin:0">{h(a)}</div>' for a in d4[1])
+    rows4 = "".join(f'<div class="gx-q" style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;justify-content:space-between"><h4 style="margin:0;flex:1;min-width:220px">{k + 16}. {h(s)}</h4>{_a2_select(f"l4_{k}", 6, True)}</div>'
+                    for k, (s, _sol) in enumerate(d4[2]))
+    body = f"""{GX_CSS}{A2_CSS}
+    {_gx_head("Goethe A2 — Lesen", "Modul Lesen · 4 Teile · 20 Aufgaben · 30 Minuten.")}
+    {_gx_switch("a2lesen", "/a2/pruefung/lesen")}
+    <form method="post" id="gx-form">
+      {_gx_teil(1, "Zeitungstext", "Lesen Sie den Text und die Aufgaben 1–5. Kreuzen Sie an: a, b oder c.")}
+      <div class="gx-text"><b>{h(d1[0])}</b><br>{h(d1[1])}</div>{qs(A2_L1, st["t1"], 1, 1)}
+      {_gx_teil(2, "Informationstafel", "Lesen Sie die Aufgaben 6–10 und die Informationstafel. Wohin gehen Sie? Kreuzen Sie an: a, b oder c.")}
+      <div class="gx-text"><b>{h(d2[0])}</b>{board}</div>{qs(A2_L2, st["t2"], 2, 6)}
+      {_gx_teil(3, "E-Mail", "Lesen Sie die E-Mail und die Aufgaben 11–15. Kreuzen Sie an: a, b oder c.")}
+      <div class="gx-text" style="white-space:pre-line"><b>{h(d3[0])}</b>\n{h(d3[1])}</div>{qs(A2_L3, st["t3"], 3, 11)}
+      {_gx_teil(4, "Anzeigen", "Lesen Sie die Situationen 16–20 und die Anzeigen a–f. Welche Anzeige passt? Für eine Situation gibt es keine Anzeige: Wählen Sie dann x.")}
+      <div class="gx-q"><h4>{h(d4[0])}</h4><div class="gx-ads">{ads}</div></div>{rows4}
+      <button class="btn ok" type="submit" style="margin-top:16px;">Prüfung abgeben</button>
+      <a href="/a2/pruefung" class="btn ghost">Abbrechen</a>
+    </form>"""
+    return _gx_page("Goethe A2 — Lesen", body)
+
+# ----------------------------- SCHREIBEN -----------------------------
+_A2_ANREDE = re.compile(r"^\s*(liebe|lieber|hallo|hi|sehr geehrte|sehr geehrter|guten tag|guten morgen)\b", re.I)
+_A2_GRUSS = re.compile(r"(grüße|gruß|bis bald|bis dann|tschüss|bis gleich|bis morgen|bis sonntag|bis samstag|alles gute|ciao)", re.I)
+
+def a2_score_text(text, task, teil):
+    """Note d'un texte (Teil 1 : /10, Teil 2 : /15) + détail HTML. task = (situation, points, mots-clés, formel, exemple)."""
+    t = (text or "").strip()
+    low = t.lower()
+    words = a2_words(t)
+    hits = [any(k in low for k in grp) for grp in task[2]]
+    issues = a2_check(t)
+    rows, pts = [], 0
+    for j, p in enumerate(task[1]):
+        pts += 2 if hits[j] else 0
+        rows.append((hits[j], f"Inhaltspunkt {j + 1}: {p}", f"{2 if hits[j] else 0} / 2"))
+    anrede, gruss = bool(_A2_ANREDE.search(t)), bool(_A2_GRUSS.search(t))
+    if teil == 1:
+        ok = anrede or gruss
+        pts += 1 if ok else 0
+        rows.append((ok, "Anrede oder Gruß (Hallo …, Liebe …, Viele Grüße …)", f"{1 if ok else 0} / 1"))
+        lp = 1 if words >= 18 else 0
+        rows.append((lp == 1, f"Länge: {words} Wörter (Ziel: 20–30)", f"{lp} / 1"))
+        gp = max(0, 2 - len(issues))
+        mx = 10
+    else:
+        pts += (1 if anrede else 0) + (1 if gruss else 0)
+        rows.append((anrede, "Anrede (Sehr geehrte …, Liebe …)", f"{1 if anrede else 0} / 1"))
+        rows.append((gruss, "Gruß am Ende (Mit freundlichen Grüßen, Viele Grüße …)", f"{1 if gruss else 0} / 1"))
+        lp = 2 if words >= 30 else (1 if words >= 20 else 0)
+        rows.append((lp == 2, f"Länge: {words} Wörter (Ziel: 30–40)", f"{lp} / 2"))
+        if task[3]:
+            reg = bool(re.search(r"\b(Sie|Ihnen|Ihr|Ihre)\b", t)) and not re.search(r"\b(du|dich|dir)\b", low)
+            rows.append((reg, "Formelle Sprache (Sie, Ihnen)", f"{2 if reg else 0} / 2"))
+        else:
+            reg = bool(re.search(r"\b(du|dich|dir|dein|deine|deinen)\b", low))
+            rows.append((reg, "Informelle Sprache (du, dir, dein)", f"{2 if reg else 0} / 2"))
+        pts += 2 if reg else 0
+        gp = max(0, 3 - len(issues))
+        mx = 15
+    pts += lp + gp
+    rows.append((gp > 0 and not issues, f"Grammatik ({len(issues)} Fehler gefunden)", f"{gp} / {2 if teil == 1 else 3}"))
+    det = "".join(f'<div class="gx-res" style="border-left:4px solid {"#27AE60" if ok else "#E74C3C"}">{"✔" if ok else "✘"} {h(lab)} — <b>{h(sc)}</b></div>' for ok, lab, sc in rows)
+    html = (f'<div class="gx-text"><b>Ihr Text ({words} Wörter):</b><br>{a2_highlight(t, issues) if t else "— (kein Text)"}</div>{det}'
+            f'<h4 style="margin:12px 0 4px">🧐 Korrektur (auf Französisch erklärt)</h4>{a2_issues_html(issues)}'
+            f'<div class="gx-text"><b>Beispiel für eine gute Lösung:</b><br>{h(task[4])}</div>')
+    return min(pts, mx), mx, html
+
+@app.route("/a2/pruefung/schreiben", methods=["GET", "POST"])
+@login_required
+def a2_schreiben_exam():
+    if request.method == "POST":
+        st = session.get("gx_a2schreiben")
+        try:
+            t1, t2 = A2_S1[int(st["t1"])], A2_S2[int(st["t2"])]
+        except Exception:
+            return redirect(url_for("a2_schreiben_exam"))
+        session.pop("gx_a2schreiben", None)
+        tinfo = _gx_timeinfo("a2schreiben", st)
+        p1, m1, h1 = a2_score_text(request.form.get("w1", "")[:1500], t1, 1)
+        p2, m2, h2 = a2_score_text(request.form.get("w2", "")[:2000], t2, 2)
+        pct = _gx_pct(p1 + p2, m1 + m2)
+        _gx_save("A2 Schreiben", pct, f"Teil 1: {p1}/{m1}, Teil 2: {p2}/{m2}")
+        body = f"""{GX_CSS}{A2_CSS}
+        {_gx_head("A2 Schreiben — Ergebnis", f"Sie haben {p1 + p2} von {m1 + m2} Punkten erreicht.")}
+        {_gx_verdict(pct)}{tinfo}
+        <div class="card"><h2>Teil 1 — {p1} / {m1}</h2><p style="color:var(--muted)">{h(t1[0])}</p>{h1}</div>
+        <div class="card"><h2>Teil 2 — {p2} / {m2}</h2><p style="color:var(--muted)">{h(t2[0])}</p>{h2}</div>
+        <p style="color:var(--muted);font-size:13px">Die automatische Korrektur prüft Inhalt, Form, Länge und häufige Grammatikfehler. Sie ersetzt keinen Prüfer, zeigt aber, was Sie verbessern können.</p>
+        {_a2_end("schreiben")}"""
+        return _gx_page("A2 Schreiben — Ergebnis", body)
+    st = {"t1": _gx_pick("a2schreiben", "t1", len(A2_S1), 1)[0], "t2": _gx_pick("a2schreiben", "t2", len(A2_S2), 1)[0]}
+    st = _gx_begin("a2schreiben", st)
+    t1, t2 = A2_S1[st["t1"]], A2_S2[st["t2"]]
+    li = lambda pts: "".join(f"<li>{h(p)}</li>" for p in pts)
+    body = f"""{GX_CSS}{A2_CSS}
+    {_gx_head("Goethe A2 — Schreiben", "Modul Schreiben · 2 Teile · 30 Minuten.")}
+    {_gx_switch("a2schreiben", "/a2/pruefung/schreiben")}
+    <form method="post" id="gx-form" class="gx-form">
+      {_gx_teil(1, "Eine kurze Nachricht (SMS)", "Schreiben Sie circa 20–30 Wörter. Schreiben Sie zu allen drei Punkten.")}
+      <div class="gx-q"><p><b>{h(t1[0])}</b></p><ul>{li(t1[1])}</ul>
+        <textarea name="w1" rows="5" style="width:100%" placeholder="Hallo …" spellcheck="false"></textarea></div>
+      {_gx_teil(2, "Eine E-Mail", "Schreiben Sie circa 30–40 Wörter. Schreiben Sie zu allen drei Punkten. Vergessen Sie Anrede und Gruß nicht.")}
+      <div class="gx-q"><p><b>{h(t2[0])}</b></p><ul>{li(t2[1])}</ul>
+        <textarea name="w2" rows="7" style="width:100%" placeholder="{'Sehr geehrte Damen und Herren, …' if t2[3] else 'Liebe … / Lieber …'}" spellcheck="false"></textarea></div>
+      <button class="btn ok" type="submit" style="margin-top:16px;">Prüfung abgeben</button>
+      <a href="/a2/pruefung" class="btn ghost">Abbrechen</a>
+    </form>"""
+    return _gx_page("Goethe A2 — Schreiben", body)
+
+# ----------------------------- SPRECHEN ------------------------------
+_A2_QWORDS = re.compile(r"^\s*(wann|wo|woher|wohin|was|wie|wer|wen|wem|warum|welche|welcher|welches|hast|haben|bist|sind|kannst|können|machst|magst|spielst|isst|fährst|gehst|wohnst|sprichst|arbeitest|hörst|siehst|liest|kochst|lernst|triffst|frühstückst|möchtest|treibst|reist)\b", re.I)
+_A2_PROPOSE = re.compile(r"(wollen wir|können wir|sollen wir|hast du zeit|haben sie zeit|passt|geht es|geht das|treffen wir|wie wäre es|wie wär's|um \d{1,2} uhr|vorschlag|einverstanden)", re.I)
+
+@app.route("/a2/pruefung/sprechen", methods=["GET", "POST"])
+@login_required
+def a2_sprechen():
+    if request.method == "POST":
+        st = session.get("gx_a2sprechen")
+        try:
+            cards, topic, plan = [int(x) for x in st["t1"]], A2_P2[int(st["t2"])], A2_P3[int(st["t3"])]
+        except Exception:
+            return redirect(url_for("a2_sprechen"))
+        session.pop("gx_a2sprechen", None)
+        tinfo = _gx_timeinfo("a2sprechen", st)
+        p1, out1 = 0, ""
+        for k, ci in enumerate(cards):
+            word, kws = A2_P1[ci]
+            q = request.form.get(f"q_{k}", "").strip()[:300]
+            a = request.form.get(f"r_{k}", "").strip()[:400]
+            stem = word.lower()[:4]
+            isq = ("?" in q) or bool(_A2_QWORDS.search(q))
+            qp = (2 if stem in q.lower() or any(kk in q.lower() for kk in kws[:3]) else 1) if isq and a2_words(q) >= 2 else 0
+            ap = 1 if a2_words(a) >= 3 and any(kk in a.lower() for kk in kws) else 0
+            p1 += qp + ap
+            iss = a2_check(q + " " + a, 3)
+            out1 += (f'<div class="gx-res" style="border-left:4px solid {"#27AE60" if qp + ap == 3 else "#E67E22"}"><b>Karte „{h(word)}“ — {qp + ap} / 3</b><br>'
+                     f'Frage: {h(q) or "—"} <b>({qp}/2)</b><br>Antwort: {h(a) or "—"} <b>({ap}/1)</b>{a2_issues_html(iss, "Keine Fehler gefunden.") if (q or a) else ""}</div>')
+        mono = request.form.get("mono", "").strip()[:2500]
+        w = a2_words(mono)
+        lp = 3 if w >= 35 else (2 if w >= 20 else (1 if w >= 8 else 0))
+        cov = min(4, sum(1 for kk in topic[2] if kk in mono.lower()))
+        iss2 = a2_check(mono)
+        gp = max(0, 2 - len(iss2)) if mono else 0
+        p2 = lp + cov + gp
+        out2 = (f'<div class="gx-text"><b>Ihr Text ({w} Wörter):</b><br>{a2_highlight(mono, iss2) if mono else "—"}</div>'
+                f'<div class="gx-res">Länge: {lp} / 3 · Inhalt (Punkte auf der Karte): {cov} / 4 · Grammatik: {gp} / 2</div>{a2_issues_html(iss2)}')
+        slot = request.form.get("slot", "")
+        prop = request.form.get("prop", "").strip()[:800]
+        good_slot = plan[3][plan[4]]
+        sp = 3 if slot == str(plan[4]) else 0
+        pp = 2 if _A2_PROPOSE.search(prop) else (1 if a2_words(prop) >= 5 else 0)
+        tp = 1 if good_slot.split()[0] in prop else 0
+        p3 = sp + pp + tp
+        out3 = (f'<div class="gx-res" style="border-left:4px solid {"#27AE60" if sp else "#E74C3C"}">{"✔" if sp else "✘"} Freie Zeit für beide: <b>{h(good_slot)}</b> — {sp} / 3</div>'
+                f'<div class="gx-res">Ihr Vorschlag: {h(prop) or "—"}<br>Vorschlag formuliert: {pp} / 2 · Uhrzeit genannt: {tp} / 1</div>{a2_issues_html(a2_check(prop, 4))}')
+        tot = p1 + p2 + p3
+        pct = _gx_pct(tot, 27)
+        _gx_save("A2 Sprechen", pct, f"Teil 1: {p1}/12, Teil 2: {p2}/9, Teil 3: {p3}/6")
+        body = f"""{GX_CSS}{A2_CSS}
+        {_gx_head("A2 Sprechen — Ergebnis", f"Sie haben {tot} von 27 Punkten erreicht.")}
+        {_gx_verdict(pct)}{tinfo}
+        <div class="card"><h2>Teil 1 — Fragen zur Person — {p1} / 12</h2>{out1}</div>
+        <div class="card"><h2>Teil 2 — Über sich erzählen — {p2} / 9</h2><p style="color:var(--muted)">{h(topic[0])}</p>{out2}</div>
+        <div class="card"><h2>Teil 3 — Gemeinsam etwas planen — {p3} / 6</h2>{out3}
+          <div class="gx-text"><b>Beispiel:</b> Hast du um {h(good_slot)} Zeit? Da habe ich keinen Termin. — Ja, das passt gut. Wollen wir uns dann treffen?</div></div>
+        <p style="color:var(--muted);font-size:13px">In der echten Prüfung sprechen Sie mit einem Partner und zwei Prüfern. Hier wird Ihr Text (gesprochen oder geschrieben) automatisch bewertet.</p>
+        {_a2_end("sprechen")}"""
+        return _gx_page("A2 Sprechen — Ergebnis", body)
+    st = {"t1": _gx_pick("a2sprechen", "t1", len(A2_P1), 4), "t2": _gx_pick("a2sprechen", "t2", len(A2_P2), 1)[0],
+          "t3": _gx_pick("a2sprechen", "t3", len(A2_P3), 1)[0]}
+    st = _gx_begin("a2sprechen", st)
+    mic = lambda tid: f'<button type="button" class="btn gx-mic" data-target="{tid}" title="Sprechen">🎤</button>'
+    cards = ""
+    for k, ci in enumerate(st["t1"]):
+        word = A2_P1[ci][0]
+        cards += (f'<div class="gx-q"><h4>Karte {k + 1}: <span style="background:#FDEBD0;color:#5A3A10;padding:3px 10px;border-radius:8px">{h(word)}</span></h4>'
+                  f'<label for="q_{k}">Ihre Frage an den Partner:</label><div style="display:flex;gap:8px;align-items:center"><input type="text" id="q_{k}" name="q_{k}" maxlength="300" autocomplete="off" style="flex:1;margin:0">{mic(f"q_{k}")}</div>'
+                  f'<label for="r_{k}">Ihre Antwort auf dieselbe Frage:</label><div style="display:flex;gap:8px;align-items:center"><input type="text" id="r_{k}" name="r_{k}" maxlength="400" autocomplete="off" style="flex:1;margin:0">{mic(f"r_{k}")}</div></div>')
+    tp = A2_P2[st["t2"]]
+    pl = A2_P3[st["t3"]]
+    slots = _gx_radio("slot", [(str(j), s) for j, s in enumerate(pl[3])])
+    body = f"""{GX_CSS}{A2_CSS}
+    {_gx_head("Goethe A2 — Sprechen", "Modul Sprechen · 3 Teile · 15 Minuten. Klicken Sie auf 🎤 und sprechen Sie, klicken Sie noch einmal zum Stoppen. Sie können auch schreiben.")}
+    {_gx_switch("a2sprechen", "/a2/pruefung/sprechen")}
+    <form method="post" id="gx-form" class="gx-form">
+      {_gx_teil(1, "Fragen zur Person", "Sie bekommen vier Karten. Stellen Sie mit jedem Wort eine Frage und beantworten Sie die Frage auch selbst. Beispiel: Wohnort → Wo wohnst du? — Ich wohne in Yaoundé.")}
+      {cards}
+      {_gx_teil(2, "Über sich erzählen", "Erzählen Sie etwas über sich. Sprechen Sie zu allen vier Punkten (mindestens 35 Wörter).")}
+      <div class="gx-q"><h4>{h(tp[0])}</h4><ul style="columns:2">{''.join(f"<li>{h(x)}</li>" for x in tp[1])}</ul>
+        <div style="display:flex;gap:8px;align-items:flex-start"><textarea id="mono" name="mono" rows="6" style="flex:1" spellcheck="false"></textarea>{mic("mono")}</div></div>
+      {_gx_teil(3, "Gemeinsam etwas planen", "Sie möchten etwas mit Ihrem Partner machen. Finden Sie eine Zeit, wenn Sie beide frei sind, und machen Sie einen Vorschlag.")}
+      <div class="gx-q"><h4>{h(pl[0])}</h4>
+        <div class="gx-ads"><div class="gx-text" style="margin:0"><b>Ihr Kalender</b><br>{'<br>'.join(h(x) for x in pl[1])}</div>
+        <div class="gx-text" style="margin:0"><b>Kalender Ihres Partners</b><br>{'<br>'.join(h(x) for x in pl[2])}</div></div>
+        <p style="margin:10px 0 4px"><b>Wann haben Sie beide eine Stunde Zeit?</b></p>{slots}
+        <label for="prop">Ihr Vorschlag an den Partner (1–2 Sätze):</label>
+        <div style="display:flex;gap:8px;align-items:flex-start"><textarea id="prop" name="prop" rows="3" style="flex:1" spellcheck="false" placeholder="Hast du um … Zeit? Wollen wir …"></textarea>{mic("prop")}</div></div>
+      <button class="btn ok" type="submit" style="margin-top:16px;">Prüfung abgeben</button>
+      <a href="/a2/pruefung" class="btn ghost">Abbrechen</a>
+    </form>
+    {GX_MIC_JS}"""
+    return _gx_page("Goethe A2 — Sprechen", body)
+
+# ---- v5.6 : NEFERTI A2 (conversation au passé + entraînement à l'entretien) et SCHREIBEN-TRAINER ----
+# (question allemande, traduction française, mot-clé de relance)
+A2_NEF_Q = [
+    ("Was hast du gestern Abend gemacht?", "Qu'as-tu fait hier soir ?"),
+    ("Was hast du am Wochenende gemacht?", "Qu'as-tu fait le week-end dernier ?"),
+    ("Wohin bist du in deinem letzten Urlaub gefahren?", "Où es-tu allé(e) pendant tes dernières vacances ?"),
+    ("Was hast du heute zum Frühstück gegessen?", "Qu'as-tu mangé au petit-déjeuner aujourd'hui ?"),
+    ("Wie war deine Schulzeit? Was hast du gern gelernt?", "Comment était ta scolarité ? Qu'aimais-tu apprendre ?"),
+    ("Wann hast du angefangen, Deutsch zu lernen, und warum?", "Quand as-tu commencé l'allemand, et pourquoi ?"),
+    ("Was hast du als Kind gern gespielt?", "À quoi aimais-tu jouer enfant ?"),
+    ("Welchen Film hast du zuletzt gesehen? Wie war er?", "Quel film as-tu vu en dernier ? Comment était-il ?"),
+    ("Wie hast du deinen letzten Geburtstag gefeiert?", "Comment as-tu fêté ton dernier anniversaire ?"),
+    ("Was hast du letzte Woche eingekauft?", "Qu'as-tu acheté la semaine dernière ?"),
+    ("Erzähl mir von deinem ersten Arbeitstag oder Schultag.", "Raconte-moi ton premier jour de travail ou d'école."),
+    ("Was war dein schönstes Erlebnis in diesem Jahr?", "Quel a été ton plus beau moment cette année ?"),
+    ("Wohnst du lieber in der Stadt oder auf dem Land? Warum?", "Préfères-tu vivre en ville ou à la campagne ? Pourquoi ?"),
+    ("Was ist besser: mit dem Bus oder mit dem Taxi fahren? Warum?", "Qu'est-ce qui est mieux : le bus ou le taxi ? Pourquoi ?"),
+    ("Was würdest du machen, wenn du viel Geld hättest?", "Que ferais-tu si tu avais beaucoup d'argent ?"),
+    ("Welchen Beruf möchtest du lernen und warum?", "Quel métier veux-tu apprendre et pourquoi ?"),
+    ("Wie sieht dein normaler Tag aus?", "À quoi ressemble ta journée normale ?"),
+    ("Was machst du, wenn du krank bist?", "Que fais-tu quand tu es malade ?"),
+    ("Beschreib deine Wohnung. Was gefällt dir dort?", "Décris ton logement. Qu'est-ce qui te plaît ?"),
+    ("Was kochst du gern? Wie macht man das?", "Que cuisines-tu volontiers ? Comment on le prépare ?"),
+    ("Mit wem hast du gestern telefoniert? Worüber habt ihr gesprochen?", "Avec qui as-tu téléphoné hier ? De quoi avez-vous parlé ?"),
+    ("Was hast du letzten Monat Neues gelernt?", "Qu'as-tu appris de nouveau le mois dernier ?"),
+    ("Was ist dein Lieblingsessen und warum?", "Quel est ton plat préféré et pourquoi ?"),
+    ("Was machst du gern in deiner Freizeit, und seit wann?", "Que fais-tu de ton temps libre, et depuis quand ?"),
+]
+_A2_REACT = ["Interessant!", "Schön!", "Ach so, verstehe.", "Toll!", "Super, danke!", "Sehr gut erzählt!", "Wirklich? Das ist spannend.", "Gut gemacht!"]
+_A2_PAST_RE = re.compile(r"\b(habe|hast|hat|haben|habt|bin|bist|ist|sind|seid|war|warst|waren|hatte|hattest|hatten|konnte|musste|wollte|durfte)\b[^.!?]*\b(ge\w+[tn]|\w+(ier)t|\w+ge\w+[tn]|ver\w+[tn]|be\w+[tn]|er\w+[tn]|ent\w+[tn])\b|\b(war|warst|waren|hatte|hattest|hatten)\b", re.I)
+_A2_LINK_RE = re.compile(r"\b(weil|dass|wenn|obwohl|denn|deshalb|dann|danach|aber|und|oder|als|trotzdem)\b", re.I)
+A2_NEF_N = 8
+
+def _a2_answer_score(text, keywords=(), model=""):
+    """Note d'une réponse orale (0–100) : longueur, mots-clés attendus, liaisons, grammaire."""
+    w = a2_words(text)
+    low = text.lower()
+    issues = a2_check(text, 6)
+    s = min(40, w * 3)
+    if keywords:
+        s += min(30, 10 * sum(1 for k in keywords if k in low))
+    elif model:
+        mw = {x for x in re.findall(r"[a-zäöüß]{4,}", model.lower())}
+        s += min(30, 6 * len(mw & set(re.findall(r"[a-zäöüß]{4,}", low))))
+    else:
+        s += 20 if w >= 6 else 0
+    s += 15 if _A2_LINK_RE.search(text) else 0
+    s += max(0, 15 - 5 * len(issues))
+    return max(0, min(100, s)), issues
+
+def _a2_nef_state():
+    st = session.get("a2nef")
+    return st if isinstance(st, dict) and isinstance(st.get("order"), list) else None
+
+def _a2_interview_items(beruf):
+    job = AUSB_JOBS.get(beruf)
+    items = [(q, fr, model, kws) for q, fr, model, kws in AUSB_INTERVIEW]
+    if job:
+        items = [(q, fr, model, ()) for q, fr, model in job[7]] + items
+    return items
+
+def _a2_nef_item(st, k):
+    if st["mode"] == "interview":
+        q, fr, model, kws = _a2_interview_items(st.get("beruf", ""))[k]
+        return q, fr, model, kws
+    q, fr = A2_NEF_Q[k]
+    return q, fr, "", ()
+
+@app.route("/a2/neferti")
+@login_required
+def a2_neferti():
+    mode = "interview" if request.args.get("mode") == "interview" else "chat"
+    beruf = request.args.get("beruf", "")
+    if beruf not in AUSB_JOBS:
+        beruf = ""
+    if mode == "interview":
+        items = _a2_interview_items(beruf)
+        n_job = len(AUSB_JOBS[beruf][7]) if beruf else 0
+        first, last = n_job, n_job + 12           # « Stellen Sie sich vor » au début, « Haben Sie noch Fragen? » à la fin
+        pool = [i for i in range(len(items)) if i not in (first, last)]
+        job_q = [i for i in pool if i < n_job]
+        gen_q = [i for i in pool if i >= n_job]
+        mid = random.sample(job_q, min(2, len(job_q)))
+        mid += random.sample(gen_q, A2_NEF_N - 2 - len(mid))
+        random.shuffle(mid)
+        order = [first] + mid + [last]
+        title = "Vorstellungsgespräch" + (f" — {AUSB_JOBS[beruf][1]}" if beruf else "")
+    else:
+        order = random.sample(range(len(A2_NEF_Q)), A2_NEF_N)
+        title = "Neferti A2"
+    st = {"mode": mode, "beruf": beruf, "order": order, "i": 0, "scores": []}
+    session["a2nef"] = st
+    q, fr, _m, _k = _a2_nef_item(st, order[0])
+    jobs_opts = "".join(f'<option value="{k}"{" selected" if k == beruf else ""}>{v[0]} {h(v[1])}</option>' for k, v in AUSB_JOBS.items())
+    intro_de = ("Guten Tag! Schön, dass Sie da sind. Ich bin Frau Neferti aus der Personalabteilung. Beginnen wir." if mode == "interview"
+                else "Hallo! Heute sprechen wir über deine Vergangenheit und dein Leben. Antworte in ganzen Sätzen, gern mit weil, dass oder dann.")
+    intro_fr = ("Entretien d'embauche simulé : réponds en phrases complètes, poliment (Sie). Après chaque réponse, tu vois une réponse modèle." if mode == "interview"
+                else "Réponds au passé (Perfekt : ich habe … gemacht / ich bin … gefahren) et relie tes phrases. Neferti corrige chaque réponse.")
+    body = f"""{A2_CSS}{NEF_A2_CSS}
+    <div class="a2-hero" style="background:linear-gradient(135deg,#B83280,#FF6FA5)">
+      <h1>{'💼' if mode == 'interview' else '🤖'} {h(title)}</h1>
+      <p style="margin-top:6px;opacity:.95">{h(intro_fr)}</p>
+      <div class="nef-modes">
+        <a class="btn{' on' if mode == 'chat' else ''}" href="/a2/neferti">🗣️ Conversation A2</a>
+        <form method="get" action="/a2/neferti" style="display:flex;gap:6px;flex-wrap:wrap;margin:0">
+          <input type="hidden" name="mode" value="interview">
+          <select name="beruf" style="max-width:260px;margin:0"><option value="">💼 Entretien (général)</option>{jobs_opts}</select>
+          <button class="btn{' on' if mode == 'interview' else ''}" type="submit">Lancer l'entretien</button>
+        </form>
+      </div>
+    </div>
+    <div class="card nef2">
+      <div id="nef2-log">
+        <div class="nef2-msg bot">{h(intro_de)}</div>
+        <div class="nef2-msg bot q"><b>1/{len(order)}</b> {h(q)} {say_btn("🔊", "de", de=q, css="nef2-say")}<small>{h(fr)}</small></div>
+      </div>
+      <div id="nef2-input" class="nef2-input">
+        <textarea id="nef2-text" rows="3" placeholder="Antworte hier auf Deutsch … ou touche 🎤" spellcheck="false" maxlength="1200"></textarea>
+        <div style="display:flex;gap:8px;flex-direction:column">
+          <button type="button" class="btn gx-mic" data-target="nef2-text" title="Sprechen">🎤</button>
+          <button type="button" class="btn ok" id="nef2-send">Senden ➤</button>
+        </div>
+      </div>
+      <p style="color:var(--muted);font-size:12px;margin:8px 0 0">La correction est faite par des règles de grammaire (pas une IA) : elle trouve les fautes fréquentes de l'A2, pas toutes les fautes.</p>
+    </div>
+    {GX_MIC_JS}
+    <script>
+    (function(){{
+      var CSRF = {_json_for_script(csrf_token())};
+      var log = document.getElementById('nef2-log'), ta = document.getElementById('nef2-text'), btn = document.getElementById('nef2-send');
+      function add(cls, html){{ var d = document.createElement('div'); d.className = 'nef2-msg ' + cls; d.innerHTML = html; log.appendChild(d); d.scrollIntoView({{behavior: 'smooth', block: 'nearest'}}); return d; }}
+      function esc(s){{ var d = document.createElement('div'); d.textContent = s; return d.innerHTML; }}
+      function send(){{
+        var t = ta.value.trim(); if (!t || btn.disabled) return;
+        btn.disabled = true; add('me', esc(t)); ta.value = '';
+        fetch('/a2/neferti/msg', {{method: 'POST', credentials: 'same-origin', headers: {{'Content-Type': 'application/json', 'X-CSRF-Token': CSRF}}, body: JSON.stringify({{text: t}})}})
+          .then(function(r){{ return r.json(); }})
+          .then(function(d){{
+            btn.disabled = false;
+            if (d.error) {{ add('bot', esc(d.error)); return; }}
+            add('bot fb', d.feedback);
+            if (d.next) add('bot q', d.next);
+            if (d.done) {{ document.getElementById('nef2-input').style.display = 'none'; }}
+          }})
+          .catch(function(){{ btn.disabled = false; add('bot', 'Verbindung unterbrochen. Bitte noch einmal senden.'); }});
+      }}
+      btn.addEventListener('click', send);
+      ta.addEventListener('keydown', function(e){{ if (e.key === 'Enter' && !e.shiftKey) {{ e.preventDefault(); send(); }} }});
+    }})();
+    </script>"""
+    return page(layout(title, body, {"is_admin": session.get("is_admin")}))
+
+NEF_A2_CSS = """<style>
+.nef-modes { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; align-items: center; }
+.nef-modes .btn { background: rgba(255,255,255,.18); color: #fff; border: 2px solid rgba(255,255,255,.4); }
+.nef-modes .btn.on { background: #fff; color: #B83280; }
+.nef-modes select { background: #fff; color: #333; }
+#nef2-log { display: flex; flex-direction: column; gap: 10px; max-height: 60vh; overflow-y: auto; padding: 4px; }
+.nef2-msg { max-width: 88%; padding: 10px 14px; border-radius: 14px; line-height: 1.55; font-size: 15px; overflow-wrap: anywhere; }
+.nef2-msg.bot { background: var(--input-bg); align-self: flex-start; border-bottom-left-radius: 4px; }
+.nef2-msg.bot.q { border-left: 4px solid #FF6FA5; }
+.nef2-msg.me { background: #FF6FA5; color: #fff; align-self: flex-end; border-bottom-right-radius: 4px; }
+.nef2-msg small { display: block; color: var(--muted); font-size: 13px; margin-top: 3px; }
+.nef2-msg .chk-list li { font-size: 13px; }
+.nef2-say { border: none; background: transparent; cursor: pointer; font-size: 16px; padding: 0 4px; }
+.nef2-input { display: flex; gap: 8px; margin-top: 12px; align-items: stretch; }
+.nef2-input textarea { flex: 1; margin: 0; min-width: 0; }
+.nef2-score { font-weight: 900; color: #B83280; }
+</style>"""
+
+@app.route("/a2/neferti/msg", methods=["POST"])
+@login_required
+def a2_neferti_msg():
+    st = _a2_nef_state()
+    if not st:
+        return jsonify({"error": "La conversation a expiré. Recharge la page."})
+    if not _rate_ok("a2nef", session["user_id"], 40, 60):
+        return jsonify({"error": "Doucement 🙂 Attends quelques secondes."})
+    d = request.get_json(silent=True) or {}
+    text = str(d.get("text") or "").strip()[:1200]
+    if not text:
+        return jsonify({"error": "Écris ou dis quelque chose."})
+    k = st["order"][st["i"]]
+    q, fr, model, kws = _a2_nef_item(st, k)
+    score, issues = _a2_answer_score(text, kws, model)
+    tips = []
+    if st["mode"] == "chat" and re.search(r"\b(gestern|letzte|letzten|letztes|zuletzt|als kind|gefeiert|gemacht|gegessen|gefahren|gesehen|angefangen|telefoniert|eingekauft|erlebnis|gelernt|schulzeit|ersten)\b", q.lower()) and not _A2_PAST_RE.search(text):
+        tips.append("⏪ La question est au <b>passé</b> : réponds au Perfekt, par ex. <i>Ich habe … gemacht</i> / <i>Ich bin … gefahren</i>.")
+        score = max(0, score - 15)
+    if a2_words(text) < 6:
+        tips.append("📏 Réponse un peu courte : en A2, fais 2 ou 3 phrases (au moins 10 mots).")
+    if not _A2_LINK_RE.search(text):
+        tips.append("🔗 Relie tes idées avec <i>und, aber, weil, dann, deshalb</i>.")
+    if st["mode"] == "interview" and re.search(r"\b(du|dich|dir|dein)\b", text.lower()):
+        tips.append("🎩 En entretien, on vouvoie : <i>Sie, Ihnen, Ihr</i>.")
+    st["scores"].append(score)
+    react = random.choice(_A2_REACT) if score >= 50 else "Danke! Wir verbessern das zusammen."
+    fb = (f'<b>{h(react)}</b> <span class="nef2-score">{score}/100</span>'
+          f'<div style="margin-top:6px">{a2_highlight(text, issues)}</div>{a2_issues_html(issues)}')
+    if tips:
+        fb += "<ul class='chk-list'>" + "".join(f"<li>{t}</li>" for t in tips) + "</ul>"
+    if model:
+        fb += f'<div style="margin-top:8px"><b>💡 Réponse modèle :</b> {h(model)} {say_btn("🔊", "de", de=model, css="nef2-say")}</div>'
+    st["i"] += 1
+    out = {"feedback": fb}
+    if st["i"] >= len(st["order"]):
+        avg = int(round(sum(st["scores"]) / max(1, len(st["scores"]))))
+        src = "interview" if st["mode"] == "interview" else "neferti_a2"
+        _skill_log(session["user_id"], "Sprechen", src, avg, f"{len(st['scores'])} Antworten" + (f" · {st['beruf']}" if st.get("beruf") else ""))
+        session.pop("a2nef", None)
+        msg = ("Vielen Dank für das Gespräch! Wir melden uns bei Ihnen." if st["mode"] == "interview" else "Super, das war's für heute! Bis zum nächsten Mal.")
+        out["next"] = (f'<b>{h(msg)}</b><br>🏁 Moyenne : <span class="nef2-score">{avg}/100</span> — '
+                       f'{"très bien, continue comme ça !" if avg >= 70 else ("bien, refais une session pour progresser." if avg >= 50 else "entraîne-toi encore : relis les réponses modèles et la grammaire A2.")}'
+                       f'<div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap"><a class="btn" href="/a2/neferti{"?mode=interview&beruf=" + st["beruf"] if st["mode"] == "interview" else ""}">🔁 Nouvelle session</a>'
+                       f'<a class="btn ghost" href="/progress">📈 Progrès</a></div>')
+        out["done"] = True
+    else:
+        session["a2nef"] = st
+        nq, nfr, _m, _k = _a2_nef_item(st, st["order"][st["i"]])
+        out["next"] = f'<b>{st["i"] + 1}/{len(st["order"])}</b> {h(nq)} {say_btn("🔊", "de", de=nq, css="nef2-say")}<small>{h(nfr)}</small>'
+    session.modified = True
+    return jsonify(out)
+
+# ----------------------------- SCHREIBEN-TRAINER -----------------------------
+@app.route("/a2/schreiben", methods=["GET", "POST"])
+@login_required
+def a2_schreiben():
+    tasks = [("s1", i, t) for i, t in enumerate(A2_S1)] + [("s2", i, t) for i, t in enumerate(A2_S2)]
+    sel = request.values.get("t", "")
+    m = re.fullmatch(r"(s1|s2)_(\d+)", sel)
+    if m and int(m.group(2)) < (len(A2_S1) if m.group(1) == "s1" else len(A2_S2)):
+        kind, idx = m.group(1), int(m.group(2))
+    else:
+        kind, idx = "s1", random.randrange(len(A2_S1))
+    task = (A2_S1 if kind == "s1" else A2_S2)[idx]
+    teil = 1 if kind == "s1" else 2
+    text = request.form.get("text", "")[:2000] if request.method == "POST" else ""
+    result = ""
+    if request.method == "POST" and text.strip():
+        pts, mx, html_res = a2_score_text(text, task, teil)
+        pct = _gx_pct(pts, mx)
+        _skill_log(session["user_id"], "Schreiben", "schreiben_a2", pct, f"{kind}_{idx}")
+        col = "#27AE60" if pct >= 80 else ("#E67E22" if pct >= GX_PASS else "#E74C3C")
+        result = f"""<div class="card" style="border-left:6px solid {col}"><h2 style="margin-top:0">Note : <span style="color:{col}">{pts} / {mx}</span> ({pct} %)</h2>{html_res}</div>"""
+    opts = "".join(f'<option value="{k}_{i}"{" selected" if (k, i) == (kind, idx) else ""}>{"SMS" if k == "s1" else "E-Mail"} {i + 1} — {h(t[0][:70])}…</option>' for k, i, t in tasks)
+    li = "".join(f"<li>{h(p)}</li>" for p in task[1])
+    body = f"""{A2_CSS}{GX_CSS}
+    <div class="a2-hero" style="background:linear-gradient(135deg,#1E8449,#27AE60)">
+      <h1>✍️ Schreiben-Trainer A2</h1>
+      <p style="margin-top:6px;opacity:.95">Choisis une consigne, écris ton texte et NATHO le corrige comme à l'examen : les 3 points de la consigne, la longueur,
+      la formule d'appel et de politesse, le bon registre (du/Sie) et les fautes de grammaire fréquentes.</p>
+    </div>
+    <div class="card">
+      <form method="get" action="/a2/schreiben" style="display:flex;gap:8px;flex-wrap:wrap;margin:0 0 10px">
+        <select name="t" style="flex:1;min-width:220px;margin:0">{opts}</select><button class="btn" type="submit">Choisir</button>
+        <a class="btn ghost" href="/a2/schreiben">🎲 Au hasard</a>
+      </form>
+      <h3 style="margin:6px 0">{"Teil 1 — SMS (20–30 mots)" if teil == 1 else "Teil 2 — E-Mail (30–40 mots)"}{" · formel (Sie)" if teil == 2 and task[3] else (" · informel (du)" if teil == 2 else "")}</h3>
+      <p><b>{h(task[0])}</b></p><ul>{li}</ul>
+      <form method="post" action="/a2/schreiben?t={kind}_{idx}">
+        <input type="hidden" name="t" value="{kind}_{idx}">
+        <textarea name="text" rows="8" style="width:100%" spellcheck="false" maxlength="2000" placeholder="{'Sehr geehrte Damen und Herren, …' if teil == 2 and task[3] else 'Hallo …'}">{h(text)}</textarea>
+        <button class="btn ok" type="submit">Corriger mon texte ✔</button>
+      </form>
+    </div>
+    {result}"""
+    return page(layout("Schreiben-Trainer", body, {"is_admin": session.get("is_admin")}))
+
+# ---- v5.6 : DEUTSCH FÜR DIE AUSBILDUNG — pages ----
+# Titres masculin / féminin pour la lettre de motivation
+AUSB_TITLE = {
+    "pflege": ("Pflegefachmann", "Pflegefachfrau"), "baecker": ("Bäcker", "Bäckerin"), "tischler": ("Tischler", "Tischlerin"),
+    "mechatroniker": ("Mechatroniker", "Mechatronikerin"), "elektroniker": ("Elektroniker", "Elektronikerin"), "koch": ("Koch", "Köchin"),
+    "kfz": ("Kfz-Mechatroniker", "Kfz-Mechatronikerin"), "informatik": ("Fachinformatiker", "Fachinformatikerin"),
+    "hotel": ("Hotelfachmann", "Hotelfachfrau"), "lager": ("Fachkraft für Lagerlogistik", "Fachkraft für Lagerlogistik"),
+    "einzelhandel": ("Kaufmann im Einzelhandel", "Kauffrau im Einzelhandel"), "friseur": ("Friseur", "Friseurin"),
+}
+_AU_LANG_PH = "Französisch | Muttersprache\nEnglisch | gut"
+
+AUSB_CSS = """<style>
+.au-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px; }
+.au-job { display: block; background: var(--card-bg); border-radius: 14px; padding: 14px; text-decoration: none; color: var(--ink);
+  border-left: 5px solid #1E6F99; box-shadow: 0 4px 14px rgba(30,111,153,.10); }
+.au-job b { display: block; font-size: 16px; } .au-job span { color: var(--muted); font-size: 13px; }
+.au-ic { font-size: 28px; }
+.au-voc { width: 100%; border-collapse: collapse; }
+.au-voc td { padding: 7px 8px; border-bottom: 1px solid var(--border-light); vertical-align: middle; }
+.au-voc td:first-child { font-weight: 700; }
+.au-steps { counter-reset: st; list-style: none; padding: 0; margin: 0; }
+.au-steps li { counter-increment: st; position: relative; padding: 8px 0 8px 42px; line-height: 1.55; }
+.au-steps li::before { content: counter(st); position: absolute; left: 0; top: 8px; width: 30px; height: 30px; border-radius: 50%;
+  background: #1E6F99; color: #fff; font-weight: 900; display: flex; align-items: center; justify-content: center; }
+.au-form label { display: block; font-weight: 700; font-size: 13px; margin-top: 8px; }
+.au-form .row2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 0 12px; }
+.au-doc { background: #fff; color: #111; padding: 34px 40px; border-radius: 6px; box-shadow: 0 4px 20px rgba(0,0,0,.12);
+  font-family: Arial, Helvetica, sans-serif; font-size: 11.5pt; line-height: 1.5; margin: 14px 0; }
+.au-doc h2 { color: #111; font-size: 15pt; margin: 0 0 10px; border-bottom: 2px solid #1E6F99; padding-bottom: 4px; }
+.au-doc h3 { color: #1E6F99; font-size: 12pt; margin: 16px 0 6px; text-transform: uppercase; letter-spacing: .5px; }
+.au-doc table { width: 100%; border-collapse: collapse; }
+.au-doc td { padding: 3px 0; vertical-align: top; }
+.au-doc td:first-child { width: 34%; color: #333; padding-right: 10px; }
+.au-doc p { margin: 0 0 10px; color: #111; }
+.au-doc .sender { font-size: 10pt; color: #333; }
+@media (max-width: 600px) { .au-doc { padding: 18px 14px; font-size: 10.5pt; } }
+@media print {
+  body * { visibility: hidden !important; }
+  .au-print, .au-print * { visibility: visible !important; }
+  .au-print { position: absolute; left: 0; top: 0; width: 100%; }
+  .au-doc { box-shadow: none; margin: 0; padding: 0 6mm; border-radius: 0; }
+  .au-doc + .au-doc { break-before: page; page-break-before: always; }
+  .no-print { display: none !important; }
+}
+</style>"""
+
+@app.route("/ausbildung")
+@login_required
+def ausbildung():
+    jobs = "".join(f'<a class="au-job" href="/ausbildung/{k}"><span class="au-ic">{v[0]}</span><b>{h(v[1])}</b><span>{h(v[2])} · {h(v[3])}</span></a>'
+                   for k, v in AUSB_JOBS.items())
+    body = f"""{A2_CSS}{AUSB_CSS}
+    <div class="a2-hero" style="background:linear-gradient(135deg,#154E6E,#1E6F99,#3FA7D6)">
+      <h1>🧰 Deutsch für die Ausbildung</h1>
+      <p style="margin-top:6px;opacity:.95">Prépare ta candidature à une Ausbildung (formation professionnelle en alternance) en Allemagne :
+      le vocabulaire de ton futur métier, ta lettre de motivation et ton CV en allemand, et l'entraînement à l'entretien d'embauche.</p>
+    </div>
+    <div class="card"><h2 style="margin-top:0">1️⃣ Choisis ton métier</h2><div class="au-grid">{jobs}</div>
+      <p style="color:var(--muted);font-size:13px;margin:10px 0 0">Ton métier n'est pas dans la liste ? Le générateur de lettre et l'entretien « général » marchent pour tous les métiers.</p></div>
+    <div class="a2-grid" style="margin-top:12px">
+      <div class="a2-card" style="--c:#1E6F99"><h3>📝 Lettre de motivation + CV</h3><p>Remplis un formulaire en français ou en allemand : NATHO écrit ton Anschreiben et ton Lebenslauf au format allemand, prêts à imprimer en PDF.</p>
+        <a class="btn" style="background:#1E6F99;color:#fff" href="/ausbildung/bewerbung">Créer mes documents →</a></div>
+      <div class="a2-card" style="--c:#FF6FA5"><h3>💼 Entretien d'embauche</h3><p>Neferti joue le recruteur : 8 questions réelles d'entretien, correction de chaque réponse et réponse modèle à écouter.</p>
+        <a class="btn" style="background:#FF6FA5;color:#fff" href="/a2/neferti?mode=interview">S'entraîner →</a></div>
+    </div>
+    <div class="card" style="margin-top:12px"><h2 style="margin-top:0">🗺️ Les étapes d'une candidature à une Ausbildung</h2>
+      <ol class="au-steps">
+        <li><b>Le niveau d'allemand</b> — la plupart des entreprises demandent le <b>B1</b> (parfois B2 pour les soins). Prépare un certificat reconnu (Goethe, telc, ÖSD).</li>
+        <li><b>Trouver des offres</b> — sites de l'Agence fédérale pour l'emploi (Jobbörse), des chambres de métiers (IHK, HWK) et des entreprises elles-mêmes. Les candidatures commencent souvent 9 à 12 mois avant le début (1er août ou 1er septembre).</li>
+        <li><b>Le dossier (Bewerbungsmappe)</b> — Anschreiben (1 page), Lebenslauf (CV sans fautes, avec photo professionnelle si tu veux), diplômes traduits, certificat de langue.</li>
+        <li><b>La reconnaissance du diplôme</b> — renseigne-toi sur la reconnaissance de ton diplôme scolaire (par ex. sur le portail officiel « Anerkennung in Deutschland »).</li>
+        <li><b>L'entretien</b> — souvent en visio pour les candidats de l'étranger. Entraîne-toi aux questions classiques avec Neferti.</li>
+        <li><b>Le contrat et le visa</b> — avec le contrat d'Ausbildung signé, tu demandes le visa de formation à l'ambassade d'Allemagne. Vérifie toujours les conditions à jour sur les sites officiels.</li>
+      </ol>
+      <p style="color:var(--muted);font-size:12px;margin:8px 0 0">Ces étapes sont un résumé général : les conditions exactes (niveau, documents, visa) dépendent de l'entreprise et peuvent changer.</p>
+    </div>"""
+    return page(layout("Deutsch für die Ausbildung", body, {"is_admin": session.get("is_admin")}))
+
+@app.route("/ausbildung/<key>")
+@login_required
+def ausbildung_beruf(key):
+    if key not in AUSB_JOBS:
+        return redirect(url_for("ausbildung"))
+    ic, de, fr, dauer, desc, voc, tasks, qs, motiv = AUSB_JOBS[key]
+    rows = "".join(f'<tr><td>{h(w)}</td><td>{h(t)}</td><td style="width:46px">{say_btn("🔊", "de", de=w, css="btn ghost")}</td></tr>' for w, t in voc)
+    all_de = " … ".join(w for w, _t in voc)
+    tsk = "".join(f'<li><b>{h(a)}</b> {say_btn("🔊", "de", de=a, css="nef2-say")}<br><span style="color:var(--muted)">{h(b)}</span></li>' for a, b in tasks)
+    qa = "".join(f"""<details class="gx-q" style="margin:8px 0"><summary><b>{h(q)}</b> <span style="color:var(--muted)">— {h(qfr)}</span></summary>
+        <p style="margin:8px 0 0">💡 {h(ans)} {say_btn("🔊", "de", de=ans, css="nef2-say")}</p></details>""" for q, qfr, ans in qs)
+    keys = list(AUSB_JOBS)
+    i = keys.index(key)
+    prv, nxt = keys[i - 1], keys[(i + 1) % len(keys)]
+    body = f"""{A2_CSS}{AUSB_CSS}{GX_CSS}{NEF_A2_CSS}
+    <div class="a2-hero" style="background:linear-gradient(135deg,#154E6E,#1E6F99,#3FA7D6)">
+      <h1>{ic} {h(de)}</h1><p style="margin-top:6px;opacity:.95"><b>{h(fr)}</b> · Durée : {h(dauer)}<br>{h(desc)}</p>
+    </div>
+    <div class="card"><div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
+      <h2 style="margin:0">📚 Vocabulaire du métier</h2>{say_btn("🔊 Tout écouter", "de", de=all_de, css="btn")}</div>
+      <table class="au-voc">{rows}</table></div>
+    <div class="card"><h2 style="margin-top:0">🔧 Ce que je fais au travail</h2><ul style="line-height:1.6">{tsk}</ul></div>
+    <div class="card"><h2 style="margin-top:0">💼 Questions d'entretien pour ce métier</h2>{qa}
+      <p style="margin:10px 0 0"><b>Ta phrase de motivation :</b> {h(motiv)} {say_btn("🔊", "de", de=motiv, css="nef2-say")}</p>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
+        <a class="btn ok" href="/a2/neferti?mode=interview&beruf={key}">🎤 Simuler l'entretien</a>
+        <a class="btn" href="/ausbildung/bewerbung?beruf={key}">📝 Lettre + CV pour ce métier</a></div></div>
+    <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap">
+      <a class="btn ghost" href="/ausbildung/{prv}">← {AUSB_JOBS[prv][0]} {h(AUSB_JOBS[prv][2])}</a>
+      <a class="btn ghost" href="/ausbildung">Tous les métiers</a>
+      <a class="btn ghost" href="/ausbildung/{nxt}">{AUSB_JOBS[nxt][0]} {h(AUSB_JOBS[nxt][2])} →</a></div>"""
+    return page(layout(de, body, {"is_admin": session.get("is_admin")}))
+
+_AU_FIELDS = ["beruf", "beruf_frei", "geschlecht", "vorname", "nachname", "strasse", "ort", "land", "telefon", "email", "geburtsdatum", "geburtsort",
+              "nationalitaet", "firma", "firma_strasse", "firma_ort", "ansprechpartner", "anrede_partner", "beginn", "quelle", "schule", "abschluss",
+              "abschluss_jahr", "erfahrung", "deutsch", "sprachen", "edv", "hobbys", "staerken", "motivation"]
+
+def _au_lines(txt):
+    """« 2019–2021 | Verkäufer, Laden X » → [(période, description)]."""
+    out = []
+    for line in (txt or "").splitlines()[:8]:
+        line = line.strip()
+        if not line:
+            continue
+        if "|" in line:
+            a, b = line.split("|", 1)
+            out.append((a.strip(), b.strip()))
+        else:
+            out.append(("", line))
+    return out
+
+def _au_docs(f):
+    """Construit l'Anschreiben et le Lebenslauf (HTML échappé) à partir du formulaire."""
+    key = f.get("beruf", "")
+    fem = f.get("geschlecht") == "f"
+    if f.get("beruf_frei"):
+        titel = f["beruf_frei"]
+    elif key in AUSB_TITLE:
+        titel = AUSB_TITLE[key][1 if fem else 0]
+    else:
+        titel = "Auszubildende" if fem else "Auszubildender"
+    name = f"{f.get('vorname', '')} {f.get('nachname', '')}".strip() or "Ihr Name"
+    today = datetime.now()
+    datum = f"{f.get('ort', '').split(',')[0].strip() or 'Ort'}, {today.day}. {_DE_MONTHS[today.month - 1]} {today.year}"
+    ap = f.get("ansprechpartner", "").strip()
+    if ap and f.get("anrede_partner") == "frau":
+        anrede, empf = f"Sehr geehrte Frau {ap},", f"Frau {ap}"
+    elif ap and f.get("anrede_partner") == "herr":
+        anrede, empf = f"Sehr geehrter Herr {ap},", f"Herrn {ap}"
+    else:
+        anrede, empf = "Sehr geehrte Damen und Herren,", ""
+    beginn = f.get("beginn", "").strip()
+    quelle = f.get("quelle", "").strip()
+    firma = f.get("firma", "").strip() or "Ihr Unternehmen"
+    p1 = (f"mit großem Interesse habe ich {('auf ' + quelle) if quelle else 'von Ihrem Unternehmen'} gelesen, dass Sie "
+          f"{('ab ' + beginn + ' ') if beginn else ''}einen Ausbildungsplatz als {titel} anbieten. Hiermit bewerbe ich mich um diesen Ausbildungsplatz.")
+    schule, absch, jahr = f.get("schule", "").strip(), f.get("abschluss", "").strip(), f.get("abschluss_jahr", "").strip()
+    p2 = ""
+    if absch:
+        p2 = f"{('Im Jahr ' + jahr) if jahr else 'Zuletzt'} habe ich {('am ' + schule + ' ') if schule else ''}folgenden Abschluss erworben: {absch}. "
+    erf = _au_lines(f.get("erfahrung", ""))
+    if erf:
+        p2 += f"Danach habe ich praktische Erfahrungen gesammelt, zuletzt: {erf[-1][1]}. Dabei habe ich gelernt, zuverlässig und genau zu arbeiten."
+    motiv = f.get("motivation", "").strip() or (AUSB_JOBS[key][8] if key in AUSB_JOBS else "Ich arbeite gern im Team und möchte in diesem Beruf viel lernen.")
+    staerken = f.get("staerken", "").strip()
+    p3 = motiv + (f" Zu meinen Stärken gehören {staerken}." if staerken else "")
+    deutsch = f.get("deutsch", "").strip()
+    p4 = (f"Meine Deutschkenntnisse entsprechen dem Niveau {deutsch}, und ich lerne jeden Tag weiter, um mich schnell zu verbessern. " if deutsch
+          else "Ich lerne jeden Tag Deutsch, um mich schnell zu verbessern. ")
+    p4 += "Ich bin bereit, für die Ausbildung nach Deutschland zu kommen, und freue mich darauf, Teil Ihres Teams zu werden."
+    p5 = "Über eine Einladung zu einem persönlichen Gespräch freue ich mich sehr."
+    sender = "<br>".join(h(x) for x in [name, f.get("strasse", ""), ", ".join(y for y in [f.get("ort", ""), f.get("land", "")] if y),
+                                         ("Tel.: " + f["telefon"]) if f.get("telefon") else "", ("E-Mail: " + f["email"]) if f.get("email") else ""] if x)
+    empfaenger = "<br>".join(h(x) for x in [firma, empf, f.get("firma_strasse", ""), f.get("firma_ort", "")] if x)
+    brief = f"""<div class="au-doc"><div class="sender">{sender}</div><br><div>{empfaenger}</div>
+      <p style="text-align:right;margin-top:14px">{h(datum)}</p>
+      <p><b>Bewerbung um einen Ausbildungsplatz als {h(titel)}{(' ab ' + h(beginn)) if beginn else ''}</b></p>
+      <p>{h(anrede)}</p><p>{h(p1)}</p>{f'<p>{h(p2)}</p>' if p2 else ''}<p>{h(p3)}</p><p>{h(p4)}</p><p>{h(p5)}</p>
+      <p>Mit freundlichen Grüßen</p><p style="margin-top:28px">{h(name)}</p>
+      <p style="font-size:10pt;color:#333">Anlagen: Lebenslauf, Zeugnisse, Sprachzertifikat</p></div>"""
+    def tr(a, b):
+        return f"<tr><td>{h(a)}</td><td>{h(b)}</td></tr>" if b else ""
+    pers = (tr("Name", name) + tr("Anschrift", ", ".join(y for y in [f.get("strasse", ""), f.get("ort", ""), f.get("land", "")] if y))
+            + tr("Telefon", f.get("telefon", "")) + tr("E-Mail", f.get("email", ""))
+            + tr("Geburtsdatum, -ort", ", ".join(y for y in [f.get("geburtsdatum", ""), f.get("geburtsort", "")] if y))
+            + tr("Staatsangehörigkeit", f.get("nationalitaet", "")))
+    school = tr(jahr or "—", ", ".join(y for y in [absch, schule] if y)) if (absch or schule) else ""
+    exp = "".join(tr(a or "—", b) for a, b in erf)
+    langs = tr("Deutsch", deutsch) + "".join(tr(a or "—", b) for a, b in _au_lines(f.get("sprachen", "")))
+    cv = f"""<div class="au-doc"><h2>Lebenslauf</h2>
+      <h3>Persönliche Daten</h3><table>{pers}</table>
+      {f'<h3>Schulbildung</h3><table>{school}</table>' if school else ''}
+      {f'<h3>Praktische Erfahrung</h3><table>{exp}</table>' if exp else ''}
+      {f'<h3>Sprachkenntnisse</h3><table>{langs}</table>' if langs else ''}
+      {f'<h3>EDV-Kenntnisse</h3><p>{h(f["edv"])}</p>' if f.get("edv") else ''}
+      {f'<h3>Interessen</h3><p>{h(f["hobbys"])}</p>' if f.get("hobbys") else ''}
+      <p style="margin-top:26px">{h(datum)}</p><p style="margin-top:20px">{h(name)}</p></div>"""
+    return brief, cv
+
+@app.route("/ausbildung/bewerbung", methods=["GET", "POST"])
+@login_required
+def ausbildung_bewerbung():
+    f = {k: (request.form.get(k, "") if request.method == "POST" else request.args.get(k, ""))[:600].strip() for k in _AU_FIELDS}
+    docs = ""
+    if request.method == "POST":
+        if not (f["vorname"] and f["nachname"]):
+            flash("Indique au moins ton prénom et ton nom.", "warning")
+        else:
+            brief, cv = _au_docs(f)
+            docs = f"""<div class="card no-print" style="border-left:5px solid #27AE60">
+              <h2 style="margin-top:0">✅ Tes documents sont prêts</h2>
+              <p>Relis-les attentivement et corrige-les si besoin (une lettre sans faute est très importante en Allemagne). Puis clique sur
+              <b>Imprimer / PDF</b> et choisis « Enregistrer en PDF ». Rien n'est enregistré sur le serveur : tes données restent privées.</p>
+              <button type="button" class="btn ok" onclick="window.print()">🖨️ Imprimer / PDF</button>
+              <a class="btn ghost" href="#au-form">✏️ Modifier</a></div>
+            <div class="au-print">{brief}{cv}</div>"""
+    opt = lambda name, val, lab: f'<option value="{val}"{" selected" if f.get(name) == val else ""}>{lab}</option>'
+    jobs = opt("beruf", "", "— autre métier (écris-le ci-dessous) —") + "".join(opt("beruf", k, f"{v[0]} {h(v[1])}") for k, v in AUSB_JOBS.items())
+    def inp(name, label, ph="", typ="text"):
+        return f'<label for="au_{name}">{label}</label><input type="{typ}" id="au_{name}" name="{name}" value="{h(f.get(name, ""), quote=True)}" placeholder="{h(ph, quote=True)}" maxlength="200" autocomplete="off">'
+    def ta(name, label, ph):
+        return f'<label for="au_{name}">{label}</label><textarea id="au_{name}" name="{name}" rows="3" placeholder="{h(ph, quote=True)}" maxlength="600">{h(f.get(name, ""))}</textarea>'
+    body = f"""{A2_CSS}{AUSB_CSS}
+    <div class="a2-hero no-print" style="background:linear-gradient(135deg,#154E6E,#1E6F99,#3FA7D6)">
+      <h1>📝 Anschreiben + Lebenslauf</h1>
+      <p style="margin-top:6px;opacity:.95">Remplis ce formulaire (de préférence en allemand pour les champs libres). NATHO rédige ta lettre de motivation
+      et ton CV selon les usages allemands. C'est une base solide : relis et personnalise toujours avant d'envoyer.</p>
+    </div>
+    {docs}
+    <form method="post" action="/ausbildung/bewerbung" class="card au-form no-print" id="au-form">
+      <h2 style="margin-top:0">🎯 Le poste</h2>
+      <div class="row2"><div><label for="au_beruf">Métier</label><select id="au_beruf" name="beruf">{jobs}</select></div>
+        {'<div>' + inp("beruf_frei", "Autre métier (en allemand)", "z. B. Maler und Lackierer") + '</div>'}</div>
+      <div class="row2"><div><label for="au_geschlecht">Je suis</label><select id="au_geschlecht" name="geschlecht">{opt("geschlecht", "m", "un homme")}{opt("geschlecht", "f", "une femme")}</select></div>
+        <div>{inp("beginn", "Début de l'Ausbildung", "1. September 2027")}</div></div>
+      <div class="row2"><div>{inp("firma", "Entreprise", "Muster GmbH")}</div><div>{inp("quelle", "Où as-tu vu l'offre ?", "Ihrer Website / der Jobbörse der Bundesagentur für Arbeit")}</div></div>
+      <div class="row2"><div>{inp("firma_strasse", "Adresse de l'entreprise", "Hauptstraße 1")}</div><div>{inp("firma_ort", "Code postal + ville", "10115 Berlin")}</div></div>
+      <div class="row2"><div><label for="au_anrede_partner">Contact</label><select id="au_anrede_partner" name="anrede_partner">{opt("anrede_partner", "", "inconnu")}{opt("anrede_partner", "frau", "Madame (Frau)")}{opt("anrede_partner", "herr", "Monsieur (Herr)")}</select></div>
+        <div>{inp("ansprechpartner", "Nom du contact", "Müller")}</div></div>
+      <h2>👤 Moi</h2>
+      <div class="row2"><div>{inp("vorname", "Prénom *")}</div><div>{inp("nachname", "Nom *")}</div></div>
+      <div class="row2"><div>{inp("strasse", "Adresse", "Quartier Bastos, BP 1234")}</div><div>{inp("ort", "Ville", "Yaoundé")}</div></div>
+      <div class="row2"><div>{inp("land", "Pays", "Kamerun")}</div><div>{inp("nationalitaet", "Nationalité (en allemand)", "kamerunisch")}</div></div>
+      <div class="row2"><div>{inp("telefon", "Téléphone", "+237 6xx xx xx xx", "tel")}</div><div>{inp("email", "E-mail", "", "email")}</div></div>
+      <div class="row2"><div>{inp("geburtsdatum", "Date de naissance", "12.03.1999")}</div><div>{inp("geburtsort", "Lieu de naissance", "Douala")}</div></div>
+      <h2>🎓 Parcours</h2>
+      <div class="row2"><div>{inp("abschluss", "Diplôme (en allemand)", "Abitur (Baccalauréat, Serie D)")}</div><div>{inp("abschluss_jahr", "Année", "2018")}</div></div>
+      {inp("schule", "École / lycée", "Lycée Général Leclerc, Yaoundé")}
+      {ta("erfahrung", "Expériences (une par ligne : période | description)", "2019–2021 | Verkäufer in einem Lebensmittelgeschäft, Yaoundé")}
+      <div class="row2"><div>{inp("deutsch", "Niveau d'allemand", "A2 (Goethe-Zertifikat A1 bestanden)")}</div><div>{inp("staerken", "Tes qualités (en allemand)", "Zuverlässigkeit, Teamfähigkeit und Pünktlichkeit")}</div></div>
+      {ta("sprachen", "Autres langues (une par ligne : langue | niveau)", _AU_LANG_PH)}
+      <div class="row2"><div>{inp("edv", "Informatique", "MS Office, Internet")}</div><div>{inp("hobbys", "Centres d'intérêt", "Fußball, Kochen, Lesen")}</div></div>
+      {ta("motivation", "Ta motivation en 1–2 phrases allemandes (sinon NATHO en propose une)", "Ich arbeite gern mit meinen Händen …")}
+      <button class="btn ok" type="submit" style="margin-top:14px">✨ Générer ma lettre et mon CV</button>
+    </form>"""
+    return page(layout("Bewerbung", body, {"is_admin": session.get("is_admin")}))
+
+# ---- v5.6 : MON PARCOURS — Lernbericht imprimable (PDF) ----
+PARCOURS_CSS = """<style>
+.lb-doc { background: #fff; color: #1a1a1a; max-width: 820px; margin: 0 auto 16px; padding: 34px 40px; border-radius: 8px;
+  box-shadow: 0 6px 24px rgba(0,0,0,.12); font-family: Arial, Helvetica, sans-serif; font-size: 11pt; line-height: 1.45; }
+.lb-doc * { color: #1a1a1a; }
+.lb-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; border-bottom: 3px solid #5B2DB0; padding-bottom: 10px; }
+.lb-head h1 { font-size: 20pt; margin: 0; color: #5B2DB0 !important; }
+.lb-logo { font-weight: 900; font-size: 14pt; color: #5B2DB0 !important; text-align: right; }
+.lb-doc h2 { font-size: 12.5pt; margin: 18px 0 6px; color: #5B2DB0 !important; text-transform: uppercase; letter-spacing: .4px; }
+.lb-doc h2 small, .lb-fr { font-weight: 400; text-transform: none; letter-spacing: 0; color: #666 !important; font-size: 9.5pt; }
+.lb-doc table { width: 100%; border-collapse: collapse; margin: 4px 0; }
+.lb-doc th, .lb-doc td { border-bottom: 1px solid #ddd; padding: 5px 6px; text-align: left; font-size: 10.5pt; }
+.lb-doc th { background: #F3EEFF; font-weight: 700; }
+.lb-note { border: 1px solid #E0D4FF; background: #FAF7FF; border-radius: 6px; padding: 8px 12px; font-size: 9.5pt; margin-top: 10px; }
+.lb-kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 10px; }
+.lb-kpi { border: 1px solid #E0D4FF; border-radius: 6px; padding: 8px; text-align: center; }
+.lb-kpi b { display: block; font-size: 16pt; color: #5B2DB0 !important; }
+.lb-kpi span { font-size: 9pt; color: #555 !important; }
+.lb-chart svg { width: 100%; height: auto; }
+.lb-foot { margin-top: 18px; border-top: 1px solid #ccc; padding-top: 8px; font-size: 9pt; color: #555 !important; display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+@media (max-width: 640px) { .lb-doc { padding: 18px 14px; } .lb-kpis { grid-template-columns: repeat(2, 1fr); } .lb-head { flex-direction: column; } .lb-logo { text-align: left; } }
+@media print {
+  body * { visibility: hidden !important; }
+  .lb-print, .lb-print * { visibility: visible !important; }
+  .lb-print { position: absolute; left: 0; top: 0; width: 100%; }
+  .lb-doc { box-shadow: none; border-radius: 0; margin: 0; max-width: none; padding: 0 4mm; }
+  .no-print { display: none !important; }
+  .lb-doc h2 { break-after: avoid; } .lb-doc table, .lb-kpis { break-inside: avoid; }
+}
+</style>"""
+_A2_MODS = ["Hören", "Lesen", "Schreiben", "Sprechen"]
+
+def _parcours_data(uid):
+    db = get_db()
+    _skill_tables(db)
+    exams = {"A1": {}, "A2": {}}
+    chart = {"A1": [], "A2": []}
+    for r in db.execute("SELECT result_json, taken_at FROM goethe_exam WHERE user_id=? ORDER BY id", (uid,)).fetchall():
+        try:
+            d = json.loads(r["result_json"])
+            pct, mod = int(d.get("pct", d.get("score", 0))), str(d.get("module", ""))
+        except Exception:
+            continue
+        if d.get("total") != GX_PASS:
+            continue
+        lvl = "A2" if mod.startswith("A2 ") else "A1"
+        name = mod[3:] if lvl == "A2" else mod
+        if name not in _A2_MODS:
+            continue
+        e = exams[lvl].setdefault(name, {"n": 0, "best": 0, "last": 0})
+        e["n"] += 1
+        e["best"] = max(e["best"], pct)
+        e["last"] = pct
+        chart[lvl].append({"mod": name, "pct": pct, "date": str(r["taken_at"] or "")[:16], "auto": bool(d.get("auto"))})
+    train = {}
+    gram = set()
+    days = set()
+    for l in db.execute("SELECT skill, source, score, detail, created_at FROM skill_log WHERE user_id=? ORDER BY id", (uid,)).fetchall():
+        days.add(str(l["created_at"] or "")[:10])
+        if l["source"] in ("goethe", "hx"):
+            continue
+        t = train.setdefault(l["skill"], [])
+        t.append(int(l["score"]))
+        if l["source"] == "grammatik":
+            gram.add(str(l["detail"] or ""))
+    for r in db.execute("SELECT updated_at FROM progress WHERE user_id=? AND (completed=1 OR listened=1)", (uid,)).fetchall():
+        days.add(str(r[0] or "")[:10])
+    for lvl in chart:
+        for e in chart[lvl]:
+            days.add(e["date"][:10])
+    days.discard("")
+    n_lessons = db.execute("SELECT COUNT(*) FROM lessons").fetchone()[0]
+    done = db.execute("SELECT COUNT(*) FROM progress WHERE user_id=? AND completed=1", (uid,)).fetchone()[0]
+    u = db.execute("SELECT name, created_at FROM users WHERE id=?", (uid,)).fetchone()
+    since30 = (datetime.utcnow().date() - timedelta(days=30)).isoformat()
+    return {"exams": exams, "chart": chart, "train": train, "gram": gram, "days": sorted(days), "active30": sum(1 for d in days if d >= since30),
+            "lessons": (done, n_lessons), "name": (u["name"] if u else ""), "since": str((u["created_at"] if u else "") or "")[:10]}
+
+def _de_date(iso):
+    try:
+        d = datetime.strptime(iso[:10], "%Y-%m-%d")
+        return f"{d.day:02d}.{d.month:02d}.{d.year}"
+    except Exception:
+        return "—"
+
+def _a2_progress_card(uid):
+    """Petite carte sur la page « Progrès » : résultats de l'examen blanc A2 + lien vers le rapport."""
+    try:
+        ex = _parcours_data(uid)["exams"]["A2"]
+    except Exception:
+        return ""
+    cells = "".join(f'<span class="pg-chip" style="background:#EDE4FF;color:#3B1D80">{m} : {ex[m]["last"]} % (meilleur {ex[m]["best"]} %)</span>' if m in ex
+                    else f'<span class="pg-chip" style="background:#F1F1F1;color:#666">{m} : —</span>' for m in _A2_MODS)
+    return (f'<div class="card" style="border-left:5px solid #7B4BD6;margin-bottom:14px"><h2 style="margin-top:0">🚀 Examen blanc Goethe A2</h2>'
+            f'<div style="display:flex;gap:6px;flex-wrap:wrap">{cells}</div>'
+            f'<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><a class="btn a2-btn" href="/a2/pruefung">Passer un module A2</a>'
+            f'<a class="btn ghost" href="/parcours">📄 Mon parcours (rapport PDF)</a></div></div>')
+
+@app.route("/parcours")
+@login_required
+def parcours():
+    uid = session["user_id"]
+    d = _parcours_data(uid)
+    niv = _user_niveau(uid)
+    today = datetime.now()
+    rid = hashlib.sha256(f"{uid}|{today:%Y%m%d}|{app.secret_key}".encode()).hexdigest()[:8].upper()
+    def exam_rows(lvl):
+        ex = d["exams"][lvl]
+        rows = ""
+        for m in _A2_MODS:
+            e = ex.get(m)
+            if e:
+                st = "bestanden" if e["best"] >= GX_PASS else "noch nicht bestanden"
+                rows += f"<tr><td>{m}</td><td>{e['n']}</td><td>{e['last']} %</td><td><b>{e['best']} %</b></td><td>{st}</td></tr>"
+            else:
+                rows += f"<tr><td>{m}</td><td>0</td><td>—</td><td>—</td><td>noch nicht geübt</td></tr>"
+        return rows
+    skill_de = {"Hören": "Hören", "Lesen": "Lesen", "Schreiben": "Schreiben", "Sprechen": "Sprechen", "Grammatik": "Grammatik"}
+    trows = ""
+    for sk in ["Hören", "Lesen", "Schreiben", "Sprechen", "Grammatik"]:
+        v = d["train"].get(sk, [])
+        if v:
+            trows += f"<tr><td>{skill_de[sk]}</td><td>{len(v)}</td><td>{int(round(sum(v) / len(v)))} %</td><td>{int(round(sum(v[-10:]) / len(v[-10:])))} %</td></tr>"
+    trows = trows or '<tr><td colspan="4">Noch keine Übungen gespeichert.</td></tr>'
+    done, tot = d["lessons"]
+    n_ex = sum(e["n"] for lvl in d["exams"] for e in d["exams"][lvl].values())
+    gram_n = len(d["gram"] & {c["key"] for c in A2_GRAMMAR})
+    first_day = d["days"][0] if d["days"] else d["since"]
+    charts = ""
+    for lvl in ("A1", "A2"):
+        if len(d["chart"][lvl]) >= 2:
+            charts += f'<p style="margin:8px 0 2px"><b>Modellprüfungen {lvl}</b> <span class="lb-fr">(Entwicklung der Ergebnisse in %)</span></p><div class="lb-chart">{_svg_chart(d["chart"][lvl])}</div>'
+    cur = "A2 (in Vorbereitung)" if niv == "A2" else "A1"
+    body = f"""{PARCOURS_CSS}{A2_CSS}
+    <div class="a2-hero no-print"><h1>📄 Mon parcours — Lernbericht</h1>
+      <p style="margin-top:6px;opacity:.95">Ton rapport d'apprentissage en allemand, généré à partir de ton activité réelle dans NATHO. Tu peux l'imprimer ou
+      l'enregistrer en PDF pour le joindre à une candidature. Il indique clairement que ce n'est <b>pas</b> un certificat officiel.</p></div>
+    <div class="card no-print">
+      <label for="lb-cert"><b>Tes certificats officiels (facultatif)</b> — par ex. « Goethe-Zertifikat A1, bestanden im November 2026 »</label>
+      <input type="text" id="lb-cert" maxlength="160" placeholder="Goethe-Zertifikat A1 (bestanden, 11/2026)" autocomplete="off">
+      <label for="lb-goal"><b>Ton objectif (facultatif)</b></label>
+      <input type="text" id="lb-goal" maxlength="160" placeholder="Ausbildung als Mechatroniker ab September 2027" autocomplete="off">
+      <p style="color:var(--muted);font-size:12px;margin:6px 0">Ces deux lignes apparaissent dans le rapport comme « Angabe des Lernenden » (déclaration de l'apprenant). Elles ne sont pas enregistrées.</p>
+      <button type="button" class="btn ok" onclick="window.print()">🖨️ Imprimer / Enregistrer en PDF</button>
+    </div>
+    <div class="lb-print"><div class="lb-doc">
+      <div class="lb-head"><div><h1>Lernbericht Deutsch</h1><div class="lb-fr">Rapport d'apprentissage de l'allemand</div></div>
+        <div class="lb-logo">NATHO<br><span class="lb-fr">Deutsch-Lernplattform</span></div></div>
+      <h2>Persönliche Angaben <small>· Informations</small></h2>
+      <table>
+        <tr><td style="width:38%">Name</td><td><b>{h(d["name"])}</b></td></tr>
+        <tr><td>Lernzeitraum mit NATHO</td><td>{_de_date(first_day)} – {today.day:02d}.{today.month:02d}.{today.year}</td></tr>
+        <tr><td>Aktuelles Lernniveau in NATHO</td><td>{cur}</td></tr>
+        <tr id="lb-cert-row" style="display:none"><td>Offizielle Zertifikate <span class="lb-fr">(Angabe des Lernenden)</span></td><td id="lb-cert-out"></td></tr>
+        <tr id="lb-goal-row" style="display:none"><td>Ziel <span class="lb-fr">(Angabe des Lernenden)</span></td><td id="lb-goal-out"></td></tr>
+      </table>
+      <div class="lb-kpis">
+        <div class="lb-kpi"><b>{len(d["days"])}</b><span>Lerntage insgesamt</span></div>
+        <div class="lb-kpi"><b>{d["active30"]}</b><span>aktive Tage (30 Tage)</span></div>
+        <div class="lb-kpi"><b>{n_ex}</b><span>Modellprüfungen</span></div>
+        <div class="lb-kpi"><b>{done}/{tot}</b><span>Lektionen A1</span></div>
+      </div>
+      <h2>Modellprüfungen Goethe-Zertifikat A1 <small>· Examens blancs A1</small></h2>
+      <table><tr><th>Modul</th><th>Versuche</th><th>Letztes</th><th>Bestes</th><th>Status (ab {GX_PASS} %)</th></tr>{exam_rows("A1")}</table>
+      <h2>Modellprüfungen Goethe-Zertifikat A2 <small>· Examens blancs A2</small></h2>
+      <table><tr><th>Modul</th><th>Versuche</th><th>Letztes</th><th>Bestes</th><th>Status (ab {GX_PASS} %)</th></tr>{exam_rows("A2")}</table>
+      {charts}
+      <h2>Übungen <small>· Entraînements</small></h2>
+      <table><tr><th>Fertigkeit</th><th>Übungen</th><th>Durchschnitt</th><th>Letzte 10</th></tr>{trows}</table>
+      <p style="margin:6px 0 0">Grammatik A2: {gram_n} von {len(A2_GRAMMAR)} Kapiteln bearbeitet.</p>
+      <div class="lb-note"><b>Hinweis:</b> Dieser Bericht wurde automatisch von der Lernplattform NATHO aus den Lernaktivitäten des Lernenden erstellt.
+        Er ist <b>kein offizielles Sprachzertifikat</b> und ersetzt keine Prüfung eines anerkannten Instituts (z. B. Goethe-Institut, telc, ÖSD).
+        Die Modellprüfungen folgen dem Format des Goethe-Zertifikats; Schreiben und Sprechen werden automatisch bewertet.
+        <br><span class="lb-fr">Ce rapport n'est pas un certificat officiel : il résume l'activité d'apprentissage enregistrée dans NATHO.</span></div>
+      <div class="lb-foot"><span>Erstellt am {today.day:02d}.{today.month:02d}.{today.year}</span><span>Bericht-Nr. {rid}</span><span>NATHO — Lernbericht</span></div>
+    </div></div>
+    <script>
+    (function(){{
+      function bind(inp, row, out){{
+        var i = document.getElementById(inp), r = document.getElementById(row), o = document.getElementById(out);
+        if (!i) return;
+        function up(){{ var v = i.value.trim(); o.textContent = v; r.style.display = v ? '' : 'none'; }}
+        i.addEventListener('input', up); up();
+      }}
+      bind('lb-cert', 'lb-cert-row', 'lb-cert-out');
+      bind('lb-goal', 'lb-goal-row', 'lb-goal-out');
+    }})();
+    </script>"""
+    return page(layout("Mon parcours", body, {"is_admin": session.get("is_admin")}))
 
 # ---------------------------------------------------------
 # LANCEMENT
