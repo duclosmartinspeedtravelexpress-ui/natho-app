@@ -6234,9 +6234,21 @@ NEFERTI_JS = r"""
     u.volume = 1;
     synth.speak(u);
   }
-  var nefAudio = null, nefTok = 0, serverFails = 0;
+  var nefAudio = null, nefTok = 0, serverFails = 0, pendingSay = null, gestureArmed = false;
+  function waitGesture(text) {
+    pendingSay = text;
+    if (gestureArmed) return;
+    gestureArmed = true;
+    function go() {
+      gestureArmed = false;
+      ['pointerdown', 'touchend', 'keydown'].forEach(function(ev){ document.removeEventListener(ev, go, true); });
+      var t = pendingSay; pendingSay = null;
+      if (t) setTimeout(function(){ window.NefertiSay(t); }, 0);
+    }
+    ['pointerdown', 'touchend', 'keydown'].forEach(function(ev){ document.addEventListener(ev, go, true); });
+  }
   window.NefertiStop = function() {
-    nefTok++;
+    nefTok++; pendingSay = null;
     try { if (nefAudio) nefAudio.pause(); } catch(e){}
     try { if (synth) synth.cancel(); } catch(e){}
   };
@@ -6253,7 +6265,10 @@ NEFERTI_JS = r"""
     nefAudio.src = '/tts-neferti?text=' + encodeURIComponent(String(text).slice(0, 400));
     var p;
     try { p = nefAudio.play(); } catch(e) { fallback(); return; }
-    if (p && p.catch) p.catch(function() { fallback(); });
+    if (p && p.catch) p.catch(function(e) {
+      // page ouverte sans toucher l'écran : le navigateur interdit le son → Neferti parle au premier toucher
+      if (e && e.name === 'NotAllowedError') { done = true; waitGesture(text); } else fallback();
+    });
     setTimeout(fallback, 8000);   // serveur trop lent : la voix du téléphone prend le relais
   };
   document.addEventListener('natho:nav', function(){ try { window.NefertiStop(); } catch(e){} });
@@ -8421,7 +8436,10 @@ def neferti():
       var exEl = document.getElementById('neferti-example');
       var lastDe = @@J_DE@@;
       chatEl.scrollTop = chatEl.scrollHeight;
-      if (window.NefertiSay) window.NefertiSay(lastDe);
+      (function sayWhenReady(n){
+        if (window.NefertiSay) { window.NefertiSay(lastDe); return; }
+        if (n < 50) setTimeout(function(){ sayWhenReady(n + 1); }, 100);
+      })(0);
 
       if (!(window.SpeechRecognition || window.webkitSpeechRecognition)) {
         statusEl.textContent = "⚠️ La reconnaissance vocale n'est pas supportée sur ce navigateur. Utilise Chrome ou Edge, ou tape ta réponse en bas.";
