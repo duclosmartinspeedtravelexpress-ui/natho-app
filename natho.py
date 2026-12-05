@@ -6101,9 +6101,11 @@ AUDIO_JS = r"""
       if (window.syncThemeButtons) window.syncThemeButtons();
       if (window.closeMobileMenu) window.closeMobileMenu();
       document.title = doc.title;
-      if (push) history.pushState({}, '', res.url || url);
+      var hsh = String(url).indexOf('#') >= 0 ? String(url).slice(String(url).indexOf('#')) : '';
+      if (push) history.pushState({}, '', (res.url || url).split('#')[0] + hsh);
       runScripts(oldC);
-      window.scrollTo(0, 0);
+      var tgt = null; try { tgt = hsh.length > 1 ? document.getElementById(decodeURIComponent(hsh.slice(1))) : null; } catch (e) {}
+      if (tgt) tgt.scrollIntoView(); else window.scrollTo(0, 0);
     } catch (err) {
       window.location.href = url;
     }
@@ -19742,6 +19744,7 @@ def compte():
         <button class="btn" type="submit">Changer</button>
       </form>
     </div>
+    {_nom_card()}
     {_np_photo_card()}
     {delete_card}
     """
@@ -25139,6 +25142,7 @@ def projet_allemagne():
       <h1><span class="pa-flag"></span>Mon projet Allemagne</h1>
       <p style="margin-top:8px;opacity:.95">Prépare toi-même ta candidature à une Ausbildung : ton métier, les offres officielles publiées par les entreprises
       allemandes, tes documents, ton calendrier, le suivi de tes candidatures et les phrases B1/B2 pour écrire, téléphoner et passer l'entretien.</p>
+      <a class="btn no-print" href="/projet-allemagne/guide" style="margin-top:14px;background:#FFCE00;color:#0B2545;font-weight:800;border:0">❓ Comment ça marche ? Le guide pas à pas</a>
       <div class="pa-nav no-print"><a href="#projet">1 · Mon projet</a><a href="#offres">2 · Offres officielles</a><a href="#metiers">3 · Métiers</a>
         <a href="#docs">4 · Documents</a><a href="#calendrier">5 · Calendrier</a><a href="#suivi">6 · Candidatures</a><a href="#outils">7 · B1/B2</a><a href="#regles">8 · Règles</a></div>
     </div>
@@ -25529,9 +25533,10 @@ def _qz_pick(level, uid_list):
         old = [i for i in ids if i in seen and i not in chosen]
         random.shuffle(fresh); random.shuffle(old)
         chosen += (fresh + old)[:n]
-    rest = [i for i in bank if i not in chosen]
+    taken = set(chosen)
+    rest = [i for i in bank if i not in taken and bank[i]["kind"] in ("qcm", "click")]
     random.shuffle(rest)
-    rest = [i for i in rest if bank[i]["kind"] in ("qcm", "click")]
+    rest = [i for i in rest if i not in seen] + [i for i in rest if i in seen]     # d'abord les questions jamais vues
     chosen += rest[:QZ_N - len(chosen)]
     chosen = chosen[:QZ_N]
     # mélange, en gardant une question orale « parle de toi » vers le début
@@ -27193,6 +27198,185 @@ def _qz_progress_card(uid, level):
       <div style="display:flex;gap:6px;align-items:flex-end;height:120px;padding:6px 4px;background:var(--input-bg);border-radius:12px">{bars}</div>
       <div style="overflow-x:auto;margin-top:12px"><table><thead><tr><th>Date</th><th>Partie</th><th>Points</th><th>Justes</th><th>Rang</th><th></th></tr></thead><tbody>{hist}</tbody></table></div>
       <a class="btn" href="{base}" style="margin-top:10px">▶ Jouer au quiz {level}</a></div>"""
+
+# =====================================================================
+# === v5.6 : MON COMPTE — modifier le prénom visible par tous ===
+# Le prénom est vu par les autres Nathoniens (connectés, recherche, défis, quiz). Le nom de famille reste privé.
+# =====================================================================
+NOM_RESERVES = {"admin", "administrateur", "administrator", "natho", "nathodeutsch", "neferti", "nefertiti", "support", "moderateur",
+                "moderator", "equipe", "team", "staff", "officiel", "service", "root", "systeme", "system"}
+_NOM_RE = re.compile(r"[A-Za-zÀ-ÖØ-öø-ÿ]+(?:['’-][A-Za-zÀ-ÖØ-öø-ÿ]+)*")
+_NOM_FAM_RE = re.compile(r"[A-Za-zÀ-ÖØ-öø-ÿ]+(?:['’ -][A-Za-zÀ-ÖØ-öø-ÿ]+)*")
+
+def _nom_fold(s):
+    return re.sub(r"[^a-z]", "", unicodedata.normalize("NFKD", s).encode("ascii", "ignore").decode().lower())
+
+def _nom_card():
+    u = get_db().execute("SELECT name FROM users WHERE id=?", (session["user_id"],)).fetchone()
+    parts = ((u["name"] if u else "") or "").strip().split(" ", 1)
+    prenom, nom = parts[0], (parts[1] if len(parts) > 1 else "")
+    return f"""
+    <div class="card" id="nom-card">
+      <h2>Mon prénom visible ✏️</h2>
+      <p style="color:var(--muted);margin-top:0">Ton <b>prénom</b> est vu par les autres Nathoniens : liste des connectés, recherche, défis et classements du quiz.
+      Ton <b>nom de famille</b> reste privé (il n'apparaît que sur tes documents, comme le rapport « Mon parcours »).</p>
+      <form method="post" action="{url_for('compte_nom')}">
+        <label for="nom-prenom">Prénom visible par tous *</label>
+        <input id="nom-prenom" name="prenom" required maxlength="20" value="{h(prenom, quote=True)}" autocomplete="given-name" placeholder="Ex. : Davy, Jean-Paul">
+        <label for="nom-nom">Nom de famille (privé, facultatif)</label>
+        <input id="nom-nom" name="nom" maxlength="40" value="{h(nom, quote=True)}" autocomplete="family-name" placeholder="Ex. : Kamga">
+        <p style="color:var(--muted);font-size:13px;margin:4px 0 10px">Lettres seulement (accents, trait d'union et apostrophe acceptés). Pour un prénom composé, utilise
+        un trait d'union : « Jean-Paul ». 5 changements par jour au maximum.</p>
+        <button class="btn" type="submit">Enregistrer</button>
+      </form>
+    </div>"""
+
+@app.route("/compte/nom", methods=["POST"])
+@login_required
+def compte_nom():
+    uid = session["user_id"]
+    prenom = re.sub(r"\s+", " ", request.form.get("prenom", "")).strip()
+    nom = re.sub(r"\s+", " ", request.form.get("nom", "")).strip()
+    if not prenom:
+        flash("Écris ton prénom.", "danger")
+    elif not (2 <= len(prenom) <= 20) or not _NOM_RE.fullmatch(prenom):
+        flash("Prénom non valide : 2 à 20 lettres, sans espace ni chiffre (trait d'union accepté : Jean-Paul).", "danger")
+    elif nom and (len(nom) > 40 or not _NOM_FAM_RE.fullmatch(nom)):
+        flash("Nom de famille non valide : lettres seulement, 40 caractères au maximum.", "danger")
+    elif _nom_fold(prenom) in NOM_RESERVES:
+        flash("Ce prénom est réservé à NATHO. Choisis ton vrai prénom.", "danger")
+    elif not _rate_ok("compte_nom", uid, 5, 86400):
+        flash("Tu as déjà changé ton prénom 5 fois aujourd'hui. Réessaie demain.", "warning")
+    else:
+        prenom = prenom[0].upper() + prenom[1:]
+        full = (prenom + (" " + nom if nom else ""))[:60]
+        db = get_db()
+        db.execute("UPDATE users SET name=? WHERE id=?", (full, uid))
+        db.commit()
+        session["user_name"] = full
+        flash(f"C'est fait ! Les autres Nathoniens te voient maintenant sous le prénom « {prenom} ».", "success")
+    return redirect(url_for("compte") + "#nom-card")
+
+# =====================================================================
+# === v5.6 : MON PROJET ALLEMAGNE — « Comment ça marche ? » (guide pas à pas) ===
+# Même accès que la page privée : les autres élèves voient « À venir ».
+# =====================================================================
+def _pag_step(n, title, html):
+    return f'<div class="pag-step"><div class="pag-n">{n}</div><div class="pag-c"><h3>{title}</h3>{html}</div></div>'
+
+def _pag_go(anchor, label):
+    return f'<a class="btn ghost pag-go" href="/projet-allemagne#{anchor}">{label} →</a>'
+
+PAG_CSS = """<style>
+.pag-toc { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 8px; margin-top: 14px; }
+.pag-toc a { background: rgba(255,255,255,.14); color: #fff; padding: 9px 12px; border-radius: 12px; font-size: 14px; font-weight: 700; text-decoration: none; }
+.pag-toc a:hover { background: rgba(255,255,255,.28); }
+.pag-sec { scroll-margin-top: 80px; }
+.pag-sec > h2 { margin-top: 0; }
+.pag-step { display: flex; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--border-light); }
+.pag-step:last-child { border-bottom: 0; }
+.pag-n { flex: none; width: 30px; height: 30px; border-radius: 50%; background: #1E6F99; color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 800; }
+.pag-c { min-width: 0; flex: 1; } .pag-c h3 { margin: 3px 0 4px; font-size: 16px; } .pag-c p, .pag-c li { line-height: 1.55; font-size: 15px; } .pag-c p { margin: 4px 0; }
+.pag-c ul { margin: 4px 0; padding-left: 20px; }
+.pag-de { background: var(--input-bg); border-radius: 10px; padding: 8px 12px; margin: 6px 0; font-size: 14px; line-height: 1.6; }
+.pag-de b { color: #1E6F99; }
+.pag-go { margin-top: 8px; font-size: 13px; padding: 6px 12px; }
+.pag-tip { border-left: 4px solid #27AE60; background: var(--input-bg); border-radius: 10px; padding: 10px 12px; margin: 8px 0; font-size: 14px; line-height: 1.55; }
+.pag-warn { border-left-color: #C0392B; }
+</style>"""
+
+@app.route("/projet-allemagne/guide")
+@login_required
+def pa_guide():
+    if not _pa_has_access(session["user_id"]):
+        return page(layout("Mon projet Allemagne", _pa_soon_page(), {"is_admin": session.get("is_admin")}))
+    st = "".join(f'<li><span class="pa-badge" style="background:{c}">{h(lab)}</span> {h(t)}</li>' for (k, lab, c), t in zip(_PA_STATUTS, (
+        "tu as repéré l'offre mais pas encore envoyé ta candidature ;",
+        "candidature envoyée, tu attends la réponse ;",
+        "l'entreprise t'invite à un test en ligne ou à un entretien ;",
+        "tu as reçu une promesse ou le contrat d'Ausbildung : bravo !",
+        "réponse négative : ne te décourage pas, garde l'offre pour t'en souvenir.")))
+    sections = [
+        ("ensemble", "🧭 Le chemin complet en 9 étapes", "".join([
+            _pag_step(1, "Choisir ton métier", "<p>Dans « 1 · Mon projet », choisis 1 ou 2 métiers officiels, ton niveau d'allemand, ta région et le mois de début visé. Tout le reste de la page s'adapte à ces choix.</p>"),
+            _pag_step(2, "Comprendre le métier", "<p>Dans « 3 · Métiers », lis la durée, le salaire de formation et ouvre la fiche officielle BERUFENET pour savoir ce que tu feras chaque jour.</p>"),
+            _pag_step(3, "Trouver les offres", "<p>Dans « 2 · Offres officielles », ouvre la recherche en direct de l'Agence fédérale pour l'emploi, de l'IHK et du Lehrstellen-Radar.</p>"),
+            _pag_step(4, "Noter chaque offre", "<p>Dans « 6 · Candidatures », ajoute chaque entreprise intéressante avec le lien de l'annonce et sa date limite.</p>"),
+            _pag_step(5, "Préparer tes documents", "<p>Coche au fur et à mesure la liste de « 4 · Documents » : CV, lettre, diplômes traduits, certificat de langue…</p>"),
+            _pag_step(6, "Écrire ta candidature", "<p>Génère ton CV et ta lettre avec NATHO, puis <b>adapte la lettre à chaque entreprise</b>.</p>"),
+            _pag_step(7, "Contacter et postuler", "<p>Envoie ta candidature par le moyen demandé dans l'annonce (souvent le portail en ligne de l'entreprise). Utilise les phrases de « 7 · B1/B2 » pour écrire ou téléphoner.</p>"),
+            _pag_step(8, "Réussir l'entretien", "<p>Entraîne-toi avec Neferti (mode entretien d'embauche) jusqu'à répondre sans lire.</p>"),
+            _pag_step(9, "Contrat puis visa", "<p>Avec le contrat d'Ausbildung signé, demande le visa. « 5 · Calendrier » te dit quoi faire chaque mois.</p>")])),
+        ("projet", "1 · Mon projet — remplir ton profil", "".join([
+            _pag_step(1, "Métier visé", "<p>Ouvre la liste et choisis l'<b>intitulé officiel</b> (en allemand, avec la traduction). Ce nom exact est celui utilisé par les entreprises dans leurs annonces.</p>"),
+            _pag_step(2, "2e choix (facultatif)", "<p>Un deuxième métier proche double tes chances (ex. : Elektroniker + Mechatroniker). Les offres des deux métiers s'affichent.</p>"),
+            _pag_step(3, "Niveau, examen et date", "<p>Indique ton niveau actuel et ton prochain examen (ex. : telc Deutsch B1) avec sa date : NATHO affiche le compte à rebours des jours restants.</p>"),
+            _pag_step(4, "Début visé et région", "<p>La plupart des Ausbildungen commencent en <b>août ou septembre</b>. La région limite les offres à un Land ; laisse « Toute l'Allemagne » pour voir le plus d'offres.</p>"),
+            _pag_step(5, "Enregistrer", "<p>Touche « 💾 Enregistrer mon projet ». Tu peux changer ces choix à tout moment.</p>" + _pag_go("projet", "Remplir mon projet"))])),
+        ("rechercher", "2 · Offres officielles — rechercher une Ausbildung pas à pas", "".join([
+            _pag_step(1, "Ouvrir la recherche", "<p>Touche « 🔎 Offres d'Ausbildung (Agence fédérale) ». Le site officiel <b>arbeitsagentur.de</b> s'ouvre déjà filtré sur ton métier et sur les places d'Ausbildung.</p>"),
+            _pag_step(2, "Affiner", "<p>Sur le site, tu peux préciser une ville (champ <b>Wo</b>) et un rayon autour (<b>Umkreis</b>). Les deux autres boutons cherchent les annonces qui parlent de l'étranger (<b>Ausland</b>) ou du <b>visa</b> : ce sont souvent des entreprises habituées aux candidats étrangers.</p>"),
+            _pag_step(3, "Lire une annonce", "<p>Ouvre une annonce et repère ces mots :</p><div class='pag-de'><b>Beginn</b> = date de début · <b>Bewerbungsfrist</b> = date limite · "
+                      "<b>Voraussetzungen / Das bringst du mit</b> = ce qui est exigé (niveau d'allemand, diplôme) · <b>Ansprechpartner·in</b> = la personne à contacter · "
+                      "<b>Bewerbungsunterlagen</b> = documents demandés · <b>So bewirbst du dich</b> = comment postuler</div>"),
+            _pag_step(4, "Les autres sites", "<p><b>IHK-Lehrstellenbörse</b> : places des entreprises de l'industrie et du commerce (ex. : mécatronique, électronique, commerce). "
+                      "<b>Lehrstellen-Radar</b> : places de l'artisanat (ex. : électricien, boulanger, mécanicien auto). Tape le métier et la ville sur ces sites.</p>"),
+            _pag_step(5, "Garder l'offre", "<p>Copie l'adresse de l'annonce (barre d'adresse du navigateur), puis ajoute-la dans « 6 · Candidatures » avec la date limite. "
+                      "Sous les liens, tu trouves aussi le salaire de formation du métier et les boutons « Vocabulaire du métier », « CV + lettre » et « Simuler l'entretien ».</p>" + _pag_go("offres", "Voir mes offres"))])),
+        ("metiers", "3 · Métiers — choisir en connaissant le salaire", "".join([
+            _pag_step(1, "Chercher un métier", "<p>Tape quelques lettres dans la barre de recherche (ex. : « elektro », « Lager », « boulanger ») : la liste se filtre tout de suite.</p>"),
+            _pag_step(2, "Lire la ligne", "<p>Chaque métier indique la traduction, la durée en années, la chambre compétente (IH = industrie et commerce, Hw = artisanat…) et le "
+                      "<b>salaire de formation brut par mois</b> de la 1re à la dernière année (moyennes officielles du BIBB).</p>"),
+            _pag_step(3, "Voir les offres", "<p>Le bouton « Offres ↗ » ouvre directement les places de ce métier sur le site officiel.</p>" + _pag_go("metiers", "Voir les métiers"))])),
+        ("docs", "4 · Mes documents — ne rien oublier", "".join([
+            _pag_step(1, "Cocher ce qui est prêt", "<p>Coche chaque document dès qu'il est prêt : la barre verte avance et NATHO s'en souvient. Sous chaque document, une petite phrase explique ce qu'il faut exactement.</p>"),
+            _pag_step(2, "Deux listes", "<p><b>Candidature</b> : ce qu'il faut pour postuler (CV, lettre, diplômes traduits par un traducteur assermenté, certificat de langue…). "
+                      "<b>Visa et départ</b> : ce qu'il faut après avoir obtenu le contrat (passeport, contrat signé, rendez-vous à l'ambassade, assurance, logement).</p>" + _pag_go("docs", "Cocher mes documents"))])),
+        ("calendrier", "5 · Mon calendrier — savoir quoi faire chaque mois", "".join([
+            _pag_step(1, "Calculé pour toi", "<p>Le calendrier part de ton mois de début visé et remonte 12 mois en arrière : choix du métier, documents, candidatures, examen B1, entretiens, visa, départ.</p>"),
+            _pag_step(2, "Les couleurs", "<p>🟢 étape passée · 🟠 étape où tu es <b>maintenant</b> · ⚪ étapes à venir. Si tu prends du retard, change le mois de début dans « Mon projet ».</p>" + _pag_go("calendrier", "Voir mon calendrier"))])),
+        ("suivi", "6 · Mes candidatures — suivre chaque entreprise", "".join([
+            _pag_step(1, "Ajouter une candidature", "<p>Ouvre « ➕ Ajouter une candidature » et remplis : entreprise, métier, ville, <b>date limite</b>, lien de l'annonce, notes (ex. : « B1 exigé »). Les dates limites les plus proches s'affichent en premier.</p>"),
+            _pag_step(2, "Changer le statut", f"<p>Choisis le statut dans la liste : il s'enregistre tout seul.</p><ul style='list-style:none;padding:0'>{st}</ul>"),
+            _pag_step(3, "Supprimer", "<p>La poubelle 🗑 retire une candidature de ta liste.</p>" + _pag_go("suivi", "Suivre mes candidatures"))])),
+        ("contacter", "📞 Contacter une entreprise ou une école", "".join([
+            _pag_step(1, "Qui contacter ?", "<p>Dans une Ausbildung <b>duale</b> (la plupart des métiers techniques, de l'artisanat et du commerce), tu postules auprès de "
+                      "l'<b>entreprise</b>. C'est elle qui signe ton contrat et t'inscrit à la Berufsschule (l'école de formation) : tu n'as pas besoin de contacter l'école toi-même.</p>"
+                      "<p>Dans une Ausbildung <b>scolaire</b> (schulische Ausbildung, par exemple certains métiers d'assistant ou du social), tu postules directement auprès de "
+                      "l'<b>école</b> (Berufsfachschule). La fiche BERUFENET du métier indique de quel type est la formation.</p>"),
+            _pag_step(2, "Trouver le bon contact", "<p>Dans l'annonce, cherche <b>Ansprechpartner·in</b> ou <b>Kontakt</b> : nom, e-mail, téléphone. Sur le site de l'entreprise, "
+                      "regarde les pages <b>Karriere</b>, <b>Ausbildung</b> ou <b>Jobs</b>. Pour une école, la page <b>Bewerbung</b> ou <b>Aufnahme</b>.</p>"),
+            _pag_step(3, "Écrire un e-mail", "<p>Ouvre « 7 · B1/B2 » : tu y trouves des e-mails prêts pour demander s'il reste des places, relancer après une candidature et confirmer un entretien. "
+                      "Remplace les noms, le métier et les dates. Commence par « Sehr geehrte Frau … / Sehr geehrter Herr … » si tu connais le nom, sinon « Sehr geehrte Damen und Herren ».</p>"),
+            _pag_step(4, "Téléphoner", "<p>Prépare les phrases « ☎️ Au téléphone » de « 7 · B1/B2 » et écoute-les avec 🔊 avant d'appeler. Appelle en semaine aux heures de bureau en Allemagne "
+                      "et note le nom de la personne et ce qu'elle t'a dit dans les notes de la candidature.</p>"),
+            _pag_step(5, "Postuler", "<p>Respecte <b>exactement</b> ce que demande l'annonce : beaucoup d'entreprises n'acceptent que leur portail en ligne. Sinon, un seul PDF "
+                      "(lettre + CV + documents) par e-mail. Puis mets le statut sur « Envoyée ». Sans réponse après 2 à 3 semaines, envoie le message de relance.</p>"),
+            '<div class="pag-tip pag-warn">⚖️ <b>Personne ne doit te faire payer une place d\'Ausbildung.</b> La loi allemande (§ 296a SGB III) l\'interdit. Si on te demande de l\'argent '
+            'pour une place, c\'est suspect : ne paie pas.</div>' + _pag_go("outils", "Ouvrir les phrases B1/B2")])),
+        ("outils", "7 · Boîte à outils B1/B2 — tes phrases prêtes", "".join([
+            _pag_step(1, "Écouter et adapter", "<p>Chaque phrase allemande a sa traduction. Touche 🔊 pour l'écouter, puis adapte les noms, les dates et le métier. "
+                      "Les blocs couvrent : e-mails, téléphone, entretien bien structuré et phrases B2 pour nuancer et argumenter.</p>"),
+            _pag_step(2, "CV, lettre et entretien", "<p>En bas de la boîte à outils : « 📝 Générer mon CV et ma lettre » (avec un exemple complet à regarder d'abord), "
+                      "« 💼 Entraînement à l'entretien » avec Neferti, et « 🧰 Deutsch für die Ausbildung » pour le vocabulaire de ton métier.</p>" + _pag_go("outils", "Ouvrir la boîte à outils"))])),
+        ("regles", "8 · Les règles — éviter les pièges", "".join([
+            _pag_step(1, "À lire une fois", "<p>Gratuité de l'Ausbildung, conditions du visa, âge, salaires, calendrier et façon de postuler : chaque règle est résumée, avec les "
+                      "<b>sources officielles</b> en dessous. Les montants changent chaque année : vérifie toujours sur le site officiel avant une démarche.</p>"),
+            _pag_step(2, "Verrouiller la page", "<p>En bas de « Mon projet Allemagne », « 🔒 Verrouiller cette page sur ce compte » la referme. Il faudra retaper le code d'accès pour la rouvrir.</p>" + _pag_go("regles", "Lire les règles"))])),
+    ]
+    toc = "".join(f'<a href="#g-{k}">{t}</a>' for k, t, _x in sections)
+    secs = "".join(f'<div class="card pag-sec" id="g-{k}"><h2>{t}</h2>{x}</div>' for k, t, x in sections)
+    body = f"""{PA_CSS}{PAG_CSS}
+    <div class="pa-hero">
+      <h1>❓ Comment ça marche ?</h1>
+      <p style="margin-top:8px;opacity:.95">Le guide pas à pas de « Mon projet Allemagne » : rechercher une Ausbildung, lire une annonce, contacter une entreprise
+      ou une école, suivre tes candidatures et préparer ton départ. Touche une partie pour y aller.</p>
+      <div class="pag-toc no-print">{toc}</div>
+    </div>
+    {secs}
+    <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin:6px 0 0" class="no-print">
+      <a class="btn ok" href="/projet-allemagne">🇩🇪 Retour à Mon projet Allemagne</a><button class="btn ghost" type="button" onclick="window.print()">🖨️ Imprimer le guide</button></div>"""
+    return page(layout("Comment ça marche ? — Mon projet Allemagne", body, {"is_admin": session.get("is_admin")}))
 
 # =========================================================
 # === v5.6 : SPRECHEN-TRAINING A2 — Herr Natheno (Prüfer), Sankara et Nefertiti ===
