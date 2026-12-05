@@ -16724,7 +16724,7 @@ UI_DE = {
     "Passer en A2 ↔": "Zu A2 wechseln ↔", "Passer en A1 ↔": "Zu A1 wechseln ↔", "Niveau A1 ▾": "Niveau A1 ▾", "Niveau A2 ▾": "Niveau A2 ▾",
     "Accueil A2 🚀": "A2-Startseite 🚀", "Cours A2 📘": "Kurse A2 📘", "Vocabulaire A2 📖": "Wortschatz A2 📖", "Dialogues A2 🗣️": "Dialoge A2 🗣️",
     "Verbes A2 🔤": "Verben A2 🔤", "Playlists A2 🎵": "Playlists A2 🎵", "Progrès A2 📈": "Fortschritt A2 📈", "Progrès A1 📈": "Fortschritt A1 📈",
-    "Examen Goethe A1 🎯": "Goethe-Prüfung A1 🎯", "Mon espace": "Mein Bereich", "Mon projet Allemagne 🇩🇪": "Mein Projekt Deutschland 🇩🇪",
+    "Examen Goethe A1 🎯": "Goethe-Prüfung A1 🎯", "Mon espace": "Mein Bereich", "Mon projet Allemagne 🇩🇪": "Mein Projekt Deutschland 🇩🇪", "Quiz intelligent 🎮": "Intelligentes Quiz 🎮",
     "Actuel": "Aktuell", "Bientôt": "Bald", "Élémentaire": "Grundstufe", "Intermédiaire": "Mittelstufe", "Avancé": "Fortgeschritten",
     "📱 Installer l'app": "📱 App installieren", "📱 Ajouter l'APK": "📱 APK hinzufügen", "J'accepte": "Einverstanden",
     "Politique de confidentialité": "Datenschutzerklärung", "Conditions d'utilisation": "Nutzungsbedingungen",
@@ -19784,7 +19784,9 @@ def compte_supprimer():
     _a2_prog_table(db)
     _a2sim_table(db)
     _pa_tables(db)
-    for table in ("skill_log", "rappels", "push_subs", "a2_progress", "a2_sims", "pa_access", "pa_profile", "pa_apps"):
+    _qz_tables(db)
+    db.execute("DELETE FROM qz_invites WHERE from_uid=? OR to_uid=?", (uid, uid))
+    for table in ("skill_log", "rappels", "push_subs", "a2_progress", "a2_sims", "pa_access", "pa_profile", "pa_apps", "qz_players", "qz_presence", "qz_seen"):
         db.execute(f"DELETE FROM {table} WHERE user_id=?", (uid,))
     db.execute("DELETE FROM users WHERE id=?", (uid,))
     db.commit()
@@ -19886,6 +19888,7 @@ A2_TOOLS = [
     ("📐", "Grammatik A2", "11 chapitres : Perfekt, Präteritum, weil/dass, Dativ, Wechselpräpositionen, Komparativ, Adjektive, Konjunktiv II… Explications en français et exercices corrigés.", "a2_grammatik", "#5B2DB0"),
     ("🤖", "Neferti A2", "Neferti te salue et parle avec toi : conversation au passé, avec correction de chaque réponse.", "a2_neferti", "#FF6FA5"),
     ("🎤", "Sprechen-Training A2", "L'oral du Goethe A2 joué en entier par Herr Natheno (examinateur), Sankara et Nefertiti, avec 3 voix. À écouter en français + allemand ou en allemand seulement ; chaque simulation est différente.", "a2_sprechen_sim", "#C0392B"),
+    ("🎮", "Quiz intelligent A2", "50 questions A2 chronométrées (cocher, écrire, parler au micro) contre Neferti ou contre d'autres élèves en ligne, avec la correction de tes erreurs.", "quiz_a2", "#3B1D80"),
     ("✍️", "Schreiben-Trainer", "Écris un message ou un e-mail : NATHO vérifie la consigne, la longueur, la formule de politesse et la grammaire, puis te donne une note.", "a2_schreiben", "#27AE60"),
     ("🧰", "Deutsch für die Ausbildung", "12 métiers (soins infirmiers, boulangerie, menuiserie, mécatronique…) : vocabulaire, lettre de motivation, CV et entretien d'embauche.", "ausbildung", "#1E6F99"),
     ("🎯", "Goethe-Zertifikat A2 — examen blanc", "Les 4 modules comme le jour J : Hören (30 min), Lesen (30 min), Schreiben (30 min), Sprechen (15 min). Chrono officiel et note sur 100.", "a2_pruefung", "#E67E22"),
@@ -24145,6 +24148,7 @@ def ausbildung_bewerbung():
       <h1>📝 Anschreiben + Lebenslauf</h1>
       <p style="margin-top:6px;opacity:.95">Remplis ce formulaire (de préférence en allemand pour les champs libres). NATHO rédige ta lettre de motivation
       et ton CV selon les usages allemands. C'est une base solide : relis et personnalise toujours avant d'envoyer.</p>
+      <a class="btn" href="/ausbildung/bewerbung/exemple?beruf={h(f.get('beruf') or 'mechatroniker', quote=True)}" style="background:#fff;color:#154E6E;margin-top:12px;display:inline-block">📄 Voir d'abord un exemple complet</a>
     </div>
     {docs}
     <form method="post" action="/ausbildung/bewerbung" class="card au-form no-print" id="au-form">
@@ -24174,6 +24178,69 @@ def ausbildung_bewerbung():
       <button class="btn ok" type="submit" style="margin-top:14px">✨ Générer ma lettre et mon CV</button>
     </form>"""
     return page(layout("Bewerbung", body, {"is_admin": session.get("is_admin")}))
+
+# ---- v5.6 : EXEMPLE COMPLET de lettre + CV, commenté (personne fictive) ----
+_AU_EX_NOTES_BRIEF = [
+ ("Expéditeur", "En haut à gauche : ton nom, ton adresse, ton téléphone avec l'indicatif (+237…) et une adresse e-mail sérieuse (prénom.nom@…)."),
+ ("Destinataire", "Le nom exact de l'entreprise, la personne à contacter (« Frau … » / « Herrn … ») et l'adresse, comme dans l'annonce."),
+ ("Lieu et date", "À droite, au-dessus de l'objet : « Yaoundé, 5. Dezember 2026 »."),
+ ("Objet", "En gras, sans écrire le mot « Betreff » : le métier exact de l'annonce et la date de début."),
+ ("Formule d'appel", "Avec le nom si tu le connais (« Sehr geehrte Frau Müller, »), sinon « Sehr geehrte Damen und Herren, ». La phrase suivante commence par une minuscule."),
+ ("1er paragraphe", "Où tu as vu l'offre et pour quel poste tu postules. Court et clair."),
+ ("2e paragraphe", "Ton parcours : diplôme, expériences, et ce que tu y as appris. Donne des faits, pas seulement des qualités."),
+ ("3e paragraphe", "Pourquoi CE métier et CETTE entreprise. C'est la partie à adapter à chaque candidature."),
+ ("4e paragraphe", "Ton niveau d'allemand (A2, B1…) et ta disponibilité pour venir en Allemagne."),
+ ("Fin", "Demande d'entretien, « Mit freundlichen Grüßen », ton nom (et ta signature si tu imprimes), puis la liste des pièces jointes (« Anlagen »)."),
+]
+_AU_EX_NOTES_CV = [
+ ("Format", "Un tableau clair : période à gauche, information à droite. 1 à 2 pages maximum."),
+ ("Ordre", "Dans chaque rubrique, commence par le plus récent."),
+ ("Pas de trous", "Explique chaque période (cours d'allemand, petits boulots, stage…). Une période vide pose des questions."),
+ ("Langues", "Indique le niveau officiel (A1, A2, B1…) et tes certificats."),
+ ("Photo", "Facultative en Allemagne, mais courante : photo professionnelle, fond neutre."),
+ ("Date et signature", "En bas, comme dans l'exemple. Envoie tout en un seul PDF."),
+]
+_AU_EX_ERRORS = ["La même lettre pour toutes les entreprises", "Des fautes d'orthographe (fais relire !)", "Une adresse e-mail non professionnelle",
+                 "Une lettre de plus d'une page", "Exagérer son niveau d'allemand : il sera vérifié à l'entretien",
+                 "Oublier les pièces jointes ou envoyer 10 fichiers séparés au lieu d'un seul PDF"]
+
+@app.route("/ausbildung/bewerbung/exemple")
+@login_required
+def ausbildung_bewerbung_exemple():
+    key = request.args.get("beruf", "mechatroniker")
+    if key not in AUSB_JOBS:
+        key = "mechatroniker"
+    ex = {"beruf": key, "beruf_frei": "", "geschlecht": "m", "vorname": "Paul", "nachname": "Beispiel", "strasse": "Rue de l'Exemple 12",
+          "ort": "Yaoundé", "land": "Kamerun", "telefon": "+237 6xx xx xx xx", "email": "paul.beispiel@mail.com", "geburtsdatum": "01.01.2002",
+          "geburtsort": "Douala", "nationalitaet": "kamerunisch", "firma": "Muster GmbH", "firma_strasse": "Hauptstraße 1", "firma_ort": "10115 Berlin",
+          "ansprechpartner": "Müller", "anrede_partner": "frau", "beginn": "1. September 2027", "quelle": "der Jobbörse der Bundesagentur für Arbeit",
+          "schule": "Lycée Général Leclerc, Yaoundé", "abschluss": "Abitur (Baccalauréat)", "abschluss_jahr": "2021",
+          "erfahrung": "2021–2022 | Deutschkurs A1 und A2, Goethe-Institut Kamerun\n2022–2026 | Helfer in einer Werkstatt, Yaoundé",
+          "deutsch": "B1 (telc Deutsch B1)", "sprachen": "Französisch | Muttersprache\nEnglisch | gut (B1)", "edv": "MS Office, Internet",
+          "hobbys": "Fußball, Technik, Lesen", "staerken": "Zuverlässigkeit, Teamfähigkeit und Pünktlichkeit", "motivation": ""}
+    brief, cv = _au_docs(ex)
+    stamp = '<div style="position:relative"><div style="position:absolute;right:10px;top:6px;background:#C0392B;color:#fff;font-weight:900;padding:4px 10px;border-radius:6px;font-size:12px;z-index:2">EXEMPLE — personne fictive</div>'
+    nb = "".join(f'<li><b>{h(t)} :</b> {h(x)}</li>' for t, x in _AU_EX_NOTES_BRIEF)
+    nc = "".join(f'<li><b>{h(t)} :</b> {h(x)}</li>' for t, x in _AU_EX_NOTES_CV)
+    ne = "".join(f"<li>❌ {h(x)}</li>" for x in _AU_EX_ERRORS)
+    opts = "".join(f'<option value="{k}"{" selected" if k == key else ""}>{v[0]} {h(v[1])}</option>' for k, v in AUSB_JOBS.items())
+    body = f"""{A2_CSS}{AUSB_CSS}
+    <div class="a2-hero no-print" style="background:linear-gradient(135deg,#154E6E,#1E6F99,#3FA7D6)">
+      <h1>📄 Exemple complet : lettre de motivation + CV</h1>
+      <p style="margin-top:6px;opacity:.95">Voici une candidature modèle pour une personne <b>fictive</b> (« Paul Beispiel »). Lis chaque partie avec ses explications,
+      puis clique sur « À toi maintenant » et remplis le formulaire avec <b>tes propres informations</b> et <b>ton</b> métier.</p>
+      <form method="get" action="/ausbildung/bewerbung/exemple" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
+        <select name="beruf" style="margin:0;max-width:300px">{opts}</select><button class="btn" type="submit" style="background:#fff;color:#154E6E">Voir l'exemple pour ce métier</button></form>
+    </div>
+    <div class="card no-print"><h2 style="margin-top:0">✉️ La lettre (Anschreiben) — comment elle est construite</h2><ol style="line-height:1.6">{nb}</ol></div>
+    <div class="au-print">{stamp}{brief}</div></div>
+    <div class="card no-print"><h2 style="margin-top:0">📋 Le CV (Lebenslauf) — les règles</h2><ol style="line-height:1.6">{nc}</ol></div>
+    <div class="au-print">{stamp}{cv}</div></div>
+    <div class="card no-print"><h2 style="margin-top:0">⚠️ Les erreurs à éviter</h2><ul style="list-style:none;padding:0;line-height:1.8">{ne}</ul></div>
+    <div class="card no-print" style="text-align:center;border:3px solid #27AE60">
+      <h2 style="margin-top:0">✍️ À toi maintenant !</h2><p>Reprends cette structure avec <b>tes</b> informations : NATHO écrit ta lettre et ton CV au format allemand.</p>
+      <a class="btn ok" href="/ausbildung/bewerbung?beruf={key}">Créer MA lettre et MON CV →</a></div>"""
+    return page(layout("Exemple de candidature", body, {"is_admin": session.get("is_admin")}))
 
 # ---- v5.6 : MON PARCOURS — Lernbericht imprimable (PDF) ----
 PARCOURS_CSS = """<style>
@@ -25168,6 +25235,984 @@ def wa_float():
     return (f'{WA_FLOAT_CSS}<a class="wa-float wa-btn" href="{h(_wa_url(), quote=True)}" target="_blank" rel="noopener noreferrer" '
             f'aria-label="Contacter NATHO sur WhatsApp" title="Contacter NATHO sur WhatsApp">{WA_SVG}</a>')
 
+# =====================================================================
+# === v5.6 : QUIZ INTELLIGENT (A1 et A2 séparés) — banque de questions ===
+# Les questions sont fabriquées à partir des contenus déjà vérifiés de NATHO (dictionnaire, cours, verbes,
+# vocabulaire, grammaire, dialogues). Rien n'est inventé ; les images sont des émojis (aucun fichier stocké).
+# =====================================================================
+import zlib
+QZ_N = 50
+QZ_DUR = {"qcm": 10, "click": 10, "write": 20, "order": 20, "speak": 30}
+QZ_REVEAL = 3
+QZ_COUNTDOWN = 5
+QZ_BOT_P = {"facile": 0.5, "normal": 0.7, "difficile": 0.85}
+QZ_MAX_PLAYERS = 8
+
+# Émojis pour les mots concrets (nom allemand sans article → émoji)
+QZ_EMOJI = {
+ "Hund": "🐕", "Katze": "🐈", "Pferd": "🐎", "Kuh": "🐄", "Schwein": "🐖", "Schaf": "🐑", "Ziege": "🐐", "Huhn": "🐔", "Vogel": "🐦", "Fisch": "🐟",
+ "Maus": "🐭", "Hase": "🐇", "Affe": "🐒", "Elefant": "🐘", "Löwe": "🦁", "Tiger": "🐅", "Bär": "🐻", "Schlange": "🐍", "Ente": "🦆", "Biene": "🐝",
+ "Schmetterling": "🦋", "Spinne": "🕷️", "Krokodil": "🐊", "Giraffe": "🦒", "Zebra": "🦓", "Kamel": "🐫", "Frosch": "🐸", "Schildkröte": "🐢", "Tier": "🐾",
+ "Apfel": "🍎", "Banane": "🍌", "Orange": "🍊", "Zitrone": "🍋", "Erdbeere": "🍓", "Ananas": "🍍", "Mango": "🥭", "Traube": "🍇", "Trauben": "🍇", "Birne": "🍐",
+ "Kirsche": "🍒", "Pfirsich": "🍑", "Kokosnuss": "🥥", "Wassermelone": "🍉", "Melone": "🍈", "Tomate": "🍅", "Kartoffel": "🥔", "Karotte": "🥕", "Möhre": "🥕",
+ "Zwiebel": "🧅", "Knoblauch": "🧄", "Gurke": "🥒", "Paprika": "🫑", "Mais": "🌽", "Salat": "🥗", "Pilz": "🍄", "Brot": "🍞", "Brötchen": "🥖", "Käse": "🧀",
+ "Ei": "🥚", "Milch": "🥛", "Kaffee": "☕", "Tee": "🍵", "Wasser": "💧", "Saft": "🧃", "Bier": "🍺", "Wein": "🍷", "Reis": "🍚", "Fleisch": "🥩",
+ "Hähnchen": "🍗", "Kuchen": "🍰", "Torte": "🎂", "Schokolade": "🍫", "Honig": "🍯", "Butter": "🧈", "Pizza": "🍕", "Suppe": "🍲", "Nudeln": "🍝",
+ "Salz": "🧂", "Bonbon": "🍬", "Wurst": "🌭", "Pfannkuchen": "🥞", "Haus": "🏠", "Wohnung": "🏢", "Schule": "🏫", "Krankenhaus": "🏥",
+ "Kirche": "⛪", "Auto": "🚗", "Bus": "🚌", "Zug": "🚆", "Fahrrad": "🚲", "Flugzeug": "✈️", "Schiff": "🚢", "Boot": "⛵", "Taxi": "🚕",
+ "Motorrad": "🏍️", "Lkw": "🚚", "Straßenbahn": "🚋", "U-Bahn": "🚇", "Ampel": "🚦", "Stuhl": "🪑", "Bett": "🛏️", "Tür": "🚪", "Fenster": "🪟",
+ "Schlüssel": "🔑", "Buch": "📖", "Heft": "📓", "Stift": "✏️", "Kugelschreiber": "🖊️", "Brief": "✉️", "Handy": "📱", "Telefon": "☎️", "Computer": "💻",
+ "Uhr": "⏰", "Wecker": "⏰", "Lampe": "💡", "Kamera": "📷", "Fernseher": "📺", "Radio": "📻", "Brille": "👓", "Hemd": "👔", "Kleid": "👗", "Hose": "👖",
+ "Schuh": "👞", "Schuhe": "👟", "Jacke": "🧥", "Mütze": "🧢", "Hut": "👒", "Tasche": "👜", "Koffer": "🧳", "Regenschirm": "☂️", "Socke": "🧦", "Schal": "🧣",
+ "Handschuh": "🧤", "Geld": "💶", "Geschenk": "🎁", "Ball": "⚽", "Gitarre": "🎸", "Klavier": "🎹", "Sonne": "☀️", "Mond": "🌙", "Stern": "⭐", "Regen": "🌧️",
+ "Schnee": "❄️", "Wolke": "☁️", "Wind": "💨", "Gewitter": "⛈️", "Blitz": "⚡", "Baum": "🌳", "Blume": "🌸", "Berg": "⛰️", "Meer": "🌊", "Strand": "🏖️",
+ "Feuer": "🔥", "Herz": "❤️", "Auge": "👁️", "Ohr": "👂", "Nase": "👃", "Mund": "👄", "Hand": "✋", "Fuß": "🦶", "Zahn": "🦷", "Baby": "👶", "Arzt": "🧑‍⚕️",
+ "Ärztin": "👩‍⚕️", "Lehrer": "🧑‍🏫", "Lehrerin": "👩‍🏫", "Koch": "🧑‍🍳", "Köchin": "👩‍🍳", "Polizist": "👮", "Feuerwehrmann": "🧑‍🚒", "Bauer": "🧑‍🌾",
+ "Mechaniker": "🧑‍🔧", "Friseur": "💇", "Schere": "✂️", "Hammer": "🔨", "Säge": "🪚", "Schraube": "🔩", "Werkzeug": "🛠️", "Medikament": "💊", "Tablette": "💊",
+ "Spritze": "💉", "Pflaster": "🩹", "Fieber": "🤒", "Kalender": "📅", "Zeitung": "📰", "Musik": "🎵", "Kino": "🎬", "Party": "🎉", "Fußball": "⚽",
+}
+
+QZ_ABOUT = [  # questions orales « parle de toi » : (allemand dit par Neferti, traduction, mots-clés)
+ ("Stell dich bitte kurz vor.", "Présente-toi brièvement.", ("heiße", "name", "bin", "komme", "wohne", "jahre", "alt", "lerne", "arbeite", "spreche")),
+ ("Erzähl mir etwas über deine Familie.", "Parle-moi de ta famille.", ("vater", "mutter", "bruder", "schwester", "eltern", "kinder", "habe", "familie", "heißt")),
+ ("Was machst du gern in deiner Freizeit?", "Que fais-tu volontiers pendant ton temps libre ?", ("gern", "spiele", "lese", "höre", "gehe", "sport", "musik", "freunde", "koche")),
+ ("Wo wohnst du und wie ist deine Wohnung?", "Où habites-tu et comment est ton logement ?", ("wohne", "wohnung", "haus", "zimmer", "groß", "klein", "stadt", "in")),
+ ("Was isst du gern zum Frühstück?", "Que manges-tu au petit-déjeuner ?", ("esse", "trinke", "brot", "kaffee", "tee", "ei", "frühstück", "gern")),
+ ("Warum lernst du Deutsch?", "Pourquoi apprends-tu l'allemand ?", ("weil", "lerne", "deutsch", "deutschland", "arbeiten", "ausbildung", "studieren", "möchte")),
+ ("Wie sieht dein Tag aus?", "À quoi ressemble ta journée ?", ("stehe", "auf", "uhr", "arbeite", "esse", "dann", "abends", "morgens")),
+ ("Was hast du gestern gemacht?", "Qu'as-tu fait hier ?", ("habe", "bin", "gestern", "gemacht", "gegangen", "gegessen", "gearbeitet", "gespielt")),
+ ("Welchen Beruf möchtest du lernen?", "Quel métier veux-tu apprendre ?", ("möchte", "werden", "ausbildung", "beruf", "als", "weil", "arbeiten")),
+ ("Wie ist das Wetter heute?", "Quel temps fait-il aujourd'hui ?", ("wetter", "sonne", "regnet", "warm", "kalt", "heiß", "es", "ist")),
+ ("Was kaufst du im Supermarkt?", "Qu'achètes-tu au supermarché ?", ("kaufe", "brot", "milch", "obst", "gemüse", "reis", "wasser", "brauche")),
+ ("Was ist dein Lieblingsessen?", "Quel est ton plat préféré ?", ("lieblingsessen", "esse", "gern", "ist", "mit", "reis", "fisch", "fleisch")),
+]
+
+# ---------------- Banque de questions (construite une fois en mémoire) ----------------
+_QZ_BANK = {}
+_QZ_LOCK = threading.Lock()
+
+def _qz_norm(s):
+    s = (s or "").lower().strip()
+    for a, b in (("ä", "ae"), ("ö", "oe"), ("ü", "ue"), ("ß", "ss"), ("’", "'")):
+        s = s.replace(a, b)
+    s = re.sub(r"[^\w\s']", " ", s)
+    return re.sub(r"\s+", " ", s).strip()
+
+def _qz_noun(de):
+    m = re.match(r"^(der|die|das)\s+([A-ZÄÖÜ][\wäöüß-]+)$", de.strip())
+    return (m.group(1), m.group(2)) if m else (None, None)
+
+def _qz_img(de):
+    art, noun = _qz_noun(de)
+    word = noun or de.strip()
+    return QZ_EMOJI.get(word, "")
+
+def _qz_variants(de):
+    """Réponses acceptées pour un mot : avec ou sans article, chaque partie de « der Kunde / die Kundin »."""
+    out = set()
+    for part in re.split(r"\s*/\s*|\s*,\s*", de):
+        part = re.sub(r"\(.*?\)", "", part).strip()
+        if not part:
+            continue
+        out.add(_qz_norm(part))
+        art, noun = _qz_noun(part)
+        if noun:
+            out.add(_qz_norm(noun))
+    return {x for x in out if x}
+
+def _qz_opts(rng, good, pool, key=lambda x: x, n=3):
+    seen = {_qz_norm(key(good))}
+    out = []
+    cand = list(pool)
+    rng.shuffle(cand)
+    for c in cand:
+        k = _qz_norm(key(c))
+        if k and k not in seen:
+            seen.add(k)
+            out.append(c)
+        if len(out) >= n:
+            break
+    return out
+
+def _qz_build(level):
+    """Fabrique toutes les questions d'un niveau. Chaque question : id stable, type, énoncé, options/réponses, explication."""
+    Q = {}
+    def add(qid, kind, typ, prompt, sub="", opts=None, ans=None, expl="", img="", say="", extra=None):
+        d = {"id": qid, "kind": kind, "typ": typ, "prompt": prompt, "sub": sub, "opts": opts or [], "ans": ans, "expl": expl, "img": img, "say": say}
+        if extra:
+            d.update(extra)
+        Q[qid] = d
+    def rng_for(qid):
+        return random.Random(zlib.crc32(qid.encode("utf-8")))
+    # --- paires de vocabulaire (fr, de, groupe) ---
+    pairs, sentences, verbs = [], [], []
+    if level == "A1":
+        for fr, de in DICO_FR_DE:
+            pairs.append((fr, de, "dico"))
+        try:
+            for r in get_db().execute("SELECT category, german, french FROM lessons ORDER BY id").fetchall():
+                de, fr = r["german"], r["french"]
+                (sentences if len(de.split()) >= 4 else pairs).append((fr, de, r["category"]) if len(de.split()) < 4 else (fr, de, r["category"]))
+        except Exception:
+            pass
+        for _t, lst in VERBES_500:
+            for inf, fr, ex, exfr in lst:
+                verbs.append((inf, fr, "", ex, exfr))
+                if 4 <= len(ex.split()) <= 9:
+                    sentences.append((exfr, ex, "verbes"))
+        for _t, lines in DIALOGUES_DATA:
+            for _s, de, fr in lines:
+                if 4 <= len(de.split()) <= 9:
+                    sentences.append((fr, de, "dialogues"))
+    else:
+        for theme, lst in A2_VOCAB.items():
+            for de, fr in lst:
+                pairs.append((fr, de, theme))
+        for cat, lst in A2_COURS.items():
+            for de, fr in lst:
+                sentences.append((fr, de, cat))
+        for inf, fr, pf, exde, exfr in A2_VERBS:
+            verbs.append((inf, fr, pf, exde, exfr))
+            pairs.append((fr, inf, "verbes"))
+        for t, lines in A2_DIALOGUES.items():
+            for l in lines:
+                if 4 <= len(l["de"].split()) <= 10:
+                    sentences.append((l["fr"], l["de"], "dialogues"))
+    # dédoublonnage
+    seen, P = set(), []
+    for fr, de, grp in pairs:
+        k = (_qz_norm(fr), _qz_norm(de))
+        if k[0] and k[1] and k not in seen and len(de) <= 60 and len(fr) <= 70:
+            seen.add(k)
+            P.append((fr, de, grp))
+    seen, S = set(), []
+    for fr, de, grp in sentences:
+        k = _qz_norm(de)
+        if k and k not in seen and len(de) <= 90:
+            seen.add(k)
+            S.append((fr, de, grp))
+    by_group = {}
+    for p in P:
+        by_group.setdefault(p[2], []).append(p)
+    L = level.lower()
+    # --- vocabulaire : FR → DE, DE → FR, écrire, article, émoji ---
+    for i, (fr, de, grp) in enumerate(P):
+        pool = by_group.get(grp, P) if len(by_group.get(grp, [])) >= 6 else P
+        is_noun = _qz_noun(de)[0] is not None
+        same = [x for x in pool if (_qz_noun(x[1])[0] is not None) == is_noun]      # distracteurs de la même nature (noms avec noms…)
+        if len(same) >= 6:
+            pool = same
+        else:
+            same = [x for x in P if (_qz_noun(x[1])[0] is not None) == is_noun]
+            pool = same if len(same) >= 6 else pool
+        img = _qz_img(de)
+        qid = f"{L}-fd-{zlib.crc32((fr + '|' + de).encode()):x}"
+        r = rng_for(qid)
+        wrong = _qz_opts(r, (fr, de, grp), pool, key=lambda x: x[1])
+        if len(wrong) == 3:
+            opts = [de] + [w[1] for w in wrong]
+            r.shuffle(opts)
+            add(qid, "qcm", "fr2de", "Comment dit-on en allemand ?", fr, opts, de, f"« {fr} » se dit « {de} ».", img)
+        qid = f"{L}-df-{zlib.crc32((fr + '|' + de).encode()):x}"
+        r = rng_for(qid)
+        wrong = _qz_opts(r, (fr, de, grp), pool, key=lambda x: x[0])
+        if len(wrong) == 3:
+            opts = [fr] + [w[0] for w in wrong]
+            r.shuffle(opts)
+            add(qid, "qcm", "de2fr", "Que veut dire ce mot ?", de, opts, fr, f"« {de} » veut dire « {fr} ».", img)
+        art, noun = _qz_noun(de)
+        if art:
+            add(f"{L}-ar-{zlib.crc32(de.encode()):x}", "click", "article", "Quel est le bon article ?", f"___ {noun}  ({fr})", ["der", "die", "das"], art,
+                f"On dit « {art} {noun} ». Apprends toujours le nom avec son article.", img)
+        if len(de.split()) <= 3 and not re.search(r"[()…/?!.,]", de) and len(de) <= 30:
+            add(f"{L}-wr-{zlib.crc32((fr + '|' + de).encode()):x}", "write", "ecrire", "Écris le mot en allemand :", fr, None, sorted(_qz_variants(de)),
+                f"Réponse : « {de} »" + (" (l'article n'est pas obligatoire ici, mais apprends-le)." if art else "."), img)
+        if art and len(de.split()) <= 2 and len(de) <= 25 and not re.search(r"[()…/?!]", de):
+            word = noun or de
+            add(f"{L}-sa-{zlib.crc32(de.encode()):x}", "speak", "satz", "Fais une phrase avec ce mot :", de,
+                None, {"word": _qz_norm(word)[:6]}, f"Exemple : une phrase simple avec « {de} », par ex. sujet + verbe + complément.", img,
+                f"Bilde einen Satz mit dem Wort: {word}.")
+    # --- phrases : choisir la bonne traduction, remettre dans l'ordre, dire à l'oral ---
+    sgroup = {}
+    for s_ in S:
+        sgroup.setdefault(s_[2], []).append(s_)
+    for fr, de, grp in S:
+        pool = sgroup.get(grp, S) if len(sgroup.get(grp, [])) >= 5 else S
+        qid = f"{L}-ph-{zlib.crc32(de.encode()):x}"
+        r = rng_for(qid)
+        wrong = _qz_opts(r, (fr, de, grp), pool, key=lambda x: x[1], n=2)
+        if len(wrong) == 2:
+            opts = [de] + [w[1] for w in wrong]
+            r.shuffle(opts)
+            add(qid, "click", "phrase", "Clique sur la bonne phrase allemande :", fr, opts, de, f"Bonne réponse : « {de} »")
+        words = de.split()
+        if 4 <= len(words) <= 8:
+            qid = f"{L}-or-{zlib.crc32(de.encode()):x}"
+            r = rng_for(qid)
+            chips = list(words)
+            for _ in range(6):
+                r.shuffle(chips)
+                if chips != words:
+                    break
+            add(qid, "order", "ordre", "Remets les mots dans l'ordre :", fr, chips, de, f"Phrase correcte : « {de} »")
+        if 3 <= len(words) <= 8:
+            add(f"{L}-di-{zlib.crc32(de.encode()):x}", "speak", "sagen", "Dis cette phrase en allemand :", fr, None, de,
+                f"Réponse attendue : « {de} »", "", "Sag bitte auf Deutsch, was auf dem Bildschirm steht.")
+    # --- verbes : sens + Perfekt (hat / ist) ---
+    for inf, fr, pf, exde, exfr in verbs:
+        if pf and pf.split()[0] in ("hat", "ist"):
+            aux, part = pf.split()[0], " ".join(pf.split()[1:])
+            add(f"{L}-pf-{zlib.crc32(inf.encode()):x}", "click", "aux", "Perfekt : haben ou sein ?", f"{inf} ({fr}) → er ___ {part}", ["hat", "ist"], aux,
+                f"On dit « er {aux} {part} »." + (" Verbe de mouvement ou de changement d'état → sein." if aux == "ist" else " La plupart des verbes → haben."))
+    # --- grammaire A2 ---
+    if level == "A2":
+        for ch in A2_GRAMMAR:
+            for j, ex in enumerate(ch["ex"]):
+                qid = f"a2-gr-{ch['key']}-{j}"
+                if ex[0] == "qcm":
+                    add(qid, "qcm", "gram", "Grammaire : choisis la bonne réponse", ex[1], list(ex[2]), ex[2][ex[3]], ex[4])
+                elif ex[0] == "gap":
+                    add(qid, "write", "trou", "Grammaire : complète", ex[1], None, [_qz_norm(a) for a in ex[2]], f"Réponse : {ex[2][0]}. {ex[3]}")
+                elif ex[0] == "order":
+                    target = " ".join(ex[1])
+                    r = rng_for(qid)
+                    chips = list(ex[1])
+                    for _ in range(6):
+                        r.shuffle(chips)
+                        if chips != list(ex[1]):
+                            break
+                    add(qid, "order", "ordre", "Grammaire : remets dans l'ordre", "", chips, target, f"{target}. {ex[2]}")
+    # --- questions orales « parle de toi » ---
+    for k, (de, fr, kws) in enumerate(QZ_ABOUT):
+        add(f"{L}-ab-{k}", "speak", "about", "Réponds à l'oral (2 ou 3 phrases) :", f"{de}  —  {fr}", None, {"kws": list(kws)},
+            "Réponds en phrases complètes : sujet + verbe + complément. Exemple : « Ich heiße …, ich komme aus … »", "", de)
+    return Q
+
+def _qz_bank(level):
+    if level not in _QZ_BANK:
+        with _QZ_LOCK:
+            if level not in _QZ_BANK:
+                _QZ_BANK[level] = _qz_build(level)
+    return _QZ_BANK[level]
+
+def _qz_pick(level, uid_list):
+    """50 questions, jamais la même deux fois ; d'abord celles que les joueurs n'ont jamais vues."""
+    bank = _qz_bank(level)
+    db = get_db()
+    seen = set()
+    for u in uid_list:
+        if u:
+            seen |= {r[0] for r in db.execute("SELECT qid FROM qz_seen WHERE user_id=?", (u,)).fetchall()}
+    by = {}
+    for q in bank.values():
+        by.setdefault(q["typ"], []).append(q["id"])
+    plan = [("fr2de", 9), ("de2fr", 8), ("gram", 4), ("article", 5), ("aux", 3), ("phrase", 6), ("ecrire", 4), ("trou", 2), ("ordre", 4),
+            ("satz", 2), ("sagen", 2), ("about", 1)]
+    chosen = []
+    for typ, n in plan:
+        ids = by.get(typ, [])
+        fresh = [i for i in ids if i not in seen and i not in chosen]
+        old = [i for i in ids if i in seen and i not in chosen]
+        random.shuffle(fresh); random.shuffle(old)
+        chosen += (fresh + old)[:n]
+    rest = [i for i in bank if i not in chosen]
+    random.shuffle(rest)
+    rest = [i for i in rest if bank[i]["kind"] in ("qcm", "click")]
+    chosen += rest[:QZ_N - len(chosen)]
+    chosen = chosen[:QZ_N]
+    # mélange, en gardant une question orale « parle de toi » vers le début
+    random.shuffle(chosen)
+    return chosen
+
+def _qz_score(q, answer):
+    """Retourne (fraction 0..1, texte de la réponse)."""
+    a = (answer or "").strip()[:600]
+    if not a:
+        return 0.0, ""
+    k = q["kind"]
+    if k in ("qcm", "click"):
+        return (1.0 if a == q["ans"] else 0.0), a
+    if k == "write":
+        return (1.0 if _qz_norm(a) in set(q["ans"]) else 0.0), a
+    if k == "order":
+        return (1.0 if _qz_norm(a) == _qz_norm(q["ans"]) else 0.0), a
+    # oral : la phrase comprise par le micro est notée (mots attendus, longueur, grammaire)
+    na = _qz_norm(a)
+    words = na.split()
+    try:
+        issues = len(a2_check(a, 5))
+    except Exception:
+        issues = 0
+    gram = 0.3 if issues == 0 else (0.15 if issues == 1 else 0.0)
+    if q["typ"] == "satz":
+        has = q["ans"]["word"] and any(w.startswith(q["ans"]["word"][:5]) for w in words)
+        return round(min(1.0, (0.4 if has else 0.0) + (0.3 if len(words) >= 4 else 0.1 if len(words) >= 2 else 0) + gram), 2), a
+    if q["typ"] == "about":
+        hits = sum(1 for kw in q["ans"]["kws"] if _qz_norm(kw) in words)
+        return round(min(1.0, min(hits, 3) / 3 * 0.5 + (0.2 if len(words) >= 8 else 0.1 if len(words) >= 4 else 0) + gram), 2), a
+    target = _qz_norm(q["ans"]).split()
+    if not target:
+        return 0.0, a
+    common = sum(1 for w in target if w in words)
+    ratio = common / len(target)
+    return (1.0 if ratio >= 0.85 else round(ratio, 2)), a
+
+# ---------------- Tables ----------------
+def _qz_tables(db):
+    db.execute("""CREATE TABLE IF NOT EXISTS qz_games (id TEXT PRIMARY KEY, level TEXT NOT NULL, mode TEXT NOT NULL, status TEXT NOT NULL,
+                  host INTEGER NOT NULL, diff TEXT NOT NULL DEFAULT 'normal', created REAL NOT NULL, start REAL, qids TEXT NOT NULL DEFAULT '[]')""")
+    db.execute("""CREATE TABLE IF NOT EXISTS qz_players (game_id TEXT NOT NULL, user_id INTEGER NOT NULL, name TEXT NOT NULL, joined REAL NOT NULL,
+                  answers TEXT NOT NULL DEFAULT '{}', PRIMARY KEY(game_id, user_id))""")
+    db.execute("""CREATE TABLE IF NOT EXISTS qz_invites (id INTEGER PRIMARY KEY AUTOINCREMENT, game_id TEXT NOT NULL, from_uid INTEGER NOT NULL,
+                  to_uid INTEGER NOT NULL, ts REAL NOT NULL, status TEXT NOT NULL DEFAULT 'pending')""")
+    db.execute("""CREATE TABLE IF NOT EXISTS qz_presence (user_id INTEGER PRIMARY KEY, level TEXT NOT NULL, ts REAL NOT NULL, invisible INTEGER NOT NULL DEFAULT 0)""")
+    db.execute("CREATE TABLE IF NOT EXISTS qz_seen (user_id INTEGER NOT NULL, qid TEXT NOT NULL, PRIMARY KEY(user_id, qid))")
+
+def _qz_first_name(uid):
+    r = get_db().execute("SELECT name FROM users WHERE id=?", (uid,)).fetchone()
+    n = ((r["name"] if r else "") or "Élève").strip().split(" ")[0]
+    return n[:20] or "Élève"
+
+def _qz_schedule(game):
+    """Horaire officiel (serveur) : [(début, fin_question, fin_correction)] pour chaque question."""
+    bank = _qz_bank(game["level"])
+    t = game["start"]
+    out = []
+    for qid in json.loads(game["qids"]):
+        d = QZ_DUR[bank[qid]["kind"]] if qid in bank else 10
+        out.append((t, t + d, t + d + QZ_REVEAL))
+        t += d + QZ_REVEAL
+    return out
+
+def _qz_bot(game, i, q):
+    """Neferti joueuse : réponse simulée, la même pour tout le monde (tirage fixe par partie et question)."""
+    p = QZ_BOT_P.get(game["diff"], 0.7) * (0.85 if q["kind"] in ("write", "order", "speak") else 1.0)
+    r = random.Random(zlib.crc32(f"{game['id']}|{i}".encode()))
+    ok = r.random() < p
+    speed = r.uniform(0.25, 0.85)
+    return (10 + round(5 * (1 - speed)) if ok else 0), ok, speed
+
+def _qz_players(gid):
+    return get_db().execute("SELECT * FROM qz_players WHERE game_id=? ORDER BY joined", (gid,)).fetchall()
+
+def _qz_totals(game, upto):
+    """Scores de tous les joueurs (Neferti comprise en solo) jusqu'à la question « upto » (exclue)."""
+    bank = _qz_bank(game["level"])
+    qids = json.loads(game["qids"])
+    res = []
+    for p in _qz_players(game["id"]):
+        ans = json.loads(p["answers"] or "{}")
+        pts = sum(v.get("pts", 0) for k, v in ans.items() if int(k) < upto)
+        good = sum(1 for k, v in ans.items() if int(k) < upto and v.get("frac", 0) >= 0.8)
+        res.append({"uid": p["user_id"], "name": p["name"], "pts": pts, "good": good, "bot": False})
+    if game["mode"] == "solo":
+        pts = good = 0
+        for i in range(min(upto, len(qids))):
+            q = bank.get(qids[i])
+            if q:
+                bp, ok, _s = _qz_bot(game, i, q)
+                pts += bp; good += ok
+        res.append({"uid": 0, "name": "Neferti", "pts": pts, "good": good, "bot": True})
+    res.sort(key=lambda x: (-x["pts"], -x["good"]))
+    return res
+
+def _qz_finish(game):
+    """Clôture (une seule fois) : questions vues + journal de progrès."""
+    db = get_db()
+    cur = db.execute("UPDATE qz_games SET status='done' WHERE id=? AND status='run'", (game["id"],))
+    if cur.rowcount != 1:
+        return
+    qids = json.loads(game["qids"])
+    _skill_tables(db)
+    for p in _qz_players(game["id"]):
+        db.executemany("INSERT OR IGNORE INTO qz_seen(user_id, qid) VALUES(?,?)", [(p["user_id"], q) for q in qids])
+        ans = json.loads(p["answers"] or "{}")
+        good = sum(1 for v in ans.values() if v.get("frac", 0) >= 0.8)
+        try:
+            _skill_log(p["user_id"], "Quiz", "quiz_" + game["level"].lower(), int(round(100 * good / max(1, len(qids)))), f"{good}/{len(qids)}")
+        except Exception:
+            pass
+    db.commit()
+
+def _qz_cleanup(db):
+    lim = time.time() - 2 * 86400
+    old = [r[0] for r in db.execute("SELECT id FROM qz_games WHERE created < ?", (lim,)).fetchall()]
+    for gid in old:
+        db.execute("DELETE FROM qz_players WHERE game_id=?", (gid,))
+        db.execute("DELETE FROM qz_invites WHERE game_id=?", (gid,))
+        db.execute("DELETE FROM qz_games WHERE id=?", (gid,))
+    db.execute("DELETE FROM qz_games WHERE status='lobby' AND created < ?", (time.time() - 900,))
+    db.execute("UPDATE qz_invites SET status='expired' WHERE status='pending' AND ts < ?", (time.time() - 30,))
+
+def _qz_new_game(level, mode, host, diff="normal"):
+    db = get_db()
+    _qz_tables(db)
+    _qz_cleanup(db)
+    gid = secrets.token_hex(8)
+    db.execute("INSERT INTO qz_games(id, level, mode, status, host, diff, created) VALUES(?,?,?,?,?,?,?)",
+               (gid, level, mode, "lobby", host, diff if diff in QZ_BOT_P else "normal", time.time()))
+    db.execute("INSERT INTO qz_players(game_id, user_id, name, joined) VALUES(?,?,?,?)", (gid, host, _qz_first_name(host), time.time()))
+    db.commit()
+    return gid
+
+def _qz_start(gid):
+    db = get_db()
+    g = db.execute("SELECT * FROM qz_games WHERE id=?", (gid,)).fetchone()
+    if not g or g["status"] != "lobby":
+        return
+    uids = [p["user_id"] for p in _qz_players(gid)]
+    qids = _qz_pick(g["level"], uids)
+    db.execute("UPDATE qz_games SET status='run', start=?, qids=? WHERE id=? AND status='lobby'", (time.time() + QZ_COUNTDOWN, json.dumps(qids), gid))
+    db.execute("UPDATE qz_invites SET status='expired' WHERE game_id=? AND status='pending'", (gid,))
+    db.commit()
+
+def _qz_game(gid):
+    db = get_db()
+    _qz_tables(db)
+    return db.execute("SELECT * FROM qz_games WHERE id=?", (gid,)).fetchone()
+
+def _qz_is_player(gid, uid):
+    return get_db().execute("SELECT 1 FROM qz_players WHERE game_id=? AND user_id=?", (gid, uid)).fetchone() is not None
+
+def _qz_base(level):
+    return "/quiz" if level == "A1" else "/a2/quiz"
+
+# ---------------- Pages ----------------
+QZ_CSS = """<style>
+.qz-hero { background: linear-gradient(135deg, #3B1D80 0%, #7B4BD6 55%, #FF6FA5 100%); color: #fff; border-radius: 20px; padding: 22px; margin-bottom: 14px; }
+.qz-hero h1, .qz-hero p { color: #fff; margin: 0; }
+.qz-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; }
+.qz-online { display: flex; flex-direction: column; gap: 8px; }
+.qz-pl { display: flex; justify-content: space-between; align-items: center; gap: 8px; background: var(--input-bg); border-radius: 12px; padding: 10px 12px; }
+.qz-dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: #2ECC71; margin-right: 6px; }
+.qz-inv { position: fixed; left: 50%; top: 80px; transform: translateX(-50%); z-index: 950; background: var(--card-bg); border-radius: 16px; padding: 16px 18px;
+  box-shadow: 0 14px 40px rgba(0,0,0,.35); width: min(92vw, 380px); border: 3px solid #7B4BD6; }
+.qz-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 8px; }
+.qz-score { display: flex; gap: 6px; flex-wrap: wrap; }
+.qz-score span { background: var(--input-bg); border-radius: 99px; padding: 4px 10px; font-size: 13px; font-weight: 700; }
+.qz-score span.me { background: #7B4BD6; color: #fff; }
+.qz-bar { height: 10px; border-radius: 99px; background: var(--input-bg); overflow: hidden; margin: 8px 0 14px; }
+.qz-bar div { height: 100%; background: linear-gradient(90deg, #2ECC71, #F1C40F, #E74C3C); transition: width .25s linear; }
+.qz-card { background: var(--card-bg); border-radius: 18px; padding: 18px; box-shadow: 0 8px 26px rgba(0,0,0,.08); min-height: 280px; }
+.qz-num { color: var(--muted); font-weight: 800; font-size: 13px; text-transform: uppercase; letter-spacing: .5px; }
+.qz-prompt { font-size: 15px; color: var(--muted); margin: 6px 0 2px; }
+.qz-sub { font-size: 22px; font-weight: 900; margin: 4px 0 12px; line-height: 1.35; overflow-wrap: anywhere; }
+.qz-img { font-size: 64px; text-align: center; line-height: 1.1; margin: 4px 0; }
+.qz-opts { display: grid; gap: 8px; }
+.qz-opt { text-align: left; border: 2px solid var(--border-light); background: var(--input-bg); color: var(--ink); border-radius: 12px; padding: 12px 14px; font-size: 16px; font-weight: 700; cursor: pointer; }
+.qz-opt:hover { border-color: #7B4BD6; }
+.qz-opt.sel { border-color: #7B4BD6; background: #EDE4FF; color: #3B1D80; }
+.qz-opt.good { border-color: #27AE60; background: #E8F8EF; color: #145A32; }
+.qz-opt.bad { border-color: #E74C3C; background: #FDEDEC; color: #78281F; }
+.qz-chips { display: flex; flex-wrap: wrap; gap: 6px; min-height: 44px; padding: 8px; border-radius: 12px; background: var(--input-bg); margin-bottom: 8px; }
+.qz-chip { border: 2px solid #7B4BD6; background: var(--card-bg); color: var(--ink); border-radius: 10px; padding: 6px 10px; font-weight: 700; cursor: pointer; font-size: 15px; }
+.qz-state { margin-top: 10px; font-weight: 700; min-height: 22px; }
+.qz-reveal { margin-top: 12px; border-radius: 12px; padding: 10px 12px; background: var(--input-bg); line-height: 1.5; }
+.qz-center { text-align: center; padding: 30px 10px; }
+.qz-count { font-size: 64px; font-weight: 900; color: #7B4BD6; }
+@media (max-width: 600px) { .qz-sub { font-size: 19px; } .qz-img { font-size: 52px; } }
+</style>"""
+
+def _qz_hub(level):
+    uid = session["user_id"]
+    db = get_db()
+    _qz_tables(db)
+    bank = _qz_bank(level)
+    vis = db.execute("SELECT invisible FROM qz_presence WHERE user_id=?", (uid,)).fetchone()
+    invisible = bool(vis and vis["invisible"])
+    hist = db.execute("""SELECT g.* FROM qz_games g JOIN qz_players p ON p.game_id=g.id WHERE p.user_id=? AND g.level=? AND g.status='done'
+                         ORDER BY g.created DESC LIMIT 5""", (uid, level)).fetchall()
+    rows = ""
+    for gm in hist:
+        tot = _qz_totals(gm, QZ_N)
+        mine = next((t for t in tot if t["uid"] == uid), None)
+        rank = [t["uid"] for t in tot].index(uid) + 1 if mine else "-"
+        rows += (f'<div class="qz-pl"><div><b>{"🏆 " if rank == 1 else ""}{rank}<sup>{"er" if rank == 1 else "e"}</sup> / {len(tot)}</b> · {mine["good"] if mine else 0}/50 justes · '
+                 f'{mine["pts"] if mine else 0} pts<br><small style="color:var(--muted)">{h(", ".join(t["name"] for t in tot))} · {datetime.fromtimestamp(gm["created"]).strftime("%d.%m %H:%M")}</small></div>'
+                 f'<a class="btn ghost" href="{_qz_base(level)}/resultat/{gm["id"]}">Correction</a></div>')
+    base = _qz_base(level)
+    body = f"""{QZ_CSS}{A2_CSS}
+    <div class="qz-hero"><h1>🎮 Quiz intelligent {level}</h1>
+      <p style="margin-top:6px;opacity:.95">50 questions de vocabulaire et de grammaire {level}, jamais deux fois la même dans une partie : cocher, cliquer, écrire,
+      remettre dans l'ordre et parler au micro. Joue contre Neferti ou défie d'autres élèves en ligne. À la fin, tu reçois la correction de tout ce que tu as raté.</p>
+      <p style="margin-top:8px;opacity:.85;font-size:13px">📚 {len(bank)} questions {level} · ⏱️ 10 s pour cocher ou cliquer · 20 s pour écrire · 30 s pour parler</p></div>
+    <div class="qz-grid">
+      <div class="card" style="margin:0"><h2 style="margin-top:0">🤖 Jouer contre Neferti</h2>
+        <p style="color:var(--muted)">Neferti est ta joueuse par défaut. Choisis son niveau :</p>
+        <form method="post" action="{base}/solo" style="display:flex;gap:8px;flex-wrap:wrap;margin:0">
+          <select name="diff" style="margin:0;flex:1;min-width:140px"><option value="facile">😊 Facile</option><option value="normal" selected>🙂 Normal</option><option value="difficile">😎 Difficile</option></select>
+          <button class="btn ok" type="submit">▶ Jouer</button></form></div>
+      <div class="card" style="margin:0"><h2 style="margin-top:0">⚔️ Défier un élève</h2>
+        <p style="color:var(--muted);margin-top:0">Élèves {level} en ligne dans le quiz en ce moment (prénom seulement). Touche un élève pour l'inviter.</p>
+        <div id="qz-online" class="qz-online"><p style="color:var(--muted)">Recherche des joueurs…</p></div>
+        <label style="display:flex;gap:8px;align-items:center;margin-top:12px;font-size:14px"><input type="checkbox" id="qz-invisible"{" checked" if invisible else ""} style="width:auto;margin:0"> Me rendre invisible (personne ne peut m'inviter)</label></div>
+    </div>
+    <div class="card" style="margin-top:12px"><h2 style="margin-top:0">🕘 Mes dernières parties</h2>{rows or '<p style="color:var(--muted)">Aucune partie pour l&#39;instant.</p>'}</div>
+    <div id="qz-inv-box"></div>
+    <script>
+    (function(){{
+      var CSRF = {_json_for_script(csrf_token())}, LVL = {_json_for_script(level)}, BASE = {_json_for_script(base)};
+      var box = document.getElementById('qz-online'), inv = document.getElementById('qz-inv-box'), shown = {{}};
+      function esc(s){{ var d = document.createElement('div'); d.textContent = s; return d.innerHTML; }}
+      function post(url, data){{ return fetch(url, {{method: 'POST', credentials: 'same-origin', headers: {{'Content-Type': 'application/json', 'X-CSRF-Token': CSRF}}, body: JSON.stringify(data || {{}})}}).then(function(r){{ return r.json(); }}); }}
+      function go(u){{ if (window.nathoGo) window.nathoGo(u); else location.href = u; }}
+      function tick(){{
+        if (!document.getElementById('qz-online')) {{ clearInterval(window.__qzHall); window.__qzHall = null; return; }}
+        fetch('/quiz/api/hall?lvl=' + LVL, {{credentials: 'same-origin'}}).then(function(r){{ return r.json(); }}).then(function(d){{
+          if (d.redirect) {{ go(d.redirect); return; }}
+          if (!d.online || !d.online.length) box.innerHTML = '<p style="color:var(--muted)">Aucun autre élève ' + LVL + ' dans le quiz pour le moment. Joue contre Neferti, ou réessaie plus tard.</p>';
+          else box.innerHTML = d.online.map(function(p){{
+            return '<div class="qz-pl"><span><span class="qz-dot"></span><b>' + esc(p.name) + '</b>' + (p.busy ? ' <small style="color:var(--muted)">· en partie</small>' : '') + '</span>' +
+              (p.busy ? '' : '<button class="btn" data-inv="' + p.uid + '">Inviter</button>') + '</div>'; }}).join('');
+          (d.invites || []).forEach(function(v){{
+            if (shown[v.id]) return; shown[v.id] = 1;
+            if (window.NefertiSay) try {{ NefertiSay(v.name + ' möchte mit dir spielen!'); }} catch(e) {{}}
+            inv.innerHTML = '<div class="qz-inv"><h3 style="margin:0 0 6px">⚔️ ' + esc(v.name) + ' t\\'invite à un quiz ' + LVL + '</h3>' +
+              '<p style="color:var(--muted);margin:0 0 10px">L\\'invitation expire dans 30 secondes.</p><div style="display:flex;gap:8px">' +
+              '<button class="btn ok" data-acc="' + v.id + '">✅ Accepter</button><button class="btn ghost" data-ref="' + v.id + '">Refuser</button></div></div>';
+          }});
+        }}).catch(function(){{}});
+      }}
+      document.addEventListener('click', function(e){{
+        var b = e.target.closest('[data-inv],[data-acc],[data-ref]'); if (!b || !document.getElementById('qz-online')) return;
+        if (b.hasAttribute('data-inv')) {{ b.disabled = true; post('/quiz/api/invite', {{to: +b.getAttribute('data-inv'), lvl: LVL}}).then(function(d){{ if (d.gid) go(BASE + '/partie/' + d.gid); else {{ alertMsg(d.error || 'Invitation impossible.'); b.disabled = false; }} }}); }}
+        if (b.hasAttribute('data-acc')) post('/quiz/api/invite/' + b.getAttribute('data-acc'), {{accept: true}}).then(function(d){{ inv.innerHTML = ''; if (d.gid) go(BASE + '/partie/' + d.gid); else alertMsg(d.error || 'Invitation expirée.'); }});
+        if (b.hasAttribute('data-ref')) post('/quiz/api/invite/' + b.getAttribute('data-ref'), {{accept: false}}).then(function(){{ inv.innerHTML = ''; }});
+      }});
+      function alertMsg(t){{ inv.innerHTML = '<div class="qz-inv"><p style="margin:0">' + esc(t) + '</p></div>'; setTimeout(function(){{ inv.innerHTML = ''; }}, 3500); }}
+      document.getElementById('qz-invisible').addEventListener('change', function(){{ post('/quiz/api/visible', {{invisible: this.checked}}); }});
+      if (window.__qzHall) clearInterval(window.__qzHall);
+      tick(); window.__qzHall = setInterval(tick, 3000);
+    }})();
+    </script>"""
+    return page(layout(f"Quiz intelligent {level}", body, {"is_admin": session.get("is_admin")}))
+
+@app.route("/quiz")
+@login_required
+def quiz_a1():
+    return _qz_hub("A1")
+
+@app.route("/a2/quiz")
+@login_required
+def quiz_a2():
+    return _qz_hub("A2")
+
+def _qz_solo(level):
+    gid = _qz_new_game(level, "solo", session["user_id"], request.form.get("diff", "normal"))
+    _qz_start(gid)
+    return redirect(f"{_qz_base(level)}/partie/{gid}")
+
+@app.route("/quiz/solo", methods=["POST"])
+@login_required
+def quiz_solo_a1():
+    return _qz_solo("A1")
+
+@app.route("/a2/quiz/solo", methods=["POST"])
+@login_required
+def quiz_solo_a2():
+    return _qz_solo("A2")
+
+@app.route("/quiz/api/hall")
+@login_required
+def quiz_hall():
+    uid = session["user_id"]
+    lvl = request.args.get("lvl") if request.args.get("lvl") in ("A1", "A2") else "A1"
+    db = get_db()
+    _qz_tables(db)
+    now = time.time()
+    db.execute("INSERT INTO qz_presence(user_id, level, ts) VALUES(?,?,?) ON CONFLICT(user_id) DO UPDATE SET level=excluded.level, ts=excluded.ts", (uid, lvl, now))
+    db.execute("UPDATE qz_invites SET status='expired' WHERE status='pending' AND ts < ?", (now - 30,))
+    db.commit()
+    busy = {r[0] for r in db.execute("""SELECT p.user_id FROM qz_players p JOIN qz_games g ON g.id=p.game_id
+                                         WHERE g.status='run' OR (g.status='lobby' AND g.created > ?)""", (now - 900,)).fetchall()}
+    online = [{"uid": r["user_id"], "name": _qz_first_name(r["user_id"]), "busy": r["user_id"] in busy}
+              for r in db.execute("SELECT user_id FROM qz_presence WHERE level=? AND ts > ? AND invisible=0 AND user_id != ? ORDER BY ts DESC LIMIT 40",
+                                  (lvl, now - 25, uid)).fetchall()]
+    invites = [{"id": r["id"], "name": _qz_first_name(r["from_uid"])} for r in db.execute(
+        "SELECT * FROM qz_invites WHERE to_uid=? AND status='pending' AND ts > ? ORDER BY ts DESC LIMIT 3", (uid, now - 30)).fetchall()]
+    return jsonify({"online": online, "invites": invites})
+
+@app.route("/quiz/api/visible", methods=["POST"])
+@login_required
+def quiz_visible():
+    db = get_db()
+    _qz_tables(db)
+    inv = 1 if (request.get_json(silent=True) or {}).get("invisible") else 0
+    db.execute("INSERT INTO qz_presence(user_id, level, ts, invisible) VALUES(?,?,?,?) ON CONFLICT(user_id) DO UPDATE SET invisible=excluded.invisible",
+               (session["user_id"], "A1", time.time(), inv))
+    db.commit()
+    return jsonify({"ok": True})
+
+@app.route("/quiz/api/invite", methods=["POST"])
+@login_required
+def quiz_invite():
+    uid = session["user_id"]
+    d = request.get_json(silent=True) or {}
+    lvl = d.get("lvl") if d.get("lvl") in ("A1", "A2") else "A1"
+    try:
+        to = int(d.get("to"))
+    except Exception:
+        return jsonify({"error": "Élève inconnu."})
+    if not _rate_ok("qz_inv", uid, 10, 60):
+        return jsonify({"error": "Trop d'invitations. Attends une minute."})
+    db = get_db()
+    _qz_tables(db)
+    now = time.time()
+    p = db.execute("SELECT * FROM qz_presence WHERE user_id=? AND level=? AND ts > ? AND invisible=0", (to, lvl, now - 25)).fetchone()
+    if not p or to == uid:
+        return jsonify({"error": "Cet élève n'est plus disponible."})
+    g = db.execute("SELECT * FROM qz_games WHERE host=? AND status='lobby' AND level=? AND created > ? ORDER BY created DESC LIMIT 1", (uid, lvl, now - 900)).fetchone()
+    gid = g["id"] if g else _qz_new_game(lvl, "multi", uid)
+    if len(_qz_players(gid)) >= QZ_MAX_PLAYERS:
+        return jsonify({"error": "La partie est complète (8 joueurs)."})
+    if not db.execute("SELECT 1 FROM qz_invites WHERE game_id=? AND to_uid=? AND status='pending'", (gid, to)).fetchone():
+        db.execute("INSERT INTO qz_invites(game_id, from_uid, to_uid, ts) VALUES(?,?,?,?)", (gid, uid, to, now))
+    db.commit()
+    return jsonify({"gid": gid})
+
+@app.route("/quiz/api/invite/<int:iid>", methods=["POST"])
+@login_required
+def quiz_invite_answer(iid):
+    uid = session["user_id"]
+    db = get_db()
+    _qz_tables(db)
+    v = db.execute("SELECT * FROM qz_invites WHERE id=? AND to_uid=?", (iid, uid)).fetchone()
+    if not v or v["status"] != "pending" or v["ts"] < time.time() - 30:
+        return jsonify({"error": "Invitation expirée."})
+    if not (request.get_json(silent=True) or {}).get("accept"):
+        db.execute("UPDATE qz_invites SET status='refused' WHERE id=?", (iid,))
+        db.commit()
+        return jsonify({"ok": True})
+    g = _qz_game(v["game_id"])
+    if not g or g["status"] != "lobby" or len(_qz_players(g["id"])) >= QZ_MAX_PLAYERS:
+        db.execute("UPDATE qz_invites SET status='expired' WHERE id=?", (iid,))
+        db.commit()
+        return jsonify({"error": "La partie a déjà commencé ou est complète."})
+    db.execute("UPDATE qz_invites SET status='accepted' WHERE id=?", (iid,))
+    db.execute("INSERT OR IGNORE INTO qz_players(game_id, user_id, name, joined) VALUES(?,?,?,?)", (g["id"], uid, _qz_first_name(uid), time.time()))
+    db.commit()
+    return jsonify({"gid": g["id"]})
+
+@app.route("/quiz/api/start/<gid>", methods=["POST"])
+@login_required
+def quiz_start(gid):
+    g = _qz_game(gid)
+    if not g or g["host"] != session["user_id"] or g["status"] != "lobby":
+        return jsonify({"error": "Impossible de démarrer."})
+    if (request.get_json(silent=True) or {}).get("neferti"):
+        get_db().execute("UPDATE qz_games SET mode='solo' WHERE id=?", (gid,))
+        get_db().commit()
+    elif len(_qz_players(gid)) < 2:
+        return jsonify({"error": "Attends qu'au moins un élève accepte, ou joue contre Neferti."})
+    _qz_start(gid)
+    return jsonify({"ok": True})
+
+def _qz_public(q, i, dur):
+    out = {"i": i, "kind": q["kind"], "typ": q["typ"], "prompt": q["prompt"], "sub": q["sub"], "img": q["img"], "dur": dur, "say": q["say"]}
+    if q["kind"] in ("qcm", "click", "order"):
+        out["opts"] = q["opts"]
+    return out
+
+def _qz_mark(scores, uid):
+    for s_ in scores:
+        s_["me"] = s_["uid"] == uid
+    return scores
+
+@app.route("/quiz/api/state/<gid>")
+@login_required
+def quiz_state(gid):
+    uid = session["user_id"]
+    g = _qz_game(gid)
+    if not g or not _qz_is_player(gid, uid):
+        return jsonify({"error": "Partie introuvable."}), 404
+    now = time.time()
+    players = [p for p in _qz_players(gid)]
+    base = {"now": now, "status": g["status"], "mode": g["mode"], "level": g["level"], "host": g["host"] == uid, "total": QZ_N}
+    if g["status"] == "lobby":
+        db = get_db()
+        pend = [_qz_first_name(r["to_uid"]) for r in db.execute("SELECT to_uid FROM qz_invites WHERE game_id=? AND status='pending' AND ts > ?", (gid, now - 30)).fetchall()]
+        base.update({"players": [p["name"] for p in players], "pending": pend})
+        return jsonify(base)
+    bank = _qz_bank(g["level"])
+    qids = json.loads(g["qids"])
+    sched = _qz_schedule(g)
+    if g["status"] == "run" and now >= sched[-1][2]:
+        _qz_finish(g)
+        g = _qz_game(gid)
+    if g["status"] == "done":
+        base.update({"status": "done", "scores": _qz_mark(_qz_totals(g, QZ_N), uid), "result": f"{_qz_base(g['level'])}/resultat/{gid}"})
+        return jsonify(base)
+    if now < sched[0][0]:
+        base.update({"phase": "countdown", "ends": sched[0][0], "scores": _qz_mark(_qz_totals(g, 0), uid)})
+        return jsonify(base)
+    i = next(k for k, s in enumerate(sched) if now < s[2])
+    q = bank[qids[i]]
+    me = next(p for p in players if p["user_id"] == uid)
+    mine = json.loads(me["answers"] or "{}").get(str(i))
+    if now < sched[i][1]:
+        base.update({"phase": "q", "ends": sched[i][1], "q": _qz_public(q, i, sched[i][1] - sched[i][0]), "answered": mine is not None,
+                     "scores": _qz_mark(_qz_totals(g, i), uid)})
+    else:
+        ans = q["ans"]
+        shown = ans if isinstance(ans, str) else (q["expl"] if q["kind"] == "speak" else ", ".join(ans))
+        base.update({"phase": "reveal", "ends": sched[i][2], "q": _qz_public(q, i, sched[i][1] - sched[i][0]),
+                     "reveal": {"answer": shown if q["kind"] != "speak" else "", "expl": q["expl"], "mine": mine},
+                     "scores": _qz_mark(_qz_totals(g, i + 1), uid)})
+    return jsonify(base)
+
+@app.route("/quiz/api/answer/<gid>", methods=["POST"])
+@login_required
+def quiz_answer(gid):
+    uid = session["user_id"]
+    g = _qz_game(gid)
+    if not g or g["status"] != "run" or not _qz_is_player(gid, uid):
+        return jsonify({"error": "Partie terminée."})
+    d = request.get_json(silent=True) or {}
+    try:
+        i = int(d.get("i"))
+    except Exception:
+        return jsonify({"error": "Question inconnue."})
+    sched = _qz_schedule(g)
+    now = time.time()
+    if not (0 <= i < len(sched)) or not (sched[i][0] <= now < sched[i][1] + 0.8):   # 0,8 s de tolérance réseau
+        return jsonify({"error": "Temps écoulé."})
+    q = _qz_bank(g["level"])[json.loads(g["qids"])[i]]
+    frac, txt = _qz_score(q, str(d.get("a", "")))
+    left = max(0.0, sched[i][1] - now) / max(1.0, sched[i][1] - sched[i][0])
+    pts = int(round(10 * frac + (5 * left if frac >= 0.8 else 0)))
+    db = get_db()
+    row = db.execute("SELECT answers FROM qz_players WHERE game_id=? AND user_id=?", (gid, uid)).fetchone()
+    ans = json.loads(row["answers"] or "{}")
+    if str(i) in ans:
+        return jsonify({"error": "Déjà répondu."})
+    ans[str(i)] = {"a": txt, "frac": frac, "pts": pts}
+    db.execute("UPDATE qz_players SET answers=? WHERE game_id=? AND user_id=?", (json.dumps(ans, ensure_ascii=False), gid, uid))
+    db.commit()
+    return jsonify({"ok": True, "frac": frac, "pts": pts})
+
+def _qz_play_page(level, gid):
+    g = _qz_game(gid)
+    if not g or g["level"] != level or not _qz_is_player(gid, session["user_id"]):
+        flash("Partie introuvable.", "warning")
+        return redirect(_qz_base(level))
+    body = f"""{QZ_CSS}{A2_CSS}
+    <div class="qz-top"><h2 style="margin:0">🎮 Quiz {level}{" · contre Neferti" if g["mode"] == "solo" else " · en ligne"}</h2><div class="qz-score" id="qz-score"></div></div>
+    <div class="qz-bar"><div id="qz-bar" style="width:100%"></div></div>
+    <div class="qz-card" id="qz-card"><div class="qz-center"><p>Chargement…</p></div></div>
+    <p style="text-align:center;margin-top:10px"><a href="{_qz_base(level)}" class="btn ghost" style="font-size:13px">Quitter</a></p>
+    <script>
+    (function(){{
+      var GID = {_json_for_script(gid)}, CSRF = {_json_for_script(csrf_token())}, MULTI = {_json_for_script(g["mode"] == "multi")};
+      var card = document.getElementById('qz-card'), bar = document.getElementById('qz-bar'), sc = document.getElementById('qz-score');
+      var off = 0, cur = -1, phase = '', ends = 0, dur = 10, said = {{}}, sent = false, lastData = null, finished = false, lobbyKey = '';
+      function esc(s){{ var d = document.createElement('div'); d.textContent = s == null ? '' : String(s); return d.innerHTML; }}
+      function say(t){{ if (t && window.NefertiSay) try {{ NefertiSay(t); }} catch(e) {{}} }}
+      function post(url, data){{ return fetch(url, {{method: 'POST', credentials: 'same-origin', headers: {{'Content-Type': 'application/json', 'X-CSRF-Token': CSRF}}, body: JSON.stringify(data || {{}})}}).then(function(r){{ return r.json(); }}); }}
+      function scores(list){{ sc.innerHTML = (list || []).map(function(p, k){{ return '<span class="' + (p.me ? 'me' : '') + '">' + (k === 0 ? '🏆 ' : '') + (p.bot ? '🤖 ' : '') + esc(p.name) + ' · ' + p.pts + '</span>'; }}).join(''); }}
+      function now(){{ return Date.now() / 1000 + off; }}
+      function lobby(d){{
+        var key = JSON.stringify([d.players, d.pending]); if (key === lobbyKey) return; lobbyKey = key;
+        card.innerHTML = '<div class="qz-center"><h2 style="margin-top:0">⚔️ Salle d\\'attente</h2><p><b>Joueurs :</b> ' + d.players.map(esc).join(', ') + '</p>' +
+          (d.pending.length ? '<p style="color:var(--muted)">Invitation envoyée à : ' + d.pending.map(esc).join(', ') + ' (30 s)</p>' : '') +
+          (d.host ? '<div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:12px">' +
+            '<button class="btn ok" id="qz-go"' + (d.players.length < 2 ? ' disabled' : '') + '>▶ Commencer la partie</button>' +
+            '<button class="btn ghost" id="qz-bot">🤖 Jouer contre Neferti</button><a class="btn ghost" href="' + (d.level === 'A1' ? '/quiz' : '/a2/quiz') + '">➕ Inviter d\\'autres élèves</a></div>'
+            : '<p>En attente du lancement par l\\'hôte…</p>') + '</div>';
+        var go = document.getElementById('qz-go'), bot = document.getElementById('qz-bot');
+        if (go) go.onclick = function(){{ post('/quiz/api/start/' + GID, {{}}).then(function(r){{ if (r.error) alert(r.error); }}); }};
+        if (bot) bot.onclick = function(){{ post('/quiz/api/start/' + GID, {{neferti: true}}); }};
+      }}
+      function renderQ(d){{
+        if (rec) {{ try {{ rec.abort(); }} catch(e) {{}} rec = null; micOff(); }}
+        var q = d.q; cur = q.i; sent = d.answered; dur = q.dur;
+        var h = '<div class="qz-num">Question ' + (q.i + 1) + ' / ' + d.total + ' · ' + ({{qcm: 'coche', click: 'clique', write: 'écris', order: 'remets dans l\\'ordre', speak: '🎤 parle'}})[q.kind] + '</div>';
+        if (q.img) h += '<div class="qz-img">' + q.img + '</div>';
+        h += '<div class="qz-prompt">' + esc(q.prompt) + '</div>' + (q.sub ? '<div class="qz-sub" lang="' + (q.typ === 'de2fr' ? 'de' : '') + '">' + esc(q.sub) + '</div>' : '');
+        if (q.kind === 'qcm' || q.kind === 'click') {{
+          h += '<div class="qz-opts">' + q.opts.map(function(o){{ return '<button type="button" class="qz-opt" data-v="' + esc(o) + '">' + esc(o) + '</button>'; }}).join('') + '</div>';
+        }} else if (q.kind === 'order') {{
+          h += '<div class="qz-chips" id="qz-built"></div><div class="qz-chips" id="qz-pool">' + q.opts.map(function(o, k){{ return '<button type="button" class="qz-chip" data-k="' + k + '">' + esc(o) + '</button>'; }}).join('') + '</div>' +
+               '<button type="button" class="btn ok" id="qz-send">Valider</button> <button type="button" class="btn ghost" id="qz-reset">Effacer</button>';
+        }} else if (q.kind === 'write') {{
+          h += '<input type="text" id="qz-in" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="120" placeholder="Ta réponse en allemand…" style="font-size:18px">' +
+               '<button type="button" class="btn ok" id="qz-send">Valider</button>';
+        }} else {{
+          h += '<div style="display:flex;gap:8px;align-items:flex-start"><textarea id="qz-in" rows="3" maxlength="600" style="flex:1;margin:0" placeholder="Touche 🎤 et parle en allemand (ou écris)…" spellcheck="false"></textarea>' +
+               '<button type="button" class="btn qz-mic" title="Parler">🎤</button></div><button type="button" class="btn ok" id="qz-send" style="margin-top:8px">Envoyer</button>';
+        }}
+        h += '<div class="qz-state" id="qz-state">' + (sent ? '✅ Réponse envoyée — attends la correction…' : '') + '</div>';
+        card.innerHTML = h;
+        if (q.kind === 'speak' && !said[q.i]) {{ said[q.i] = 1; say(q.say); }}
+        else if (MULTI && !said[q.i] && q.i % 10 === 0) {{ said[q.i] = 1; say('Frage ' + (q.i + 1) + '.'); }}
+        bind(q);
+        if (sent) lock();
+      }}
+      function lock(){{ card.querySelectorAll('button.qz-opt, .qz-chip, #qz-send, #qz-reset, #qz-in, .qz-mic').forEach(function(b){{ b.disabled = true; }}); }}
+      // micro : toucher 🎤 pour parler, ⏹ pour arrêter (le texte compris s'écrit dans le champ)
+      var rec = null, recBtn = null;
+      function micOff(){{ if (recBtn) {{ recBtn.textContent = '🎤'; recBtn.classList.remove('rec'); recBtn.style.boxShadow = ''; }} recBtn = null; }}
+      function micStop(cb){{
+        if (!rec) {{ micOff(); if (cb) cb(); return; }}
+        var r = rec, inp = document.getElementById('qz-in'); rec = null; if (recBtn) recBtn.textContent = '⏳';
+        r.stop(function(t){{ if (t && inp) inp.value = t; micOff(); if (cb) cb(); }});
+      }}
+      function micToggle(btn){{
+        var inp = document.getElementById('qz-in');
+        if (!window.NathoMic || !NathoMic.supported) {{ if (inp) {{ inp.placeholder = 'Micro non disponible ici (utilise Chrome) : écris ta réponse.'; inp.focus(); }} return; }}
+        if (rec) {{ micStop(); return; }}
+        NathoMic.quiet();
+        var s = NathoMic.make({{lang: 'de-DE', base: inp.value,
+          onLevel: function(m){{ btn.style.boxShadow = '0 0 0 ' + Math.round(4 + Math.min(1, m * 3) * 14) + 'px rgba(231,76,60,.25)'; }},
+          onText: function(t){{ inp.value = t; }},
+          onEnd: function(t, fatal){{ if (rec === s) {{ rec = null; micOff(); }} if (fatal) inp.placeholder = 'Micro non disponible : écris ta réponse.'; }}}});
+        if (!s.start()) return;
+        rec = s; recBtn = btn; btn.textContent = '⏹'; btn.classList.add('rec');
+      }}
+      function send(v){{
+        if (sent) return; sent = true; lock();
+        var st = document.getElementById('qz-state'); if (st) st.textContent = '⏳ Envoi…';
+        post('/quiz/api/answer/' + GID, {{i: cur, a: v}}).then(function(r){{
+          var st = document.getElementById('qz-state'); if (!st) return;
+          st.textContent = r.error ? '⚠️ ' + r.error : '✅ Réponse envoyée — attends la correction…';
+        }}).catch(function(){{ var st = document.getElementById('qz-state'); if (st) st.textContent = '⚠️ Connexion perdue'; }});
+      }}
+      function bind(q){{
+        card.querySelectorAll('.qz-opt').forEach(function(b){{ b.onclick = function(){{ b.classList.add('sel'); send(b.getAttribute('data-v')); }}; }});
+        var built = [], pool = document.getElementById('qz-pool'), bl = document.getElementById('qz-built');
+        if (pool) {{
+          pool.querySelectorAll('.qz-chip').forEach(function(c){{ c.onclick = function(){{ if (c.disabled) return; built.push(c.textContent); c.style.visibility = 'hidden'; c.disabled = true;
+            bl.innerHTML = built.map(function(w){{ return '<span class="qz-chip" style="cursor:default">' + esc(w) + '</span>'; }}).join(''); }}; }});
+          document.getElementById('qz-reset').onclick = function(){{ built = []; bl.innerHTML = ''; pool.querySelectorAll('.qz-chip').forEach(function(c){{ c.style.visibility = ''; c.disabled = false; }}); }};
+          document.getElementById('qz-send').onclick = function(){{ send(built.join(' ')); }};
+        }}
+        var mic = card.querySelector('.qz-mic'); if (mic) mic.onclick = function(){{ micToggle(mic); }};
+        var inp = document.getElementById('qz-in'), sb = document.getElementById('qz-send');
+        if (inp && sb) {{
+          sb.onclick = function(){{ micStop(function(){{ send(inp.value); }}); }};
+          if (inp.tagName === 'INPUT') inp.addEventListener('keydown', function(e){{ if (e.key === 'Enter') {{ e.preventDefault(); send(inp.value); }} }});
+          if (window.innerWidth > 700) setTimeout(function(){{ try {{ inp.focus(); }} catch(e) {{}} }}, 50);
+        }}
+      }}
+      function reveal(d){{
+        var r = d.reveal || {{}}, m = r.mine;
+        var ok = m && m.frac >= 0.8, part = m && m.frac > 0 && m.frac < 0.8;
+        card.querySelectorAll('.qz-opt').forEach(function(b){{ var v = b.getAttribute('data-v'); if (v === r.answer) b.classList.add('good'); else if (m && v === m.a) b.classList.add('bad'); b.disabled = true; }});
+        var st = document.getElementById('qz-state');
+        if (st) st.innerHTML = (ok ? '🎉 Bravo ! +' + m.pts + ' pts' : part ? '🟠 Presque : +' + m.pts + ' pts' : m ? '❌ Raté' : '⏱️ Temps écoulé');
+        var box = document.createElement('div'); box.className = 'qz-reveal';
+        box.innerHTML = (r.answer ? '<b>Bonne réponse :</b> ' + esc(r.answer) + '<br>' : '') + '<span style="color:var(--muted)">' + esc(r.expl) + '</span>' +
+          (m && m.a && d.q.kind === 'speak' ? '<br><small>Ce que le micro a compris : « ' + esc(m.a) + ' »</small>' : '');
+        card.appendChild(box);
+        lock();
+      }}
+      function apply(d){{
+        lastData = d;
+        if (d.error) {{ card.innerHTML = '<div class="qz-center"><p>' + esc(d.error) + '</p></div>'; stop(); return; }}
+        off = d.now - Date.now() / 1000;
+        if (d.scores) {{ d.scores.forEach(function(p){{ p.me = !!p.me; }}); scores(d.scores); }}
+        if (d.status === 'lobby') {{ phase = 'lobby'; bar.style.width = '100%'; lobby(d); return; }}
+        if (d.status === 'done') {{
+          if (finished) return; finished = true; stop();
+          var w = (d.scores || [])[0];
+          if (w) say(w.bot ? 'Ich habe gewonnen! Versuch es noch einmal.' : 'Herzlichen Glückwunsch, ' + w.name + '! Du hast gewonnen!');
+          card.innerHTML = '<div class="qz-center"><div style="font-size:60px">🏆</div><h2>' + (w ? esc(w.name) + ' gagne avec ' + w.pts + ' points !' : 'Partie terminée') + '</h2>' +
+            '<ol style="text-align:left;display:inline-block">' + (d.scores || []).map(function(p){{ return '<li><b>' + esc(p.name) + '</b> — ' + p.pts + ' pts · ' + p.good + '/50 justes</li>'; }}).join('') + '</ol>' +
+            '<p><a class="btn ok" href="' + d.result + '">📋 Voir ma correction</a></p></div>';
+          return;
+        }}
+        ends = d.ends;
+        if (d.phase === 'countdown') {{
+          if (phase !== 'countdown') {{ phase = 'countdown'; say(MULTI ? 'Willkommen zum Quiz! Ich bin Neferti, eure Moderatorin. Viel Glück!' : 'Los geht es! Viel Glück!'); }}
+          card.innerHTML = '<div class="qz-center"><p>La partie commence dans</p><div class="qz-count" id="qz-cd"></div><p style="color:var(--muted)">50 questions · prépare-toi !</p></div>';
+          return;
+        }}
+        if (d.phase === 'q' && (phase !== 'q' || d.q.i !== cur)) {{ phase = 'q'; renderQ(d); }}
+        else if (d.phase === 'reveal' && (phase !== 'reveal' || d.q.i !== cur)) {{ if (d.q.i !== cur) renderQ(d); phase = 'reveal'; reveal(d); }}
+      }}
+      function poll(){{
+        if (!document.getElementById('qz-card')) {{ stop(); return; }}
+        fetch('/quiz/api/state/' + GID, {{credentials: 'same-origin'}}).then(function(r){{ return r.json(); }}).then(apply).catch(function(){{}});
+      }}
+      function frame(){{
+        if (!document.getElementById('qz-card')) {{ stop(); return; }}
+        var left = Math.max(0, ends - now());
+        if (phase === 'q') {{
+          bar.style.width = Math.max(0, Math.min(100, 100 * left / dur)) + '%';
+          // fin du temps : ce qui est déjà écrit ou dit est envoyé automatiquement
+          if (!sent && left < 0.6) {{
+            var inp = document.getElementById('qz-in'), bl = document.getElementById('qz-built');
+            if (inp && (inp.value.trim() || rec)) micStop(function(){{ if (inp.value.trim()) send(inp.value); }});
+            else if (bl && bl.textContent.trim()) send([].map.call(bl.children, function(c){{ return c.textContent; }}).join(' '));
+          }}
+        }}
+        else if (phase === 'reveal') bar.style.width = '0%';
+        var cd = document.getElementById('qz-cd'); if (cd) cd.textContent = Math.ceil(left);
+      }}
+      function stop(){{ if (rec) {{ try {{ rec.abort(); }} catch(e) {{}} rec = null; }} if (window.__qzPoll) clearInterval(window.__qzPoll); if (window.__qzFrame) clearInterval(window.__qzFrame); window.__qzPoll = window.__qzFrame = null; }}
+      stop(); poll(); window.__qzPoll = setInterval(poll, 900); window.__qzFrame = setInterval(frame, 200);
+    }})();
+    </script>"""
+    return page(layout(f"Quiz {level}", body, {"is_admin": session.get("is_admin")}))
+
+@app.route("/quiz/partie/<gid>")
+@login_required
+def quiz_play_a1(gid):
+    return _qz_play_page("A1", gid)
+
+@app.route("/a2/quiz/partie/<gid>")
+@login_required
+def quiz_play_a2(gid):
+    return _qz_play_page("A2", gid)
+
+def _qz_result(level, gid):
+    uid = session["user_id"]
+    g = _qz_game(gid)
+    if not g or g["level"] != level or not _qz_is_player(gid, uid):
+        flash("Partie introuvable.", "warning")
+        return redirect(_qz_base(level))
+    if g["status"] == "run" and time.time() >= _qz_schedule(g)[-1][2]:
+        _qz_finish(g)
+        g = _qz_game(gid)
+    if g["status"] != "done":
+        return redirect(f"{_qz_base(level)}/partie/{gid}")
+    bank = _qz_bank(level)
+    qids = json.loads(g["qids"])
+    me = next(p for p in _qz_players(gid) if p["user_id"] == uid)
+    ans = json.loads(me["answers"] or "{}")
+    tot = _qz_totals(g, QZ_N)
+    rank = "".join(f'<li><b>{"🤖 " if t["bot"] else ""}{h(t["name"])}</b> — {t["pts"]} pts · {t["good"]}/50 justes</li>' for t in tot)
+    miss, good = "", 0
+    for i, qid in enumerate(qids):
+        q = bank.get(qid)
+        if not q:
+            continue
+        a = ans.get(str(i))
+        if a and a.get("frac", 0) >= 0.8:
+            good += 1
+            continue
+        expected = "" if q["kind"] == "speak" else (q["ans"] if isinstance(q["ans"], str) else q["expl"])
+        miss += f"""<div class="pa-rule warn" style="border-left-color:{'#E67E22' if a and a.get('frac', 0) > 0 else '#C0392B'}">
+          <b>{i + 1}. {h(q['prompt'])}</b> {('<span style="font-size:22px">' + q['img'] + '</span>') if q['img'] else ''}<br>{h(q['sub'])}
+          <br>Ta réponse : <b>{h(a['a']) if a and a.get('a') else '— (pas de réponse)'}</b>
+          {('<br>Bonne réponse : <b>' + h(expected) + '</b>') if expected else ''}<br><span style="color:var(--muted)">{h(q['expl'])}</span></div>"""
+    body = f"""{QZ_CSS}{PA_CSS}{A2_CSS}
+    <div class="qz-hero"><h1>📋 Correction du quiz {level}</h1>
+      <p style="margin-top:6px">Tu as <b>{good}/50</b> bonnes réponses. Voici tout ce que tu as raté, avec la bonne réponse et l'explication.</p></div>
+    <div class="card"><h2 style="margin-top:0">🏆 Classement</h2><ol>{rank}</ol></div>
+    <div class="card"><h2 style="margin-top:0">❌ Mes erreurs ({50 - good})</h2>{miss or '<p>🎉 Aucune erreur, bravo !</p>'}</div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap"><a class="btn ok" href="{_qz_base(level)}">🎮 Rejouer</a><button class="btn ghost" type="button" onclick="window.print()">🖨️ Imprimer</button></div>"""
+    return page(layout(f"Correction quiz {level}", body, {"is_admin": session.get("is_admin")}))
+
+@app.route("/quiz/resultat/<gid>")
+@login_required
+def quiz_result_a1(gid):
+    return _qz_result("A1", gid)
+
+@app.route("/a2/quiz/resultat/<gid>")
+@login_required
+def quiz_result_a2(gid):
+    return _qz_result("A2", gid)
+
 # =========================================================
 # === v5.6 : SPRECHEN-TRAINING A2 — Herr Natheno (Prüfer), Sankara et Nefertiti ===
 # Épreuve orale du Goethe-Zertifikat A2 jouée en entier (Teil 1, 2, 3). Chaque simulation tire d'autres cartes,
@@ -26113,11 +27158,11 @@ def _a1_menu_links():
             ("apprendre_parler", "Parler 🗨️"), ("essentiels_a1", "Essentiels A1"), ("nom_akk", "NOM/AKK"), ("guide", "Guide 📘"),
             ("verbes_500", "500 verbes 🇫🇷🇩🇪"), ("dictionnaire", "Dictionnaire 📕"), ("sprechen_sim", "Simulation Sprechen 🎤"),
             ("hoeren_training", "Hören-Training 🎧"), ("lesen_training", "Lesen-Training 📖"), ("neferti", "Neferti 🤖"),
-            ("goethe", "Examen Goethe A1 🎯"), ("progress", "Progrès A1 📈")]
+            ("quiz_a1", "Quiz intelligent 🎮"), ("goethe", "Examen Goethe A1 🎯"), ("progress", "Progrès A1 📈")]
 
 def _a2_menu_links():
     return [("a2_hub", "Accueil A2 🚀"), ("a2_cours", "Cours A2 📘"), ("a2_vocabulaire", "Vocabulaire A2 📖"), ("a2_dialogues", "Dialogues A2 🗣️"),
-            ("a2_verbes", "Verbes A2 🔤"), ("a2_playlists", "Playlists A2 🎵"), ("a2_grammatik", "Grammatik A2 📐"), ("a2_neferti", "Neferti A2 🤖"), ("a2_sprechen_sim", "Sprechen-Training 🎤"),
+            ("a2_verbes", "Verbes A2 🔤"), ("a2_playlists", "Playlists A2 🎵"), ("a2_grammatik", "Grammatik A2 📐"), ("a2_neferti", "Neferti A2 🤖"), ("a2_sprechen_sim", "Sprechen-Training 🎤"), ("quiz_a2", "Quiz intelligent 🎮"),
             ("a2_schreiben", "Schreiben-Trainer ✍️"), ("ausbildung", "Ausbildung 🧰"), ("a2_pruefung", "Examen Goethe A2 🎯"), ("a2_progres", "Progrès A2 📈")]
 
 def _level_menu(admin_link, desktop=False):
