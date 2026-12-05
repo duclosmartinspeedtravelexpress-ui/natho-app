@@ -6086,6 +6086,8 @@ AUDIO_JS = r"""
       var newC = doc.querySelector('.container');
       var oldC = document.querySelector('.container');
       if (!newC || !oldC) { window.location.href = res.url || url; return; }
+      if (!!doc.getElementById('np-inv-zone') !== !!document.getElementById('np-inv-zone')) { window.location.href = res.url || url; return; }
+      try { var mC = html.match(/window\.NATHO_CSRF = ("[^"]*")/); if (mC) window.NATHO_CSRF = JSON.parse(mC[1]); } catch (e) {}
       var newN = doc.querySelector('.nav');
       var oldN = document.querySelector('.nav');
       if (newN && oldN) oldN.innerHTML = newN.innerHTML;
@@ -10133,7 +10135,7 @@ def app_service_worker():
           "self.addEventListener('push', function(e){ var d = {}; try { d = e.data ? e.data.json() : {}; } catch(x) { d = {body: e.data ? e.data.text() : ''}; }\n"
           "  var acts = d.snooze ? [{action: 'wach', title: '✔ Ich bin wach'}, {action: 'snooze', title: '😴 5 Min.'}] : [];\n"
           "  e.waitUntil(self.registration.showNotification(d.title || 'NATHO', {body: d.body || '', tag: d.tag || 'natho', renotify: true, actions: acts,\n"
-          "    requireInteraction: true, vibrate: [600, 250, 600, 250, 1200, 250, 600], icon: '/icon-192.png', badge: '/icon-192.png',\n"
+          "    requireInteraction: d.sticky !== false, vibrate: d.vib || [600, 250, 600, 250, 1200, 250, 600], icon: '/icon-192.png', badge: '/icon-192.png',\n"
           "    data: {url: d.url || '/', snooze: d.snooze || ''}})); });\n"
           "self.addEventListener('notificationclick', function(e){ e.notification.close(); var dd = e.notification.data || {}, u = dd.url || '/';\n"
           "  if (e.action === 'snooze' && dd.snooze) { e.waitUntil(fetch(dd.snooze, {method: 'POST', credentials: 'include'}).catch(function(){})); return; }\n"
@@ -18183,6 +18185,7 @@ def progress():
     {coach}
     {activity}
     {hist}
+    {_qz_progress_card(uid, "A1")}
     {lessons}"""
     return page(layout("Progrès", body, {"is_admin": session.get("is_admin")}))
 
@@ -19795,8 +19798,9 @@ def compte_supprimer():
     _pa_tables(db)
     _qz_tables(db)
     db.execute("DELETE FROM qz_invites WHERE from_uid=? OR to_uid=?", (uid, uid))
+    db.execute("DELETE FROM qz_defis WHERE from_uid=? OR to_uid=?", (uid, uid))
     _np_tables(db)
-    for table in ("skill_log", "rappels", "push_subs", "a2_progress", "a2_sims", "pa_access", "pa_profile", "pa_apps", "qz_players", "qz_presence", "qz_seen", "user_photo"):
+    for table in ("skill_log", "rappels", "push_subs", "a2_progress", "a2_sims", "pa_access", "pa_profile", "pa_apps", "qz_players", "qz_presence", "qz_seen", "user_photo", "qz_results"):
         db.execute(f"DELETE FROM {table} WHERE user_id=?", (uid,))
     db.execute("DELETE FROM users WHERE id=?", (uid,))
     db.commit()
@@ -25577,6 +25581,7 @@ def _qz_tables(db):
                   to_uid INTEGER NOT NULL, ts REAL NOT NULL, status TEXT NOT NULL DEFAULT 'pending')""")
     db.execute("""CREATE TABLE IF NOT EXISTS qz_presence (user_id INTEGER PRIMARY KEY, level TEXT NOT NULL, ts REAL NOT NULL, invisible INTEGER NOT NULL DEFAULT 0)""")
     db.execute("CREATE TABLE IF NOT EXISTS qz_seen (user_id INTEGER NOT NULL, qid TEXT NOT NULL, PRIMARY KEY(user_id, qid))")
+    _qd_tables(db)
 
 def _qz_first_name(uid):
     r = get_db().execute("SELECT name FROM users WHERE id=?", (uid,)).fetchone()
@@ -25643,6 +25648,7 @@ def _qz_finish(game):
         except Exception:
             pass
     db.commit()
+    _qz_record_results(game)       # v5.6 : points gardés pour « Progrès » + suite du défi
 
 def _qz_cleanup(db):
     lim = time.time() - 2 * 86400
@@ -25730,17 +25736,18 @@ def _qz_hub(level):
     bank = _qz_bank(level)
     vis = db.execute("SELECT invisible FROM qz_presence WHERE user_id=?", (uid,)).fetchone()
     invisible = bool(vis and vis["invisible"])
-    hist = db.execute("""SELECT g.* FROM qz_games g JOIN qz_players p ON p.game_id=g.id WHERE p.user_id=? AND g.level=? AND g.status='done'
-                         ORDER BY g.created DESC LIMIT 5""", (uid, level)).fetchall()
+    hist = db.execute("SELECT * FROM qz_results WHERE user_id=? AND level=? ORDER BY ts DESC LIMIT 5", (uid, level)).fetchall()
     rows = ""
-    for gm in hist:
-        tot = _qz_totals(gm, QZ_N)
-        mine = next((t for t in tot if t["uid"] == uid), None)
-        rank = [t["uid"] for t in tot].index(uid) + 1 if mine else "-"
-        rows += (f'<div class="qz-pl"><div><b>{"🏆 " if rank == 1 else ""}{rank}<sup>{"er" if rank == 1 else "e"}</sup> / {len(tot)}</b> · {mine["good"] if mine else 0}/50 justes · '
-                 f'{mine["pts"] if mine else 0} pts<br><small style="color:var(--muted)">{h(", ".join(t["name"] for t in tot))} · {datetime.fromtimestamp(gm["created"]).strftime("%d.%m %H:%M")}</small></div>'
-                 f'<a class="btn ghost" href="{_qz_base(level)}/resultat/{gm["id"]}">Correction</a></div>')
+    for r in hist:
+        rk = (f'{"🏆 " if r["rank"] == 1 else ""}{r["rank"]}<sup>{"er" if r["rank"] == 1 else "e"}</sup> / {r["nplayers"]}' if r["rank"] is not None and r["nplayers"] > 1
+              else ("📨 Défi" if r["mode"] == "defi" else "Partie"))
+        link = (f'<a class="btn ghost" href="{_qz_base(level)}/defi/{r["defi_id"]}">Défi</a>' if r["defi_id"] else
+                (f'<a class="btn ghost" href="{_qz_base(level)}/resultat/{r["game_id"]}">Correction</a>' if _qz_game(r["game_id"]) else ""))
+        rows += (f'<div class="qz-pl"><div><b>{rk}</b> · {r["good"]}/{r["n"]} justes · {r["pts"]} pts<br>'
+                 f'<small style="color:var(--muted)">{h(r["opp"])} · {datetime.fromtimestamp(r["ts"]).strftime("%d.%m %H:%M")}</small></div>{link}</div>')
     base = _qz_base(level)
+    defis = _qd_list_html(uid, level)
+    pem, vapid = _vapid_keys() if _push_ok() else (None, None)
     body = f"""{QZ_CSS}{A2_CSS}
     <div class="qz-hero"><h1>🎮 Quiz intelligent {level}</h1>
       <p style="margin-top:6px;opacity:.95">50 questions de vocabulaire et de grammaire {level}, jamais deux fois la même dans une partie : cocher, cliquer, écrire,
@@ -25754,13 +25761,27 @@ def _qz_hub(level):
           <button class="btn ok" type="submit">▶ Jouer</button></form></div>
       <div class="card" style="margin:0"><h2 style="margin-top:0">⚔️ Nathoniens connectés <span id="qz-n" class="np-lv" style="background:#2ECC71;font-size:13px">…</span></h2>
         <p style="color:var(--muted);margin-top:0">Tous les élèves connectés à NATHO en ce moment, sur n'importe quelle page (prénom seulement).
-        Touche « Inviter » : l'invitation apparaît en haut de son écran, il a 30 secondes pour accepter. La partie sera au niveau {level}.</p>
+        Touche « Inviter » : l'invitation apparaît en haut de son écran, il a 30 secondes pour accepter. La partie sera au niveau {level}.
+        Pour un élève hors ligne, utilise le <a href="#qd-q">défi 24 h</a>.</p>
         {"" if _np_photo_versions([uid]).get(uid) else '<p style="margin:0 0 10px;font-size:14px"><a href="/compte#np-photo-card">📷 Ajoute ta photo de profil</a> pour que les autres te reconnaissent.</p>'}
         <div id="qz-online" class="qz-online"><p style="color:var(--muted)">Recherche des Nathoniens connectés…</p></div>
-        <label style="display:flex;gap:8px;align-items:center;margin-top:12px;font-size:14px"><input type="checkbox" id="qz-invisible"{" checked" if invisible else ""} style="width:auto;margin:0"> Me rendre invisible (personne ne peut m'inviter)</label></div>
+        <label style="display:flex;gap:8px;align-items:center;margin-top:12px;font-size:14px"><input type="checkbox" id="qz-invisible"{" checked" if invisible else ""} style="width:auto;margin:0"> Me rendre invisible (personne ne peut me trouver ni m'inviter)</label></div>
     </div>
-    <div class="card" style="margin-top:12px"><h2 style="margin-top:0">🕘 Mes dernières parties</h2>{rows or '<p style="color:var(--muted)">Aucune partie pour l&#39;instant.</p>'}</div>
-    {NP_CSS}<div id="qz-inv-box"></div>
+    <div class="card" style="margin-top:12px"><h2 style="margin-top:0">🔎 Défier un Nathonien (même hors ligne)</h2>
+      <p style="color:var(--muted);margin-top:0">Tape la première lettre ou le début de son prénom. Il reçoit ton défi en notification, même si NATHO est fermée,
+      et a <b>24 h</b> pour le relever. Vous jouez les mêmes 50 questions {level}, chacun quand il veut. Le plus de points gagne.</p>
+      <div class="qd-search"><span class="qd-ico">🔎</span><input type="search" id="qd-q" placeholder="Prénom… (ex. : A, Na, Ben)" autocomplete="off" autocapitalize="words" spellcheck="false" maxlength="20" aria-label="Chercher un élève"></div>
+      <div class="qd-letters" id="qd-letters"></div>
+      <div class="qd-res" id="qd-res"></div>
+    </div>
+    <div class="card" id="qd-defis"><h2 style="margin-top:0">📨 Mes défis</h2>
+      <div id="qd-push" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;background:var(--input-bg);border-radius:12px;padding:10px 12px;margin-bottom:10px">
+        <span style="font-size:22px">🔔</span><span id="qd-push-txt" style="flex:1;min-width:180px;font-size:14px">Notifications : vérification…</span>
+        <button class="btn" type="button" id="qd-push-on" style="display:none">Activer les notifications</button></div>
+      {defis or '<p style="color:var(--muted);margin:0">Aucun défi pour l&#39;instant. Cherche un Nathonien ci-dessus et lance-lui un défi !</p>'}</div>
+    <div class="card" style="margin-top:12px"><h2 style="margin-top:0">🕘 Mes dernières parties</h2>{rows or '<p style="color:var(--muted)">Aucune partie pour l&#39;instant.</p>'}
+      <a href="{"/progress" if level == "A1" else "/a2/progres"}" style="font-size:14px">📈 Tous mes résultats du quiz dans Progrès</a></div>
+    {NP_CSS}{QD_CSS}<div id="qz-inv-box"></div>
     <script>
     (function(){{
       var CSRF = {_json_for_script(csrf_token())}, LVL = {_json_for_script(level)}, BASE = {_json_for_script(base)};
@@ -25790,6 +25811,66 @@ def _qz_hub(level):
       }});
       function alertMsg(t){{ inv.innerHTML = '<div class="qz-inv"><p style="margin:0">' + esc(t) + '</p></div>'; setTimeout(function(){{ inv.innerHTML = ''; }}, 3500); }}
       document.getElementById('qz-invisible').addEventListener('change', function(){{ post('/quiz/api/visible', {{invisible: this.checked}}); }});
+      // ---- recherche intelligente : dès la 1re lettre ----
+      var qi = document.getElementById('qd-q'), res = document.getElementById('qd-res'), lt = document.getElementById('qd-letters'), qT = null, qN = 0;
+      lt.innerHTML = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').map(function(c){{ return '<button type="button" data-l="' + c + '">' + c + '</button>'; }}).join('');
+      function av(p, s){{ return p.photo ? '<img class="np-av" src="' + esc(p.photo) + '" alt="" width="' + s + '" height="' + s + '" style="width:' + s + 'px;height:' + s + 'px">'
+                                       : '<span class="np-av" style="width:' + s + 'px;height:' + s + 'px;font-size:' + Math.round(s * .45) + 'px">' + esc(p.name.charAt(0).toUpperCase()) + '</span>'; }}
+      function search(){{
+        var q = qi.value.trim(), my = ++qN;
+        lt.querySelectorAll('button').forEach(function(b){{ b.classList.toggle('on', q.length === 1 && b.getAttribute('data-l') === q.toUpperCase()); }});
+        if (!q) {{ res.innerHTML = ''; return; }}
+        res.innerHTML = '<p style="color:var(--muted);margin:0">Recherche…</p>';
+        fetch('/quiz/api/search?lvl=' + LVL + '&q=' + encodeURIComponent(q), {{credentials: 'same-origin'}}).then(function(r){{ return r.json(); }}).then(function(d){{
+          if (my !== qN) return;
+          var L = d.res || [];
+          if (!L.length) {{ res.innerHTML = '<p style="color:var(--muted);margin:0">' + esc(d.error || ('Aucun Nathonien dont le prénom commence par « ' + q + ' ».')) + '</p>'; return; }}
+          res.innerHTML = '<small style="color:var(--muted)">' + d.total + ' Nathonien' + (d.total > 1 ? 's' : '') + (d.total > L.length ? ' (les ' + L.length + ' premiers)' : '') + '</small>' + L.map(function(p){{
+            var st = p.online ? '<span class="qz-dot"></span><small style="color:#27AE60;font-weight:700">en ligne</small>' : '<span class="qd-off"></span><small style="color:var(--muted)">hors ligne</small>';
+            var b = p.sent ? '<span class="btn ghost" style="cursor:default;opacity:.7">⏳ Défi envoyé</span>'
+                           : ((p.online && !p.busy ? '<button class="btn ok" data-inv="' + p.uid + '">⚡ Jouer maintenant</button>' : '') + '<button class="btn" data-defi="' + p.uid + '" data-n="' + esc(p.name) + '">📨 Défi 24 h</button>');
+            return '<div class="qz-pl" style="flex-wrap:wrap"><span style="display:flex;align-items:center;gap:10px;min-width:0;flex:1">' + av(p, 40) +
+              '<span><b>' + esc(p.name) + '</b><span class="np-lv' + (p.level === 'A2' ? ' a2' : '') + '">' + esc(p.level) + '</span><br>' + st + (p.busy ? ' <small style="color:var(--muted)">· en partie</small>' : '') + '</span></span>' +
+              '<span class="qd-btns">' + b + '</span></div>'; }}).join('');
+        }}).catch(function(){{ if (my === qN) res.innerHTML = '<p style="color:var(--muted);margin:0">Connexion impossible.</p>'; }});
+      }}
+      qi.addEventListener('input', function(){{ clearTimeout(qT); qT = setTimeout(search, 220); }});
+      lt.addEventListener('click', function(e){{ var b = e.target.closest('[data-l]'); if (!b) return; qi.value = b.getAttribute('data-l'); search(); }});
+      res.addEventListener('click', function(e){{
+        var b = e.target.closest('[data-defi]'); if (!b) return;
+        b.disabled = true; b.textContent = '⏳ Envoi…';
+        post('/quiz/api/defi', {{to: +b.getAttribute('data-defi'), lvl: LVL}}).then(function(d){{
+          if (!d.ok) {{ b.disabled = false; b.textContent = '📨 Défi 24 h'; alertMsg(d.error || 'Défi impossible.'); return; }}
+          b.outerHTML = '<span class="btn ghost" style="cursor:default">✅ Défi envoyé</span>';
+          inv.innerHTML = '<div class="qz-inv" role="dialog"><h3 style="margin:0 0 6px">📨 Défi envoyé à ' + esc(d.name) + ' !</h3><p style="margin:0 0 12px;color:var(--muted)">' +
+            esc(d.name) + ' reçoit une notification et a 24 h pour relever le défi. Tu peux jouer ta manche maintenant (les mêmes 50 questions) ou plus tard.</p>' +
+            '<div style="display:flex;gap:8px;flex-wrap:wrap"><form method="post" action="' + BASE + '/defi/' + d.id + '/jouer" style="margin:0"><input type="hidden" name="csrf_token" value="' + esc(CSRF) + '">' +
+            '<button class="btn ok" type="submit">▶ Jouer ma manche</button></form><button class="btn ghost" type="button" id="qd-later">Plus tard</button></div></div>';
+          document.getElementById('qd-later').onclick = function(){{ go(BASE); }};
+        }}).catch(function(){{ b.disabled = false; b.textContent = '📨 Défi 24 h'; }});
+      }});
+      // ---- notifications sur le téléphone (même NATHO fermée) ----
+      (function(){{
+        var VAPID = {_json_for_script(vapid or "")}, txt = document.getElementById('qd-push-txt'), on = document.getElementById('qd-push-on');
+        var ok = ('serviceWorker' in navigator) && ('PushManager' in window) && ('Notification' in window);
+        function set(t, showBtn){{ txt.innerHTML = t; on.style.display = showBtn ? '' : 'none'; }}
+        function b64(s){{ s = s.replace(/-/g, '+').replace(/_/g, '/'); while (s.length % 4) s += '='; var r = atob(s), a = new Uint8Array(r.length); for (var i = 0; i < r.length; i++) a[i] = r.charCodeAt(i); return a; }}
+        if (!VAPID) {{ set('Notifications indisponibles sur ce serveur pour le moment : les défis s\\'affichent quand tu ouvres NATHO.'); return; }}
+        if (!ok) {{ set('Ce navigateur ne gère pas les notifications. Utilise Chrome (Android) ou installe NATHO sur l\\'écran d\\'accueil (iPhone).'); return; }}
+        if (Notification.permission === 'denied') {{ set('Notifications <b>bloquées</b>. Autorise-les dans les réglages du navigateur (🔒 → Notifications) pour recevoir les défis.'); return; }}
+        navigator.serviceWorker.register('/sw.js').then(function(){{ return navigator.serviceWorker.ready; }}).then(function(reg){{ return reg.pushManager.getSubscription(); }}).then(function(sub){{
+          if (sub && Notification.permission === 'granted') {{ post('/push/abonner', sub.toJSON()).catch(function(){{}}); set('Notifications <b>activées ✔</b> : tu reçois les défis même quand NATHO est fermée.'); }}
+          else set('Active les notifications pour recevoir les défis <b>même quand NATHO est fermée</b>, comme une vraie app.', true);
+        }}).catch(function(){{ set('Active les notifications pour recevoir les défis même quand NATHO est fermée.', true); }});
+        on.onclick = function(){{
+          on.disabled = true;
+          Notification.requestPermission().then(function(p){{
+            if (p !== 'granted') {{ on.disabled = false; set('Tu n\\'as pas autorisé les notifications. Réessaie quand tu veux.', true); return; }}
+            return navigator.serviceWorker.ready.then(function(reg){{ return reg.pushManager.getSubscription().then(function(s){{ return s || reg.pushManager.subscribe({{userVisibleOnly: true, applicationServerKey: b64(VAPID)}}); }}); }})
+              .then(function(sub){{ return post('/push/abonner', sub.toJSON()); }}).then(function(){{ set('Notifications <b>activées ✔</b> : tu reçois les défis même quand NATHO est fermée.'); }});
+          }}).catch(function(e){{ on.disabled = false; set('Activation impossible sur ce téléphone.', true); }});
+        }};
+      }})();
       if (window.__qzHall) clearInterval(window.__qzHall);
       tick(); window.__qzHall = setInterval(tick, 3000);
     }})();
@@ -25947,6 +26028,12 @@ def quiz_state(gid):
         g = _qz_game(gid)
     if g["status"] == "done":
         base.update({"status": "done", "scores": _qz_mark(_qz_totals(g, QZ_N), uid), "result": f"{_qz_base(g['level'])}/resultat/{gid}"})
+        if g["mode"] == "defi":
+            dd = get_db().execute("SELECT * FROM qz_defis WHERE g_from=? OR g_to=?", (gid, gid)).fetchone()
+            if dd:
+                o = _qd_other(dd, uid)
+                op = dd["pts_from"] if o == dd["from_uid"] else dd["pts_to"]
+                base.update({"defi": _qd_url(dd), "opp": _qz_first_name(o), "opp_pts": op, "defi_done": dd["status"] == "done"})
         return jsonify(base)
     if now < sched[0][0]:
         base.update({"phase": "countdown", "ends": sched[0][0], "scores": _qz_mark(_qz_totals(g, 0), uid)})
@@ -26002,7 +26089,7 @@ def _qz_play_page(level, gid):
         flash("Partie introuvable.", "warning")
         return redirect(_qz_base(level))
     body = f"""{QZ_CSS}{A2_CSS}{NP_CSS}
-    <div class="qz-top"><h2 style="margin:0">🎮 Quiz {level}{" · contre Neferti" if g["mode"] == "solo" else " · en ligne"}</h2><div class="qz-score" id="qz-score"></div></div>
+    <div class="qz-top"><h2 style="margin:0">🎮 Quiz {level}{" · contre Neferti" if g["mode"] == "solo" else (" · défi 24 h" if g["mode"] == "defi" else " · en ligne")}</h2><div class="qz-score" id="qz-score"></div></div>
     <div class="qz-bar"><div id="qz-bar" style="width:100%"></div></div>
     <div class="qz-card" id="qz-card"><div class="qz-center"><p>Chargement…</p></div></div>
     <p style="text-align:center;margin-top:10px"><a href="{_qz_base(level)}" class="btn ghost" style="font-size:13px">Quitter</a></p>
@@ -26123,6 +26210,15 @@ def _qz_play_page(level, gid):
         if (d.status === 'lobby') {{ phase = 'lobby'; bar.style.width = '100%'; lobby(d); return; }}
         if (d.status === 'done') {{
           if (finished) return; finished = true; stop();
+          if (d.mode === 'defi') {{
+            var me = (d.scores || [])[0] || {{pts: 0, good: 0}};
+            say(d.defi_done ? (me.pts > d.opp_pts ? 'Herzlichen Glückwunsch! Du hast den Wettkampf gewonnen!' : 'Gut gespielt!') : 'Gut gemacht! Jetzt ist ' + d.opp + ' dran.');
+            card.innerHTML = '<div class="qz-center"><div style="font-size:56px">' + (d.defi_done ? (me.pts > d.opp_pts ? '🏆' : (me.pts === d.opp_pts ? '🤝' : '💪')) : '⏳') + '</div>' +
+              '<h2>Ta manche : ' + me.pts + ' points · ' + me.good + '/50 justes</h2>' +
+              (d.defi_done ? '<p style="font-size:18px"><b>' + esc(d.opp) + ' : ' + d.opp_pts + ' points</b></p>' : '<p>' + esc(d.opp) + (d.opp_pts != null ? ' a fait ' + d.opp_pts + ' points.' : ' n\\'a pas encore joué. Tu recevras le résultat en notification.') + '</p>') +
+              '<p style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap"><a class="btn ok" href="' + d.defi + '">⚔️ Voir le défi</a><a class="btn ghost" href="' + d.result + '">📋 Ma correction</a></p></div>';
+            return;
+          }}
           var w = (d.scores || [])[0];
           if (w) say(w.bot ? 'Ich habe gewonnen! Versuch es noch einmal.' : 'Herzlichen Glückwunsch, ' + w.name + '! Du hast gewonnen!');
           card.innerHTML = '<div class="qz-center"><div style="font-size:60px">🏆</div><h2>' + (w ? esc(w.name) + ' gagne avec ' + w.pts + ' points !' : 'Partie terminée') + '</h2>' +
@@ -26191,6 +26287,10 @@ def _qz_result(level, gid):
     ans = json.loads(me["answers"] or "{}")
     tot = _qz_totals(g, QZ_N)
     rank = "".join(f'<li><b>{"🤖 " if t["bot"] else ""}{h(t["name"])}</b> — {t["pts"]} pts · {t["good"]}/50 justes</li>' for t in tot)
+    if g["mode"] == "defi":
+        dd = get_db().execute("SELECT * FROM qz_defis WHERE g_from=? OR g_to=?", (gid, gid)).fetchone()
+        if dd:
+            rank += f'<p style="margin:8px 0 0"><a class="btn" href="{_qd_url(dd)}">⚔️ Voir le résultat du défi</a></p>' 
     miss, good = "", 0
     for i, qid in enumerate(qids):
         q = bank.get(qid)
@@ -26470,7 +26570,12 @@ def np_ping():
         inv = [{"id": r["id"], "name": _qz_first_name(r["from_uid"]), "level": r["level"],
                 "photo": _np_photo_url(r["from_uid"], vers.get(r["from_uid"])), "left": max(0, round(NP_INV_S - (now - r["ts"]), 1))}
                for r in rows]
-    return jsonify({"inv": inv, "every": NP_PING_S})
+    try:
+        ev = _qd_events(db, uid)            # défis 24 h : nouveau défi, adversaire qui a joué, résultat
+    except Exception as e:
+        print("Défis : événements indisponibles :", str(e)[:160])
+        ev = []
+    return jsonify({"inv": inv, "ev": ev, "every": NP_PING_S})
 
 NP_CSS = """<style>
 .np-av { display: inline-flex; align-items: center; justify-content: center; border-radius: 50%; object-fit: cover; flex-shrink: 0;
@@ -26493,6 +26598,7 @@ NP_BANNER_CSS = """<style>
   border-radius: 16px; box-shadow: 0 12px 32px rgba(0,0,0,.35); padding: 12px 14px 10px; overflow: hidden; position: relative;
   animation: npIn .55s cubic-bezier(.2,1.4,.4,1) both, npWig 2.4s ease-in-out .6s infinite; }
 .np-inv.out { animation: npOut .35s ease-in both; }
+.np-inv.np-ev { animation: npIn .55s cubic-bezier(.2,1.4,.4,1) both; background: linear-gradient(135deg, #1f2a5a, #3B1D80 55%, #7B4BD6); }
 .np-inv .np-row { display: flex; gap: 12px; align-items: center; }
 .np-inv .np-t { font-weight: 800; font-size: 16px; line-height: 1.25; }
 .np-inv .np-s { font-size: 13px; opacity: .9; margin-top: 2px; }
@@ -26553,6 +26659,24 @@ NP_JS = r"""
     try { if (navigator.vibrate) navigator.vibrate([180, 90, 180]); } catch (e) {}
     try { if (window.NefertiSay) window.NefertiSay(v.name + ' möchte mit dir spielen!'); } catch (e) {}
   }
+  // défis 24 h : bandeau « Voir / Plus tard », affiché une seule fois par appareil
+  var seenEv = {};
+  try { seenEv = JSON.parse(localStorage.getItem('natho_ev_seen') || '{}') || {}; } catch (e) { seenEv = {}; }
+  function markEv(k) { seenEv[k] = Date.now(); try { var ks = Object.keys(seenEv); if (ks.length > 200) ks.sort(function (a, b) { return seenEv[a] - seenEv[b]; }).slice(0, 100).forEach(function (x) { delete seenEv[x]; });
+    localStorage.setItem('natho_ev_seen', JSON.stringify(seenEv)); } catch (e) {} }
+  function showEv(v) {
+    if (seenEv[v.k] || shown['e' + v.k]) return; shown['e' + v.k] = 1;
+    if (location.pathname === v.url) { markEv(v.k); return; }
+    var el = document.createElement('div'); el.className = 'np-inv np-ev'; el.setAttribute('role', 'alert');
+    el.innerHTML = '<div class="np-row">' + avatar(v) + '<div style="min-width:0"><div class="np-t">' + (v.k.charAt(0) === 'n' ? '📨 ' : '') + esc(v.t) +
+      ' <span class="np-lv' + (v.level === 'A2' ? ' a2' : '') + '">' + esc(v.level) + '</span></div><div class="np-s">' + esc(v.s) + '</div></div></div>' +
+      '<div class="np-btns"><button type="button" class="np-ok">👀 Voir</button><button type="button" class="np-no">Plus tard</button></div>';
+    zone.appendChild(el); markEv(v.k);
+    el.querySelector('.np-ok').onclick = function () { close(el); go(v.url); };
+    el.querySelector('.np-no').onclick = function () { close(el); };
+    setTimeout(function () { close(el); }, 15000);
+    try { if (navigator.vibrate) navigator.vibrate([120, 80, 120]); } catch (e) {}
+  }
   function ping() {
     if (document.hidden) return;
     fetch('/api/presence', { credentials: 'same-origin', cache: 'no-store' }).then(function (r) {
@@ -26562,6 +26686,7 @@ NP_JS = r"""
       if (!d) return;
       if (/\/partie\//.test(location.pathname)) return;      // jamais d'invitation pendant une partie
       (d.inv || []).forEach(show);
+      (d.ev || []).slice(0, 2).forEach(showEv);
     }).catch(function () {});
   }
   function stop() { if (timer) clearInterval(timer); timer = null; }
@@ -26571,6 +26696,503 @@ NP_JS = r"""
   start();
 })();
 """
+
+# =====================================================================
+# === v5.6 : DÉFIS 24 H (même hors ligne) + RECHERCHE + NOTIFICATIONS + RÉSULTATS DANS PROGRÈS ===
+# Un élève cherche un Nathonien par son prénom et lui envoie un défi : les mêmes 50 questions pour les deux.
+# Chacun joue sa manche quand il veut ; l'invité a 24 h pour relever le défi. Notification sur le téléphone
+# (comme une vraie app) même quand NATHO est fermée, si l'élève a activé les notifications.
+# =====================================================================
+QD_ACCEPT_S = 24 * 3600        # l'invité a 24 h pour relever le défi
+QD_PLAY_S = 48 * 3600          # chacun doit avoir joué sa manche 48 h après l'envoi (sinon 0 point)
+QD_PER_DAY = 20                # anti-spam : 20 défis envoyés par jour au maximum
+
+def _qd_tables(db):
+    db.execute("""CREATE TABLE IF NOT EXISTS qz_defis (id INTEGER PRIMARY KEY AUTOINCREMENT, from_uid INTEGER NOT NULL, to_uid INTEGER NOT NULL,
+                  level TEXT NOT NULL, qids TEXT NOT NULL, created REAL NOT NULL, status TEXT NOT NULL DEFAULT 'pending',
+                  g_from TEXT, g_to TEXT, pts_from INTEGER, pts_to INTEGER, good_from INTEGER, good_to INTEGER,
+                  seen_from INTEGER NOT NULL DEFAULT 0, seen_to INTEGER NOT NULL DEFAULT 0, closed REAL)""")
+    db.execute("CREATE INDEX IF NOT EXISTS qz_defis_to ON qz_defis(to_uid, status)")
+    db.execute("CREATE INDEX IF NOT EXISTS qz_defis_from ON qz_defis(from_uid, status)")
+    db.execute("""CREATE TABLE IF NOT EXISTS qz_results (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL, level TEXT NOT NULL,
+                  mode TEXT NOT NULL, game_id TEXT NOT NULL, ts REAL NOT NULL, pts INTEGER NOT NULL, good INTEGER NOT NULL, n INTEGER NOT NULL,
+                  rank INTEGER, nplayers INTEGER NOT NULL DEFAULT 1, opp TEXT NOT NULL DEFAULT '', defi_id INTEGER, UNIQUE(user_id, game_id))""")
+    db.execute("CREATE INDEX IF NOT EXISTS qz_results_u ON qz_results(user_id, level, ts)")
+
+def _qd_push_async(uid, payload):
+    """Notification sur le téléphone, envoyée en arrière-plan (l'élève qui invite n'attend pas)."""
+    def work():
+        try:
+            c = sqlite3.connect(DB_PATH, timeout=15)
+            c.row_factory = sqlite3.Row
+            try:
+                _push_send(c, uid, payload)
+            finally:
+                c.close()
+        except Exception as e:
+            print("Notification défi impossible :", str(e)[:160])
+    if _push_ok():
+        threading.Thread(target=work, daemon=True).start()
+
+def _qd_other(d, uid):
+    return d["to_uid"] if d["from_uid"] == uid else d["from_uid"]
+
+def _qd_url(d):
+    return f"{_qz_base(d['level'])}/defi/{d['id']}"
+
+# ---------- clôture d'une partie : résultats permanents pour Progrès + suite du défi ----------
+def _qz_record_results(game):
+    """Appelé une seule fois à la fin de chaque partie (solo, en ligne ou défi)."""
+    db = get_db()
+    _qd_tables(db)
+    tot = _qz_totals(game, QZ_N)
+    n = len(json.loads(game["qids"]))
+    humans = [t for t in tot if not t["bot"]]
+    for k, t in enumerate(tot):
+        if t["bot"]:
+            continue
+        opp = ", ".join(("🤖 Neferti" if o["bot"] else o["name"]) for o in tot if o is not t)
+        db.execute("""INSERT OR IGNORE INTO qz_results(user_id, level, mode, game_id, ts, pts, good, n, rank, nplayers, opp)
+                      VALUES(?,?,?,?,?,?,?,?,?,?,?)""",
+                   (t["uid"], game["level"], game["mode"], game["id"], time.time(), t["pts"], t["good"], n,
+                    None if game["mode"] == "defi" else k + 1, len(tot), opp))
+    db.commit()
+    if game["mode"] == "defi" and humans:
+        d = db.execute("SELECT * FROM qz_defis WHERE g_from=? OR g_to=?", (game["id"], game["id"])).fetchone()
+        if d:
+            side = "from" if d["g_from"] == game["id"] else "to"
+            db.execute(f"UPDATE qz_defis SET pts_{side}=?, good_{side}=? WHERE id=?", (humans[0]["pts"], humans[0]["good"], d["id"]))
+            db.execute("UPDATE qz_results SET defi_id=?, opp=? WHERE game_id=?", (d["id"], _qz_first_name(_qd_other(d, humans[0]["uid"])), game["id"]))
+            db.commit()
+            _qd_resolve(db, db.execute("SELECT * FROM qz_defis WHERE id=?", (d["id"],)).fetchone())
+
+def _qd_resolve(db, d, now=None):
+    """Fait avancer un défi : expiration, fin quand les deux ont joué (ou délai dépassé), notifications."""
+    if not d or d["status"] in ("done", "declined", "expired"):
+        return d
+    now = now or time.time()
+    # une manche abandonnée en cours de route (application fermée) se clôture quand son temps est écoulé
+    for side in ("from", "to"):
+        gid = d[f"g_{side}"]
+        if gid and d[f"pts_{side}"] is None:
+            g = _qz_game(gid)
+            if g and g["status"] == "run" and now >= _qz_schedule(g)[-1][2]:
+                _qz_finish(g)           # enregistre les points et rappelle _qd_resolve
+                return db.execute("SELECT * FROM qz_defis WHERE id=?", (d["id"],)).fetchone()
+    if d["status"] == "pending" and now > d["created"] + QD_ACCEPT_S:
+        if d["g_from"]:
+            g = _qz_game(d["g_from"])
+            if g and g["status"] == "run":      # l'expéditeur joue encore : on attend la fin de sa manche
+                return d
+        db.execute("UPDATE qz_defis SET status='expired', closed=? WHERE id=? AND status='pending'", (now, d["id"]))
+        db.commit()
+        return db.execute("SELECT * FROM qz_defis WHERE id=?", (d["id"],)).fetchone()
+    both = d["pts_from"] is not None and d["pts_to"] is not None
+    late = d["status"] == "accepted" and now > d["created"] + QD_PLAY_S
+    if d["status"] == "accepted" and late:
+        # une manche commencée doit d'abord se terminer
+        for side in ("from", "to"):
+            gid = d[f"g_{side}"]
+            if gid and d[f"pts_{side}"] is None:
+                g = _qz_game(gid)
+                if g and g["status"] == "run":
+                    return d
+    if d["status"] == "accepted" and (both or late):
+        pf, pt = d["pts_from"] or 0, d["pts_to"] or 0
+        cur = db.execute("""UPDATE qz_defis SET status='done', closed=?, pts_from=COALESCE(pts_from, 0), pts_to=COALESCE(pts_to, 0),
+                            good_from=COALESCE(good_from, 0), good_to=COALESCE(good_to, 0) WHERE id=? AND status='accepted'""", (now, d["id"]))
+        db.commit()
+        if cur.rowcount == 1:
+            rf, rt = (1, 2) if pf > pt else ((2, 1) if pt > pf else (1, 1))
+            if d["g_from"]:
+                db.execute("UPDATE qz_results SET rank=?, nplayers=2 WHERE game_id=?", (rf, d["g_from"]))
+            if d["g_to"]:
+                db.execute("UPDATE qz_results SET rank=?, nplayers=2 WHERE game_id=?", (rt, d["g_to"]))
+            db.commit()
+            nf, nt = _qz_first_name(d["from_uid"]), _qz_first_name(d["to_uid"])
+            for uid, mine, other, oname in ((d["from_uid"], pf, pt, nt), (d["to_uid"], pt, pf, nf)):
+                verdict = "🏆 Tu as gagné, bravo !" if mine > other else ("🤝 Égalité parfaite !" if mine == other else f"{oname} a gagné. Prends ta revanche !")
+                _qd_push_async(uid, {"title": f"⚔️ Défi {d['level']} terminé : {mine} – {other}", "body": f"{verdict}\nTouche pour voir le résultat.",
+                                     "url": _qd_url(d), "tag": f"defi-{d['id']}", "vib": [200, 100, 200], "sticky": False})
+        return db.execute("SELECT * FROM qz_defis WHERE id=?", (d["id"],)).fetchone()
+    return d
+
+def _qd_sweep(db, uid):
+    """Met à jour les défis de l'élève (expirations, délais) — appelé à l'ouverture des pages du quiz."""
+    _qd_tables(db)
+    now = time.time()
+    for d in db.execute("""SELECT * FROM qz_defis WHERE (from_uid=? OR to_uid=?) AND status IN ('pending','accepted')
+                           AND (created < ? OR (pts_from IS NOT NULL AND pts_to IS NOT NULL))""", (uid, uid, now - QD_ACCEPT_S)).fetchall():
+        _qd_resolve(db, d, now)
+
+# ---------- recherche intelligente ----------
+def _qd_fold(s):
+    s = unicodedata.normalize("NFKD", str(s or "")).encode("ascii", "ignore").decode().lower()
+    return re.sub(r"[^a-z0-9]", "", s)
+
+@app.route("/quiz/api/search")
+@login_required
+def qd_search():
+    uid = session["user_id"]
+    if not _rate_ok("qd_search", uid, 90, 60):
+        return jsonify({"res": [], "error": "Trop de recherches, attends un peu."})
+    q = _qd_fold(request.args.get("q", ""))[:20]
+    lvl = request.args.get("lvl") if request.args.get("lvl") in ("A1", "A2") else "A1"
+    if not q:
+        return jsonify({"res": []})
+    db = get_db()
+    _qz_tables(db)
+    _niveau_col(db)
+    now = time.time()
+    hidden = {r[0] for r in db.execute("SELECT user_id FROM qz_presence WHERE invisible=1").fetchall()}
+    pres = {r["user_id"]: r["ts"] for r in db.execute("SELECT user_id, ts FROM qz_presence WHERE ts > ?", (now - NP_ONLINE_S,)).fetchall()}
+    found = []
+    for r in db.execute("SELECT id, name, niveau FROM users WHERE id != ?", (uid,)).fetchall():
+        if r["id"] in hidden:
+            continue
+        first = ((r["name"] or "").strip().split(" ")[0] or "")[:20]
+        if first and _qd_fold(first).startswith(q):
+            found.append((r["id"], first, r["niveau"] if r["niveau"] in ("A1", "A2") else "A1"))
+    busy = _np_busy_uids(db, now)
+    # en ligne d'abord, puis même niveau, puis ordre alphabétique
+    found.sort(key=lambda x: (x[0] not in pres, x[2] != lvl, _qd_fold(x[1]), x[0]))
+    total = len(found)
+    found = found[:30]
+    vers = _np_photo_versions([f[0] for f in found])
+    pend = {r[0] for r in db.execute("SELECT to_uid FROM qz_defis WHERE from_uid=? AND level=? AND status='pending' AND created > ?",
+                                     (uid, lvl, now - QD_ACCEPT_S)).fetchall()}
+    res = [{"uid": i, "name": n, "level": lv, "photo": _np_photo_url(i, vers.get(i)), "online": i in pres,
+            "busy": i in busy, "sent": i in pend} for i, n, lv in found]
+    return jsonify({"res": res, "total": total})
+
+# ---------- envoyer / accepter / ignorer / jouer ----------
+@app.route("/quiz/api/defi", methods=["POST"])
+@login_required
+def qd_send():
+    uid = session["user_id"]
+    d = request.get_json(silent=True) or {}
+    lvl = d.get("lvl") if d.get("lvl") in ("A1", "A2") else "A1"
+    try:
+        to = int(d.get("to"))
+    except Exception:
+        return jsonify({"error": "Élève inconnu."})
+    db = get_db()
+    _qz_tables(db)
+    now = time.time()
+    if to == uid or not db.execute("SELECT 1 FROM users WHERE id=?", (to,)).fetchone():
+        return jsonify({"error": "Élève introuvable."})
+    if db.execute("SELECT 1 FROM qz_presence WHERE user_id=? AND invisible=1", (to,)).fetchone():
+        return jsonify({"error": "Cet élève ne reçoit pas de défis pour le moment."})
+    if db.execute("SELECT 1 FROM qz_defis WHERE from_uid=? AND to_uid=? AND level=? AND status='pending' AND created > ?",
+                  (uid, to, lvl, now - QD_ACCEPT_S)).fetchone():
+        return jsonify({"error": "Tu lui as déjà envoyé un défi : attends sa réponse (24 h maximum)."})
+    if not _rate_ok("qd_send_min", uid, 6, 60):
+        return jsonify({"error": "Trop de défis d'un coup. Attends une minute."})
+    if db.execute("SELECT COUNT(*) FROM qz_defis WHERE from_uid=? AND created > ?", (uid, now - 86400)).fetchone()[0] >= QD_PER_DAY:
+        return jsonify({"error": f"Tu as déjà envoyé {QD_PER_DAY} défis aujourd'hui. Réessaie demain."})
+    qids = _qz_pick(lvl, [uid, to])
+    cur = db.execute("INSERT INTO qz_defis(from_uid, to_uid, level, qids, created) VALUES(?,?,?,?,?)", (uid, to, lvl, json.dumps(qids), now))
+    db.commit()
+    did = cur.lastrowid
+    me = _qz_first_name(uid)
+    _qd_push_async(to, {"title": f"⚔️ {me} te défie au quiz {lvl} !", "body": "50 questions · tu as 24 h pour relever le défi.\nTouche pour répondre.",
+                        "url": f"{_qz_base(lvl)}/defi/{did}", "tag": f"defi-{did}", "vib": [200, 100, 200, 100, 200], "sticky": True})
+    return jsonify({"ok": True, "id": did, "url": f"{_qz_base(lvl)}/defi/{did}", "name": _qz_first_name(to)})
+
+def _qd_get(did, uid):
+    db = get_db()
+    _qd_tables(db)
+    d = db.execute("SELECT * FROM qz_defis WHERE id=?", (did,)).fetchone()
+    if not d or uid not in (d["from_uid"], d["to_uid"]):
+        return None
+    return _qd_resolve(db, d)
+
+def _qd_start_game(d, uid):
+    """Crée la manche de l'élève (mêmes 50 questions que son adversaire) et la lance."""
+    db = get_db()
+    side = "from" if uid == d["from_uid"] else "to"
+    gid = d[f"g_{side}"]
+    if gid and _qz_game(gid):
+        return gid
+    gid = secrets.token_hex(8)
+    now = time.time()
+    db.execute("INSERT INTO qz_games(id, level, mode, status, host, diff, created, start, qids) VALUES(?,?,?,?,?,?,?,?,?)",
+               (gid, d["level"], "defi", "run", uid, "normal", now, now + QZ_COUNTDOWN, d["qids"]))
+    db.execute("INSERT INTO qz_players(game_id, user_id, name, joined) VALUES(?,?,?,?)", (gid, uid, _qz_first_name(uid), now))
+    cur = db.execute(f"UPDATE qz_defis SET g_{side}=? WHERE id=? AND g_{side} IS NULL", (gid, d["id"]))
+    if cur.rowcount != 1:          # double clic : on garde la première manche
+        db.execute("DELETE FROM qz_players WHERE game_id=?", (gid,))
+        db.execute("DELETE FROM qz_games WHERE id=?", (gid,))
+        db.commit()
+        return db.execute(f"SELECT g_{side} FROM qz_defis WHERE id=?", (d["id"],)).fetchone()[0]
+    db.commit()
+    return gid
+
+def _qd_action(level, did, action):
+    uid = session["user_id"]
+    d = _qd_get(did, uid)
+    base = _qz_base(level)
+    if not d or d["level"] != level:
+        flash("Défi introuvable.", "warning")
+        return redirect(base)
+    db = get_db()
+    now = time.time()
+    if action == "ignorer":
+        if uid == d["to_uid"] and d["status"] == "pending":
+            db.execute("UPDATE qz_defis SET status='declined', closed=? WHERE id=? AND status='pending'", (now, did))
+            db.commit()
+            flash("Défi ignoré.", "info")
+        return redirect(base)
+    # jouer (pour l'invité : accepter = jouer tout de suite)
+    if d["status"] in ("done", "declined", "expired"):
+        flash("Ce défi est terminé.", "info")
+        return redirect(f"{base}/defi/{did}")
+    side = "from" if uid == d["from_uid"] else "to"
+    if d[f"pts_{side}"] is not None:
+        return redirect(f"{base}/defi/{did}")
+    if now > d["created"] + QD_PLAY_S:
+        flash("Le délai de 48 h pour jouer ta manche est dépassé.", "warning")
+        return redirect(f"{base}/defi/{did}")
+    if side == "to" and d["status"] == "pending":
+        db.execute("UPDATE qz_defis SET status='accepted' WHERE id=? AND status='pending'", (did,))
+        db.commit()
+        if d["pts_from"] is None and not d["g_from"]:
+            left = max(1, int((d["created"] + QD_PLAY_S - now) // 3600))
+            _qd_push_async(d["from_uid"], {"title": f"✅ {_qz_first_name(uid)} a relevé ton défi {level} !", "body": f"À toi de jouer ta manche (il te reste {left} h).",
+                                           "url": f"{base}/defi/{did}", "tag": f"defi-{did}", "vib": [200, 100, 200], "sticky": False})
+        d = db.execute("SELECT * FROM qz_defis WHERE id=?", (did,)).fetchone()
+    gid = _qd_start_game(d, uid)
+    return redirect(f"{base}/partie/{gid}")
+
+@app.route("/quiz/defi/<int:did>/<action>", methods=["POST"])
+@login_required
+def qd_action_a1(did, action):
+    return _qd_action("A1", did, action) if action in ("jouer", "ignorer") else ("", 404)
+
+@app.route("/a2/quiz/defi/<int:did>/<action>", methods=["POST"])
+@login_required
+def qd_action_a2(did, action):
+    return _qd_action("A2", did, action) if action in ("jouer", "ignorer") else ("", 404)
+
+# ---------- page d'un défi ----------
+QD_CSS = """<style>
+.qd-vs { display: flex; align-items: center; justify-content: center; gap: 14px; flex-wrap: wrap; margin: 6px 0 4px; }
+.qd-side { display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 110px; text-align: center; }
+.qd-side b { font-size: 17px; }
+.qd-pts { font-size: 26px; font-weight: 900; }
+.qd-x { font-size: 28px; font-weight: 900; color: #FFD54A; }
+.qd-tag { display: inline-block; font-size: 12px; font-weight: 800; padding: 2px 9px; border-radius: 999px; background: rgba(255,255,255,.22); }
+.qd-item { display: flex; align-items: center; gap: 10px; background: var(--input-bg); border-radius: 12px; padding: 10px 12px; margin-bottom: 8px; flex-wrap: wrap; }
+.qd-item .qd-txt { flex: 1; min-width: 160px; }
+.qd-item small { color: var(--muted); }
+.qd-btns { display: flex; gap: 6px; flex-wrap: wrap; }
+.qd-btns form { margin: 0; }
+.qd-search { position: relative; }
+.qd-search input { font-size: 17px; padding-left: 40px; margin: 0; }
+.qd-search .qd-ico { position: absolute; left: 13px; top: 50%; transform: translateY(-50%); font-size: 17px; pointer-events: none; }
+.qd-res { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
+.qd-off { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: #B0B8C4; margin-right: 6px; }
+.qd-letters { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 8px; }
+.qd-letters button { border: 1px solid var(--border-light); background: var(--card-bg); color: var(--ink); border-radius: 8px; min-width: 30px; padding: 4px 6px; font-weight: 800; cursor: pointer; font-size: 13px; }
+.qd-letters button.on { background: #7B4BD6; color: #fff; border-color: #7B4BD6; }
+.qd-toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: #1f2937; color: #fff; padding: 12px 16px; border-radius: 12px; z-index: 10040;
+  box-shadow: 0 10px 30px rgba(0,0,0,.3); width: min(92vw, 420px); font-weight: 600; }
+</style>"""
+
+def _qd_left(sec):
+    sec = max(0, int(sec))
+    return f"{sec // 3600} h {sec % 3600 // 60:02d}" if sec >= 3600 else f"{max(1, sec // 60)} min"
+
+def _qd_status_line(d, uid):
+    """Texte d'état d'un défi vu par l'élève, et ses boutons."""
+    now = time.time()
+    base = _qz_base(d["level"])
+    me_from = uid == d["from_uid"]
+    side, oside = ("from", "to") if me_from else ("to", "from")
+    other = _qz_first_name(_qd_other(d, uid))
+    mine, theirs = d[f"pts_{side}"], d[f"pts_{oside}"]
+    tok = csrf_token()
+    def btn(action, label, cls="btn ok"):
+        return (f'<form method="post" action="{base}/defi/{d["id"]}/{action}"><input type="hidden" name="csrf_token" value="{tok}">'
+                f'<button class="{cls}" type="submit">{label}</button></form>')
+    if d["status"] == "done":
+        v = "🏆 Victoire" if mine > theirs else ("🤝 Égalité" if mine == theirs else "Défaite")
+        return f"{v} : <b>{mine}</b> – {theirs}", ""
+    if d["status"] == "declined":
+        return ("Défi non relevé." if me_from else "Tu as ignoré ce défi."), ""
+    if d["status"] == "expired":
+        return (f"{other} n'a pas relevé le défi à temps (24 h)." if me_from else "Défi expiré (24 h)."), ""
+    if d["status"] == "pending" and not me_from:
+        return f"{other} te défie ! Il te reste <b>{_qd_left(d['created'] + QD_ACCEPT_S - now)}</b> pour relever le défi.", btn("jouer", "✅ Accepter et jouer") + btn("ignorer", "Ignorer", "btn ghost")
+    play = "" if mine is not None else btn("jouer", "▶ Jouer ma manche" if not d[f"g_{side}"] else "▶ Reprendre ma manche")
+    if mine is None:
+        wait = (f"En attente de {other} (encore {_qd_left(d['created'] + QD_ACCEPT_S - now)} pour accepter)." if d["status"] == "pending"
+                else (f"{other} a déjà joué : {theirs} pts." if theirs is not None else f"{other} a accepté."))
+        return f"{wait} Il te reste <b>{_qd_left(d['created'] + QD_PLAY_S - now)}</b> pour jouer ta manche.", play
+    return (f"Ta manche : <b>{mine} pts</b>. " + (f"En attente de {other}…" if d["status"] == "pending" else f"{other} doit encore jouer sa manche.")), ""
+
+def _qd_list_html(uid, level):
+    db = get_db()
+    _qd_sweep(db, uid)
+    rows = db.execute("""SELECT * FROM qz_defis WHERE (from_uid=? OR to_uid=?) AND level=? AND created > ?
+                         ORDER BY CASE WHEN status IN ('pending','accepted') THEN 0 ELSE 1 END, created DESC LIMIT 15""",
+                      (uid, uid, level, time.time() - 7 * 86400)).fetchall()
+    if not rows:
+        return ""
+    vers = _np_photo_versions([_qd_other(d, uid) for d in rows])
+    out = ""
+    for d in rows:
+        o = _qd_other(d, uid)
+        txt, btns = _qd_status_line(d, uid)
+        arrow = "📤 Défi envoyé à" if d["from_uid"] == uid else "📥 Défi reçu de"
+        out += (f'<div class="qd-item" id="d{d["id"]}">{np_avatar(o, _qz_first_name(o), 40, vers.get(o))}<div class="qd-txt"><small>{arrow}</small> <b>{h(_qz_first_name(o))}</b><br>'
+                f'<span style="font-size:14px">{txt}</span></div><div class="qd-btns">{btns}<a class="btn ghost" href="{_qd_url(d)}">Voir</a></div></div>')
+    return out
+
+def _qd_page(level, did):
+    uid = session["user_id"]
+    d = _qd_get(did, uid)
+    base = _qz_base(level)
+    if not d or d["level"] != level:
+        flash("Défi introuvable.", "warning")
+        return redirect(base)
+    db = get_db()
+    side = "from" if uid == d["from_uid"] else "to"
+    if d["status"] == "done" and not d[f"seen_{side}"]:
+        db.execute(f"UPDATE qz_defis SET seen_{side}=1 WHERE id=?", (did,))
+        db.commit()
+    vers = _np_photo_versions([d["from_uid"], d["to_uid"]])
+    def col(u, pts, good):
+        return (f'<div class="qd-side">{np_avatar(u, _qz_first_name(u), 76, vers.get(u))}<b>{h(_qz_first_name(u))}{" (toi)" if u == uid else ""}</b>'
+                f'<span class="qd-pts">{pts if pts is not None else "—"}</span><span class="qd-tag">{(str(good) + "/50 justes") if good is not None else "pas encore joué"}</span></div>')
+    txt, btns = _qd_status_line(d, uid)
+    win = ""
+    if d["status"] == "done":
+        pf, pt = d["pts_from"], d["pts_to"]
+        w = d["from_uid"] if pf > pt else (d["to_uid"] if pt > pf else None)
+        win = (f'<p style="font-size:20px;font-weight:900;margin:8px 0 0">🏆 {h(_qz_first_name(w))} gagne le défi !</p>' if w
+               else '<p style="font-size:20px;font-weight:900;margin:8px 0 0">🤝 Égalité parfaite !</p>')
+    mygame = d[f"g_{side}"]
+    corr = (f'<a class="btn ghost" href="{base}/resultat/{mygame}">📋 Ma correction</a>'
+            if mygame and d[f"pts_{side}"] is not None and _qz_game(mygame) else "")
+    rev = ""
+    if d["status"] in ("done", "expired", "declined") and side == "from" or d["status"] == "done":
+        rev = (f'<button class="btn" type="button" id="qd-rev">⚔️ {"Revanche" if d["status"] == "done" else "Renvoyer un défi"} à {h(_qz_first_name(_qd_other(d, uid)))}</button>')
+    body = f"""{QZ_CSS}{A2_CSS}{NP_CSS}{QD_CSS}
+    <div class="qz-hero" style="text-align:center"><h1>⚔️ Défi quiz {level}</h1>
+      <p style="opacity:.9;margin-top:4px">Les mêmes 50 questions pour les deux joueurs · chacun joue sa manche quand il veut</p>
+      <div class="qd-vs">{col(d["from_uid"], d["pts_from"], d["good_from"])}<span class="qd-x">VS</span>{col(d["to_uid"], d["pts_to"], d["good_to"])}</div>{win}</div>
+    <div class="card"><p style="margin:0 0 10px;font-size:16px">{txt}</p><div class="qd-btns">{btns}{corr}{rev}<a class="btn ghost" href="{base}">← Retour au quiz</a></div></div>
+    <div class="card" style="font-size:14px;color:var(--muted)"><b>Règles du défi</b> · L'invité a 24 h pour accepter. Chacun a 48 h après l'envoi pour jouer sa manche
+      (sinon elle compte 0 point). Le plus de points gagne. Le résultat est ajouté à « Progrès ».</div>
+    <script>
+    (function(){{
+      var b = document.getElementById('qd-rev'); if (!b) return;
+      b.onclick = function(){{
+        b.disabled = true;
+        fetch('/quiz/api/defi', {{method: 'POST', credentials: 'same-origin', headers: {{'Content-Type': 'application/json', 'X-CSRF-Token': {_json_for_script(csrf_token())}}},
+          body: JSON.stringify({{to: {_qd_other(d, uid)}, lvl: {_json_for_script(level)}}})}}).then(function(r){{ return r.json(); }}).then(function(r){{
+            if (r.url) {{ if (window.nathoGo) window.nathoGo(r.url); else location.href = r.url; }}
+            else {{ b.disabled = false; b.textContent = '⚠️ ' + (r.error || 'Impossible'); }}
+          }}).catch(function(){{ b.disabled = false; }});
+      }};
+    }})();
+    </script>"""
+    return page(layout(f"Défi quiz {level}", body, {"is_admin": session.get("is_admin")}))
+
+@app.route("/quiz/defi/<int:did>")
+@login_required
+def qd_page_a1(did):
+    return _qd_page("A1", did)
+
+@app.route("/a2/quiz/defi/<int:did>")
+@login_required
+def qd_page_a2(did):
+    return _qd_page("A2", did)
+
+# ---------- événements pour le bandeau en haut de l'écran (appelé par le signe de vie) ----------
+def _qd_events(db, uid):
+    _qd_sweep(db, uid)
+    now = time.time()
+    ev = []
+    for d in db.execute("""SELECT * FROM qz_defis WHERE to_uid=? AND status='pending' AND created > ? ORDER BY created DESC LIMIT 3""",
+                        (uid, now - QD_ACCEPT_S)).fetchall():
+        ev.append({"k": f"n{d['id']}", "name": _qz_first_name(d["from_uid"]), "uid": d["from_uid"], "level": d["level"], "url": _qd_url(d),
+                   "t": f"{_qz_first_name(d['from_uid'])} te défie au quiz", "s": f"Défi 24 h · encore {_qd_left(d['created'] + QD_ACCEPT_S - now)} pour l'accepter"})
+    for d in db.execute("""SELECT * FROM qz_defis WHERE status='done' AND closed > ? AND ((from_uid=? AND seen_from=0) OR (to_uid=? AND seen_to=0))
+                           ORDER BY closed DESC LIMIT 2""", (now - 3 * 86400, uid, uid)).fetchall():
+        side, oside = ("from", "to") if d["from_uid"] == uid else ("to", "from")
+        o = _qd_other(d, uid)
+        m, t = d[f"pts_{side}"], d[f"pts_{oside}"]
+        ev.append({"k": f"r{d['id']}", "name": _qz_first_name(o), "uid": o, "level": d["level"], "url": _qd_url(d),
+                   "t": ("🏆 Tu as gagné le défi contre " if m > t else ("🤝 Égalité avec " if m == t else "Défi perdu contre ")) + _qz_first_name(o),
+                   "s": f"Résultat : {m} – {t} points"})
+    for d in db.execute("""SELECT * FROM qz_defis WHERE from_uid=? AND status='accepted' AND pts_from IS NULL AND g_from IS NULL AND created > ?
+                           ORDER BY created DESC LIMIT 2""", (uid, now - QD_PLAY_S)).fetchall():
+        ev.append({"k": f"a{d['id']}", "name": _qz_first_name(d["to_uid"]), "uid": d["to_uid"], "level": d["level"], "url": _qd_url(d),
+                   "t": f"{_qz_first_name(d['to_uid'])} a relevé ton défi !", "s": f"À toi de jouer ta manche (encore {_qd_left(d['created'] + QD_PLAY_S - now)})"})
+    vers = _np_photo_versions([e["uid"] for e in ev])
+    for e in ev:
+        u = e.pop("uid")
+        e["photo"] = _np_photo_url(u, vers.get(u))
+    return ev
+
+# ---------- Progrès : résultats du quiz ----------
+def _qz_progress_card(uid, level):
+    db = get_db()
+    _qz_tables(db)
+    rows = db.execute("SELECT * FROM qz_results WHERE user_id=? AND level=? ORDER BY ts DESC", (uid, level)).fetchall()
+    base = _qz_base(level)
+    if not rows:
+        return (f'<div class="card"><h2 style="margin-top:0">🎮 Quiz intelligent {level}</h2><p style="color:var(--muted)">Aucune partie terminée pour l\'instant. '
+                f'Chaque partie (contre Neferti, en ligne ou en défi) s\'ajoutera ici avec tes points.</p><a class="btn" href="{base}">▶ Jouer au quiz {level}</a></div>')
+    n = len(rows)
+    ranked = [r for r in rows if r["rank"] is not None and r["nplayers"] > 1]
+    wins = sum(1 for r in ranked if r["rank"] == 1)
+    best = max(r["pts"] for r in rows)
+    pct = [round(100 * r["good"] / max(1, r["n"])) for r in rows]
+    avg_all = round(sum(pct) / n)
+    last = pct[:10][::-1]
+    avg5 = round(sum(pct[:5]) / min(5, n))
+    total = sum(r["pts"] for r in rows)
+    defis = [r for r in rows if r["mode"] == "defi" and r["rank"] is not None]
+    dwin = sum(1 for r in defis if r["rank"] == 1)
+    tiles = "".join(f'<div style="background:var(--input-bg);border-radius:14px;padding:12px;text-align:center"><div style="font-size:24px;font-weight:900;color:#7B4BD6">{v}</div>'
+                    f'<div style="font-size:12px;color:var(--muted);font-weight:700">{k}</div></div>'
+                    for k, v in (("Parties jouées", n), ("Victoires", f"{wins}/{len(ranked)}" if ranked else "—"), ("Meilleur score", f"{best} pts"),
+                                 ("Bonnes réponses", f"{avg_all} %"), ("Points cumulés", f"{total:,}".replace(",", " ")),
+                                 ("Défis gagnés", f"{dwin}/{len(defis)}" if defis else "—")))
+    bars = "".join(f'<div title="{p} %" style="flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:3px;height:100%">'
+                   f'<small style="font-size:10px;color:var(--muted)">{p}</small><div style="width:100%;max-width:26px;height:{max(3, p)}%;border-radius:6px 6px 2px 2px;'
+                   f'background:{"#27AE60" if p >= 70 else ("#F39C12" if p >= 50 else "#E74C3C")}"></div></div>' for p in last)
+    trend = ""
+    if n >= 6:
+        diff = avg5 - round(sum(pct[5:10]) / len(pct[5:10]))
+        trend = (f'<span style="color:#27AE60;font-weight:800">▲ +{diff} %</span>' if diff > 0 else
+                 (f'<span style="color:#E74C3C;font-weight:800">▼ {diff} %</span>' if diff < 0 else '<span style="font-weight:800">= stable</span>'))
+    modes = {"solo": "🤖 contre Neferti", "multi": "⚔️ en ligne", "defi": "📨 défi"}
+    hist = ""
+    dstat = {}
+    ids = [r["defi_id"] for r in rows[:6] if r["defi_id"]]
+    if ids:
+        dstat = {x["id"]: x["status"] for x in db.execute("SELECT id, status FROM qz_defis WHERE id IN (%s)" % ",".join("?" * len(ids)), ids).fetchall()}
+    for r in rows[:6]:
+        if r["rank"] is not None and r["nplayers"] > 1:
+            rk = ("🏆 1er" if r["rank"] == 1 else f"{r['rank']}e") + f"/{r['nplayers']}"
+        elif r["mode"] == "defi":
+            rk = "en attente" if dstat.get(r["defi_id"]) in ("pending", "accepted") else "non relevé"
+        else:
+            rk = ""
+        link = (f'<a class="btn ghost" style="padding:4px 10px;font-size:12px" href="{base}/defi/{r["defi_id"]}">Défi</a>' if r["defi_id"] else
+                (f'<a class="btn ghost" style="padding:4px 10px;font-size:12px" href="{base}/resultat/{r["game_id"]}">Correction</a>' if _qz_game(r["game_id"]) else ""))
+        hist += (f'<tr><td>{datetime.fromtimestamp(r["ts"]).strftime("%d.%m %H:%M")}</td><td>{modes.get(r["mode"], "")}<br><small style="color:var(--muted)">{h(r["opp"])}</small></td>'
+                 f'<td><b>{r["pts"]}</b></td><td>{r["good"]}/{r["n"]}</td><td>{rk}</td><td>{link}</td></tr>')
+    return f"""<div class="card"><h2 style="margin-top:0">🎮 Quiz intelligent {level}</h2>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px">{tiles}</div>
+      <h3 style="margin:16px 0 6px;font-size:16px">Bonnes réponses (%) — {"ma dernière partie" if n == 1 else f"mes {min(10, n)} dernières parties"} {trend}</h3>
+      <div style="display:flex;gap:6px;align-items:flex-end;height:120px;padding:6px 4px;background:var(--input-bg);border-radius:12px">{bars}</div>
+      <div style="overflow-x:auto;margin-top:12px"><table><thead><tr><th>Date</th><th>Partie</th><th>Points</th><th>Justes</th><th>Rang</th><th></th></tr></thead><tbody>{hist}</tbody></table></div>
+      <a class="btn" href="{base}" style="margin-top:10px">▶ Jouer au quiz {level}</a></div>"""
 
 # =========================================================
 # === v5.6 : SPRECHEN-TRAINING A2 — Herr Natheno (Prüfer), Sankara et Nefertiti ===
@@ -27459,6 +28081,7 @@ def a2_progres():
     <div class="card" style="margin-top:14px"><h2 style="margin-top:0">📚 Ce que j'ai étudié</h2>{content}</div>
     <div class="card"><h2 style="margin-top:0">🏋️ Mes entraînements</h2>
       <table><thead><tr><th>Activité</th><th>Fois</th><th>Moyenne</th><th>5 dernières</th></tr></thead><tbody>{train}</tbody></table></div>
+    {_qz_progress_card(uid, "A2")}
     <div class="card" style="border-left:5px solid {col}"><a class="btn a2-btn" href="/parcours">📄 Mon parcours (rapport PDF)</a></div>"""
     return page(layout("Progrès A2", body, {"is_admin": session.get("is_admin")}))
 
