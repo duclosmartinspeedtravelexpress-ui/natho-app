@@ -7046,7 +7046,7 @@ def index():
         <div class="card"><h3>📝 Examen Goethe A1</h3><p>Hören, Lesen, Schreiben, Sprechen : un vrai simulateur d'examen.</p></div>
         <div class="card"><h3>📈 Suivi personnel</h3><p>Ton compte, tes progrès, tes résultats, à tout moment.</p></div>
     </div>
-    {install_banner()}{wa_float()}
+    {install_banner()}{natho_marquee()}{wa_float()}
     """
     return page(layout("Accueil", body, user))
 
@@ -7265,7 +7265,7 @@ def dashboard():
     {nomakk_card}
     <div class="tabs">{tabs}</div>
     <div class="grid">{cards}</div>
-    {install_banner()}{wa_float()}
+    {install_banner()}{natho_marquee()}{wa_float()}
     """
     return page(layout("Cours", body, {"is_admin": session.get("is_admin")}))
 
@@ -18215,6 +18215,8 @@ def politique():
         <p>NATHO collecte uniquement votre nom, votre adresse email et vos résultats d'apprentissage. Ces données sont strictement confidentielles et ne sont jamais vendues à des tiers.</p>
         <p>À l'inscription, vous indiquez votre pays et, si vous le souhaitez, votre numéro de téléphone. À chaque visite, NATHO déduit aussi le pays de votre connexion à partir de
         votre adresse IP (base DB-IP) : seul le pays est enregistré, jamais l'adresse IP elle-même.</p>
+        <p>Pour améliorer l'application et accompagner les élèves, NATHO mesure le temps d'étude (minutes actives par jour et par rubrique) et les résultats
+        (leçons, examens blancs, quiz, examens officiels que vous déclarez). Seul l'administrateur de NATHO voit ces statistiques ; elles sont effacées avec votre compte.</p>
         <h2>2. Neferti et la mémoire</h2>
         <p>Neferti mémorise vos informations (nom, ville, animal, etc.) pour personnaliser vos conversations. Chaque compte a sa mémoire isolée et privée : aucun utilisateur ne voit les données d'un autre.</p>
         <h2>3. Sécurité</h2>
@@ -19675,6 +19677,7 @@ def admin():
         <button class="btn" type="submit">Ajouter</button>
       </form>
     </div>
+    {sv_admin_link()}
     {acct_admin_users()}
     """
     return page(layout("Admin", body, {"is_admin": True}))
@@ -19753,6 +19756,7 @@ def compte():
     </div>
     {_nom_card()}
     {acct_compte_card()}
+    {sv_exam_card()}
     {_np_photo_card()}
     {delete_card}
     """
@@ -19811,7 +19815,8 @@ def compte_supprimer():
     db.execute("DELETE FROM qz_invites WHERE from_uid=? OR to_uid=?", (uid, uid))
     db.execute("DELETE FROM qz_defis WHERE from_uid=? OR to_uid=?", (uid, uid))
     _np_tables(db)
-    for table in ("skill_log", "rappels", "push_subs", "a2_progress", "a2_sims", "pa_access", "pa_profile", "pa_apps", "qz_players", "qz_presence", "qz_seen", "user_photo", "qz_results"):
+    _sv_tables(db)
+    for table in ("skill_log", "rappels", "push_subs", "a2_progress", "a2_sims", "pa_access", "pa_profile", "pa_apps", "qz_players", "qz_presence", "qz_seen", "user_photo", "qz_results", "act_daily", "exam_decl"):
         db.execute(f"DELETE FROM {table} WHERE user_id=?", (uid,))
     db.execute("DELETE FROM users WHERE id=?", (uid,))
     db.commit()
@@ -19947,7 +19952,7 @@ def a2_hub():
         <li><b>1 fois par semaine</b> — un module de l'examen Goethe A2, puis regarde « Progrès A2 📈 »</li>
       </ul>
     </div>
-    {install_banner()}{wa_float()}"""
+    {install_banner()}{natho_marquee()}{wa_float()}"""
     return page(layout("Niveau A2", body, {"is_admin": session.get("is_admin")}))
 
 # ---------------------------------------------------------------------
@@ -26602,7 +26607,8 @@ def _np_global():
     if "user_id" not in session:
         return ""
     return (NP_CSS + NP_BANNER_CSS + f'<div id="np-inv-zone" aria-live="assertive"></div>'
-            f'<script>window.NATHO_CSRF = {_json_for_script(csrf_token())};</script><script>{NP_JS.replace("every = 8000", "every = %d" % (NP_PING_S * 1000))}</script>')
+            f'<script>window.NATHO_CSRF = {_json_for_script(csrf_token())};</script><script>{NP_JS.replace("every = 8000", "every = %d" % (NP_PING_S * 1000))}</script>'
+            f'<script>{SV_JS}</script>')
 
 NP_BANNER_CSS = """<style>
 #np-inv-zone { position: fixed; top: 0; left: 0; right: 0; z-index: 10050; display: flex; flex-direction: column; align-items: center; gap: 8px;
@@ -28444,6 +28450,948 @@ def nb_shot(n):
     resp.headers["Content-Type"] = "image/jpeg"
     resp.headers["Cache-Control"] = "public, max-age=604800"
     return resp
+
+# =====================================================================
+# === v5.6 : SUIVI DES ÉTUDIANTS (panneau admin) ===
+# Temps réellement passé (minutes actives, par rubrique), jours d'étude, pays, fidélité, élèves à relancer,
+# efficacité (examens blancs, quiz, examens officiels déclarés), fiche détaillée, export CSV.
+# Mesure légère : le navigateur cumule les secondes actives et les envoie 1 fois par minute.
+# Pas de temps compté si l'élève ne touche plus l'écran depuis 2 minutes (sauf audio en cours).
+# =====================================================================
+SV_IDLE_S = 120
+SV_DROP_DAYS = 7               # « décroché » après 7 jours sans activité
+SV_REG_DAYS = 3                # « régulier » : au moins 3 jours d'étude sur les 7 derniers
+SV_MAX_DAY_S = 16 * 3600
+_SV = {"ok": False}
+_SV_LOCK = threading.Lock()
+
+SV_SECTIONS = [
+    # (clé, libellé, niveau, préfixes d'adresse) — l'ordre compte : le plus précis d'abord
+    ("a2_cours", "Cours A2", "A2", ("/a2/cours",)),
+    ("a2_vocab", "Vocabulaire et verbes A2", "A2", ("/a2/vocabulaire", "/a2/verbes")),
+    ("a2_dial", "Dialogues A2", "A2", ("/a2/dialogues",)),
+    ("a2_play", "Playlists A2", "A2", ("/a2/playlists",)),
+    ("a2_gram", "Grammatik A2", "A2", ("/a2/grammatik",)),
+    ("a2_nef", "Neferti A2 (+ entretien)", "A2", ("/a2/neferti",)),
+    ("a2_sprech", "Sprechen-Training A2", "A2", ("/a2/sprechen-training", "/tts-a2sim")),
+    ("a2_quiz", "Quiz A2", "A2", ("/a2/quiz",)),
+    ("a2_schr", "Schreiben-Trainer A2", "A2", ("/a2/schreiben",)),
+    ("a2_exam", "Examen blanc Goethe A2", "A2", ("/a2/pruefung",)),
+    ("a2_prog", "Progrès A2", "A2", ("/a2/progres",)),
+    ("a2_home", "Accueil A2", "A2", ("/a2",)),
+    ("ausb", "Ausbildung (métiers, CV, lettre)", "Commun", ("/ausbildung",)),
+    ("projet", "Mon projet Allemagne", "Commun", ("/projet-allemagne",)),
+    ("nef", "Neferti A1", "A1", ("/neferti",)),
+    ("quiz", "Quiz A1", "A1", ("/quiz",)),
+    ("goethe", "Examen blanc Goethe A1", "A1", ("/goethe",)),
+    ("train", "Simulation et entraînements A1", "A1", ("/sprechen-simulation", "/hoeren-training", "/lesen-training")),
+    ("vocab", "Vocabulaire, verbes, dictionnaire A1", "A1", ("/vocabulaire", "/verbes-500", "/dictionnaire", "/nom-akk", "/essentiels-a1")),
+    ("dial", "Dialogues et « Parler » A1", "A1", ("/dialogues", "/apprendre-parler")),
+    ("play", "Playlists A1", "A1", ("/playlists",)),
+    ("prog", "Progrès et parcours", "Commun", ("/progress", "/parcours")),
+    ("cours", "Cours A1", "A1", ("/dashboard", "/lesson", "/guide", "/cours")),
+    ("audio", "Écoute écran éteint (playlists)", "Commun", ("__audio",)),
+]
+SV_LABEL = {k: lab for k, lab, _l, _p in SV_SECTIONS}
+SV_LABEL["autre"] = "Autres pages (compte, réveil…)"
+SV_LEVEL = {k: lv for k, _lab, lv, _p in SV_SECTIONS}
+SV_LEVEL["autre"] = "Commun"
+
+def sv_section(path):
+    path = str(path or "")[:120]
+    if path == "__audio":
+        return "audio"
+    for k, _lab, _lv, prefixes in SV_SECTIONS:
+        for p in prefixes:
+            if p != "__audio" and (path == p or path.startswith(p + "/") or (p != "/a2" and path.startswith(p))):
+                return k
+    return "autre"
+
+def _sv_now():
+    return datetime.utcnow() + timedelta(hours=1)          # heure du Cameroun (UTC+1, sans heure d'été)
+
+def _sv_tables(db):
+    if _SV["ok"]:
+        return
+    with _SV_LOCK:
+        if _SV["ok"]:
+            return
+        for sql in ("CREATE TABLE IF NOT EXISTS act_daily (user_id INTEGER NOT NULL, day TEXT NOT NULL, section TEXT NOT NULL, secs INTEGER NOT NULL DEFAULT 0, PRIMARY KEY(user_id, day, section))",
+                    "CREATE INDEX IF NOT EXISTS act_daily_day ON act_daily(day)",
+                    "CREATE TABLE IF NOT EXISTS act_hour (day TEXT NOT NULL, hour INTEGER NOT NULL, secs INTEGER NOT NULL DEFAULT 0, PRIMARY KEY(day, hour))",
+                    """CREATE TABLE IF NOT EXISTS exam_decl (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL, level TEXT NOT NULL, org TEXT NOT NULL,
+                       exam_month TEXT NOT NULL, result TEXT NOT NULL, score TEXT NOT NULL DEFAULT '', created REAL NOT NULL)""",
+                    "CREATE TABLE IF NOT EXISTS app_meta (k TEXT PRIMARY KEY, v TEXT)"):
+            try:
+                db.execute(sql)
+                db.commit()
+            except Exception:
+                db.rollback()
+        try:
+            db.execute("INSERT OR IGNORE INTO app_meta(k, v) VALUES('suivi_debut', ?)", (_sv_now().strftime("%Y-%m-%d"),))
+            db.commit()
+        except Exception:
+            db.rollback()
+        _SV["ok"] = True
+
+@app.route("/api/act", methods=["POST"])
+@login_required
+def sv_act():
+    """Reçoit les secondes actives cumulées par le navigateur (1 envoi par minute environ)."""
+    uid = session["user_id"]
+    try:
+        if not _rate_ok("sv_act", uid, 4, 50):
+            return jsonify({"ok": False})
+        d = request.get_json(silent=True) or {}
+        raw = d.get("s") if isinstance(d.get("s"), dict) else {}
+        add = {}
+        for path, secs in list(raw.items())[:12]:
+            try:
+                v = float(secs)
+            except Exception:
+                continue
+            if v > 0:
+                k = sv_section(path)
+                add[k] = add.get(k, 0) + v
+        total = sum(add.values())
+        if total <= 0:
+            return jsonify({"ok": True})
+        if total > 75:                                    # jamais plus que le temps réellement écoulé
+            add = {k: v * 75 / total for k, v in add.items()}
+        db = get_db()
+        _sv_tables(db)
+        now = _sv_now()
+        day = now.strftime("%Y-%m-%d")
+        done = db.execute("SELECT COALESCE(SUM(secs), 0) FROM act_daily WHERE user_id=? AND day=?", (uid, day)).fetchone()[0]
+        if done >= SV_MAX_DAY_S:
+            return jsonify({"ok": True})
+        for k, v in add.items():
+            db.execute("""INSERT INTO act_daily(user_id, day, section, secs) VALUES(?,?,?,?)
+                          ON CONFLICT(user_id, day, section) DO UPDATE SET secs = secs + excluded.secs""", (uid, day, k, int(round(v))))
+        db.execute("""INSERT INTO act_hour(day, hour, secs) VALUES(?,?,?)
+                      ON CONFLICT(day, hour) DO UPDATE SET secs = secs + excluded.secs""", (day, now.hour, int(round(sum(add.values())))))
+        db.commit()
+    except Exception as e:
+        print("Suivi : envoi ignoré :", str(e)[:160])
+    return jsonify({"ok": True})
+
+SV_JS = r"""
+(function () {
+  if (window.__svStarted) return; window.__svStarted = true;
+  var buf = {}, tick = Date.now(), lastAct = Date.now();
+  ['pointerdown', 'keydown', 'scroll', 'touchstart', 'wheel', 'input'].forEach(function (ev) {
+    window.addEventListener(ev, function () { lastAct = Date.now(); }, { passive: true, capture: true });
+  });
+  function playing() {
+    try {
+      var a = document.getElementById('natho-audio');
+      if (a && !a.paused && !a.ended) return true;
+      if (window.speechSynthesis && window.speechSynthesis.speaking) return true;
+    } catch (e) {}
+    return false;
+  }
+  setInterval(function () {
+    var now = Date.now(), dt = Math.min(30, Math.max(0, (now - tick) / 1000)); tick = now;
+    var aud = playing();
+    if (document.hidden && !aud) return;
+    if (!aud && now - lastAct > __IDLE__ * 1000) return;
+    var k = (aud && document.hidden) ? '__audio' : location.pathname;
+    buf[k] = (buf[k] || 0) + dt;
+  }, 5000);
+  function flush(keep) {
+    var tot = 0, k; for (k in buf) tot += buf[k];
+    if (tot < 1) return;
+    var send = buf; buf = {};
+    try {
+      fetch('/api/act', { method: 'POST', credentials: 'same-origin', keepalive: !!keep,
+        headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': window.NATHO_CSRF || '' },
+        body: JSON.stringify({ s: send }) }).catch(function () {});
+    } catch (e) {}
+  }
+  setInterval(function () { flush(false); }, 60000);
+  document.addEventListener('visibilitychange', function () { if (document.hidden) flush(true); });
+  window.addEventListener('pagehide', function () { flush(true); });
+})();
+""".replace("__IDLE__", str(SV_IDLE_S))
+
+# ---------------- examen officiel déclaré par l'élève ----------------
+SV_ORGS = ["Goethe-Institut", "telc", "ÖSD", "ECL", "TestDaF", "Autre"]
+SV_RES = {"reussi": "✅ Réussi", "echoue": "❌ Pas encore réussi", "attente": "⏳ En attente des résultats"}
+
+def sv_exam_card():
+    uid = session["user_id"]
+    db = get_db()
+    _sv_tables(db)
+    rows = db.execute("SELECT * FROM exam_decl WHERE user_id=? ORDER BY exam_month DESC, id DESC", (uid,)).fetchall()
+    tok = csrf_token()
+    lst = "".join(f'<div style="display:flex;gap:10px;align-items:center;justify-content:space-between;background:var(--input-bg);border-radius:10px;padding:8px 12px;margin-bottom:6px;flex-wrap:wrap">'
+                  f'<span><b>{h(r["level"])}</b> · {h(r["org"])} · {h(r["exam_month"])} · {SV_RES.get(r["result"], "")}{(" · " + h(r["score"])) if r["score"] else ""}</span>'
+                  f'<form method="post" action="{url_for("sv_exam_del", eid=r["id"])}" style="margin:0"><input type="hidden" name="csrf_token" value="{tok}">'
+                  f'<button class="btn ghost" type="submit" style="padding:4px 10px;font-size:12px">Supprimer</button></form></div>' for r in rows)
+    lv = "".join(f'<option>{x}</option>' for x in ("A1", "A2", "B1", "B2", "C1"))
+    org = "".join(f'<option>{h(x)}</option>' for x in SV_ORGS)
+    res = "".join(f'<option value="{k}">{v}</option>' for k, v in SV_RES.items())
+    return f"""
+    <div class="card" id="examen-officiel">
+      <h2>🏅 Mon examen officiel</h2>
+      <p style="color:var(--muted);margin-top:0">Tu as passé (ou tu vas passer) un vrai examen d'allemand ? Indique-le ici : cela aide NATHO à savoir si l'app fait vraiment réussir ses élèves.</p>
+      {lst}
+      <form method="post" action="{url_for('sv_exam_add')}">
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:0 10px">
+          <div><label>Niveau</label><select name="level">{lv}</select></div>
+          <div><label>Organisme</label><select name="org">{org}</select></div>
+          <div><label>Mois de l'examen</label><input type="month" name="month" required min="2020-01" max="2030-12"></div>
+          <div><label>Résultat</label><select name="result">{res}</select></div>
+        </div>
+        <label>Note (facultatif, ex. : 78/100)</label><input name="score" maxlength="20" placeholder="78/100">
+        <button class="btn" type="submit">Enregistrer mon examen</button>
+      </form>
+    </div>"""
+
+@app.route("/compte/examen", methods=["POST"])
+@login_required
+def sv_exam_add():
+    uid = session["user_id"]
+    db = get_db()
+    _sv_tables(db)
+    lvl = request.form.get("level", "")
+    org = request.form.get("org", "")
+    month = request.form.get("month", "")
+    res = request.form.get("result", "")
+    score = re.sub(r"[^0-9A-Za-z/.,% ]", "", request.form.get("score", ""))[:20].strip()
+    if lvl not in ("A1", "A2", "B1", "B2", "C1") or org not in SV_ORGS or res not in SV_RES or not re.fullmatch(r"20[2-3]\d-(0[1-9]|1[0-2])", month):
+        flash("Examen non enregistré : vérifie le niveau, l'organisme, le mois et le résultat.", "danger")
+    elif db.execute("SELECT COUNT(*) FROM exam_decl WHERE user_id=?", (uid,)).fetchone()[0] >= 20:
+        flash("Tu as déjà enregistré 20 examens.", "warning")
+    else:
+        db.execute("INSERT INTO exam_decl(user_id, level, org, exam_month, result, score, created) VALUES(?,?,?,?,?,?,?)",
+                   (uid, lvl, org, month, res, score, time.time()))
+        db.commit()
+        flash("Examen enregistré. " + ("Félicitations ! 🎉" if res == "reussi" else "Courage, tu vas y arriver !" if res == "echoue" else "Bonne chance pour les résultats !"), "success")
+    return redirect(url_for("compte") + "#examen-officiel")
+
+@app.route("/compte/examen/<int:eid>/supprimer", methods=["POST"])
+@login_required
+def sv_exam_del(eid):
+    db = get_db()
+    _sv_tables(db)
+    db.execute("DELETE FROM exam_decl WHERE id=? AND user_id=?", (eid, session["user_id"]))
+    db.commit()
+    flash("Examen supprimé.", "info")
+    return redirect(url_for("compte") + "#examen-officiel")
+
+# ---------------- calculs ----------------
+def _sv_day(s):
+    return str(s or "")[:10]
+
+def _sv_collect(db):
+    """Toutes les données du panneau, en quelques requêtes (sans les comptes admin)."""
+    _sv_tables(db)
+    _niveau_col(db)
+    _acct_migrate(db)
+    _qz_tables(db)
+    _skill_tables(db)
+    today = _sv_now().date()
+    t = today.isoformat()
+    since90 = (today - timedelta(days=90)).isoformat()
+    users = [dict(u) for u in db.execute("SELECT * FROM users WHERE COALESCE(is_admin, 0)=0 ORDER BY id").fetchall()]
+    ids = {u["id"] for u in users}
+    days = {u["id"]: set() for u in users}
+    def add(rows):
+        for r in rows:
+            if r[0] in days and r[1]:
+                days[r[0]].add(_sv_day(r[1]))
+    # jours d'étude : temps mesuré + tout ce que NATHO enregistrait déjà (leçons, compétences, examens, quiz, Neferti, A2)
+    add(db.execute("SELECT DISTINCT user_id, day FROM act_daily WHERE day >= ? AND secs >= 30", (since90,)).fetchall())
+    add(db.execute("SELECT DISTINCT user_id, substr(created_at, 1, 10) FROM skill_log WHERE created_at >= ?", (since90,)).fetchall())
+    add(db.execute("SELECT DISTINCT user_id, substr(updated_at, 1, 10) FROM progress WHERE updated_at >= ?", (since90,)).fetchall())
+    add(db.execute("SELECT DISTINCT user_id, substr(taken_at, 1, 10) FROM goethe_exam WHERE taken_at >= ?", (since90,)).fetchall())
+    add(db.execute("SELECT DISTINCT user_id, substr(created_at, 1, 10) FROM neferti_history WHERE role='user' AND created_at >= ?", (since90,)).fetchall())
+    try:
+        _a2_prog_table(db)
+        add(db.execute("SELECT DISTINCT user_id, substr(created_at, 1, 10) FROM a2_progress WHERE created_at >= ?", (since90,)).fetchall())
+    except Exception:
+        pass
+    add([(r[0], (datetime(1970, 1, 1) + timedelta(seconds=r[1])).strftime("%Y-%m-%d")) for r in
+         db.execute("SELECT user_id, ts FROM qz_results WHERE ts >= ?", (time.time() - 90 * 86400,)).fetchall()])
+    secs = {}
+    for r in db.execute("SELECT user_id, day, section, secs FROM act_daily WHERE day >= ?", (since90,)).fetchall():
+        if r["user_id"] in ids:
+            secs.setdefault(r["user_id"], []).append((r["day"], r["section"], r["secs"]))
+    tot_all = {r[0]: r[1] for r in db.execute("SELECT user_id, SUM(secs) FROM act_daily GROUP BY user_id").fetchall()}
+    online = {r[0] for r in db.execute("SELECT user_id FROM qz_presence WHERE ts > ?", (time.time() - 25,)).fetchall()}
+    decl = {}
+    for r in db.execute("SELECT * FROM exam_decl ORDER BY exam_month").fetchall():
+        decl.setdefault(r["user_id"], []).append(dict(r))
+    d7, d30 = (today - timedelta(days=6)).isoformat(), (today - timedelta(days=29)).isoformat()
+    for u in users:
+        uid = u["id"]
+        ds = sorted(d for d in days[uid] if d <= t)
+        created = _sv_day(u.get("created_at"))
+        u["days"] = ds
+        u["last"] = ds[-1] if ds else ""
+        u["days7"] = sum(1 for d in ds if d >= d7)
+        u["days30"] = sum(1 for d in ds if d >= d30)
+        st, cur = 0, today
+        dset = set(ds)
+        if t not in dset:
+            cur = today - timedelta(days=1)
+        while cur.isoformat() in dset:
+            st, cur = st + 1, cur - timedelta(days=1)
+        u["streak"] = st
+        rows = secs.get(uid, [])
+        u["secs30"] = sum(s for d, k, s in rows if d >= d30)
+        u["secs7"] = sum(s for d, k, s in rows if d >= d7)
+        u["secs_today"] = sum(s for d, k, s in rows if d == t)
+        u["secs_all"] = tot_all.get(uid, 0) or 0
+        days_with_time = len({d for d, k, s in rows if d >= d30 and s > 0})
+        u["avg_day"] = u["secs30"] / days_with_time if days_with_time else 0
+        by = {}
+        for d, k, s in rows:
+            if d >= d30:
+                by[k] = by.get(k, 0) + s
+        u["by30"] = by
+        u["fav"] = max(by, key=by.get) if by else ""
+        u["online"] = uid in online
+        u["decl"] = decl.get(uid, [])
+        u["first"] = (u.get("pseudo") or (u.get("name") or "").split(" ")[0] or "?")
+        u["created"] = created
+        if not u["last"] or (set(ds) <= {created} and created < (today - timedelta(days=2)).isoformat()):
+            u["status"] = "jamais"
+        elif u["last"] < (today - timedelta(days=SV_DROP_DAYS)).isoformat():
+            u["status"] = "decroche"
+        elif u["days7"] >= SV_REG_DAYS:
+            u["status"] = "regulier"
+        else:
+            u["status"] = "ralentit"
+    return users, today
+
+SV_STATUS = {"regulier": ("🟢", "Régulier", "#27AE60"), "ralentit": ("🟡", "Ralentit", "#E6A700"),
+             "decroche": ("🔴", "Décroché", "#C0392B"), "jamais": ("⚪", "Jamais revenu", "#8A99A8")}
+
+def _sv_min(s):
+    s = int(s or 0)
+    if s < 60:
+        return f"{s} s" if s else "0"
+    m = s // 60
+    return f"{m} min" if m < 60 else f"{m // 60} h {m % 60:02d}"
+
+def _sv_fr_date(iso):
+    try:
+        d = datetime.strptime(iso[:10], "%Y-%m-%d")
+        return d.strftime("%d.%m.%Y")
+    except Exception:
+        return "—"
+
+def _sv_ago(iso, today):
+    if not iso:
+        return "jamais"
+    try:
+        n = (today - datetime.strptime(iso[:10], "%Y-%m-%d").date()).days
+    except Exception:
+        return "—"
+    return "aujourd'hui" if n <= 0 else ("hier" if n == 1 else f"il y a {n} j")
+
+def _sv_wa(u):
+    ph = re.sub(r"\D", "", u.get("phone") or "")
+    if not ph:
+        return ""
+    from urllib.parse import quote
+    msg = (f"Bonjour {u['first']}, c'est NATHO. Tu nous manques ! Ton allemand t'attend : reviens faire 10 minutes aujourd'hui, "
+           f"un cours ou une partie de quiz suffit. {request.url_root}")
+    return f'<a class="btn" style="background:#25D366;padding:5px 10px;font-size:12px" target="_blank" rel="noopener" href="https://wa.me/{ph}?text={quote(msg)}">WhatsApp</a>'
+
+SV_CSS = """<style>
+.sv-tabs { display: flex; gap: 6px; flex-wrap: wrap; margin: 0 0 14px; }
+.sv-tabs a { padding: 8px 12px; border-radius: 10px; background: var(--card-bg); border: 1px solid var(--border-light); text-decoration: none; color: var(--ink); font-weight: 700; font-size: 14px; }
+.sv-tabs a.on { background: #1E6F99; color: #fff; border-color: #1E6F99; }
+.sv-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; }
+.sv-kpi { background: var(--card-bg); border-radius: 14px; padding: 12px; text-align: center; box-shadow: 0 2px 10px rgba(0,0,0,.05); }
+.sv-kpi b { display: block; font-size: 24px; color: #1E6F99; } .sv-kpi small { color: var(--muted); font-weight: 700; font-size: 12px; }
+.sv-bars { display: flex; gap: 3px; align-items: flex-end; height: 150px; padding: 8px 4px 0; background: var(--input-bg); border-radius: 12px; overflow-x: auto; }
+.sv-bars div { flex: 1; min-width: 9px; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; height: 100%; }
+.sv-bars span { width: 100%; background: #1E6F99; border-radius: 4px 4px 0 0; min-height: 2px; }
+.sv-bars small { font-size: 9px; color: var(--muted); margin-top: 2px; white-space: nowrap; }
+.sv-hb { display: flex; align-items: center; gap: 8px; margin: 5px 0; font-size: 14px; }
+.sv-hb .l { width: 42%; min-width: 120px; } .sv-hb .b { flex: 1; background: var(--input-bg); border-radius: 6px; height: 14px; overflow: hidden; }
+.sv-hb .b span { display: block; height: 100%; background: #7B4BD6; } .sv-hb .v { width: 78px; text-align: right; font-weight: 700; font-size: 13px; }
+.sv-heat { display: grid; grid-template-columns: 34px repeat(24, 1fr); gap: 2px; font-size: 10px; min-width: 560px; }
+.sv-heat div { height: 18px; border-radius: 3px; } .sv-heat .h { text-align: center; color: var(--muted); height: auto; }
+.sv-st { display: inline-block; padding: 2px 8px; border-radius: 99px; color: #fff; font-size: 12px; font-weight: 700; white-space: nowrap; }
+.sv-cal { display: grid; grid-template-columns: repeat(7, 16px); gap: 3px; } .sv-cal div { width: 16px; height: 16px; border-radius: 3px; background: var(--input-bg); }
+table.sv-t th { cursor: pointer; white-space: nowrap; } table.sv-t td { font-size: 13px; }
+.sv-chip { border: 1px solid var(--border-light); background: var(--card-bg); color: var(--ink); border-radius: 99px; padding: 5px 11px; margin: 0 6px 6px 0; cursor: pointer; font-size: 13px; }
+.sv-chip.on { background: #1E6F99; color: #fff; border-color: #1E6F99; }
+</style>"""
+
+def _sv_hbars(items, fmt=_sv_min):
+    mx = max([v for _k, v in items] or [1]) or 1
+    return "".join(f'<div class="sv-hb"><span class="l">{h(k)}</span><span class="b"><span style="width:{max(1, round(100 * v / mx))}%"></span></span><span class="v">{fmt(v)}</span></div>'
+                   for k, v in items) or '<p style="color:var(--muted)">Pas encore de données.</p>'
+
+def _sv_pct(a, b):
+    return f"{round(100 * a / b)} %" if b else "—"
+
+# ---------------- pages admin ----------------
+@app.route("/admin/suivi")
+@admin_required
+def sv_admin():
+    tab = request.args.get("t", "ens")
+    db = get_db()
+    users, today = _sv_collect(db)
+    tabs = [("ens", "📊 Vue d'ensemble"), ("pays", "🌍 Pays"), ("rub", "📚 Rubriques"), ("eleves", "👥 Étudiants"), ("relancer", "📣 À relancer"), ("aide", "🎯 NATHO aide-t-il ?")]
+    nav = "".join(f'<a class="{"on" if k == tab else ""}" href="?t={k}">{lab}</a>' for k, lab in tabs)
+    debut = (db.execute("SELECT v FROM app_meta WHERE k='suivi_debut'").fetchone() or ["?"])[0]
+    note = (f'<p style="color:var(--muted);font-size:13px;margin:0 0 12px">Temps mesuré depuis le <b>{_sv_fr_date(debut)}</b> (avant cette date : seuls les jours d\'étude '
+            f'enregistrés par les leçons, examens, quiz et Neferti sont connus). Heures en heure du Cameroun. Les comptes admin ne sont pas comptés.</p>')
+    body = {"ens": _sv_tab_ens, "pays": _sv_tab_pays, "rub": _sv_tab_rub, "eleves": _sv_tab_eleves, "relancer": _sv_tab_relancer, "aide": _sv_tab_aide}.get(tab, _sv_tab_ens)(db, users, today)
+    html = f"""{SV_CSS}{ACCT_FLAG_CSS}
+    <h1>📊 Suivi des étudiants</h1>
+    <div class="sv-tabs">{nav}<a href="{url_for('sv_export')}">⬇️ Export Excel (CSV)</a><a href="/admin">← Admin</a></div>
+    {note}{body}"""
+    return page(layout("Suivi des étudiants", html, {"is_admin": True}))
+
+def _sv_tab_ens(db, users, today):
+    n = len(users)
+    act = lambda k: sum(1 for u in users if any(d >= (today - timedelta(days=k - 1)).isoformat() for d in u["days"][-40:]))
+    a1, a7, a30 = act(1), act(7), act(30)
+    new7 = sum(1 for u in users if u["created"] >= (today - timedelta(days=6)).isoformat())
+    new30 = sum(1 for u in users if u["created"] >= (today - timedelta(days=29)).isoformat())
+    online = sum(1 for u in users if u["online"])
+    sec_today = sum(u["secs_today"] for u in users)
+    act_today_t = [u for u in users if u["secs_today"] > 0]
+    secs30 = sum(u["secs30"] for u in users)
+    act30_t = [u for u in users if u["secs30"] > 0]
+    kpi = lambda v, lab: f'<div class="sv-kpi"><b>{v}</b><small>{lab}</small></div>'
+    k1 = "".join([kpi(n, "Inscrits"), kpi(f"🟢 {online}", "En ligne maintenant"), kpi(a1, "Actifs aujourd'hui"), kpi(a7, "Actifs 7 jours"), kpi(a30, "Actifs 30 jours"),
+                  kpi(new7, "Nouveaux (7 j)"), kpi(new30, "Nouveaux (30 j)")])
+    k2 = "".join([kpi(_sv_min(sec_today), "Temps d'étude aujourd'hui"), kpi(_sv_min(sec_today / len(act_today_t)) if act_today_t else "—", "Moyenne par actif aujourd'hui"),
+                  kpi(_sv_min(secs30), "Temps total 30 jours"), kpi(_sv_min(secs30 / len(act30_t)) if act30_t else "—", "Par élève actif (30 j)")])
+    # 30 derniers jours : actifs par jour + minutes
+    per_day = {}
+    for u in users:
+        for d in u["days"]:
+            per_day[d] = per_day.get(d, 0) + 1
+    mins = {r[0]: r[1] for r in db.execute("SELECT day, SUM(secs) FROM act_daily WHERE day >= ? AND user_id IN (SELECT id FROM users WHERE COALESCE(is_admin,0)=0) GROUP BY day",
+                                            ((today - timedelta(days=29)).isoformat(),)).fetchall()}
+    ds = [(today - timedelta(days=29 - i)).isoformat() for i in range(30)]
+    mx = max([per_day.get(d, 0) for d in ds] or [1]) or 1
+    mxm = max([mins.get(d, 0) for d in ds] or [1]) or 1
+    bars = "".join(f'<div title="{_sv_fr_date(d)} : {per_day.get(d, 0)} élèves actifs"><span style="height:{max(1, round(92 * per_day.get(d, 0) / mx))}%"></span><small>{d[8:]}</small></div>' for d in ds)
+    barm = "".join(f'<div title="{_sv_fr_date(d)} : {_sv_min(mins.get(d, 0))}"><span style="background:#7B4BD6;height:{max(1, round(92 * mins.get(d, 0) / mxm))}%"></span><small>{d[8:]}</small></div>' for d in ds)
+    # fidélité
+    def ret(k):
+        coh = [u for u in users if u["created"] and u["created"] <= (today - timedelta(days=k)).isoformat()]
+        back = [u for u in coh if any(d >= (datetime.strptime(u["created"], "%Y-%m-%d").date() + timedelta(days=k)).isoformat() for d in u["days"])]
+        return len(back), len(coh)
+    rets = "".join(f'<div class="sv-kpi"><b>{_sv_pct(*ret(k))}</b><small>encore actifs {lab} après l\'inscription<br>({ret(k)[0]} sur {ret(k)[1]})</small></div>'
+                   for k, lab in ((1, "1 jour ou plus"), (7, "7 jours ou plus"), (30, "30 jours ou plus")))
+    stc = {k: sum(1 for u in users if u["status"] == k) for k in SV_STATUS}
+    stl = "".join(f'<div class="sv-kpi"><b style="color:{c}">{e} {stc[k]}</b><small>{lab}</small></div>' for k, (e, lab, c) in SV_STATUS.items())
+    return f"""<div class="sv-kpis">{k1}</div><div class="sv-kpis" style="margin-top:10px">{k2}</div>
+    <div class="card" style="margin-top:14px"><h2 style="margin-top:0">Élèves actifs par jour (30 derniers jours)</h2><div class="sv-bars">{bars}</div></div>
+    <div class="card"><h2 style="margin-top:0">Temps d'étude par jour (30 derniers jours)</h2><div class="sv-bars">{barm}</div></div>
+    <div class="card"><h2 style="margin-top:0">État des élèves</h2><div class="sv-kpis">{stl}</div>
+      <p style="color:var(--muted);font-size:13px;margin:8px 0 0">🟢 au moins {SV_REG_DAYS} jours d'étude sur 7 · 🟡 actif cette semaine mais moins souvent · 🔴 rien depuis plus de {SV_DROP_DAYS} jours · ⚪ jamais revenu après l'inscription.</p></div>
+    <div class="card"><h2 style="margin-top:0">Fidélité : les élèves reviennent-ils ?</h2><div class="sv-kpis">{rets}</div>
+      <p style="color:var(--muted);font-size:13px;margin:8px 0 0">Sur les élèves inscrits depuis assez longtemps : la part qui a encore étudié 1, 7 et 30 jours (ou plus) après son inscription.</p></div>"""
+
+def _sv_tab_pays(db, users, today):
+    by = {}
+    for u in users:
+        by.setdefault(u.get("country") or "", []).append(u)
+    rows = ""
+    for cc, lst in sorted(by.items(), key=lambda x: (-len(x[1]), acct_country_name(x[0]) or "~")):
+        a7 = sum(1 for u in lst if u["days7"] > 0)
+        a30 = sum(1 for u in lst if u["days30"] > 0)
+        s30 = sum(u["secs30"] for u in lst)
+        act = [u for u in lst if u["secs30"] > 0]
+        secs = {}
+        for u in lst:
+            for k, v in u["by30"].items():
+                secs[k] = secs.get(k, 0) + v
+        fav = SV_LABEL.get(max(secs, key=secs.get), "") if secs else "—"
+        rows += (f'<tr><td>{acct_flag_html(cc) if cc else "❔ Inconnu"}</td><td><b>{len(lst)}</b></td><td>{a7}</td><td>{a30}</td><td>{_sv_min(s30)}</td>'
+                 f'<td>{_sv_min(s30 / len(act)) if act else "—"}</td><td>{h(fav)}</td></tr>')
+    return f"""<div class="card"><h2 style="margin-top:0">Pays des élèves</h2><div style="overflow-x:auto"><table class="sv-t">
+      <thead><tr><th>Pays</th><th>Inscrits</th><th>Actifs 7 j</th><th>Actifs 30 j</th><th>Temps 30 j</th><th>Par élève actif</th><th>Rubrique préférée</th></tr></thead>
+      <tbody>{rows}</tbody></table></div>
+      <p style="color:var(--muted);font-size:13px">Pays choisi à l'inscription, ou détecté par l'adresse IP pour les anciens comptes (à leur connexion).</p></div>"""
+
+def _sv_tab_rub(db, users, today):
+    tot, who = {}, {}
+    for u in users:
+        for k, v in u["by30"].items():
+            tot[k] = tot.get(k, 0) + v
+            who[k] = who.get(k, 0) + 1
+    items = sorted(tot.items(), key=lambda x: -x[1])
+    lvl = {}
+    for k, v in tot.items():
+        lvl[SV_LEVEL.get(k, "Commun")] = lvl.get(SV_LEVEL.get(k, "Commun"), 0) + v
+    rows = "".join(f'<tr><td>{h(SV_LABEL.get(k, k))}</td><td>{SV_LEVEL.get(k, "")}</td><td><b>{_sv_min(v)}</b></td><td>{who.get(k, 0)}</td><td>{_sv_min(v / who[k]) if who.get(k) else "—"}</td></tr>' for k, v in items)
+    # heures de pointe (30 jours)
+    grid = {}
+    for r in db.execute("SELECT day, hour, secs FROM act_hour WHERE day >= ?", ((today - timedelta(days=29)).isoformat(),)).fetchall():
+        try:
+            wd = datetime.strptime(r["day"], "%Y-%m-%d").weekday()
+        except Exception:
+            continue
+        grid[(wd, r["hour"])] = grid.get((wd, r["hour"]), 0) + r["secs"]
+    mx = max(grid.values() or [1]) or 1
+    jours = ["Lun", "Mar", "Mer", "Jeu", "Ven", "Sam", "Dim"]
+    heat = '<div class="h"></div>' + "".join(f'<div class="h">{hh}</div>' for hh in range(24))
+    for wd in range(7):
+        heat += f'<div class="h" style="text-align:left">{jours[wd]}</div>' + "".join(
+            f'<div title="{jours[wd]} {hh} h : {_sv_min(grid.get((wd, hh), 0))}" style="background:rgba(30,111,153,{0.06 + 0.94 * grid.get((wd, hh), 0) / mx:.2f})"></div>' for hh in range(24))
+    return f"""<div class="card"><h2 style="margin-top:0">Temps passé par rubrique (30 jours)</h2>{_sv_hbars([(SV_LABEL.get(k, k), v) for k, v in items])}</div>
+    <div class="card"><h2 style="margin-top:0">A1, A2 ou commun</h2>{_sv_hbars(sorted(lvl.items(), key=lambda x: -x[1]))}</div>
+    <div class="card"><h2 style="margin-top:0">Détail</h2><div style="overflow-x:auto"><table class="sv-t"><thead><tr><th>Rubrique</th><th>Niveau</th><th>Temps 30 j</th><th>Élèves</th><th>Par élève</th></tr></thead>
+      <tbody>{rows or '<tr><td colspan="5">Pas encore de données.</td></tr>'}</tbody></table></div></div>
+    <div class="card"><h2 style="margin-top:0">Heures de pointe (30 jours, heure du Cameroun)</h2><div style="overflow-x:auto"><div class="sv-heat">{heat}</div></div>
+      <p style="color:var(--muted);font-size:13px">Plus la case est foncée, plus les élèves étudient à cette heure-là : c'est le bon moment pour envoyer un message ou une publication.</p></div>"""
+
+def _sv_row_cells(u, today):
+    e, lab, c = SV_STATUS[u["status"]]
+    decl = u["decl"][-1] if u["decl"] else None
+    dtxt = f'{decl["level"]} {SV_RES.get(decl["result"], "")[:2]}' if decl else ""
+    return (f'<td><a href="{url_for("sv_eleve", uid=u["id"])}"><b>{h(u["first"])}</b></a>{" 🟢" if u["online"] else ""}</td>'
+            f'<td>{acct_flag_html(u.get("country"), False)}</td><td>{h(u.get("niveau") or "A1")}</td>'
+            f'<td data-v="{u["last"]}">{_sv_ago(u["last"], today)}</td><td data-v="{u["days7"]}">{u["days7"]}/7</td><td data-v="{u["days30"]}">{u["days30"]}/30</td>'
+            f'<td data-v="{u["streak"]}">{u["streak"]} j</td><td data-v="{u["secs_all"]}">{_sv_min(u["secs_all"])}</td><td data-v="{u["secs30"]}">{_sv_min(u["secs30"])}</td>'
+            f'<td data-v="{int(u["avg_day"])}">{_sv_min(u["avg_day"])}</td><td>{h(SV_LABEL.get(u["fav"], "—") if u["fav"] else "—")}</td>'
+            f'<td data-v="{list(SV_STATUS).index(u["status"])}"><span class="sv-st" style="background:{c}">{e} {lab}</span></td><td>{h(dtxt)}</td>')
+
+SV_TABLE_JS = """<script>
+(function(){
+  var tab = document.getElementById('sv-tab'); if (!tab) return;
+  var cur = '*', q = document.getElementById('sv-q'), lv = document.getElementById('sv-lv'), pc = document.getElementById('sv-pc');
+  function apply(){
+    var t = (q.value || '').trim().toLowerCase(), l = lv.value, p = pc.value, n = 0;
+    tab.querySelectorAll('tbody tr').forEach(function(tr){
+      var ok = (cur === '*' || tr.getAttribute('data-st') === cur) && (!l || tr.getAttribute('data-lv') === l) && (!p || tr.getAttribute('data-cc') === p)
+               && (!t || tr.getAttribute('data-q').indexOf(t) >= 0);
+      tr.style.display = ok ? '' : 'none'; if (ok) n++;
+    });
+    document.getElementById('sv-n').textContent = n;
+  }
+  document.getElementById('sv-chips').addEventListener('click', function(e){ var b = e.target.closest('[data-st]'); if (!b) return; cur = b.getAttribute('data-st');
+    this.querySelectorAll('.sv-chip').forEach(function(c){ c.classList.toggle('on', c === b); }); apply(); });
+  [q, lv, pc].forEach(function(el){ el.addEventListener('input', apply); el.addEventListener('change', apply); });
+  tab.querySelectorAll('th').forEach(function(th, i){
+    th.addEventListener('click', function(){
+      var body = tab.tBodies[0], rows = Array.prototype.slice.call(body.rows), asc = th.getAttribute('data-asc') !== '1';
+      th.setAttribute('data-asc', asc ? '1' : '0');
+      rows.sort(function(a, b){
+        var x = a.cells[i].getAttribute('data-v'), y = b.cells[i].getAttribute('data-v');
+        if (x === null) { x = a.cells[i].textContent.trim().toLowerCase(); y = b.cells[i].textContent.trim().toLowerCase(); }
+        else { var fx = parseFloat(x), fy = parseFloat(y); if (!isNaN(fx) && !isNaN(fy)) { x = fx; y = fy; } }
+        return (x < y ? -1 : x > y ? 1 : 0) * (asc ? 1 : -1);
+      });
+      rows.forEach(function(r){ body.appendChild(r); });
+    });
+  });
+  apply();
+})();
+</script>"""
+
+def _sv_tab_eleves(db, users, today):
+    rows = ""
+    for u in sorted(users, key=lambda x: (x["last"] or ""), reverse=True):
+        q = " ".join([u["first"], u.get("name") or "", u.get("phone") or "", acct_country_name(u.get("country")), u.get("niveau") or ""]).lower()
+        rows += f'<tr data-st="{u["status"]}" data-lv="{h(u.get("niveau") or "A1")}" data-cc="{h(u.get("country") or "")}" data-q="{h(q, quote=True)}">{_sv_row_cells(u, today)}</tr>'
+    stc = {k: sum(1 for u in users if u["status"] == k) for k in SV_STATUS}
+    chips = '<button type="button" class="sv-chip on" data-st="*">Tous ' + str(len(users)) + '</button>' + "".join(
+        f'<button type="button" class="sv-chip" data-st="{k}">{e} {lab} {stc[k]}</button>' for k, (e, lab, c) in SV_STATUS.items())
+    ccs = sorted({u.get("country") or "" for u in users} - {""}, key=lambda c: acct_country_name(c))
+    popt = '<option value="">Tous les pays</option>' + "".join(f'<option value="{c}">{acct_flag(c)} {h(acct_country_name(c))}</option>' for c in ccs)
+    return f"""<div class="card"><h2 style="margin-top:0">Tous les étudiants (<span id="sv-n">{len(users)}</span>)</h2>
+      <div id="sv-chips">{chips}</div>
+      <div style="display:grid;grid-template-columns:2fr 1fr 1fr;gap:8px"><input type="search" id="sv-q" placeholder="🔎 Prénom, nom, téléphone, pays…" style="margin:0">
+        <select id="sv-lv" style="margin:0"><option value="">A1 et A2</option><option>A1</option><option>A2</option></select><select id="sv-pc" style="margin:0">{popt}</select></div>
+      <p style="color:var(--muted);font-size:12px;margin:6px 0">Touche un titre de colonne pour trier · touche un prénom pour ouvrir sa fiche détaillée.</p>
+      <div style="overflow-x:auto"><table class="sv-t" id="sv-tab"><thead><tr><th>Prénom</th><th>Pays</th><th>Niveau</th><th>Dernière activité</th><th>Jours 7 j</th><th>Jours 30 j</th>
+        <th>Série</th><th>Temps total</th><th>Temps 30 j</th><th>Moyenne / jour</th><th>Rubrique préférée</th><th>État</th><th>Examen officiel</th></tr></thead>
+        <tbody>{rows}</tbody></table></div></div>{SV_TABLE_JS}"""
+
+SV_NOPHONE = '<small style="color:var(--muted)">pas de numéro</small>'
+
+def _sv_tab_relancer(db, users, today):
+    lst = sorted([u for u in users if u["status"] in ("decroche", "jamais", "ralentit")],
+                 key=lambda u: (["decroche", "jamais", "ralentit"].index(u["status"]), u["last"] or ""))
+    rows = ""
+    for u in lst:
+        e, lab, c = SV_STATUS[u["status"]]
+        rows += (f'<tr><td><a href="{url_for("sv_eleve", uid=u["id"])}"><b>{h(u["first"])}</b></a></td><td>{acct_flag_html(u.get("country"), False)}</td>'
+                 f'<td><span class="sv-st" style="background:{c}">{e} {lab}</span></td><td>{_sv_ago(u["last"], today)}</td><td>{_sv_fr_date(u["created"])}</td>'
+                 f'<td>{h(u.get("phone") or "—")}</td><td>{_sv_wa(u) or SV_NOPHONE}</td></tr>')
+    return f"""<div class="card"><h2 style="margin-top:0">📣 Élèves à relancer ({len(lst)})</h2>
+      <p style="color:var(--muted);margin-top:0">🔴 d'abord ceux qui ont décroché (plus de {SV_DROP_DAYS} jours sans étudier), puis ⚪ ceux qui ne sont jamais revenus, puis 🟡 ceux qui ralentissent.
+      Le bouton WhatsApp ouvre un message d'encouragement déjà écrit (modifiable avant l'envoi).</p>
+      <div style="overflow-x:auto"><table class="sv-t"><thead><tr><th>Prénom</th><th>Pays</th><th>État</th><th>Dernière activité</th><th>Inscrit le</th><th>Téléphone</th><th>Relancer</th></tr></thead>
+      <tbody>{rows or '<tr><td colspan="7">✅ Personne à relancer pour le moment.</td></tr>'}</tbody></table></div></div>"""
+
+def _sv_exam_series(db):
+    """Examens blancs Goethe (modules notés) : {(user, module): [pct, ...]} dans l'ordre."""
+    out = {}
+    for r in db.execute("SELECT user_id, result_json FROM goethe_exam WHERE user_id IN (SELECT id FROM users WHERE COALESCE(is_admin,0)=0) ORDER BY id").fetchall():
+        try:
+            d = json.loads(r["result_json"])
+            if d.get("total") != GX_PASS:
+                continue
+            out.setdefault((r["user_id"], str(d.get("module", ""))), []).append(int(d.get("pct", d.get("score", 0))))
+        except Exception:
+            continue
+    return out
+
+def _sv_tab_aide(db, users, today):
+    ex = _sv_exam_series(db)
+    gains = [(uid, v[-1] - v[0]) for (uid, m), v in ex.items() if len(v) >= 2]
+    ex_users = {u for u, _g in gains}
+    q = {}
+    for r in db.execute("SELECT user_id, level, good, n FROM qz_results WHERE user_id IN (SELECT id FROM users WHERE COALESCE(is_admin,0)=0) ORDER BY ts").fetchall():
+        q.setdefault((r["user_id"], r["level"]), []).append(100 * r["good"] / max(1, r["n"]))
+    qg = [(uid, sum(v[-3:]) / 3 - sum(v[:3]) / 3) for (uid, lv), v in q.items() if len(v) >= 6]
+    def bloc(lst, what):
+        if len(lst) < 3:
+            return f'<p style="color:var(--muted)">Pas encore assez de données ({len(lst)} élève(s) ; il en faut au moins 3) pour {what}.</p>'
+        g = [x for _u, x in lst]
+        up = sum(1 for x in g if x > 0)
+        return (f'<div class="sv-kpis"><div class="sv-kpi"><b>{"+" if sum(g) / len(g) >= 0 else ""}{round(sum(g) / len(g))} pts</b><small>progression moyenne</small></div>'
+                f'<div class="sv-kpi"><b>{_sv_pct(up, len(g))}</b><small>des élèves progressent</small></div><div class="sv-kpi"><b>{len(g)}</b><small>élèves mesurés</small></div></div>')
+    # temps d'étude ↔ progrès
+    um = {u["id"]: u for u in users}
+    def split(lst):
+        hi = [x for uid, x in lst if um.get(uid, {}).get("avg_day", 0) >= 20 * 60]
+        lo = [x for uid, x in lst if uid in um and um[uid].get("avg_day", 0) < 20 * 60]
+        f = lambda v: (f'{"+" if sum(v) / len(v) >= 0 else ""}{round(sum(v) / len(v))} pts ({len(v)} élèves)' if len(v) >= 3 else f"pas assez de données ({len(v)})")
+        return f"<tr><td>20 min ou plus par jour d'étude</td><td>{f(hi)}</td></tr><tr><td>Moins de 20 min</td><td>{f(lo)}</td></tr>"
+    decl = db.execute("SELECT * FROM exam_decl WHERE user_id IN (SELECT id FROM users WHERE COALESCE(is_admin,0)=0) ORDER BY exam_month").fetchall()
+    by = {}
+    for r in decl:
+        by.setdefault(r["level"], {"reussi": 0, "echoue": 0, "attente": 0})[r["result"]] += 1
+    drows = "".join(f'<tr><td><b>{lv}</b></td><td>{v["reussi"]}</td><td>{v["echoue"]}</td><td>{v["attente"]}</td><td><b>{_sv_pct(v["reussi"], v["reussi"] + v["echoue"])}</b></td></tr>'
+                    for lv, v in sorted(by.items()))
+    orgs = {}
+    for r in decl:
+        orgs[r["org"]] = orgs.get(r["org"], 0) + 1
+    return f"""<div class="card"><h2 style="margin-top:0">🏅 Examens officiels déclarés par les élèves</h2>
+      <div style="overflow-x:auto"><table class="sv-t"><thead><tr><th>Niveau</th><th>✅ Réussi</th><th>❌ Pas réussi</th><th>⏳ En attente</th><th>Taux de réussite</th></tr></thead>
+      <tbody>{drows or '<tr><td colspan="5">Aucun examen déclaré pour le moment (les élèves le font dans « Mon compte »).</td></tr>'}</tbody></table></div>
+      <p style="color:var(--muted);font-size:13px">Organismes : {h(", ".join(f"{k} ({v})" for k, v in orgs.items())) or "—"}. Résultats déclarés par les élèves eux-mêmes (non vérifiés).</p></div>
+    <div class="card"><h2 style="margin-top:0">📈 Examens blancs Goethe : premier essai → dernier essai</h2>
+      {bloc(gains, "mesurer la progression aux examens blancs")}
+      <p style="color:var(--muted);font-size:13px">Pour chaque module (Hören, Lesen, Schreiben, Sprechen) passé au moins 2 fois : note du dernier essai moins note du premier. {len(ex_users)} élève(s) concerné(s).</p></div>
+    <div class="card"><h2 style="margin-top:0">🎮 Quiz : 3 premières parties → 3 dernières</h2>{bloc(qg, "mesurer la progression au quiz")}
+      <p style="color:var(--muted);font-size:13px">% de bonnes réponses des 3 dernières parties moins celui des 3 premières (élèves avec au moins 6 parties).</p></div>
+    <div class="card"><h2 style="margin-top:0">⏱️ Est-ce que ceux qui étudient plus progressent plus ?</h2>
+      <h3 style="margin:4px 0">Examens blancs</h3><table class="sv-t"><tbody>{split(gains)}</tbody></table>
+      <h3 style="margin:12px 0 4px">Quiz</h3><table class="sv-t"><tbody>{split(qg)}</tbody></table>
+      <p style="color:var(--muted);font-size:13px">Comparaison simple, pas une preuve scientifique : les élèves qui étudient beaucoup sont aussi souvent les plus motivés.</p></div>"""
+
+@app.route("/admin/suivi/eleve/<int:uid>")
+@admin_required
+def sv_eleve(uid):
+    db = get_db()
+    users, today = _sv_collect(db)
+    u = next((x for x in users if x["id"] == uid), None)
+    if not u:
+        flash("Étudiant introuvable (ou compte admin).", "warning")
+        return redirect(url_for("sv_admin", t="eleves"))
+    e, lab, c = SV_STATUS[u["status"]]
+    kpi = lambda v, l: f'<div class="sv-kpi"><b>{v}</b><small>{l}</small></div>'
+    kp = "".join([kpi(_sv_ago(u["last"], today), "Dernière activité"), kpi(f'{u["days7"]}/7', "Jours d'étude (7 j)"), kpi(f'{u["days30"]}/30', "Jours d'étude (30 j)"),
+                  kpi(f'{u["streak"]} j', "Série en cours"), kpi(_sv_min(u["secs_all"]), "Temps total mesuré"), kpi(_sv_min(u["secs30"]), "Temps 30 jours"),
+                  kpi(_sv_min(u["avg_day"]), "Moyenne par jour d'étude")])
+    # calendrier : 12 semaines
+    start = today - timedelta(days=today.weekday() + 7 * 11)
+    dset = set(u["days"])
+    tsec = {r[0]: r[1] for r in db.execute("SELECT day, SUM(secs) FROM act_daily WHERE user_id=? AND day >= ? GROUP BY day", (uid, start.isoformat())).fetchall()}
+    mxs = max(tsec.values() or [1]) or 1
+    cols = ""
+    for w in range(12):
+        cells = ""
+        for d in range(7):
+            day = start + timedelta(days=7 * w + d)
+            iso = day.isoformat()
+            if day > today:
+                cells += '<div style="opacity:.25"></div>'
+            elif iso in dset or tsec.get(iso):
+                a = 0.35 + 0.65 * (tsec.get(iso, 0) / mxs if tsec.get(iso) else 0.3)
+                cells += f'<div title="{_sv_fr_date(iso)} : {_sv_min(tsec.get(iso, 0)) if tsec.get(iso) else "activité enregistrée"}" style="background:rgba(39,174,96,{a:.2f})"></div>'
+            else:
+                cells += f'<div title="{_sv_fr_date(iso)}"></div>'
+        cols += f'<div style="display:grid;grid-template-rows:repeat(7,16px);gap:3px">{cells}</div>'
+    cal = f'<div style="display:flex;gap:3px;overflow-x:auto;padding-bottom:4px">{cols}</div>'
+    allsec = {r[0]: r[1] for r in db.execute("SELECT section, SUM(secs) FROM act_daily WHERE user_id=? GROUP BY section", (uid,)).fetchall()}
+    bars = _sv_hbars(sorted([(SV_LABEL.get(k, k), v) for k, v in allsec.items()], key=lambda x: -x[1]))
+    pdata = _parcours_data(uid)
+    done, nles = pdata["lessons"]
+    a2k = {}
+    try:
+        for r in db.execute("SELECT kind, COUNT(*) FROM a2_progress WHERE user_id=? GROUP BY kind", (uid,)).fetchall():
+            a2k[r[0]] = r[1]
+    except Exception:
+        pass
+    exr = ""
+    for lvl in ("A1", "A2"):
+        for m in _A2_MODS:
+            x = pdata["exams"][lvl].get(m)
+            if x:
+                exr += f'<tr><td>{lvl}</td><td>{m}</td><td>{x["n"]}</td><td>{x["last"]} %</td><td><b>{x["best"]} %</b></td><td>{"✅" if x["best"] >= GX_PASS else "—"}</td></tr>'
+    qz = db.execute("SELECT level, COUNT(*) AS cnt, AVG(100.0 * good / n) AS p, MAX(pts) AS b FROM qz_results WHERE user_id=? GROUP BY level", (uid,)).fetchall()
+    qzt = "".join(f'<tr><td>{r["level"]}</td><td>{r["cnt"]}</td><td>{round(r["p"] or 0)} %</td><td>{r["b"]}</td></tr>' for r in qz)
+    dw = db.execute("SELECT COUNT(*) FROM qz_defis WHERE status='done' AND ((from_uid=? AND pts_from > pts_to) OR (to_uid=? AND pts_to > pts_from))", (uid, uid)).fetchone()[0]
+    dn = db.execute("SELECT COUNT(*) FROM qz_defis WHERE status='done' AND (from_uid=? OR to_uid=?)", (uid, uid)).fetchone()[0]
+    nef = db.execute("SELECT COUNT(*) FROM neferti_history WHERE user_id=? AND role='user'", (uid,)).fetchone()[0]
+    decl = "".join(f'<li>{h(r["level"])} · {h(r["org"])} · {h(r["exam_month"])} · {SV_RES.get(r["result"], "")}{(" · " + h(r["score"])) if r["score"] else ""}</li>' for r in u["decl"])
+    parts = (u.get("name") or "").split(" ", 1)
+    body = f"""{SV_CSS}{ACCT_FLAG_CSS}{NP_CSS}
+    <div class="sv-tabs"><a href="{url_for('sv_admin', t='eleves')}">← Tous les étudiants</a><a href="{url_for('sv_admin', t='relancer')}">📣 À relancer</a></div>
+    <div class="card" style="display:flex;gap:14px;align-items:center;flex-wrap:wrap">
+      {np_avatar(uid, u["first"], 72)}
+      <div style="flex:1;min-width:200px"><h1 style="margin:0">{h(u["first"])} <small style="font-size:16px;color:var(--muted)">{h(parts[1]) if len(parts) > 1 else ""}</small></h1>
+        <p style="margin:4px 0">{acct_flag_html(u.get("country"))} · niveau {h(u.get("niveau") or "A1")} · inscrit le {_sv_fr_date(u["created"])}{" · 🟢 en ligne" if u["online"] else ""}</p>
+        <p style="margin:4px 0;font-size:14px">📞 {h(u.get("phone") or "—")} · ✉️ {h(acct_email_shown(u.get("email")) or "—")}</p>
+        <span class="sv-st" style="background:{c}">{e} {lab}</span></div>
+      <div>{_sv_wa(u)}</div></div>
+    <div class="sv-kpis">{kp}</div>
+    <div class="card" style="margin-top:14px"><h2 style="margin-top:0">📅 Jours d'étude (12 dernières semaines)</h2>{cal}
+      <p style="color:var(--muted);font-size:12px">Une colonne = une semaine (lundi en haut). Plus le vert est foncé, plus l'élève a étudié ce jour-là.</p></div>
+    <div class="card"><h2 style="margin-top:0">⏱️ Temps par rubrique (depuis le début de la mesure)</h2>{bars}</div>
+    <div class="card"><h2 style="margin-top:0">📚 Travail fait</h2>
+      <p>Leçons A1 terminées : <b>{done} / {nles}</b> · éléments A2 cochés : <b>{sum(a2k.values())}</b> · messages à Neferti : <b>{nef}</b> · défis gagnés : <b>{dw} / {dn}</b></p>
+      <h3>Examens blancs Goethe</h3><div style="overflow-x:auto"><table class="sv-t"><thead><tr><th>Niveau</th><th>Module</th><th>Essais</th><th>Dernier</th><th>Meilleur</th><th>Réussi</th></tr></thead>
+        <tbody>{exr or '<tr><td colspan="6">Aucun examen blanc.</td></tr>'}</tbody></table></div>
+      <h3>Quiz intelligent</h3><div style="overflow-x:auto"><table class="sv-t"><thead><tr><th>Niveau</th><th>Parties</th><th>Bonnes réponses (moyenne)</th><th>Meilleur score</th></tr></thead>
+        <tbody>{qzt or '<tr><td colspan="4">Aucune partie.</td></tr>'}</tbody></table></div>
+      <h3>Examen officiel déclaré</h3>{('<ul>' + decl + '</ul>') if decl else '<p style="color:var(--muted)">Aucun.</p>'}</div>"""
+    return page(layout(f"Suivi — {u['first']}", body, {"is_admin": True}))
+
+@app.route("/admin/suivi/export.csv")
+@admin_required
+def sv_export():
+    import csv, io
+    db = get_db()
+    users, today = _sv_collect(db)
+    out = io.StringIO()
+    w = csv.writer(out, delimiter=";")
+    def safe(v):
+        s = str(v if v is not None else "")
+        return "'" + s if s[:1] in ("=", "+", "-", "@", "\t", "\r") else s       # pas de formule exécutée par Excel
+    w.writerow(["ID", "Prénom (ID)", "Nom complet", "Pays", "Niveau", "Téléphone", "E-mail", "Inscrit le", "Dernière activité", "Jours d'étude 7 j", "Jours d'étude 30 j",
+                "Série (jours)", "Temps total (min)", "Temps 30 j (min)", "Moyenne par jour d'étude (min)", "Rubrique préférée (30 j)", "État", "Examens officiels déclarés"])
+    for u in users:
+        w.writerow([safe(x) for x in (u["id"], u["first"], u.get("name"), acct_country_name(u.get("country")), u.get("niveau") or "A1", u.get("phone") or "",
+                    acct_email_shown(u.get("email")), u["created"], u["last"], u["days7"], u["days30"], u["streak"], round(u["secs_all"] / 60),
+                    round(u["secs30"] / 60), round(u["avg_day"] / 60), SV_LABEL.get(u["fav"], "") if u["fav"] else "", SV_STATUS[u["status"]][1],
+                    " | ".join(f'{d["level"]} {d["org"]} {d["exam_month"]} {SV_RES.get(d["result"], "")}' for d in u["decl"]))])
+    resp = make_response("﻿" + out.getvalue())
+    resp.headers["Content-Type"] = "text/csv; charset=utf-8"
+    resp.headers["Content-Disposition"] = f'attachment; filename="natho_etudiants_{today.isoformat()}.csv"'
+    return resp
+
+def sv_admin_link():
+    return ('<div class="card" style="display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;border-left:5px solid #1E6F99">'
+            '<div><h2 style="margin:0">📊 Suivi des étudiants</h2><p style="margin:4px 0 0;color:var(--muted)">Qui étudie, combien de temps, dans quel pays, quelles rubriques, qui relancer, et si NATHO fait progresser.</p></div>'
+            f'<a class="btn" href="{url_for("sv_admin")}">Ouvrir le panneau</a></div>')
+
+# =====================================================================
+# === v5.6 : « TOUT SAVOIR SUR L'APP NATHO DEUTSCH » (page publique) + bandeau rouge défilant sur l'accueil ===
+# Tous les chiffres viennent du contenu réel de l'app (vérifiés dans le code).
+# =====================================================================
+NI_CSS = """<style>
+.ni-hero { background: linear-gradient(135deg, #0B2545, #1E6F99 60%, #2E86DE); color: #fff; border-radius: 22px; padding: 26px 22px; margin-bottom: 16px; }
+.ni-hero h1 { margin: 0; font-size: 30px; } .ni-hero p { opacity: .95; line-height: 1.6; margin: 10px 0 0; }
+.ni-toc { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 8px; margin-top: 16px; }
+.ni-toc a { background: rgba(255,255,255,.14); color: #fff; padding: 9px 12px; border-radius: 12px; text-decoration: none; font-weight: 700; font-size: 14px; }
+.ni-sec { scroll-margin-top: 80px; } .ni-sec h2 { margin-top: 0; }
+.ni-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px; }
+.ni-f { background: var(--input-bg); border-radius: 14px; padding: 12px 14px; } .ni-f h3 { margin: 0 0 4px; font-size: 16px; } .ni-f p { margin: 0; font-size: 14px; line-height: 1.55; color: var(--ink); }
+.ni-num { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; margin: 10px 0; }
+.ni-num div { background: var(--input-bg); border-radius: 12px; padding: 10px; text-align: center; } .ni-num b { display: block; font-size: 22px; color: #1E6F99; } .ni-num small { color: var(--muted); font-weight: 700; }
+.ni-list li { margin: 6px 0; line-height: 1.55; }
+.ni-soon { display: inline-block; background: #FFCE00; color: #0B2545; font-weight: 800; border-radius: 99px; padding: 2px 10px; font-size: 13px; }
+.ni-vs { width: 100%; border-collapse: collapse; table-layout: fixed; word-wrap: break-word; }
+@media (max-width: 640px) {
+  .ni-vs thead { display: none; } .ni-vs, .ni-vs tbody, .ni-vs tr, .ni-vs td { display: block; width: 100%; }
+  .ni-vs tr { background: var(--input-bg); border-radius: 12px; padding: 8px 10px; margin-bottom: 8px; } .ni-vs td { border: 0 !important; padding: 4px 0 !important; }
+  .ni-vs td:first-child::before { content: "❌ Avant : "; font-weight: 800; } .ni-vs td:last-child::before { content: "✅ Avec NATHO : "; font-weight: 800; color: #1E6F99; }
+} .ni-vs td, .ni-vs th { padding: 8px; border-bottom: 1px solid var(--border-light); font-size: 14px; vertical-align: top; text-align: left; white-space: normal !important; overflow-wrap: anywhere; }
+</style>"""
+
+def _ni_counts():
+    out = {"lessons": 372, "vocab": 608, "dial": 50, "nbank": 1164}
+    try:
+        db = get_db()
+        out["lessons"] = db.execute("SELECT COUNT(*) FROM lessons").fetchone()[0] or out["lessons"]
+        out["vocab"] = db.execute("SELECT COUNT(*) FROM vocab").fetchone()[0] or out["vocab"]
+        out["dial"] = db.execute("SELECT COUNT(*) FROM dialogues").fetchone()[0] or out["dial"]
+        out["nbank"] = db.execute("SELECT COUNT(*) FROM neferti_bank").fetchone()[0] or out["nbank"]
+    except Exception:
+        pass
+    try:
+        out["a2cours"] = sum(len(v) for v in A2_COURS.values())
+        out["a2vocab"] = sum(len(v) for v in A2_VOCAB.values())
+        out["a2dial"] = len(A2_DIALOGUES)
+        out["a2verbs"] = len(A2_VERBS)
+        out["a2gram"] = len(A2_GRAMMAR)
+        out["jobs"] = len(AUSB_JOBS)
+    except Exception:
+        out.update({"a2cours": 624, "a2vocab": 910, "a2dial": 40, "a2verbs": 177, "a2gram": 11, "jobs": 12})
+    return out
+
+def _ni_f(title, text):
+    return f'<div class="ni-f"><h3>{title}</h3><p>{text}</p></div>'
+
+@app.route("/tout-savoir")
+def natho_info():
+    c = _ni_counts()
+    sp = lambda n: f"{n:,}".replace(",", " ")
+    toc = [("quoi", "🇩🇪 C'est quoi NATHO ?"), ("change", "✨ Ce qui change"), ("neferti", "🤖 La force de Neferti"), ("a1", "📗 Le niveau A1"),
+           ("a2", "📘 Le niveau A2"), ("quiz", "🎮 Quiz et défis"), ("examens", "🎯 Examens Goethe"), ("ausbildung", "💼 Ausbildung, CV et lettre"),
+           ("projet", "🇩🇪 Mon projet Allemagne"), ("suivi", "📈 Progrès et motivation"), ("debuter", "🚀 Bien commencer")]
+    sections = []
+    sections.append(("quoi", "🇩🇪 C'est quoi NATHO ?", f"""
+      <p><b>NATHO Deutsch</b> est une application pour <b>apprendre l'allemand du niveau A1 au niveau A2</b>, directement sur ton téléphone ou ton ordinateur,
+      avec des explications en <b>français</b>. Elle a été pensée pour les francophones qui veulent réussir leurs examens d'allemand (Goethe, telc…)
+      et préparer un départ en Allemagne, notamment pour une <b>Ausbildung</b> (formation professionnelle payée).</p>
+      <p>Tout est au même endroit : les cours avec l'audio, le vocabulaire, la grammaire, une coach vocale pour parler, des examens blancs, un quiz pour jouer
+      avec les autres élèves et des outils pour écrire ton CV et ta lettre de motivation en allemand.</p>
+      <div class="ni-num"><div><b>{sp(c['lessons'])}</b><small>leçons A1</small></div><div><b>{sp(c['a2cours'])}</b><small>phrases de cours A2</small></div>
+      <div><b>{sp(c['vocab'] + c['a2vocab'])}</b><small>mots de vocabulaire</small></div><div><b>{sp(c['dial'] + c['a2dial'])}</b><small>dialogues du quotidien</small></div>
+      <div><b>{sp(c['nbank'])}</b><small>questions de Neferti</small></div><div><b>+ de 22 000</b><small>questions de quiz</small></div></div>
+      <p>Les cours sont <b>séparés par niveau</b> : le bouton A1 ouvre seulement l'A1, le bouton A2 seulement l'A2. On ne se perd jamais.</p>"""))
+    sections.append(("change", "✨ Ce que NATHO change dans ta façon d'apprendre", """
+      <table class="ni-vs"><thead><tr><th>Avant</th><th>Avec NATHO</th></tr></thead><tbody>
+      <tr><td>On lit l'allemand sans savoir le prononcer.</td><td>Chaque phrase et chaque mot se <b>lit à voix haute</b> par une voix allemande : tu entends et tu répètes.</td></tr>
+      <tr><td>On n'a personne avec qui parler allemand.</td><td><b>Neferti</b> te parle et t'écoute tous les jours, à toute heure, sans jugement.</td></tr>
+      <tr><td>On découvre l'examen le jour J.</td><td>Des <b>examens blancs Goethe complets</b> (Hören, Lesen, Schreiben, Sprechen) notés comme le vrai.</td></tr>
+      <tr><td>On abandonne vite, seul devant son livre.</td><td>Le <b>quiz</b>, les <b>défis</b> entre élèves, le <b>réveil</b> de révision et tes <b>progrès</b> te gardent motivé.</td></tr>
+      <tr><td>On n'a pas de temps pour s'asseoir et étudier.</td><td>Les <b>playlists</b> se lisent comme de la musique, même <b>écran éteint</b> : tu révises dans le taxi, en marchant, en cuisinant.</td></tr>
+      <tr><td>On ne sait pas comment postuler en Allemagne.</td><td>Le vocabulaire de ton métier, un <b>CV et une lettre de motivation en allemand</b> générés pour toi et l'entraînement à l'entretien d'embauche.</td></tr>
+      </tbody></table>"""))
+    sections.append(("neferti", "🤖 La force de Neferti, ta coach vocale", f"""
+      <p><b>Neferti</b> est ta partenaire de conversation en allemand. Parler est la compétence la plus difficile quand on n'a personne autour de soi :
+      Neferti est là pour ça, chaque jour, aussi longtemps que tu veux.</p>
+      <div class="ni-grid">
+        {_ni_f("🗣️ Elle te parle vraiment", "Elle pose ses questions à voix haute avec une voix allemande douce et claire, et la traduction française s'affiche si tu en as besoin.")}
+        {_ni_f("🎤 Elle t'écoute", "Tu réponds au micro (maintiens 🎤 et parle) ou par écrit. Elle te montre ce que le téléphone a compris : tu vois tout de suite si ta prononciation passe.")}
+        {_ni_f("✅ Elle te corrige", "Elle repère les fautes fréquentes (ordre des mots, conjugaison, articles…), te montre la bonne phrase et te la fait écouter pour que tu la répètes.")}
+        {_ni_f(f"💬 {sp(c['nbank'])} questions de la vie réelle", "Se présenter, la famille, le travail, les courses, la santé, les loisirs, la ville… Tu choisis un thème ou tu laisses Neferti te surprendre.")}
+        {_ni_f("🧭 Un parcours guidé de 49 étapes", "Pour les débutants : Neferti t'emmène pas à pas, de « Hallo » jusqu'à une vraie petite conversation.")}
+        {_ni_f("🧠 Elle se souvient de toi", "Ta ville, ton métier, tes loisirs, ta famille : Neferti retient ce que tu lui dis et s'en sert pour te parler de TA vie. Ta mémoire est privée.")}
+        {_ni_f("💼 Neferti A2 et entretien d'embauche", "En A2, elle parle de sujets plus riches. Dans le mode entretien, elle joue le recruteur : questions d'entretien réelles, correction de chaque réponse et réponse modèle à écouter.")}
+        {_ni_f("🎮 Elle anime le quiz", "Elle lit les questions orales, joue contre toi (facile, normal ou difficile) et annonce le gagnant.")}
+      </div>
+      <p><b>Pourquoi c'est puissant :</b> tu peux te tromper sans honte, recommencer autant de fois que tu veux, à 6 h du matin comme à minuit.
+      C'est la répétition à voix haute, tous les jours, qui fait parler couramment.</p>
+      <p style="color:var(--muted);font-size:14px">À savoir : la correction de Neferti est faite par des règles de grammaire (pas une intelligence artificielle de type ChatGPT). Elle trouve les fautes fréquentes des niveaux A1 et A2, pas toutes les fautes, et elle ne note pas l'accent.
+      Pour l'écoute du micro, utilise de préférence <b>Chrome</b>.</p>"""))
+    sections.append(("a1", "📗 Le niveau A1 : bien démarrer", f"""
+      <div class="ni-grid">
+        {_ni_f("📘 Cours", f"{sp(c['lessons'])} leçons avec l'audio de chaque phrase, en allemand et en français.")}
+        {_ni_f("📖 Vocabulaire", f"{sp(c['vocab'])} mots classés par thème, avec l'article der, die ou das et la prononciation.")}
+        {_ni_f("🗣️ Dialogues et « Parler »", f"{c['dial']} dialogues de la vie de tous les jours à écouter et à répéter.")}
+        {_ni_f("🎵 Playlists", "Écoute tes cours comme sur Spotify, même écran éteint.")}
+        {_ni_f("🇫🇷🇩🇪 500 verbes et dictionnaire", "Les verbes les plus utiles avec leur conjugaison, et un dictionnaire pour chercher un mot.")}
+        {_ni_f("📐 Essentiels A1, NOM/AKK, Guide", "Les bases de grammaire expliquées simplement en français.")}
+        {_ni_f("🎧 Hören et 📖 Lesen-Training", "Entraîne-toi aux épreuves d'écoute et de lecture.")}
+        {_ni_f("🎤 Simulation Sprechen", "L'épreuve orale du Goethe A1 jouée en entier, à écouter et à pratiquer.")}
+      </div>"""))
+    sections.append(("a2", "📘 Le niveau A2 : aller plus loin", f"""
+      <div class="ni-grid">
+        {_ni_f("📘 Cours A2", f"{sp(c['a2cours'])} phrases dans {len(A2_COURS) if 'A2_COURS' in globals() else 26} catégories du quotidien et du travail, avec l'audio.")}
+        {_ni_f("📖 Vocabulaire A2", f"{sp(c['a2vocab'])} mots en {len(A2_VOCAB) if 'A2_VOCAB' in globals() else 31} thèmes.")}
+        {_ni_f("🔤 Verbes A2", f"{c['a2verbs']} nouveaux verbes avec le Perfekt et des exemples.")}
+        {_ni_f("🗣️ Dialogues A2", f"{c['a2dial']} dialogues réalistes : médecin, travail, logement, administration…")}
+        {_ni_f("📐 Grammatik A2", f"{c['a2gram']} chapitres expliqués en français, avec des exercices corrigés.")}
+        {_ni_f("✍️ Schreiben-Trainer", "Écris tes e-mails et messages comme à l'examen : NATHO vérifie les points de la consigne, la longueur et les fautes fréquentes.")}
+        {_ni_f("🎤 Sprechen-Training A2", "L'oral du Goethe A2 joué avec un examinateur et deux candidats, en français + allemand ou en allemand seulement.")}
+        {_ni_f("🎵 Playlists A2", "Tout le contenu A2 à écouter en continu.")}
+      </div>"""))
+    sections.append(("quiz", "🎮 Le Quiz intelligent et les défis", """
+      <ul class="ni-list">
+        <li><b>Plus de 22 000 questions</b> (A1 et A2) : traduire, choisir l'article, écrire un mot, remettre une phrase dans l'ordre, répondre au micro.</li>
+        <li><b>50 questions par partie</b>, et NATHO te donne d'abord des questions que tu n'as jamais vues.</li>
+        <li>Joue <b>contre Neferti</b>, ou <b>en direct</b> contre les Nathoniens connectés : l'invitation apparaît en haut de leur écran.</li>
+        <li><b>Défi 24 h</b> : cherche un élève par son prénom et défie-le, même s'il n'est pas connecté. Il reçoit une notification sur son téléphone.</li>
+        <li>À la fin : le classement et <b>la correction de chacune de tes erreurs</b>. Tes points sont ajoutés à « Progrès ».</li>
+      </ul>"""))
+    sections.append(("examens", "🎯 Les examens blancs Goethe A1 et A2", """
+      <p>Les 4 parties de l'examen, comme le jour J : <b>Hören</b> (écouter), <b>Lesen</b> (lire), <b>Schreiben</b> (écrire) et <b>Sprechen</b> (parler).
+      Tu reçois ta note en pourcentage (60 % pour réussir) et tu vois tes erreurs. Refais-les jusqu'à être à l'aise : le vrai examen ne te surprendra plus.</p>"""))
+    sections.append(("ausbildung", "💼 Ausbildung : ton CV, ta lettre et ton entretien", f"""
+      <ul class="ni-list">
+        <li><b>Deutsch für die Ausbildung</b> : le vocabulaire et les phrases de <b>{c['jobs']} métiers</b> (mécatronique, électronique, soins, logistique, hôtellerie…).</li>
+        <li><b>Lettre de motivation + CV en allemand</b> : tu remplis un formulaire en français, NATHO rédige ta candidature en allemand au format attendu en Allemagne, prête à imprimer en PDF.</li>
+        <li>Un <b>exemple complet</b> de candidature à regarder d'abord, avec les règles à respecter et les erreurs à éviter.</li>
+        <li><b>Entretien d'embauche</b> avec Neferti : les questions qu'on te posera vraiment, et la correction de tes réponses.</li>
+      </ul>
+      <p style="color:var(--muted);font-size:14px">NATHO t'aide à préparer et à envoyer toi-même ta candidature : personne ne peut te « vendre » une place d'Ausbildung (c'est interdit par la loi allemande).</p>"""))
+    sections.append(("projet", "🇩🇪 Mon projet Allemagne <span class=\"ni-soon\">🔒 À venir</span>", """
+      <p>Un espace complet pour organiser ton départ en Ausbildung, étape par étape. <b>Il arrive bientôt</b> dans NATHO. Voici ce qu'il contiendra :</p>
+      <ul class="ni-list">
+        <li><b>Mon projet</b> : ton métier visé, ton niveau d'allemand, ta région et ta date de départ. Tout le reste s'adapte à toi.</li>
+        <li><b>Offres officielles</b> : les places d'Ausbildung en direct depuis les sites officiels allemands (Agence fédérale pour l'emploi, IHK, artisanat).</li>
+        <li><b>Plus de 70 métiers officiels</b> avec leur durée et le <b>vrai salaire de formation</b> de chaque année (chiffres officiels).</li>
+        <li><b>Mes documents</b> : la liste de tout ce qu'il faut pour postuler puis pour le visa, à cocher au fur et à mesure.</li>
+        <li><b>Mon calendrier</b> : quoi faire chaque mois pendant les 12 mois avant le départ.</li>
+        <li><b>Mes candidatures</b> : le suivi de chaque entreprise (envoyée, entretien, acceptée…) avec les dates limites.</li>
+        <li><b>Boîte à outils B1/B2</b> : des e-mails et des phrases prêts pour écrire ou téléphoner aux entreprises, et pour l'entretien.</li>
+        <li><b>Les règles</b> et un <b>guide pas à pas</b> : rechercher une Ausbildung, lire une annonce, contacter une entreprise ou une école, éviter les arnaques.</li>
+      </ul>"""))
+    sections.append(("suivi", "📈 Progrès, motivation et confort", """
+      <div class="ni-grid">
+        {a}{b}{c}{d}{e}{f}
+      </div>""".format(
+        a=_ni_f("📈 Progrès", "Tes leçons, tes notes aux examens blancs, tes points au quiz et ta courbe de progression."),
+        b=_ni_f("📄 Mon parcours", "Un rapport PDF de ton apprentissage, à garder ou à montrer."),
+        c=_ni_f("⏰ Réveil", "Des rappels pour réviser chaque jour à l'heure que tu choisis."),
+        d=_ni_f("📷 Profil", "Ta photo et ton prénom (qui est aussi ton identifiant pour te connecter)."),
+        e=_ni_f("🌙 Mode sombre et 🇩🇪 interface allemande", "Pour étudier le soir sans fatiguer tes yeux, ou t'habituer à l'allemand partout."),
+        f=_ni_f("📲 Application installable", "Installe NATHO sur ton écran d'accueil : elle s'ouvre comme une vraie application."))))
+    sections.append(("debuter", "🚀 Bien commencer en 5 étapes", """
+      <ol class="ni-list">
+        <li><b>Crée ton compte</b> : ton prénom (qui sera ton ID), ton pays, ton téléphone ou ton e-mail et un mot de passe.</li>
+        <li><b>Choisis ton niveau</b> : A1 si tu débutes, A2 si tu as déjà les bases.</li>
+        <li><b>Installe l'app</b> sur ton écran d'accueil et <b>autorise le micro et les notifications</b>.</li>
+        <li>Chaque jour, <b>20 minutes</b> suffisent : un cours, puis Neferti, puis une partie de quiz.</li>
+        <li>Une fois par semaine, <b>un examen blanc</b>, et regarde tes progrès.</li>
+      </ol>"""))
+    toc_html = "".join(f'<a href="#ni-{k}">{t}</a>' for k, t in toc)
+    secs = "".join(f'<div class="card ni-sec" id="ni-{k}"><h2>{t}</h2>{x}</div>' for k, t, x in sections)
+    logged = "user_id" in session
+    cta = (f'<a class="btn ok" href="{url_for("dashboard")}">📗 Ouvrir mes cours</a>' if logged else
+           f'<a class="btn ok" href="{url_for("register")}">✨ Créer mon compte</a><a class="btn ghost" href="{url_for("login")}">Se connecter</a>')
+    body = f"""{NI_CSS}
+    <div class="ni-hero"><h1>📢 Tout savoir sur l'app NATHO Deutsch</h1>
+      <p>Apprendre l'allemand du niveau A1 au niveau A2 en français, parler chaque jour avec Neferti, réussir l'examen Goethe et préparer ton Ausbildung en Allemagne.</p>
+      <div class="ni-toc">{toc_html}</div></div>
+    {secs}
+    <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin:6px 0 0">{cta}</div>"""
+    return page(layout("Tout savoir sur NATHO", body, {"is_admin": session.get("is_admin")} if logged else None))
+
+NI_MARQUEE_CSS = """<style>
+.ni-mq { display: block; overflow: hidden; background: #D62828; color: #fff; border-radius: 12px; margin: 0 0 14px; text-decoration: none;
+  box-shadow: 0 6px 18px rgba(214,40,40,.35); position: relative; }
+.ni-mq:hover { background: #B71C1C; }
+.ni-mq .ni-mq-in { display: inline-flex; white-space: nowrap; padding: 11px 0; font-weight: 800; font-size: 16px; animation: niMq 18s linear infinite; }
+.ni-mq .ni-mq-in span { padding: 0 34px; }
+@keyframes niMq { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+@media (prefers-reduced-motion: reduce) { .ni-mq .ni-mq-in { animation: none; } }
+</style>"""
+
+def natho_marquee():
+    """Bandeau rouge défilant en haut des pages d'accueil → page « Tout savoir sur l'app NATHO Deutsch »."""
+    item = "<span>📢 Tout savoir sur l'app NATHO Deutsch 👉 touche ici</span>"
+    return f"""{NI_MARQUEE_CSS}
+    <a class="ni-mq" id="ni-mq" href="/tout-savoir" aria-label="Tout savoir sur l'app NATHO Deutsch"><span class="ni-mq-in">{item * 4}{item * 4}</span></a>
+    <script>
+    (function(){{
+      var el = document.getElementById('ni-mq'), c = document.querySelector('.container');
+      if (el && c && c.firstElementChild !== el) c.insertBefore(el, c.firstChild);      // tout en haut de l'accueil
+    }})();
+    </script>"""
 
 # =========================================================
 # === v5.6 : SPRECHEN-TRAINING A2 — Herr Natheno (Prüfer), Sankara et Nefertiti ===
