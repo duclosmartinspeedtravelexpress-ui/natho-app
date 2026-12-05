@@ -4675,7 +4675,14 @@ def _e413(e):
 
 @app.errorhandler(500)
 def _e500(e):
-    return _err_page(500, "Oups, une erreur est survenue", "Réessaie dans un instant.")
+    msg = "Réessaie dans un instant."
+    try:
+        if session.get("is_admin") and _ERRLOG:
+            last = _ERRLOG[0][4].strip().splitlines()[-1]
+            msg += f" [Admin] {_ERRLOG[0][3]} : {last[:300]} — détail complet dans Admin → Journal des erreurs (/admin/erreurs)."
+    except Exception:
+        pass
+    return _err_page(500, "Oups, une erreur est survenue", msg)
 
 # Limite de débit générique (en mémoire, par utilisateur) pour les API sensibles
 _rate_hits = {}
@@ -27209,11 +27216,18 @@ def _nom_fold(s):
     return re.sub(r"[^a-z]", "", unicodedata.normalize("NFKD", s).encode("ascii", "ignore").decode().lower())
 
 def _nom_card():
-    u = get_db().execute("SELECT name FROM users WHERE id=?", (session["user_id"],)).fetchone()
+    try:
+        _acct_migrate(get_db())
+        u = get_db().execute("SELECT name, pseudo_key FROM users WHERE id=?", (session["user_id"],)).fetchone()
+        has_id = bool(u and u["pseudo_key"])
+    except Exception:
+        u = get_db().execute("SELECT name FROM users WHERE id=?", (session["user_id"],)).fetchone()
+        has_id = True
     parts = ((u["name"] if u else "") or "").strip().split(" ", 1)
     prenom, nom = parts[0], (parts[1] if len(parts) > 1 else "")
     return f"""
     <div class="card" id="nom-card">
+      {"" if has_id else '<div class="flash warning" style="margin-bottom:10px">🆕 Crée ton ID : vérifie ton prénom ci-dessous et touche « Enregistrer ». Ensuite tu pourras te connecter avec ton prénom, sans e-mail.</div>'}
       <h2>Mon prénom visible ✏️</h2>
       <p style="color:var(--muted);margin-top:0">Ton <b>prénom</b> est aussi ton <b>ID de connexion</b> : il est unique dans NATHO. Il est vu par les autres Nathoniens : liste des connectés, recherche, défis et classements du quiz.
       Ton <b>nom de famille</b> reste privé (il n'apparaît que sur tes documents, comme le rapport « Mon parcours »).</p>
@@ -27690,16 +27704,30 @@ def acct_phone_norm(raw, cc):
     return "+" + digits
 
 def _acct_migrate(db):
-    """Ajoute les colonnes et donne un ID unique (= prénom) aux comptes déjà inscrits.
-    Sûr avec plusieurs processus serveur : verrou d'écriture SQLite (BEGIN IMMEDIATE) et réparation des doublons.
-    Ne lève jamais d'erreur : en cas de problème, l'app continue (connexion par e-mail toujours possible)."""
+    """Ajoute seulement les nouvelles colonnes (vides) à la table des comptes. Ne modifie AUCUN compte existant.
+    Sûr avec plusieurs processus serveur ; ne lève jamais d'erreur."""
     if _ACCT["ok"]:
         return True
     with _ACCT_LOCK:
         if _ACCT["ok"]:
             return True
         try:
-            _acct_migrate_inner(db)
+            cols = {r[1] for r in db.execute("PRAGMA table_info(users)").fetchall()}
+            for col in ("pseudo", "pseudo_key", "phone", "country", "country_src", "ip_country", "ip_seen"):
+                if col not in cols:
+                    try:
+                        db.execute(f"ALTER TABLE users ADD COLUMN {col} TEXT")
+                        db.commit()
+                    except Exception as e:
+                        db.rollback()
+                        if "duplicate column" not in str(e).lower():      # un autre processus l'a déjà ajoutée : normal
+                            raise
+            for sql in ("CREATE INDEX IF NOT EXISTS users_pseudo_k ON users(pseudo_key)", "CREATE INDEX IF NOT EXISTS users_phone_k ON users(phone)"):
+                try:
+                    db.execute(sql)
+                    db.commit()
+                except Exception:
+                    db.rollback()
             _ACCT["ok"], _ACCT["err"] = True, ""
         except Exception as e:
             _ACCT["err"] = str(e)[:200]
@@ -27709,51 +27737,6 @@ def _acct_migrate(db):
             except Exception:
                 pass
     return _ACCT["ok"]
-
-def _acct_migrate_inner(db):
-    cols = {r[1] for r in db.execute("PRAGMA table_info(users)").fetchall()}
-    need = [c for c in ("pseudo", "pseudo_key", "phone", "country", "country_src", "ip_country", "ip_seen") if c not in cols]
-    idx = {r[0] for r in db.execute("SELECT name FROM sqlite_master WHERE type='index' AND tbl_name='users'").fetchall()}
-    todo = db.execute("SELECT COUNT(*) FROM users WHERE pseudo_key IS NULL OR pseudo_key = ''").fetchone()[0] if not need else 1
-    if not need and not todo and {"users_pseudo_key", "users_phone"} <= idx:
-        return
-    db.commit()
-    db.execute("BEGIN IMMEDIATE")             # un seul processus à la fois prépare la base
-    try:
-        cols = {r[1] for r in db.execute("PRAGMA table_info(users)").fetchall()}
-        for col in ("pseudo", "pseudo_key", "phone", "country", "country_src", "ip_country", "ip_seen"):
-            if col not in cols:
-                db.execute(f"ALTER TABLE users ADD COLUMN {col} TEXT")
-        taken, fix = set(), []
-        for u in db.execute("SELECT id, name, pseudo_key FROM users ORDER BY id").fetchall():
-            k = u["pseudo_key"] or ""
-            if k and k not in taken:
-                taken.add(k)
-            else:
-                fix.append(u)                  # sans ID, ou doublon (réparé)
-        for u in fix:
-            parts = (u["name"] or "").strip().split(" ", 1)
-            first = parts[0] if parts and parts[0] else ""
-            m = _ID_RE.search(first)
-            base = (m.group(0) if m else "")[:18]
-            if len(acct_id_key(base)) < 2:
-                base = f"Eleve{u['id']}"
-            pseudo, n = base, 2
-            while acct_id_key(pseudo) in taken:
-                pseudo, n = f"{base[:17]}{n}", n + 1
-            taken.add(acct_id_key(pseudo))
-            name = pseudo + (" " + parts[1].strip() if len(parts) > 1 and parts[1].strip() else "")
-            db.execute("UPDATE users SET pseudo=?, pseudo_key=?, name=? WHERE id=?", (pseudo, acct_id_key(pseudo), name[:60], u["id"]))
-        # téléphones en double (ne devrait pas arriver) : on garde le premier
-        for r in db.execute("SELECT phone FROM users WHERE phone IS NOT NULL AND phone != '' GROUP BY phone HAVING COUNT(*) > 1").fetchall():
-            ids = [x[0] for x in db.execute("SELECT id FROM users WHERE phone=? ORDER BY id", (r[0],)).fetchall()]
-            db.execute("UPDATE users SET phone=NULL WHERE id IN (%s)" % ",".join("?" * len(ids[1:])), ids[1:])
-        db.execute("CREATE UNIQUE INDEX IF NOT EXISTS users_pseudo_key ON users(pseudo_key) WHERE pseudo_key IS NOT NULL")
-        db.execute("CREATE UNIQUE INDEX IF NOT EXISTS users_phone ON users(phone) WHERE phone IS NOT NULL AND phone != ''")
-        db.commit()
-    except Exception:
-        db.rollback()
-        raise
 
 def acct_id_free(pseudo, except_uid=0):
     db = get_db()
@@ -27804,13 +27787,15 @@ def acct_find_login(ident):
         if s.startswith("00"):
             s = "+" + s[2:]
         if s.startswith("+"):
-            return db.execute("SELECT * FROM users WHERE phone=?", (s,)).fetchone()
+            rows = db.execute("SELECT * FROM users WHERE phone=? LIMIT 2", (s,)).fetchall()
+            return rows[0] if len(rows) == 1 else None
         nat = s.lstrip("0")
         if len(nat) < 7:
             return None
         rows = db.execute("SELECT * FROM users WHERE phone LIKE ?", ("%" + nat,)).fetchall()
         return rows[0] if len(rows) == 1 else None
-    return db.execute("SELECT * FROM users WHERE pseudo_key=?", (acct_id_key(ident),)).fetchone()
+    rows = db.execute("SELECT * FROM users WHERE pseudo_key=? LIMIT 2", (acct_id_key(ident),)).fetchall()
+    return rows[0] if len(rows) == 1 else None
 
 # ---------------- pays d'après l'adresse IP (sans jamais enregistrer l'IP) ----------------
 GEO_DB = os.path.join(DATA_DIR, "geo_pays.db")
@@ -27855,7 +27840,7 @@ def geo_country(ip=None):
 def geo_import_csv(lines):
     """Construit la base des pays à partir des lignes « début,fin,pays » de DB-IP Lite (remplacement atomique)."""
     import ipaddress
-    tmp = GEO_DB + ".tmp"
+    tmp = f"{GEO_DB}.{os.getpid()}.tmp"
     if os.path.exists(tmp):
         os.remove(tmp)
     c = sqlite3.connect(tmp)
@@ -27907,12 +27892,29 @@ def _geo_info_read():
         return None
 
 def geo_update_async(force=False):
-    """Télécharge la base gratuite DB-IP « IP to Country Lite » (licence CC BY 4.0), au plus une fois par mois."""
-    info = geo_info()
-    if not force and _GEO["last_try"] and time.time() - _GEO["last_try"] < 6 * 3600:
+    """Télécharge la base gratuite DB-IP « IP to Country Lite » (CC BY 4.0) — seulement quand l'admin le demande.
+    Un seul téléchargement à la fois (fichier verrou), lecture en flux (peu de mémoire), vérification de l'espace disque."""
+    import shutil
+    if _GEO["busy"]:
+        _GEO["msg"] = "Téléchargement déjà en cours."
         return
-    month = datetime.now().strftime("%Y-%m")
-    if _GEO["busy"] or (not force and info and info.get("date", "")[:7] == month) or (not force and time.time() - _GEO["last_try"] < 6 * 3600):
+    try:
+        if shutil.disk_usage(DATA_DIR).free < 300 * 1024 * 1024:
+            _GEO["msg"] = "Pas assez d'espace disque (300 Mo libres nécessaires) : base des pays non téléchargée."
+            return
+    except Exception:
+        pass
+    lock = GEO_DB + ".lock"
+    try:
+        if os.path.exists(lock) and time.time() - os.path.getmtime(lock) > 1800:
+            os.remove(lock)                     # verrou abandonné
+        fd = os.open(lock, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
+        os.close(fd)
+    except FileExistsError:
+        _GEO["msg"] = "Téléchargement déjà en cours (autre processus)."
+        return
+    except Exception as e:
+        _GEO["msg"] = "Téléchargement impossible : " + str(e)[:120]
         return
     _GEO["busy"], _GEO["last_try"] = True, time.time()
     def work():
@@ -27925,9 +27927,8 @@ def geo_update_async(force=False):
                 try:
                     req = urllib.request.Request(url, headers={"User-Agent": "NATHO/5.6"})
                     with urllib.request.urlopen(req, timeout=120) as resp:
-                        raw = resp.read(80 * 1024 * 1024)
-                    with gzip.open(io.BytesIO(raw), "rt", encoding="utf-8", errors="ignore") as f:
-                        n = geo_import_csv(f)
+                        with gzip.GzipFile(fileobj=resp) as gz:
+                            n = geo_import_csv(io.TextIOWrapper(gz, encoding="utf-8", errors="ignore"))
                     _GEO["msg"] = f"Base des pays à jour ({ym}, {n} plages d'adresses)."
                     print("Pays par IP :", _GEO["msg"])
                     _GEO.pop("info", None)
@@ -27938,10 +27939,20 @@ def geo_update_async(force=False):
             print("Pays par IP :", _GEO["msg"])
         finally:
             _GEO["busy"] = False
+            try:
+                os.remove(lock)
+            except Exception:
+                pass
     threading.Thread(target=work, daemon=True).start()
 
 def acct_geo_touch(uid):
-    """Une fois par jour et par session : pays de l'IP → fiche de l'élève (et pays choisi s'il n'en avait pas)."""
+    """À la connexion : pays de l'IP → fiche de l'élève (et pays choisi s'il n'en avait pas). Ne lève jamais d'erreur."""
+    try:
+        _acct_geo_touch(uid)
+    except Exception as e:
+        print("Pays par IP : ignoré :", str(e)[:160])
+
+def _acct_geo_touch(uid):
     today = datetime.now().strftime("%Y-%m-%d")
     if session.get("_geo") == today:
         return
@@ -27963,19 +27974,6 @@ def acct_geo_touch(uid):
     db.execute("UPDATE users SET ip_country=?, ip_seen=? WHERE id=?", (cc, today, uid))
     db.execute("UPDATE users SET country=?, country_src='ip' WHERE id=? AND (country IS NULL OR country='')", (cc, uid))
     db.commit()
-
-@app.before_request
-def _acct_before():
-    try:
-        p = request.path
-        if p.startswith(("/static", "/sw.js", "/fonts/", "/manifest", "/icon", "/tts", "/api/presence", "/quiz/api/")):
-            return
-        _acct_migrate(get_db())
-        geo_update_async()
-        if session.get("user_id"):
-            acct_geo_touch(session["user_id"])
-    except Exception as e:
-        print("Comptes : vérification impossible :", str(e)[:160])
 
 # ---------------- police des drapeaux (Windows n'affiche pas les drapeaux emoji) ----------------
 _ACCT_FONT = {}
@@ -28173,7 +28171,11 @@ def login():
         ident = (request.form.get("ident") or request.form.get("email") or "").strip()
         pwd = request.form.get("password", "")
         db = get_db()
-        row = acct_find_login(ident)
+        try:
+            row = acct_find_login(ident)
+        except Exception as e:                 # jamais d'erreur à la connexion : retour à la connexion par e-mail
+            print("Connexion : recherche simplifiée :", str(e)[:160])
+            row = db.execute("SELECT * FROM users WHERE email=?", (ident.lower(),)).fetchone()
         k_ip, k_id = _login_keys(f"u{row['id']}" if row else "x|" + ident.lower())
         if _login_blocked(db, k_ip, k_id, strict=bool(row and row["is_admin"])):
             flash("Trop de tentatives. Réessaie dans quelques minutes.", "danger")
@@ -28187,10 +28189,7 @@ def login():
             session["user_id"] = row["id"]
             session["user_name"] = row["name"]
             session["is_admin"] = bool(row["is_admin"])
-            try:
-                acct_geo_touch(row["id"])
-            except Exception:
-                pass
+            acct_geo_touch(row["id"])
             flash(f"Bienvenue {(row['name'] or '').split(' ')[0]} !", "success")
             return redirect(url_for("admin") if row["is_admin"] else (url_for("a2_hub") if _user_niveau(row["id"]) == "A2" else url_for("dashboard")))
         _login_fail(db, k_ip, k_id)
@@ -28302,8 +28301,9 @@ def acct_admin_users():
         adm = ' <span class="np-lv a2">ADMIN</span>' if u["is_admin"] else ""
         mail = acct_email_shown(u["email"])
         search = " ".join([u["name"] or "", u["pseudo"] or "", u["phone"] or "", mail, acct_country_name(cc)]).lower()
+        noid = "" if u["pseudo_key"] else ' <small style="color:var(--muted)">(pas encore d\'ID)</small>'
         trs += (f'<tr data-cc="{cc}" data-q="{h(search, quote=True)}"><td>{u["id"]}</td><td style="white-space:nowrap">{acct_flag_html(cc)}{src}</td>'
-                f'<td><b>{h(u["pseudo"] or parts[0])}</b>{adm}{fam}</td>'
+                f'<td><b>{h(u["pseudo"] or parts[0])}</b>{noid}{adm}{fam}</td>'
                 f'<td style="white-space:nowrap">{h(u["phone"] or "—")}</td><td>{h(mail or "—")}</td><td>{h(u["niveau"] or "A1")}</td>'
                 f'<td style="white-space:nowrap">{h(str(u["created_at"])[:10])}</td>'
                 f'<td><form method="post" action="{url_for("admin_reset_password", uid=u["id"])}" style="margin:0" '
@@ -28327,7 +28327,8 @@ def acct_admin_users():
       <tbody>{trs}</tbody></table></div>
       <p style="color:var(--muted);font-size:12px;margin:10px 0 0">{geo_line}
         <a href="https://db-ip.com" target="_blank" rel="noopener noreferrer">IP Geolocation by DB-IP</a> (licence CC BY 4.0).</p>
-      <form method="post" action="{url_for('acct_geo_refresh')}" style="margin:6px 0 0"><button class="btn ghost" type="submit" style="font-size:12px;padding:5px 10px">↻ Mettre à jour la base des pays</button></form>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 0"><form method="post" action="{url_for('acct_geo_refresh')}" style="margin:0"><button class="btn ghost" type="submit" style="font-size:12px;padding:5px 10px">↻ Télécharger / mettre à jour la base des pays</button></form>
+      <a class="btn ghost" href="{url_for('admin_erreurs')}" style="font-size:12px;padding:5px 10px">🧯 Journal des erreurs</a></div>
     </div>
     <script>
     (function(){{
@@ -28348,9 +28349,36 @@ def acct_admin_users():
 @app.route("/admin/pays/maj", methods=["POST"])
 @admin_required
 def acct_geo_refresh():
+    _GEO["msg"] = ""
     geo_update_async(force=True)
-    flash("Mise à jour de la base des pays lancée en arrière-plan (environ 1 minute). Recharge la page ensuite.", "success")
+    flash(_GEO["msg"] or "Téléchargement de la base des pays lancé en arrière-plan (1 à 3 minutes). Recharge la page ensuite.", "success" if not _GEO["msg"] else "warning")
     return redirect(url_for("admin") + "#eleves")
+
+# ---------------- journal des erreurs (admin) : voir l'erreur exacte sans ouvrir les journaux de Railway ----------------
+import traceback as _tb
+from flask import got_request_exception as _got_exc
+_ERRLOG = deque(maxlen=40)
+
+def _acct_log_exc(sender, exception, **extra):
+    try:
+        _ERRLOG.appendleft((datetime.now().strftime("%d.%m %H:%M:%S"), os.getpid(), request.method, request.path,
+                            "".join(_tb.format_exception(type(exception), exception, exception.__traceback__))[-4000:]))
+    except Exception:
+        pass
+
+_got_exc.connect(_acct_log_exc, app)
+
+@app.route("/admin/erreurs")
+@admin_required
+def admin_erreurs():
+    items = "".join(f'<div class="card"><b>{h(t)}</b> · {h(m)} <code>{h(p)}</code> · processus {pid}<pre style="white-space:pre-wrap;font-size:12px;overflow-x:auto;margin:8px 0 0">{h(tr)}</pre></div>'
+                    for t, pid, m, p, tr in _ERRLOG)
+    body = f"""<h1>🧯 Journal des erreurs</h1>
+    <p style="color:var(--muted)">Les 40 dernières erreurs de ce processus serveur (le serveur peut en avoir plusieurs : recharge pour voir les autres).
+    Copie une erreur et envoie-la pour qu'elle soit corrigée.</p>
+    {items or '<div class="card"><p>✅ Aucune erreur enregistrée depuis le dernier démarrage de ce processus.</p></div>'}
+    <a class="btn ghost" href="/admin">← Admin</a>"""
+    return page(layout("Journal des erreurs", body, {"is_admin": True}))
 
 # =========================================================
 # === v5.6 : SPRECHEN-TRAINING A2 — Herr Natheno (Prüfer), Sankara et Nefertiti ===
