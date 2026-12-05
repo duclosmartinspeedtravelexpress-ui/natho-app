@@ -6622,6 +6622,7 @@ def layout(title, body, user=None):
 <script>{AUDIO_JS}</script>
 <script>{NEFERTI_JS}</script>
 {THEME_MOBILE_JS}
+{_np_global() if user else ""}
 </body></html>"""
 
 # ---------------------------------------------------------
@@ -7160,6 +7161,13 @@ def login():
 
 @app.route("/logout")
 def logout():
+    try:                                   # v5.6 : n'apparaît plus dans les « Nathoniens connectés »
+        if session.get("user_id"):
+            _qz_tables(get_db())
+            get_db().execute("DELETE FROM qz_presence WHERE user_id=? AND invisible=0", (session["user_id"],))
+            get_db().commit()
+    except Exception:
+        pass
     session.clear()
     flash("Tu es déconnecté.","success")
     return redirect(url_for("index"))
@@ -19731,6 +19739,7 @@ def compte():
         <button class="btn" type="submit">Changer</button>
       </form>
     </div>
+    {_np_photo_card()}
     {delete_card}
     """
     return page(layout("Mon compte", body, {"is_admin": session.get("is_admin")}))
@@ -19786,7 +19795,8 @@ def compte_supprimer():
     _pa_tables(db)
     _qz_tables(db)
     db.execute("DELETE FROM qz_invites WHERE from_uid=? OR to_uid=?", (uid, uid))
-    for table in ("skill_log", "rappels", "push_subs", "a2_progress", "a2_sims", "pa_access", "pa_profile", "pa_apps", "qz_players", "qz_presence", "qz_seen"):
+    _np_tables(db)
+    for table in ("skill_log", "rappels", "push_subs", "a2_progress", "a2_sims", "pa_access", "pa_profile", "pa_apps", "qz_players", "qz_presence", "qz_seen", "user_photo"):
         db.execute(f"DELETE FROM {table} WHERE user_id=?", (uid,))
     db.execute("DELETE FROM users WHERE id=?", (uid,))
     db.commit()
@@ -25742,17 +25752,19 @@ def _qz_hub(level):
         <form method="post" action="{base}/solo" style="display:flex;gap:8px;flex-wrap:wrap;margin:0">
           <select name="diff" style="margin:0;flex:1;min-width:140px"><option value="facile">😊 Facile</option><option value="normal" selected>🙂 Normal</option><option value="difficile">😎 Difficile</option></select>
           <button class="btn ok" type="submit">▶ Jouer</button></form></div>
-      <div class="card" style="margin:0"><h2 style="margin-top:0">⚔️ Défier un élève</h2>
-        <p style="color:var(--muted);margin-top:0">Élèves {level} en ligne dans le quiz en ce moment (prénom seulement). Touche un élève pour l'inviter.</p>
-        <div id="qz-online" class="qz-online"><p style="color:var(--muted)">Recherche des joueurs…</p></div>
+      <div class="card" style="margin:0"><h2 style="margin-top:0">⚔️ Nathoniens connectés <span id="qz-n" class="np-lv" style="background:#2ECC71;font-size:13px">…</span></h2>
+        <p style="color:var(--muted);margin-top:0">Tous les élèves connectés à NATHO en ce moment, sur n'importe quelle page (prénom seulement).
+        Touche « Inviter » : l'invitation apparaît en haut de son écran, il a 30 secondes pour accepter. La partie sera au niveau {level}.</p>
+        {"" if _np_photo_versions([uid]).get(uid) else '<p style="margin:0 0 10px;font-size:14px"><a href="/compte#np-photo-card">📷 Ajoute ta photo de profil</a> pour que les autres te reconnaissent.</p>'}
+        <div id="qz-online" class="qz-online"><p style="color:var(--muted)">Recherche des Nathoniens connectés…</p></div>
         <label style="display:flex;gap:8px;align-items:center;margin-top:12px;font-size:14px"><input type="checkbox" id="qz-invisible"{" checked" if invisible else ""} style="width:auto;margin:0"> Me rendre invisible (personne ne peut m'inviter)</label></div>
     </div>
     <div class="card" style="margin-top:12px"><h2 style="margin-top:0">🕘 Mes dernières parties</h2>{rows or '<p style="color:var(--muted)">Aucune partie pour l&#39;instant.</p>'}</div>
-    <div id="qz-inv-box"></div>
+    {NP_CSS}<div id="qz-inv-box"></div>
     <script>
     (function(){{
       var CSRF = {_json_for_script(csrf_token())}, LVL = {_json_for_script(level)}, BASE = {_json_for_script(base)};
-      var box = document.getElementById('qz-online'), inv = document.getElementById('qz-inv-box'), shown = {{}};
+      var box = document.getElementById('qz-online'), inv = document.getElementById('qz-inv-box'), lastKey = '';
       function esc(s){{ var d = document.createElement('div'); d.textContent = s; return d.innerHTML; }}
       function post(url, data){{ return fetch(url, {{method: 'POST', credentials: 'same-origin', headers: {{'Content-Type': 'application/json', 'X-CSRF-Token': CSRF}}, body: JSON.stringify(data || {{}})}}).then(function(r){{ return r.json(); }}); }}
       function go(u){{ if (window.nathoGo) window.nathoGo(u); else location.href = u; }}
@@ -25760,24 +25772,21 @@ def _qz_hub(level):
         if (!document.getElementById('qz-online')) {{ clearInterval(window.__qzHall); window.__qzHall = null; return; }}
         fetch('/quiz/api/hall?lvl=' + LVL, {{credentials: 'same-origin'}}).then(function(r){{ return r.json(); }}).then(function(d){{
           if (d.redirect) {{ go(d.redirect); return; }}
-          if (!d.online || !d.online.length) box.innerHTML = '<p style="color:var(--muted)">Aucun autre élève ' + LVL + ' dans le quiz pour le moment. Joue contre Neferti, ou réessaie plus tard.</p>';
-          else box.innerHTML = d.online.map(function(p){{
-            return '<div class="qz-pl"><span><span class="qz-dot"></span><b>' + esc(p.name) + '</b>' + (p.busy ? ' <small style="color:var(--muted)">· en partie</small>' : '') + '</span>' +
+          var list = d.online || [];
+          document.getElementById('qz-n').textContent = list.length;
+          var key = JSON.stringify(list); if (key === lastKey) return; lastKey = key;
+          if (!list.length) box.innerHTML = '<p style="color:var(--muted)">Aucun autre Nathonien connecté pour le moment. Joue contre Neferti, ou réessaie plus tard.</p>';
+          else box.innerHTML = list.map(function(p){{
+            var av = p.photo ? '<img class="np-av" src="' + esc(p.photo) + '" alt="" width="38" height="38" style="width:38px;height:38px">'
+                             : '<span class="np-av" style="width:38px;height:38px;font-size:17px">' + esc(p.name.charAt(0).toUpperCase()) + '</span>';
+            return '<div class="qz-pl"><span style="display:flex;align-items:center;gap:10px;min-width:0">' + av + '<span><span class="qz-dot"></span><b>' + esc(p.name) + '</b>' +
+              '<span class="np-lv' + (p.level === 'A2' ? ' a2' : '') + '">' + esc(p.level) + '</span>' + (p.busy ? ' <small style="color:var(--muted)">· en partie</small>' : '') + '</span></span>' +
               (p.busy ? '' : '<button class="btn" data-inv="' + p.uid + '">Inviter</button>') + '</div>'; }}).join('');
-          (d.invites || []).forEach(function(v){{
-            if (shown[v.id]) return; shown[v.id] = 1;
-            if (window.NefertiSay) try {{ NefertiSay(v.name + ' möchte mit dir spielen!'); }} catch(e) {{}}
-            inv.innerHTML = '<div class="qz-inv"><h3 style="margin:0 0 6px">⚔️ ' + esc(v.name) + ' t\\'invite à un quiz ' + LVL + '</h3>' +
-              '<p style="color:var(--muted);margin:0 0 10px">L\\'invitation expire dans 30 secondes.</p><div style="display:flex;gap:8px">' +
-              '<button class="btn ok" data-acc="' + v.id + '">✅ Accepter</button><button class="btn ghost" data-ref="' + v.id + '">Refuser</button></div></div>';
-          }});
         }}).catch(function(){{}});
       }}
       document.addEventListener('click', function(e){{
-        var b = e.target.closest('[data-inv],[data-acc],[data-ref]'); if (!b || !document.getElementById('qz-online')) return;
-        if (b.hasAttribute('data-inv')) {{ b.disabled = true; post('/quiz/api/invite', {{to: +b.getAttribute('data-inv'), lvl: LVL}}).then(function(d){{ if (d.gid) go(BASE + '/partie/' + d.gid); else {{ alertMsg(d.error || 'Invitation impossible.'); b.disabled = false; }} }}); }}
-        if (b.hasAttribute('data-acc')) post('/quiz/api/invite/' + b.getAttribute('data-acc'), {{accept: true}}).then(function(d){{ inv.innerHTML = ''; if (d.gid) go(BASE + '/partie/' + d.gid); else alertMsg(d.error || 'Invitation expirée.'); }});
-        if (b.hasAttribute('data-ref')) post('/quiz/api/invite/' + b.getAttribute('data-ref'), {{accept: false}}).then(function(){{ inv.innerHTML = ''; }});
+        var b = e.target.closest('[data-inv]'); if (!b || !document.getElementById('qz-online')) return;
+        b.disabled = true; post('/quiz/api/invite', {{to: +b.getAttribute('data-inv'), lvl: LVL}}).then(function(d){{ if (d.gid) go(BASE + '/partie/' + d.gid); else {{ alertMsg(d.error || 'Invitation impossible.'); b.disabled = false; }} }});
       }});
       function alertMsg(t){{ inv.innerHTML = '<div class="qz-inv"><p style="margin:0">' + esc(t) + '</p></div>'; setTimeout(function(){{ inv.innerHTML = ''; }}, 3500); }}
       document.getElementById('qz-invisible').addEventListener('change', function(){{ post('/quiz/api/visible', {{invisible: this.checked}}); }});
@@ -25818,19 +25827,10 @@ def quiz_hall():
     uid = session["user_id"]
     lvl = request.args.get("lvl") if request.args.get("lvl") in ("A1", "A2") else "A1"
     db = get_db()
-    _qz_tables(db)
-    now = time.time()
-    db.execute("INSERT INTO qz_presence(user_id, level, ts) VALUES(?,?,?) ON CONFLICT(user_id) DO UPDATE SET level=excluded.level, ts=excluded.ts", (uid, lvl, now))
-    db.execute("UPDATE qz_invites SET status='expired' WHERE status='pending' AND ts < ?", (now - 30,))
-    db.commit()
-    busy = {r[0] for r in db.execute("""SELECT p.user_id FROM qz_players p JOIN qz_games g ON g.id=p.game_id
-                                         WHERE g.status='run' OR (g.status='lobby' AND g.created > ?)""", (now - 900,)).fetchall()}
-    online = [{"uid": r["user_id"], "name": _qz_first_name(r["user_id"]), "busy": r["user_id"] in busy}
-              for r in db.execute("SELECT user_id FROM qz_presence WHERE level=? AND ts > ? AND invisible=0 AND user_id != ? ORDER BY ts DESC LIMIT 40",
-                                  (lvl, now - 25, uid)).fetchall()]
-    invites = [{"id": r["id"], "name": _qz_first_name(r["from_uid"])} for r in db.execute(
-        "SELECT * FROM qz_invites WHERE to_uid=? AND status='pending' AND ts > ? ORDER BY ts DESC LIMIT 3", (uid, now - 30)).fetchall()]
-    return jsonify({"online": online, "invites": invites})
+    # v5.6 : tous les Nathoniens connectés à l'app (n'importe quelle page), même niveau en premier, puis par prénom
+    online = np_online(db, uid)
+    online.sort(key=lambda p: (p["busy"], p["level"] != lvl, p["name"].lower()))
+    return jsonify({"online": online})
 
 @app.route("/quiz/api/visible", methods=["POST"])
 @login_required
@@ -25839,7 +25839,7 @@ def quiz_visible():
     _qz_tables(db)
     inv = 1 if (request.get_json(silent=True) or {}).get("invisible") else 0
     db.execute("INSERT INTO qz_presence(user_id, level, ts, invisible) VALUES(?,?,?,?) ON CONFLICT(user_id) DO UPDATE SET invisible=excluded.invisible",
-               (session["user_id"], "A1", time.time(), inv))
+               (session["user_id"], _user_niveau(session["user_id"]), time.time(), inv))
     db.commit()
     return jsonify({"ok": True})
 
@@ -25858,9 +25858,11 @@ def quiz_invite():
     db = get_db()
     _qz_tables(db)
     now = time.time()
-    p = db.execute("SELECT * FROM qz_presence WHERE user_id=? AND level=? AND ts > ? AND invisible=0", (to, lvl, now - 25)).fetchone()
+    p = db.execute("SELECT * FROM qz_presence WHERE user_id=? AND ts > ? AND invisible=0", (to, now - NP_ONLINE_S)).fetchone()
     if not p or to == uid:
-        return jsonify({"error": "Cet élève n'est plus disponible."})
+        return jsonify({"error": "Cet élève n'est plus connecté."})
+    if db.execute("""SELECT 1 FROM qz_players pl JOIN qz_games gm ON gm.id=pl.game_id WHERE pl.user_id=? AND gm.status='run' LIMIT 1""", (to,)).fetchone():
+        return jsonify({"error": "Cet élève est déjà en pleine partie."})
     g = db.execute("SELECT * FROM qz_games WHERE host=? AND status='lobby' AND level=? AND created > ? ORDER BY created DESC LIMIT 1", (uid, lvl, now - 900)).fetchone()
     gid = g["id"] if g else _qz_new_game(lvl, "multi", uid)
     if len(_qz_players(gid)) >= QZ_MAX_PLAYERS:
@@ -25891,7 +25893,7 @@ def quiz_invite_answer(iid):
     db.execute("UPDATE qz_invites SET status='accepted' WHERE id=?", (iid,))
     db.execute("INSERT OR IGNORE INTO qz_players(game_id, user_id, name, joined) VALUES(?,?,?,?)", (g["id"], uid, _qz_first_name(uid), time.time()))
     db.commit()
-    return jsonify({"gid": g["id"]})
+    return jsonify({"gid": g["id"], "url": f"{_qz_base(g['level'])}/partie/{g['id']}"})
 
 @app.route("/quiz/api/start/<gid>", methods=["POST"])
 @login_required
@@ -25931,7 +25933,11 @@ def quiz_state(gid):
     if g["status"] == "lobby":
         db = get_db()
         pend = [_qz_first_name(r["to_uid"]) for r in db.execute("SELECT to_uid FROM qz_invites WHERE game_id=? AND status='pending' AND ts > ?", (gid, now - 30)).fetchall()]
-        base.update({"players": [p["name"] for p in players], "pending": pend})
+        refused = [_qz_first_name(r["to_uid"]) for r in db.execute("SELECT DISTINCT to_uid FROM qz_invites WHERE game_id=? AND status IN ('refused','expired')", (gid,)).fetchall()
+                   if not any(p["user_id"] == r["to_uid"] for p in players)]
+        vers = _np_photo_versions([p["user_id"] for p in players])
+        base.update({"players": [p["name"] for p in players], "pending": pend, "refused": refused,
+                     "pav": [{"name": p["name"], "photo": _np_photo_url(p["user_id"], vers.get(p["user_id"]))} for p in players]})
         return jsonify(base)
     bank = _qz_bank(g["level"])
     qids = json.loads(g["qids"])
@@ -25995,7 +26001,7 @@ def _qz_play_page(level, gid):
     if not g or g["level"] != level or not _qz_is_player(gid, session["user_id"]):
         flash("Partie introuvable.", "warning")
         return redirect(_qz_base(level))
-    body = f"""{QZ_CSS}{A2_CSS}
+    body = f"""{QZ_CSS}{A2_CSS}{NP_CSS}
     <div class="qz-top"><h2 style="margin:0">🎮 Quiz {level}{" · contre Neferti" if g["mode"] == "solo" else " · en ligne"}</h2><div class="qz-score" id="qz-score"></div></div>
     <div class="qz-bar"><div id="qz-bar" style="width:100%"></div></div>
     <div class="qz-card" id="qz-card"><div class="qz-center"><p>Chargement…</p></div></div>
@@ -26011,9 +26017,13 @@ def _qz_play_page(level, gid):
       function scores(list){{ sc.innerHTML = (list || []).map(function(p, k){{ return '<span class="' + (p.me ? 'me' : '') + '">' + (k === 0 ? '🏆 ' : '') + (p.bot ? '🤖 ' : '') + esc(p.name) + ' · ' + p.pts + '</span>'; }}).join(''); }}
       function now(){{ return Date.now() / 1000 + off; }}
       function lobby(d){{
-        var key = JSON.stringify([d.players, d.pending]); if (key === lobbyKey) return; lobbyKey = key;
-        card.innerHTML = '<div class="qz-center"><h2 style="margin-top:0">⚔️ Salle d\\'attente</h2><p><b>Joueurs :</b> ' + d.players.map(esc).join(', ') + '</p>' +
-          (d.pending.length ? '<p style="color:var(--muted)">Invitation envoyée à : ' + d.pending.map(esc).join(', ') + ' (30 s)</p>' : '') +
+        var key = JSON.stringify([d.pav, d.pending, d.refused]); if (key === lobbyKey) return; lobbyKey = key;
+        var pav = (d.pav || []).map(function(p){{ return '<span style="display:flex;flex-direction:column;align-items:center;gap:4px;font-weight:700;width:72px">' +
+          (p.photo ? '<img class="np-av" src="' + esc(p.photo) + '" alt="" width="52" height="52" style="width:52px;height:52px">' : '<span class="np-av" style="width:52px;height:52px;font-size:22px">' + esc(p.name.charAt(0).toUpperCase()) + '</span>') +
+          esc(p.name) + '</span>'; }}).join('');
+        card.innerHTML = '<div class="qz-center"><h2 style="margin-top:0">⚔️ Salle d\\'attente</h2><div style="display:flex;flex-wrap:wrap;justify-content:center;align-items:flex-start;gap:10px;margin:8px 0 12px">' + pav + '</div>' +
+          (d.pending.length ? '<p style="color:var(--muted)">⏳ Invitation envoyée à : ' + d.pending.map(esc).join(', ') + ' (30 s)</p>' : '') +
+          (d.refused && d.refused.length ? '<p style="color:var(--muted)">✖ Pas disponible : ' + d.refused.map(esc).join(', ') + '</p>' : '') +
           (d.host ? '<div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:12px">' +
             '<button class="btn ok" id="qz-go"' + (d.players.length < 2 ? ' disabled' : '') + '>▶ Commencer la partie</button>' +
             '<button class="btn ghost" id="qz-bot">🤖 Jouer contre Neferti</button><a class="btn ghost" href="' + (d.level === 'A1' ? '/quiz' : '/a2/quiz') + '">➕ Inviter d\\'autres élèves</a></div>'
@@ -26212,6 +26222,355 @@ def quiz_result_a1(gid):
 @login_required
 def quiz_result_a2(gid):
     return _qz_result("A2", gid)
+
+# =====================================================================
+# === v5.6 : NATHONIENS CONNECTÉS + PHOTO DE PROFIL ===
+# Présence dans toute l'app (pas seulement dans le quiz), invitation au quiz
+# affichée en haut de l'écran sur n'importe quelle page, photo de profil légère.
+# =====================================================================
+NP_PING_S = 6          # le navigateur signale sa présence toutes les 6 s (seulement si la page est visible)
+NP_ONLINE_S = 25       # « connecté » = signe de vie depuis moins de 25 s
+NP_INV_S = 30          # une invitation expire après 30 s
+NP_PHOTO_PX = 256      # photo enregistrée en 256 × 256 px (≈ 10 à 25 Ko)
+NP_PHOTO_MAX = 120 * 1024
+
+try:
+    from PIL import Image as _PILImage, ImageOps as _PILOps
+    _PILImage.MAX_IMAGE_PIXELS = 40_000_000      # refuse les « bombes » de décompression
+    _NP_PIL = True
+except Exception:
+    _NP_PIL = False
+
+def _np_tables(db):
+    db.execute("CREATE TABLE IF NOT EXISTS user_photo (user_id INTEGER PRIMARY KEY, data BLOB NOT NULL, ts INTEGER NOT NULL)")
+
+def _np_jpeg_size(b):
+    """Largeur et hauteur d'un JPEG (lecture des segments SOF), ou None si le fichier n'est pas un vrai JPEG."""
+    if len(b) < 4 or b[:3] != b"\xff\xd8\xff":
+        return None
+    i = 2
+    while i + 9 < len(b):
+        if b[i] != 0xFF:
+            return None
+        m = b[i + 1]
+        if m in (0xD8, 0x01) or 0xD0 <= m <= 0xD7:
+            i += 2
+            continue
+        ln = int.from_bytes(b[i + 2:i + 4], "big")
+        if ln < 2:
+            return None
+        if m in (0xC0, 0xC1, 0xC2, 0xC3, 0xC5, 0xC6, 0xC7, 0xC9, 0xCA, 0xCB, 0xCD, 0xCE, 0xCF):
+            return int.from_bytes(b[i + 7:i + 9], "big"), int.from_bytes(b[i + 5:i + 7], "big")
+        i += 2 + ln
+    return None
+
+def _np_clean_photo(raw):
+    """Renvoie un JPEG carré propre de 256 px (métadonnées et position GPS supprimées), ou None si l'image est refusée."""
+    if not raw or len(raw) > 900 * 1024:
+        return None
+    if _NP_PIL:
+        import io
+        try:
+            im = _PILImage.open(io.BytesIO(raw))
+            if im.format not in ("JPEG", "PNG", "WEBP"):
+                return None
+            w, hh = im.size
+            if w < 32 or hh < 32 or w * hh > 40_000_000:
+                return None
+            im = _PILOps.exif_transpose(im).convert("RGB")
+            im = _PILOps.fit(im, (NP_PHOTO_PX, NP_PHOTO_PX), method=_PILImage.LANCZOS)
+            out = io.BytesIO()
+            im.save(out, "JPEG", quality=82, optimize=True, progressive=True)
+            data = out.getvalue()
+            return data if len(data) <= NP_PHOTO_MAX else None
+        except Exception:
+            return None
+    # Sans Pillow : on n'accepte que le JPEG déjà réduit par le téléphone (le navigateur le recrée, sans métadonnées)
+    size = _np_jpeg_size(raw)
+    if not size or not (32 <= size[0] <= 512 and 32 <= size[1] <= 512) or len(raw) > NP_PHOTO_MAX or not raw.rstrip(b"\x00").endswith(b"\xff\xd9"):
+        return None
+    return raw
+
+def _np_photo_versions(uids):
+    """{user_id: version} pour les élèves qui ont une photo (une seule requête)."""
+    uids = [int(u) for u in uids if u]
+    if not uids:
+        return {}
+    db = get_db()
+    _np_tables(db)
+    out = {}
+    for k in range(0, len(uids), 200):
+        part = uids[k:k + 200]
+        q = "SELECT user_id, ts FROM user_photo WHERE user_id IN (%s)" % ",".join("?" * len(part))
+        out.update({r["user_id"]: r["ts"] for r in db.execute(q, part).fetchall()})
+    return out
+
+def _np_photo_url(uid, ver):
+    return f"/photo/{int(uid)}?v={int(ver)}" if ver else ""
+
+def np_avatar(uid, name, size=40, ver=None):
+    """Petit rond : la photo de l'élève, sinon l'initiale de son prénom."""
+    if ver is None:
+        ver = _np_photo_versions([uid]).get(uid)
+    if ver:
+        return (f'<img class="np-av" src="{_np_photo_url(uid, ver)}" alt="" width="{size}" height="{size}" loading="lazy" '
+                f'style="width:{size}px;height:{size}px">')
+    ini = h(((name or "?").strip()[:1] or "?").upper())
+    return f'<span class="np-av np-ini" style="width:{size}px;height:{size}px;font-size:{int(size * .45)}px">{ini}</span>'
+
+@app.route("/photo/<int:uid>")
+@login_required
+def np_photo(uid):
+    db = get_db()
+    _np_tables(db)
+    r = db.execute("SELECT data, ts FROM user_photo WHERE user_id=?", (uid,)).fetchone()
+    if not r:
+        return ("", 404)
+    resp = make_response(bytes(r["data"]))
+    resp.headers["Content-Type"] = "image/jpeg"
+    resp.headers["Cache-Control"] = "private, max-age=604800"
+    resp.headers["Content-Disposition"] = "inline"
+    return resp
+
+@app.route("/compte/photo", methods=["POST"])
+@login_required
+def np_photo_upload():
+    uid = session["user_id"]
+    if not _rate_ok("np_photo", uid, 10, 3600):
+        return jsonify({"error": "Trop de changements de photo. Réessaie dans une heure."})
+    d = request.get_json(silent=True) or {}
+    s_ = str(d.get("img") or "")
+    m = re.fullmatch(r"data:image/(jpeg|png|webp);base64,([A-Za-z0-9+/=\s]+)", s_[:1_300_000])
+    if not m:
+        return jsonify({"error": "Image non reconnue. Choisis une photo JPG ou PNG."})
+    try:
+        raw = base64.b64decode(m.group(2), validate=False)
+    except Exception:
+        return jsonify({"error": "Image illisible."})
+    data = _np_clean_photo(raw)
+    if not data:
+        return jsonify({"error": "Photo refusée (format ou taille). Essaie une autre photo."})
+    db = get_db()
+    _np_tables(db)
+    ts = int(time.time())
+    db.execute("INSERT INTO user_photo(user_id, data, ts) VALUES(?,?,?) ON CONFLICT(user_id) DO UPDATE SET data=excluded.data, ts=excluded.ts",
+               (uid, sqlite3.Binary(data), ts))
+    db.commit()
+    return jsonify({"ok": True, "url": _np_photo_url(uid, ts), "kb": round(len(data) / 1024, 1)})
+
+@app.route("/compte/photo/supprimer", methods=["POST"])
+@login_required
+def np_photo_delete():
+    db = get_db()
+    _np_tables(db)
+    db.execute("DELETE FROM user_photo WHERE user_id=?", (session["user_id"],))
+    db.commit()
+    flash("Photo de profil supprimée.", "success")
+    return redirect(url_for("compte"))
+
+def _np_photo_card():
+    uid = session["user_id"]
+    db = get_db()
+    u = db.execute("SELECT name FROM users WHERE id=?", (uid,)).fetchone()
+    ver = _np_photo_versions([uid]).get(uid)
+    dele = (f'<form method="post" action="{url_for("np_photo_delete")}" style="margin:0" onsubmit="return confirm(\'Supprimer ta photo de profil ?\')">'
+            f'<button class="btn ghost" type="submit">Supprimer la photo</button></form>') if ver else ""
+    return f"""{NP_CSS}
+    <div class="card" id="np-photo-card">
+      <h2>Photo de profil 📷</h2>
+      <div style="display:flex;gap:16px;align-items:center;flex-wrap:wrap">
+        <div id="np-prev">{np_avatar(uid, u["name"] if u else "", 96, ver)}</div>
+        <div style="flex:1;min-width:200px">
+          <p style="color:var(--muted);margin:0 0 10px">Elle est vue par les autres Nathoniens (liste des connectés, invitations au quiz). NATHO la réduit
+          automatiquement à 256 × 256 px (environ 15 Ko) : elle ne ralentit pas l'app et n'use presque pas tes données internet.</p>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+            <label class="btn" style="margin:0;cursor:pointer">🖼️ Choisir une photo<input type="file" id="np-file" accept="image/jpeg,image/png,image/webp" style="display:none"></label>
+            {dele}
+          </div>
+          <p id="np-msg" style="margin:8px 0 0;font-weight:600;min-height:20px"></p>
+        </div>
+      </div>
+    </div>
+    <script>
+    (function(){{
+      var CSRF = {_json_for_script(csrf_token())};
+      var inp = document.getElementById('np-file'), msg = document.getElementById('np-msg'), prev = document.getElementById('np-prev');
+      if (!inp) return;
+      function say(t, ok){{ msg.textContent = t; msg.style.color = ok ? 'var(--success, #1e8e3e)' : 'var(--danger, #c0392b)'; }}
+      inp.addEventListener('change', function(){{
+        var f = inp.files && inp.files[0]; inp.value = '';
+        if (!f) return;
+        if (!/^image\\/(jpeg|png|webp)$/.test(f.type)) {{ say('Choisis une photo JPG, PNG ou WEBP.'); return; }}
+        if (f.size > 25 * 1024 * 1024) {{ say('Photo trop lourde (plus de 25 Mo).'); return; }}
+        say('Préparation de la photo…', true);
+        var img = new Image(), rd = new FileReader();   // lecture en data: (la sécurité de la page interdit les adresses blob:)
+        img.onload = function(){{
+          var S = {NP_PHOTO_PX}, c = document.createElement('canvas'); c.width = S; c.height = S;
+          var side = Math.min(img.naturalWidth, img.naturalHeight), sx = (img.naturalWidth - side) / 2, sy = (img.naturalHeight - side) / 2;
+          var ctx = c.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, S, S);
+          ctx.drawImage(img, sx, sy, side, side, 0, 0, S, S);
+          img.src = '';
+          var data = c.toDataURL('image/jpeg', 0.82);
+          say('Envoi…', true);
+          fetch('/compte/photo', {{method: 'POST', credentials: 'same-origin', headers: {{'Content-Type': 'application/json', 'X-CSRF-Token': CSRF}}, body: JSON.stringify({{img: data}})}})
+            .then(function(r){{ return r.json(); }}).then(function(d){{
+              if (d.error) {{ say(d.error); return; }}
+              prev.innerHTML = '<img class="np-av" src="' + d.url + '" alt="" width="96" height="96" style="width:96px;height:96px">';
+              say('✅ Photo enregistrée (' + d.kb + ' Ko).', true);
+            }}).catch(function(){{ say('Connexion impossible. Réessaie.'); }});
+        }};
+        img.onerror = function(){{ if (img.getAttribute('src')) say('Cette image ne peut pas être lue. Essaie une autre photo.'); }};
+        rd.onload = function(){{ img.src = rd.result; }};
+        rd.onerror = function(){{ say('Cette image ne peut pas être lue. Essaie une autre photo.'); }};
+        rd.readAsDataURL(f);
+      }});
+    }})();
+    </script>"""
+
+def _np_busy_uids(db, now):
+    """Élèves en train de jouer (partie lancée) ou dans une salle d'attente récente."""
+    return {r[0] for r in db.execute("""SELECT p.user_id FROM qz_players p JOIN qz_games g ON g.id=p.game_id
+                                         WHERE g.status='run' OR (g.status='lobby' AND g.created > ?)""", (now - 300,)).fetchall()}
+
+def np_online(db, me, now=None):
+    """Liste des Nathoniens connectés (toute l'app), sans l'élève lui-même ni les invisibles."""
+    now = now or time.time()
+    _qz_tables(db)
+    rows = db.execute("""SELECT p.user_id, p.level, u.name FROM qz_presence p JOIN users u ON u.id=p.user_id
+                         WHERE p.ts > ? AND p.invisible=0 AND p.user_id != ? ORDER BY p.ts DESC LIMIT 200""", (now - NP_ONLINE_S, me)).fetchall()
+    busy = _np_busy_uids(db, now)
+    vers = _np_photo_versions([r["user_id"] for r in rows])
+    out = []
+    for r in rows:
+        n = ((r["name"] or "").strip().split(" ")[0] or "Élève")[:20]
+        out.append({"uid": r["user_id"], "name": n, "level": r["level"] if r["level"] in ("A1", "A2") else "A1",
+                    "busy": r["user_id"] in busy, "photo": _np_photo_url(r["user_id"], vers.get(r["user_id"]))})
+    return out
+
+@app.route("/api/presence")
+@login_required
+def np_ping():
+    """Signe de vie envoyé par chaque page de l'app ; renvoie les invitations au quiz en attente."""
+    uid = session["user_id"]
+    db = get_db()
+    _qz_tables(db)
+    now = time.time()
+    db.execute("""INSERT INTO qz_presence(user_id, level, ts) VALUES(?,?,?)
+                  ON CONFLICT(user_id) DO UPDATE SET level=excluded.level, ts=excluded.ts""", (uid, _user_niveau(uid), now))
+    db.execute("UPDATE qz_invites SET status='expired' WHERE status='pending' AND ts < ?", (now - NP_INV_S,))
+    db.commit()
+    playing = db.execute("""SELECT 1 FROM qz_players p JOIN qz_games g ON g.id=p.game_id
+                            WHERE p.user_id=? AND g.status='run' LIMIT 1""", (uid,)).fetchone()
+    inv = []
+    if not playing:
+        rows = db.execute("""SELECT i.id, i.from_uid, i.ts, g.level FROM qz_invites i JOIN qz_games g ON g.id=i.game_id
+                             WHERE i.to_uid=? AND i.status='pending' AND i.ts > ? AND g.status='lobby' ORDER BY i.ts DESC LIMIT 3""",
+                          (uid, now - NP_INV_S)).fetchall()
+        vers = _np_photo_versions([r["from_uid"] for r in rows])
+        inv = [{"id": r["id"], "name": _qz_first_name(r["from_uid"]), "level": r["level"],
+                "photo": _np_photo_url(r["from_uid"], vers.get(r["from_uid"])), "left": max(0, round(NP_INV_S - (now - r["ts"]), 1))}
+               for r in rows]
+    return jsonify({"inv": inv, "every": NP_PING_S})
+
+NP_CSS = """<style>
+.np-av { display: inline-flex; align-items: center; justify-content: center; border-radius: 50%; object-fit: cover; flex-shrink: 0;
+  background: linear-gradient(135deg, #7B4BD6, #2E86DE); color: #fff; font-weight: 800; vertical-align: middle; border: 2px solid rgba(255,255,255,.7); }
+.np-lv { display: inline-block; font-size: 11px; font-weight: 800; padding: 1px 7px; border-radius: 999px; margin-left: 6px; color: #fff; background: #2E86DE; vertical-align: middle; }
+.np-lv.a2 { background: #7B4BD6; }
+</style>"""
+
+def _np_global():
+    """Script commun à toutes les pages d'un élève connecté : présence + bandeau d'invitation en haut de l'écran."""
+    if "user_id" not in session:
+        return ""
+    return (NP_CSS + NP_BANNER_CSS + f'<div id="np-inv-zone" aria-live="assertive"></div>'
+            f'<script>window.NATHO_CSRF = {_json_for_script(csrf_token())};</script><script>{NP_JS.replace("every = 8000", "every = %d" % (NP_PING_S * 1000))}</script>')
+
+NP_BANNER_CSS = """<style>
+#np-inv-zone { position: fixed; top: 0; left: 0; right: 0; z-index: 10050; display: flex; flex-direction: column; align-items: center; gap: 8px;
+  padding: calc(8px + env(safe-area-inset-top)) 10px 0; pointer-events: none; }
+.np-inv { pointer-events: auto; width: min(520px, 100%); background: linear-gradient(135deg, #4a2a9a, #7B4BD6 55%, #2E86DE); color: #fff;
+  border-radius: 16px; box-shadow: 0 12px 32px rgba(0,0,0,.35); padding: 12px 14px 10px; overflow: hidden; position: relative;
+  animation: npIn .55s cubic-bezier(.2,1.4,.4,1) both, npWig 2.4s ease-in-out .6s infinite; }
+.np-inv.out { animation: npOut .35s ease-in both; }
+.np-inv .np-row { display: flex; gap: 12px; align-items: center; }
+.np-inv .np-t { font-weight: 800; font-size: 16px; line-height: 1.25; }
+.np-inv .np-s { font-size: 13px; opacity: .9; margin-top: 2px; }
+.np-inv .np-btns { display: flex; gap: 8px; margin-top: 10px; }
+.np-inv .np-btns button { flex: 1; border: none; border-radius: 10px; padding: 10px 8px; font-weight: 800; font-size: 15px; cursor: pointer; }
+.np-inv .np-ok { background: #22c55e; color: #fff; }
+.np-inv .np-no { background: rgba(255,255,255,.2); color: #fff; }
+.np-inv .np-bar { position: absolute; left: 0; bottom: 0; height: 4px; background: #ffd54a; width: 100%; transition: width linear; }
+@keyframes npIn { from { transform: translateY(-140%); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+@keyframes npOut { to { transform: translateY(-140%); opacity: 0; } }
+@keyframes npWig { 0%, 86%, 100% { transform: translateX(0); } 89% { transform: translateX(-5px); } 92% { transform: translateX(5px); } 95% { transform: translateX(-3px); } }
+@media (prefers-reduced-motion: reduce) { .np-inv { animation: none; } }
+</style>"""
+
+NP_JS = r"""
+(function () {
+  if (window.__npStarted) return; window.__npStarted = true;
+  var zone = document.getElementById('np-inv-zone'), shown = {}, timer = null, every = 8000;
+  function esc(s) { var d = document.createElement('div'); d.textContent = s == null ? '' : String(s); return d.innerHTML; }
+  function go(u) { if (window.nathoGo) window.nathoGo(u); else location.href = u; }
+  function post(url, data) {
+    return fetch(url, { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': window.NATHO_CSRF || '' },
+      body: JSON.stringify(data || {}) }).then(function (r) { return r.json(); });
+  }
+  function close(el, txt) {
+    if (!el || el.__closed) return; el.__closed = true;
+    if (txt) { var t = el.querySelector('.np-btns'); if (t) t.innerHTML = '<div style="flex:1;text-align:center;font-weight:700">' + esc(txt) + '</div>'; }
+    setTimeout(function () { el.classList.add('out'); setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 380); }, txt ? 1400 : 0);
+  }
+  function avatar(v) {
+    return v.photo ? '<img class="np-av" src="' + esc(v.photo) + '" alt="" width="46" height="46" style="width:46px;height:46px">'
+                   : '<span class="np-av" style="width:46px;height:46px;font-size:20px">' + esc((v.name || '?').charAt(0).toUpperCase()) + '</span>';
+  }
+  function show(v) {
+    if (shown[v.id]) return; shown[v.id] = 1;
+    var el = document.createElement('div'); el.className = 'np-inv'; el.setAttribute('role', 'alertdialog');
+    el.innerHTML = '<div class="np-row">' + avatar(v) + '<div style="min-width:0"><div class="np-t">⚔️ ' + esc(v.name) + ' t\'invite à un quiz <span class="np-lv' + (v.level === 'A2' ? ' a2' : '') + '">' + esc(v.level) + '</span></div>' +
+      '<div class="np-s">Quiz intelligent · 50 questions · réponds vite : <b class="np-sec">' + Math.ceil(v.left) + '</b> s</div></div></div>' +
+      '<div class="np-btns"><button type="button" class="np-ok">✅ Accepter</button><button type="button" class="np-no">✖ Refuser</button></div><div class="np-bar"></div>';
+    zone.appendChild(el);
+    var bar = el.querySelector('.np-bar'), sec = el.querySelector('.np-sec'), end = Date.now() + v.left * 1000;
+    bar.style.width = (v.left / 30 * 100) + '%';
+    requestAnimationFrame(function () { requestAnimationFrame(function () { bar.style.transitionDuration = v.left + 's'; bar.style.width = '0%'; }); });
+    var iv = setInterval(function () {
+      var l = Math.max(0, Math.ceil((end - Date.now()) / 1000));
+      if (sec) sec.textContent = l;
+      if (l <= 0) { clearInterval(iv); close(el, '⌛ Invitation expirée'); }
+    }, 250);
+    el.querySelector('.np-ok').onclick = function () {
+      clearInterval(iv); this.disabled = true;
+      post('/quiz/api/invite/' + v.id, { accept: true }).then(function (d) {
+        if (d.url) { close(el); go(d.url); } else close(el, d.error || 'Invitation expirée.');
+      }).catch(function () { close(el, 'Connexion impossible.'); });
+    };
+    el.querySelector('.np-no').onclick = function () {
+      clearInterval(iv); post('/quiz/api/invite/' + v.id, { accept: false }).catch(function () {}); close(el);
+    };
+    try { if (navigator.vibrate) navigator.vibrate([180, 90, 180]); } catch (e) {}
+    try { if (window.NefertiSay) window.NefertiSay(v.name + ' möchte mit dir spielen!'); } catch (e) {}
+  }
+  function ping() {
+    if (document.hidden) return;
+    fetch('/api/presence', { credentials: 'same-origin', cache: 'no-store' }).then(function (r) {
+      if (r.status === 401 || r.status === 403 || r.redirected) { stop(); return null; }
+      var ct = r.headers.get('content-type') || ''; return ct.indexOf('json') >= 0 ? r.json() : null;
+    }).then(function (d) {
+      if (!d) return;
+      if (/\/partie\//.test(location.pathname)) return;      // jamais d'invitation pendant une partie
+      (d.inv || []).forEach(show);
+    }).catch(function () {});
+  }
+  function stop() { if (timer) clearInterval(timer); timer = null; }
+  function start() { stop(); ping(); timer = setInterval(ping, every); }
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) start(); });
+  window.nathoPresencePing = ping;
+  start();
+})();
+"""
 
 # =========================================================
 # === v5.6 : SPRECHEN-TRAINING A2 — Herr Natheno (Prüfer), Sankara et Nefertiti ===
