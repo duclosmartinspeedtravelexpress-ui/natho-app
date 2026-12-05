@@ -4,3 +4,4 @@ gunicorn
 edge-tts
 pywebpush
 tzdata
+Pillow
