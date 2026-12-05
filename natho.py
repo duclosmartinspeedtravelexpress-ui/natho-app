@@ -27647,7 +27647,7 @@ ACCT_FLAG_FONT_B64 = "d09GMgABAAAAATHUABEAAAACz0gAATFuAACZmQAAAAAAAAAAAAAAAAAAAA
 # =====================================================================
 ACCT_NO_MAIL = "@natho.invalid"           # compte sans e-mail : adresse interne jamais affichée (.invalid n'existe pas)
 _ID_RE = re.compile(r"[A-Za-zÀ-ÖØ-öø-ÿ][A-Za-zÀ-ÖØ-öø-ÿ0-9]*(?:['’-][A-Za-zÀ-ÖØ-öø-ÿ0-9]+)*")
-_ACCT = {"ok": False}
+_ACCT = {"ok": False, "err": ""}
 _ACCT_LOCK = threading.Lock()
 
 def acct_flag(cc):
@@ -27690,19 +27690,48 @@ def acct_phone_norm(raw, cc):
     return "+" + digits
 
 def _acct_migrate(db):
-    """Ajoute les colonnes (une seule fois) et donne un ID unique (= prénom) aux comptes déjà inscrits."""
+    """Ajoute les colonnes et donne un ID unique (= prénom) aux comptes déjà inscrits.
+    Sûr avec plusieurs processus serveur : verrou d'écriture SQLite (BEGIN IMMEDIATE) et réparation des doublons.
+    Ne lève jamais d'erreur : en cas de problème, l'app continue (connexion par e-mail toujours possible)."""
     if _ACCT["ok"]:
-        return
+        return True
     with _ACCT_LOCK:
         if _ACCT["ok"]:
-            return
+            return True
+        try:
+            _acct_migrate_inner(db)
+            _ACCT["ok"], _ACCT["err"] = True, ""
+        except Exception as e:
+            _ACCT["err"] = str(e)[:200]
+            print("Comptes : préparation impossible :", _ACCT["err"])
+            try:
+                db.rollback()
+            except Exception:
+                pass
+    return _ACCT["ok"]
+
+def _acct_migrate_inner(db):
+    cols = {r[1] for r in db.execute("PRAGMA table_info(users)").fetchall()}
+    need = [c for c in ("pseudo", "pseudo_key", "phone", "country", "country_src", "ip_country", "ip_seen") if c not in cols]
+    idx = {r[0] for r in db.execute("SELECT name FROM sqlite_master WHERE type='index' AND tbl_name='users'").fetchall()}
+    todo = db.execute("SELECT COUNT(*) FROM users WHERE pseudo_key IS NULL OR pseudo_key = ''").fetchone()[0] if not need else 1
+    if not need and not todo and {"users_pseudo_key", "users_phone"} <= idx:
+        return
+    db.commit()
+    db.execute("BEGIN IMMEDIATE")             # un seul processus à la fois prépare la base
+    try:
         cols = {r[1] for r in db.execute("PRAGMA table_info(users)").fetchall()}
         for col in ("pseudo", "pseudo_key", "phone", "country", "country_src", "ip_country", "ip_seen"):
             if col not in cols:
                 db.execute(f"ALTER TABLE users ADD COLUMN {col} TEXT")
-        db.commit()
-        taken = {r[0] for r in db.execute("SELECT pseudo_key FROM users WHERE pseudo_key IS NOT NULL AND pseudo_key != ''").fetchall()}
-        for u in db.execute("SELECT id, name FROM users WHERE pseudo_key IS NULL OR pseudo_key = '' ORDER BY id").fetchall():
+        taken, fix = set(), []
+        for u in db.execute("SELECT id, name, pseudo_key FROM users ORDER BY id").fetchall():
+            k = u["pseudo_key"] or ""
+            if k and k not in taken:
+                taken.add(k)
+            else:
+                fix.append(u)                  # sans ID, ou doublon (réparé)
+        for u in fix:
             parts = (u["name"] or "").strip().split(" ", 1)
             first = parts[0] if parts and parts[0] else ""
             m = _ID_RE.search(first)
@@ -27713,17 +27742,23 @@ def _acct_migrate(db):
             while acct_id_key(pseudo) in taken:
                 pseudo, n = f"{base[:17]}{n}", n + 1
             taken.add(acct_id_key(pseudo))
-            name = pseudo + (" " + parts[1] if len(parts) > 1 and parts[1].strip() else "")
+            name = pseudo + (" " + parts[1].strip() if len(parts) > 1 and parts[1].strip() else "")
             db.execute("UPDATE users SET pseudo=?, pseudo_key=?, name=? WHERE id=?", (pseudo, acct_id_key(pseudo), name[:60], u["id"]))
-        db.commit()
+        # téléphones en double (ne devrait pas arriver) : on garde le premier
+        for r in db.execute("SELECT phone FROM users WHERE phone IS NOT NULL AND phone != '' GROUP BY phone HAVING COUNT(*) > 1").fetchall():
+            ids = [x[0] for x in db.execute("SELECT id FROM users WHERE phone=? ORDER BY id", (r[0],)).fetchall()]
+            db.execute("UPDATE users SET phone=NULL WHERE id IN (%s)" % ",".join("?" * len(ids[1:])), ids[1:])
         db.execute("CREATE UNIQUE INDEX IF NOT EXISTS users_pseudo_key ON users(pseudo_key) WHERE pseudo_key IS NOT NULL")
         db.execute("CREATE UNIQUE INDEX IF NOT EXISTS users_phone ON users(phone) WHERE phone IS NOT NULL AND phone != ''")
         db.commit()
-        _ACCT["ok"] = True
+    except Exception:
+        db.rollback()
+        raise
 
 def acct_id_free(pseudo, except_uid=0):
     db = get_db()
-    _acct_migrate(db)
+    if not _acct_migrate(db):
+        return False
     return db.execute("SELECT 1 FROM users WHERE pseudo_key=? AND id != ?", (acct_id_key(pseudo), except_uid)).fetchone() is None
 
 def acct_id_problem(pseudo):
@@ -27759,11 +27794,10 @@ def acct_id_suggest(pseudo, nom=""):
 def acct_find_login(ident):
     """Trouve le compte à partir de l'e-mail, du téléphone ou du prénom (ID)."""
     db = get_db()
-    _acct_migrate(db)
     ident = (ident or "").strip()
     if not ident or len(ident) > 120:
         return None
-    if "@" in ident:
+    if not _acct_migrate(db) or "@" in ident:      # base pas encore prête : connexion par e-mail seulement
         return db.execute("SELECT * FROM users WHERE email=?", (ident.lower(),)).fetchone()
     s = re.sub(r"[\s\-\.\(\)/]", "", ident)
     if re.fullmatch(r"\+?\d{6,16}", s) or (s.startswith("00") and s[2:].isdigit()):
@@ -27924,7 +27958,8 @@ def acct_geo_touch(uid):
     session["_geo"] = today
     session.pop("_geo_miss", None)
     db = get_db()
-    _acct_migrate(db)
+    if not _acct_migrate(db):
+        return
     db.execute("UPDATE users SET ip_country=?, ip_seen=? WHERE id=?", (cc, today, uid))
     db.execute("UPDATE users SET country=?, country_src='ip' WHERE id=? AND (country IS NULL OR country='')", (cc, uid))
     db.commit()
@@ -28087,7 +28122,8 @@ def register():
     v["email"] = v["email"].lower()
     pwd = request.form.get("password", "")
     db = get_db()
-    _acct_migrate(db)
+    if not _acct_migrate(db):
+        return _acct_register_page(v, "Inscription momentanément indisponible. Réessaie dans une minute.")
     err = acct_id_problem(v["prenom"])
     if not err and not acct_id_free(v["prenom"]):
         sg = acct_id_suggest(v["prenom"], v["nom"])
@@ -28177,7 +28213,8 @@ def login():
 # ---------------- Mon compte : pays, téléphone, e-mail ----------------
 def acct_compte_card():
     db = get_db()
-    _acct_migrate(db)
+    if not _acct_migrate(db):
+        return ""
     u = db.execute("SELECT * FROM users WHERE id=?", (session["user_id"],)).fetchone()
     cc = u["country"] or ""
     return f"""{ACCT_FLAG_CSS}
@@ -28199,7 +28236,9 @@ def acct_compte_card():
 def acct_coord():
     uid = session["user_id"]
     db = get_db()
-    _acct_migrate(db)
+    if not _acct_migrate(db):
+        flash("Réessaie dans une minute.", "warning")
+        return redirect(url_for("compte"))
     u = db.execute("SELECT * FROM users WHERE id=?", (uid,)).fetchone()
     cc = (request.form.get("country") or "").strip().upper()
     raw_tel = (request.form.get("phone") or "").strip()
@@ -28239,7 +28278,8 @@ def acct_coord():
 # ---------------- tableau de bord admin : chaque élève et son pays ----------------
 def acct_admin_users():
     db = get_db()
-    _acct_migrate(db)
+    if not _acct_migrate(db):
+        return f'<div class="card"><h2>Étudiants et pays 🌍</h2><p>⚠️ Préparation de la base des comptes impossible : {h(_ACCT["err"])}</p></div>'
     _niveau_col(db)
     rows = db.execute("SELECT * FROM users ORDER BY id DESC").fetchall()
     by = {}
