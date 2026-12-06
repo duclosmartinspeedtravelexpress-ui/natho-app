@@ -4580,7 +4580,7 @@ def _csrf_protect():
     if request.method in ("GET", "HEAD", "OPTIONS"):
         return None
     # v5.3 : traduction du site (protégée par l'en-tête X-Natho-I18n) et « Schlummern » depuis une notification (jeton signé)
-    if request.path in ("/i18n/de", "/stt", "/skill/log") or re.fullmatch(r"/rappels/\d+/schlummern/[0-9a-f]{24}", request.path):
+    if request.path in ("/i18n/de", "/stt", "/skill/log", "/push/renouveler") or re.fullmatch(r"/rappels/\d+/schlummern/[0-9a-f]{24}", request.path):
         return None
     sent = request.form.get("csrf_token") or request.headers.get("X-CSRF-Token", "")
     good = session.get("_csrf", "")
@@ -5227,7 +5227,7 @@ html[data-theme="dark"] .msg.user    { background: #1e4a35; color: #D4F5E3; }
 .install-btn { display: none; }
 .install-btn.has-apk, html.can-install .install-btn { display: inline-flex; align-items: center; gap: 4px; }
 html.standalone .install-btn { display: none !important; }
-.install-help { position: fixed; inset: 0; background: rgba(0,0,0,.55); z-index: 1000; display: none; align-items: flex-end; justify-content: center; }
+.install-help { position: fixed; top: 0; right: 0; bottom: 0; left: 0; background: rgba(0,0,0,.55); z-index: 1000; display: none; align-items: flex-end; justify-content: center; }
 .install-help.show { display: flex; }
 .install-help .box { background: var(--card-bg); color: var(--ink); border-radius: 18px 18px 0 0; padding: 20px 20px calc(20px + env(safe-area-inset-bottom)); max-width: 520px; width: 100%; line-height: 1.6; }
 .install-help ol { margin: 10px 0 14px 20px; }
@@ -6386,7 +6386,7 @@ body, body.no-sidebar { margin-left: 0 !important; }
 .mobile-menu-btn { display: inline-flex !important; align-items: center; justify-content: center; margin-left: 0; }
 .nav-tools { flex-wrap: nowrap; }
 .mobile-drawer { width: 330px; right: -350px; overflow-y: auto; }
-.drawer-back { position: fixed; inset: 0; background: rgba(8,20,32,.45); z-index: 150; opacity: 0; pointer-events: none; transition: opacity .25s; }
+.drawer-back { position: fixed; top: 0; right: 0; bottom: 0; left: 0; background: rgba(8,20,32,.45); z-index: 150; opacity: 0; pointer-events: none; transition: opacity .25s; }
 .drawer-back.on { opacity: 1; pointer-events: auto; }
 @media (min-width: 801px) {
   .nav { padding: 12px 28px; }
@@ -6570,6 +6570,7 @@ def layout(title, body, user=None):
 <link rel="apple-touch-icon" href="/icon-192.png">
 <script>if ('serviceWorker' in navigator) {{ window.addEventListener('load', function(){{ navigator.serviceWorker.register('/sw.js').catch(function(){{}}); }}); }}</script>
 {INSTALL_JS}
+{WK_OVERLAY_CSS}
 {REMINDER_JS}
 {I18N_JS}
 {NATHO_MIC_JS}
@@ -10159,13 +10160,21 @@ def app_service_worker():
           "  var acts = d.snooze ? [{action: 'wach', title: '✔ Ich bin wach'}, {action: 'snooze', title: '😴 5 Min.'}] : [];\n"
           "  e.waitUntil(self.registration.showNotification(d.title || 'NATHO', {body: d.body || '', tag: d.tag || 'natho', renotify: true, actions: acts,\n"
           "    requireInteraction: d.sticky !== false, vibrate: d.vib || [600, 250, 600, 250, 1200, 250, 600], icon: '/icon-192.png', badge: '/icon-192.png',\n"
-          "    data: {url: d.url || '/', snooze: d.snooze || ''}})); });\n"
+          "    data: {url: d.url || '/', snooze: d.snooze || '', go: d.go || ''}})); });\n"
           "self.addEventListener('notificationclick', function(e){ e.notification.close(); var dd = e.notification.data || {}, u = dd.url || '/';\n"
           "  if (e.action === 'snooze' && dd.snooze) { e.waitUntil(fetch(dd.snooze, {method: 'POST', credentials: 'include'}).catch(function(){})); return; }\n"
+          # v5.6 : « Ich bin wach » → directement la page choisie (cours, Sprechen…), sans refaire sonner
+          "  if (e.action === 'wach' && dd.go) u = dd.go;\n"
           "  e.waitUntil(self.clients.matchAll({type: 'window', includeUncontrolled: true}).then(function(cs){\n"
           "    for (var i = 0; i < cs.length; i++) { if ('navigate' in cs[i]) { var c = cs[i];\n"
           "      return c.navigate(u).then(function(w){ return (w || c).focus(); }).catch(function(){ return self.clients.openWindow(u); }); } }\n"
-          "    return self.clients.openWindow(u); })); });\n")
+          "    return self.clients.openWindow(u); })); });\n"
+          # v5.6 : Chrome renouvelle l'abonnement aux notifications → le nouveau est enregistré (les réveils continuent)
+          "self.addEventListener('pushsubscriptionchange', function(e){ var old = e.oldSubscription;\n"
+          "  var key = old && old.options && old.options.applicationServerKey;\n"
+          "  var p = e.newSubscription ? Promise.resolve(e.newSubscription) : (key ? self.registration.pushManager.subscribe({userVisibleOnly: true, applicationServerKey: key}) : Promise.reject('aucune clé'));\n"
+          "  e.waitUntil(p.then(function(ns){ return fetch('/push/renouveler', {method: 'POST', credentials: 'include', headers: {'Content-Type': 'application/json'},\n"
+          "    body: JSON.stringify({old: old ? old.endpoint : '', sub: ns.toJSON()})}); }).catch(function(){})); });\n")
     resp = make_response(js)
     resp.headers["Content-Type"] = "application/javascript; charset=utf-8"
     resp.headers["Cache-Control"] = "no-cache"
@@ -15947,7 +15956,7 @@ def _push_send(db, user_id, payload):
 def _rappel_payload(r, name):
     de, fr = _rappel_message(r, name)
     return {"title": f"⏰ NATHO · {r['hhmm']}", "body": de + "\n🇫🇷 " + fr,
-            "url": f"/weckruf/{r['id']}", "tag": f"rappel-{r['id']}",
+            "url": f"/weckruf/{r['id']}", "tag": f"rappel-{r['id']}", "go": _rappel_action_url(r),
             "snooze": f"/rappels/{r['id']}/schlummern/{_snooze_token(r['id'], r['user_id'])}"}
 
 # --- planificateur : vérifie les rappels toutes les 15 secondes ---
@@ -16011,12 +16020,14 @@ def _rappel_loop():
         time.sleep(15)
 
 def _rappel_scheduler_kick():
-    if _SCHED["started"] or not PUSH_LIB:
+    # v5.6 : un planificateur par processus serveur (après un « fork » de gunicorn, le processus enfant relance le sien)
+    if not PUSH_LIB or (_SCHED["started"] and _SCHED.get("pid") == os.getpid()):
         return
     with _SCHED_LOCK:
-        if _SCHED["started"]:
+        if _SCHED["started"] and _SCHED.get("pid") == os.getpid():
             return
         _SCHED["started"] = True
+        _SCHED["pid"] = os.getpid()
         threading.Thread(target=_rappel_loop, daemon=True).start()
 
 @app.before_request
@@ -16206,7 +16217,7 @@ RAPPEL_CSS = """<style>
 .wk-wrap { min-height: 70vh; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 14px;
   background: radial-gradient(circle at 50% 30%, #FDEBD0 0%, transparent 60%); border-radius: 24px; padding: 24px 12px; }
 html[data-theme="dark"] .wk-wrap { background: radial-gradient(circle at 50% 30%, #4A3A22 0%, transparent 62%); }
-.wk-overlay { position: fixed; inset: 0; z-index: 3000; background: var(--bg-gradient, #F0F8FF); overflow-y: auto; display: flex; align-items: center; justify-content: center; padding: 16px; }
+.wk-overlay { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 3000; background: var(--bg-gradient, #F0F8FF); overflow-y: auto; display: flex; align-items: center; justify-content: center; padding: 16px; }
 .wk-overlay .wk-wrap { width: 100%; max-width: 640px; }
 .wk-clock { font-size: 76px; font-weight: 900; letter-spacing: 2px; line-height: 1; color: var(--ink); }
 .wk-bell { font-size: 64px; animation: wk-ring 1.2s infinite; display: inline-block; }
@@ -16338,9 +16349,17 @@ def rappels():
         if (!PUSH) {{ setState(false, 'notifications impossibles tant que le serveur n\\'a pas pywebpush.'); return; }}
         if (!supported) {{ setState(false, 'ce navigateur ne gère pas les notifications. Utilise Chrome ou installe NATHO.'); return; }}
         if (Notification.permission === 'denied') {{ setState(false, 'notifications BLOQUÉES. Autorise-les dans les réglages de Chrome (cadenas 🔒 → Notifications).'); return; }}
-        navigator.serviceWorker.ready.then(function(reg){{ return reg.pushManager.getSubscription(); }}).then(function(s){{
-          setState(!!s, s ? 'notifications actives ✔' : 'notifications pas encore activées → clique sur « Activer les notifications ».');
-        }}).catch(function(){{ setState(false, 'notifications pas encore activées.'); }});
+        var done = false;
+        setTimeout(function(){{ if (!done) setState(false, 'vérification impossible : recharge la page, puis clique sur « Activer les notifications ».'); }}, 8000);
+        navigator.serviceWorker.register('/sw.js').then(function(){{ return navigator.serviceWorker.ready; }}).then(function(reg){{ return reg.pushManager.getSubscription(); }}).then(function(s){{
+          if (!s) {{ done = true; setState(false, 'notifications pas encore activées → clique sur « Activer les notifications ».'); return; }}
+          // v5.6 : on renvoie l'abonnement au serveur (s'il l'avait perdu, les réveils n'arrivaient plus)
+          return post('/push/abonner', s.toJSON()).then(function(r){{
+            done = true;
+            if (r && r.subs !== undefined) document.getElementById('rp-subs').textContent = r.subs;
+            setState(!!(r && r.ok), r && r.ok ? 'notifications actives ✔' : 'abonnement non enregistré → clique sur « Activer les notifications ».');
+          }});
+        }}).catch(function(){{ done = true; setState(false, 'notifications pas encore activées.'); }});
       }}
       document.getElementById('rp-enable').addEventListener('click', function(){{
         if (!PUSH || !supported) {{ refresh(); say('Impossible sur ce téléphone ou ce serveur : voir les points rouges ci-dessus.', false); return; }}
@@ -17376,7 +17395,7 @@ NATHO_MIC_CSS = """<style>
 .nm-bar { display: flex; align-items: flex-end; gap: 10px; margin-top: 10px; }
 .nm-field { position: relative; flex: 1; min-width: 0; }
 .nm-field input { width: 100%; margin: 0; border-radius: 26px; padding: 14px 18px; min-height: 54px; box-sizing: border-box; }
-.nm-rec { position: absolute; inset: 0; display: none; align-items: center; gap: 10px; padding: 0 12px 0 16px; border-radius: 26px;
+.nm-rec { position: absolute; top: 0; right: 0; bottom: 0; left: 0; display: none; align-items: center; gap: 10px; padding: 0 12px 0 16px; border-radius: 26px;
   background: var(--card-bg); border: 2px solid #E74C3C; box-sizing: border-box; overflow: hidden; }
 .nm-rec.on { display: flex; }
 .nm-dot { width: 12px; height: 12px; border-radius: 50%; background: #E74C3C; flex-shrink: 0; animation: nm-blink 1s infinite; }
@@ -18956,7 +18975,7 @@ GX_TIMER_CSS = """
 @keyframes gx-pulse { 50% { box-shadow: 0 0 0 6px rgba(231,76,60,.25); } }
 .gx-t-note { position: fixed; top: 76px; left: 50%; transform: translateX(-50%); z-index: 4000; background: #E67E22; color: #fff; font-weight: 800;
   padding: 10px 18px; border-radius: 999px; box-shadow: 0 6px 18px rgba(0,0,0,.25); }
-.gx-t-over { position: fixed; inset: 0; z-index: 4500; background: rgba(8,20,32,.75); display: flex; align-items: center; justify-content: center; text-align: center; color: #fff; }
+.gx-t-over { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 4500; background: rgba(8,20,32,.75); display: flex; align-items: center; justify-content: center; text-align: center; color: #fff; }
 .gx-t-over h2 { color: #fff; margin: 8px 0; }
 @media (max-width: 800px) { .gx-timer { padding: 8px 12px; } .gx-t-num { font-size: 24px; } .gx-t-pill { top: 62px; } }
 """
@@ -19110,7 +19129,7 @@ GX_CSS = """<style>
 @keyframes gx-pulse { 50% { box-shadow: 0 0 0 6px rgba(231,76,60,.25); } }
 .gx-t-note { position: fixed; top: 76px; left: 50%; transform: translateX(-50%); z-index: 4000; background: #E67E22; color: #fff; font-weight: 800;
   padding: 10px 18px; border-radius: 999px; box-shadow: 0 6px 18px rgba(0,0,0,.25); }
-.gx-t-over { position: fixed; inset: 0; z-index: 4500; background: rgba(8,20,32,.75); display: flex; align-items: center; justify-content: center; text-align: center; color: #fff; }
+.gx-t-over { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 4500; background: rgba(8,20,32,.75); display: flex; align-items: center; justify-content: center; text-align: center; color: #fff; }
 .gx-t-over h2 { color: #fff; margin: 8px 0; }
 @media (max-width: 800px) { .gx-timer { padding: 8px 12px; } .gx-t-num { font-size: 24px; } .gx-t-pill { top: 62px; } }
 </style>"""
@@ -25964,7 +25983,7 @@ QZ_CSS = """<style>
 .qz-pl { display: flex; justify-content: space-between; align-items: center; gap: 8px; background: var(--input-bg); border-radius: 12px; padding: 10px 12px; }
 .qz-dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: #2ECC71; margin-right: 6px; }
 .qz-inv { position: fixed; left: 50%; top: 80px; transform: translateX(-50%); z-index: 950; background: var(--card-bg); border-radius: 16px; padding: 16px 18px;
-  box-shadow: 0 14px 40px rgba(0,0,0,.35); width: min(92vw, 380px); border: 3px solid #7B4BD6; }
+  box-shadow: 0 14px 40px rgba(0,0,0,.35); width: 92vw; max-width: 380px; border: 3px solid #7B4BD6; }
 .qz-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 8px; }
 .qz-score { display: flex; gap: 6px; flex-wrap: wrap; }
 .qz-score span { background: var(--input-bg); border-radius: 99px; padding: 4px 10px; font-size: 13px; font-weight: 700; }
@@ -26852,12 +26871,12 @@ def _np_global():
         return ""
     return (NP_CSS + NP_BANNER_CSS + f'<div id="np-inv-zone" aria-live="assertive"></div>'
             f'<script>window.NATHO_CSRF = {_json_for_script(csrf_token())};</script><script>{NP_JS.replace("every = 8000", "every = %d" % (NP_PING_S * 1000))}</script>'
-            f'<script>{SV_JS}</script>' + share_global_js() + aus_global_js())
+            f'<script>{SV_JS}</script>' + share_global_js() + aus_global_js() + push_sync_js())
 
 NP_BANNER_CSS = """<style>
 #np-inv-zone { position: fixed; top: 0; left: 0; right: 0; z-index: 10050; display: flex; flex-direction: column; align-items: center; gap: 8px;
   padding: calc(8px + env(safe-area-inset-top)) 10px 0; pointer-events: none; }
-.np-inv { pointer-events: auto; width: min(520px, 100%); background: linear-gradient(135deg, #4a2a9a, #7B4BD6 55%, #2E86DE); color: #fff;
+.np-inv { pointer-events: auto; width: 100%; max-width: 520px; background: linear-gradient(135deg, #4a2a9a, #7B4BD6 55%, #2E86DE); color: #fff;
   border-radius: 16px; box-shadow: 0 12px 32px rgba(0,0,0,.35); padding: 12px 14px 10px; overflow: hidden; position: relative;
   animation: npIn .55s cubic-bezier(.2,1.4,.4,1) both, npWig 2.4s ease-in-out .6s infinite; }
 .np-inv.out { animation: npOut .35s ease-in both; }
@@ -27259,7 +27278,7 @@ QD_CSS = """<style>
 .qd-letters button { border: 1px solid var(--border-light); background: var(--card-bg); color: var(--ink); border-radius: 8px; min-width: 30px; padding: 4px 6px; font-weight: 800; cursor: pointer; font-size: 13px; }
 .qd-letters button.on { background: #7B4BD6; color: #fff; border-color: #7B4BD6; }
 .qd-toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: #1f2937; color: #fff; padding: 12px 16px; border-radius: 12px; z-index: 10040;
-  box-shadow: 0 10px 30px rgba(0,0,0,.3); width: min(92vw, 420px); font-weight: 600; }
+  box-shadow: 0 10px 30px rgba(0,0,0,.3); width: 92vw; max-width: 420px; font-weight: 600; }
 </style>"""
 
 def _qd_left(sec):
@@ -29843,8 +29862,8 @@ SHARE_CSS = """<style>
 .nshare-btn:hover { background: #E00000 !important; }
 @keyframes nsharePulse { 0%, 100% { box-shadow: 0 6px 18px rgba(255,30,30,.45), 0 0 0 0 rgba(255,30,30,.55); } 50% { box-shadow: 0 6px 18px rgba(255,30,30,.45), 0 0 0 8px rgba(255,30,30,0); } }
 @media (prefers-reduced-motion: reduce) { .nshare-btn { animation: none; } }
-.nshare-ov { position: fixed; inset: 0; background: rgba(0,0,0,.55); z-index: 10060; display: flex; align-items: flex-end; justify-content: center; }
-.nshare-box { background: var(--card-bg, #fff); color: var(--ink, #10324a); width: min(520px, 100%); border-radius: 22px 22px 0 0; padding: 18px 16px calc(18px + env(safe-area-inset-bottom));
+.nshare-ov { position: fixed; top: 0; right: 0; bottom: 0; left: 0; background: rgba(0,0,0,.55); z-index: 10060; display: flex; align-items: flex-end; justify-content: center; }
+.nshare-box { background: var(--card-bg, #fff); color: var(--ink, #10324a); width: 100%; max-width: 520px; border-radius: 22px 22px 0 0; padding: 18px 16px calc(18px + env(safe-area-inset-bottom));
   animation: nshareUp .3s ease-out both; max-height: 92vh; overflow-y: auto; }
 @media (min-width: 640px) { .nshare-ov { align-items: center; } .nshare-box { border-radius: 22px; } }
 @keyframes nshareUp { from { transform: translateY(40px); opacity: 0; } to { transform: none; opacity: 1; } }
@@ -30505,7 +30524,7 @@ def aus_compte_save():
 
 # ---------------- interface ----------------
 AUS_CSS = """<style>
-.aus-bell { position: relative; width: 44px; height: 44px; border-radius: 50%; border: 0; background: #FFD400; color: #111; font-size: 22px; cursor: pointer;
+.aus-bell { position: relative; z-index: 2; touch-action: manipulation; -webkit-tap-highlight-color: rgba(0,0,0,0); -webkit-appearance: none; appearance: none; padding: 0; line-height: 1; width: 44px; height: 44px; border-radius: 50%; border: 0; background: #FFD400; color: #111; font-size: 22px; cursor: pointer;
   display: inline-flex; align-items: center; justify-content: center; box-shadow: 0 4px 14px rgba(255,212,0,.55); margin-right: 6px; flex: none; }
 .aus-bell .aus-badge { position: absolute; top: -4px; right: -4px; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 99px; background: #E10600; color: #fff;
   font-size: 12px; font-weight: 900; display: flex; align-items: center; justify-content: center; border: 2px solid #fff; }
@@ -30520,8 +30539,8 @@ AUS_CSS = """<style>
   border-top: 5px solid #FFD400; cursor: pointer; text-align: left; border-left: 0; border-right: 0; border-bottom: 0; color: var(--ink); font-family: inherit; }
 .aus-card .t { font-weight: 800; font-size: 15px; line-height: 1.3; margin: 4px 0; } .aus-card .m { font-size: 13px; color: var(--muted); line-height: 1.45; }
 .aus-card .new { display: inline-block; background: #E10600; color: #fff; font-weight: 900; font-size: 11px; padding: 2px 8px; border-radius: 99px; }
-.aus-ov { position: fixed; inset: 0; background: rgba(0,0,0,.55); z-index: 10060; display: flex; align-items: flex-end; justify-content: center; }
-.aus-box { background: var(--card-bg, #fff); color: var(--ink, #10324a); width: min(560px, 100%); border-radius: 22px 22px 0 0; padding: 18px 16px calc(18px + env(safe-area-inset-bottom));
+.aus-ov { position: fixed; top: 0; right: 0; bottom: 0; left: 0; background: rgba(0,0,0,.55); z-index: 10060; display: flex; align-items: flex-end; justify-content: center; }
+.aus-box { background: var(--card-bg, #fff); color: var(--ink, #10324a); width: 100%; max-width: 560px; border-radius: 22px 22px 0 0; padding: 18px 16px calc(18px + env(safe-area-inset-bottom));
   max-height: 90vh; overflow-y: auto; animation: ausUp .3s ease-out both; }
 @media (min-width: 640px) { .aus-ov { align-items: center; } .aus-box { border-radius: 22px; } }
 @keyframes ausUp { from { transform: translateY(40px); opacity: 0; } to { transform: none; opacity: 1; } }
@@ -30575,7 +30594,7 @@ def aus_compte_card():
 def aus_bell():
     if "user_id" not in session:
         return ""
-    return (f'{AUS_CSS}<button type="button" class="aus-bell" id="aus-bell" aria-label="Nouvelles Ausbildungen" title="Nouvelles Ausbildungen">🔔'
+    return (f'{AUS_CSS}<button type="button" class="aus-bell" id="aus-bell" aria-label="Nouvelles Ausbildungen" title="Nouvelles Ausbildungen" onclick="if (window.nathoAusOpen) {{ if (!document.querySelector(&quot;.aus-ov&quot;)) window.nathoAusOpen(); return false; }}">🔔'
             f'<span class="aus-badge" id="aus-badge" hidden>0</span></button>')
 
 def aus_ticker():
@@ -30686,36 +30705,54 @@ AUS_JS = r"""
     });
     return h + '</div>';
   }
+  function fill(o) {
+    var body = o.el.querySelector('.aus-pbody'); if (!body) return;
+    if (!DATA.loaded) {
+      body.innerHTML = '<p class="aus-item" style="cursor:default">📶 Connexion lente : les annonces n\'ont pas pu être chargées.</p>' +
+        '<button type="button" class="btn aus-retry" style="width:100%">🔄 Réessayer</button>';
+      return;
+    }
+    var items = DATA.items;
+    body.innerHTML = (items.length ? items.map(function (p) {
+        return '<div class="aus-item" data-aus="' + esc(p.id) + '"><b>' + p.icone + ' ' + esc(p.fr || p.titel) + '</b><small>🏢 ' + esc(p.employeur) + ' · 📍 ' + esc(p.ville || p.region || 'Allemagne') + ' · ' + esc(p.ago) + '</small></div>';
+      }).join('') : '<p class="aus-item" style="cursor:default">' + (DATA.prefs.length ? 'Pas de nouvelle annonce pour tes formations depuis 24 heures. La recherche se fait toutes les heures : reviens bientôt.' : 'Tu n\'as pas encore choisi de formations : coche celles qui t\'intéressent ci-dessous.') + '</p>') +
+      '<details' + (DATA.prefs.length ? '' : ' open') + ' style="margin-top:10px"><summary style="cursor:pointer;font-weight:800">⚙️ Choisir mes formations (' + DATA.prefs.length + ')</summary>' + picker(DATA.prefs) +
+      '<button type="button" class="btn aus-save" style="width:100%">Enregistrer mes alertes</button></details>';
+    var pq = body.querySelector('.aus-pq');
+    pq.addEventListener('input', function () {
+      var t = pq.value.trim().toLowerCase();
+      body.querySelectorAll('.aus-pick label').forEach(function (l) { l.style.display = !t || l.getAttribute('data-q').indexOf(t) >= 0 ? '' : 'none'; });
+      body.querySelectorAll('.aus-pick .grp').forEach(function (g) { g.style.display = t ? 'none' : ''; });
+    });
+  }
   function panel() {
-    load(true).then(function () {
-      var items = DATA.items;
-      var o = overlay('<h3>🔔 Nouvelles Ausbildungen pour toi</h3><p style="margin:0 0 6px;color:var(--muted);font-size:14px">Annonces publiées ces dernières 24 heures pour les formations que tu as choisies.</p>' +
-        (items.length ? items.map(function (p) {
-          return '<div class="aus-item" data-aus="' + esc(p.id) + '"><b>' + p.icone + ' ' + esc(p.fr || p.titel) + '</b><small>🏢 ' + esc(p.employeur) + ' · 📍 ' + esc(p.ville || p.region || 'Allemagne') + ' · ' + esc(p.ago) + '</small></div>';
-        }).join('') : '<p class="aus-item" style="cursor:default">' + (DATA.prefs.length ? 'Pas de nouvelle annonce pour tes formations depuis 24 heures. La recherche se fait toutes les heures : reviens bientôt.' : 'Tu n\'as pas encore choisi de formations : coche celles qui t\'intéressent ci-dessous.') + '</p>') +
-        '<details' + (DATA.prefs.length ? '' : ' open') + ' style="margin-top:10px"><summary style="cursor:pointer;font-weight:800">⚙️ Choisir mes formations (' + DATA.prefs.length + ')</summary>' + picker(DATA.prefs) +
-        '<button type="button" class="btn aus-save" style="width:100%">Enregistrer mes alertes</button></details>');
-      var pq = o.el.querySelector('.aus-pq');
-      pq.addEventListener('input', function () {
-        var t = pq.value.trim().toLowerCase();
-        o.el.querySelectorAll('.aus-pick label').forEach(function (l) { l.style.display = !t || l.getAttribute('data-q').indexOf(t) >= 0 ? '' : 'none'; });
-        o.el.querySelectorAll('.aus-pick .grp').forEach(function (g) { g.style.display = t ? 'none' : ''; });
-      });
-      o.el.querySelector('.aus-save').addEventListener('click', function () {
+    var o = overlay('<h3>🔔 Nouvelles Ausbildungen pour toi</h3><p style="margin:0 0 6px;color:var(--muted);font-size:14px">Annonces publiées ces dernières 24 heures pour les formations que tu as choisies.</p>' +
+      '<div class="aus-pbody"><p class="aus-item" style="cursor:default">⏳ Chargement des annonces…</p></div>');
+    if (DATA.loaded) fill(o);                        // affichage immédiat avec ce qu'on a déjà
+    badge(0);
+    load(true).then(function () { if (o.el.parentNode) fill(o); });
+    o.el.addEventListener('click', function (e) {
+      if (!e.target.closest) return;
+      if (e.target.closest('.aus-retry')) { e.target.closest('.aus-retry').textContent = '⏳…'; load(true).then(function () { fill(o); }); return; }
+      var sv = e.target.closest('.aus-save');
+      if (sv) {
         var vals = Array.prototype.map.call(o.el.querySelectorAll('.aus-pick input:checked'), function (i) { return i.value; });
-        var b = this; b.disabled = true; b.textContent = 'Enregistrement…';
+        sv.disabled = true; sv.textContent = 'Enregistrement…';
         fetch('/api/ausbildung/choix', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': window.NATHO_CSRF || '' },
-          body: JSON.stringify({ berufe: vals }) }).then(function (r) { return r.json(); }).then(function () { o.close(); panel(); }).catch(function () { b.disabled = false; b.textContent = 'Réessayer'; });
-      });
-      o.el.addEventListener('click', function (e) { var it = e.target.closest('[data-aus]'); if (!it) return; var p = find(it.getAttribute('data-aus')); if (p) { o.close(); detail(p); } });
+          body: JSON.stringify({ berufe: vals }) }).then(function (r) { return r.json(); }).then(function () { o.close(); panel(); })
+          .catch(function () { sv.disabled = false; sv.textContent = 'Réessayer'; });
+        return;
+      }
+      var it = e.target.closest('[data-aus]'); if (!it) return; var p = find(it.getAttribute('data-aus')); if (p) { o.close(); detail(p); }
     });
   }
   document.addEventListener('click', function (e) {
     if (!e.target.closest) return;
-    if (e.target.closest('#aus-bell')) { e.preventDefault(); panel(); return; }
+    if (e.target.closest('#aus-bell')) { e.preventDefault(); if (!document.querySelector('.aus-ov')) panel(); return; }
     var c = e.target.closest('.aus-card[data-aus]'); if (c) { var p = find(c.getAttribute('data-aus')); if (p) detail(p); }
   });
   document.addEventListener('natho:nav', function () { setTimeout(function () { render(); badge(lastN); }, 50); });
+  window.nathoAusOpen = function () { panel(); };
   load(false); setInterval(function () { if (!document.hidden) load(false); }, 300000);
 })();
 """
@@ -30767,6 +30804,101 @@ def aus_admin_run():
         threading.Thread(target=work, daemon=True).start()
         flash("Recherche lancée (1 à 2 minutes). Recharge la page ensuite pour voir le résultat.", "success")
     return redirect(url_for("admin"))
+
+# =====================================================================
+# === v5.6 : RÉVEIL FIABLE — les notifications ne se perdent plus ===
+# 1. À chaque ouverture de NATHO (au plus toutes les 6 h), le téléphone renvoie son abonnement aux notifications au serveur :
+#    si le serveur l'avait perdu (abonnement expiré, téléphone changé de compte), les réveils remarchent tout seuls.
+# 2. Quand Chrome renouvelle l'abonnement en arrière-plan (événement « pushsubscriptionchange » du service worker),
+#    le nouveau est enregistré ici (/push/renouveler) à la place de l'ancien.
+# =====================================================================
+@app.route("/push/renouveler", methods=["POST"])
+def push_renew():
+    """Appelé par le service worker (sans jeton CSRF) : l'ancien abonnement prouve à quel élève appartient le téléphone."""
+    if not _rate_ok("pushrenew", _client_ip(), 20, 3600):
+        return jsonify({"ok": False}), 429
+    d = request.get_json(silent=True) or {}
+    sub = d.get("sub") if isinstance(d.get("sub"), dict) else {}
+    old = str(d.get("old") or "")[:800]
+    ep = str(sub.get("endpoint") or "")[:800]
+    keys = sub.get("keys") if isinstance(sub.get("keys"), dict) else {}
+    p256, auth = str(keys.get("p256dh") or "")[:200], str(keys.get("auth") or "")[:100]
+    if not ep.startswith("https://") or not p256 or not auth:
+        return jsonify({"ok": False}), 400
+    db = get_db()
+    _rappel_tables(db)
+    uid = None
+    if old.startswith("https://"):
+        row = db.execute("SELECT user_id FROM push_subs WHERE endpoint=?", (old,)).fetchone()
+        uid = row["user_id"] if row else None
+    if uid is None:
+        uid = session.get("user_id")
+    if not uid:
+        return jsonify({"ok": False}), 404
+    if old:
+        db.execute("DELETE FROM push_subs WHERE endpoint=?", (old,))
+    db.execute("DELETE FROM push_subs WHERE endpoint=?", (ep,))
+    db.execute("INSERT INTO push_subs(user_id, endpoint, p256dh, auth, created_at) VALUES(?,?,?,?,?)",
+               (uid, ep, p256, auth, datetime.now().strftime("%Y-%m-%d %H:%M")))
+    db.commit()
+    return jsonify({"ok": True})
+
+PUSH_SYNC_JS = r"""
+(function () {
+  if (window.__nathoPushSync) return; window.__nathoPushSync = true;
+  try {
+    if (!('serviceWorker' in navigator) || !('PushManager' in window) || !window.Notification || Notification.permission !== 'granted') return;
+    var last = +localStorage.getItem('natho_push_sync') || 0;
+    if (Date.now() - last < 6 * 3600000) return;
+  } catch (e) { return; }
+  var VAPID = __VAPID__;
+  function b64(s) { s = s.replace(/-/g, '+').replace(/_/g, '/'); while (s.length % 4) s += '='; var r = atob(s), a = new Uint8Array(r.length); for (var i = 0; i < r.length; i++) a[i] = r.charCodeAt(i); return a; }
+  setTimeout(function () {
+    navigator.serviceWorker.register('/sw.js').then(function () { return navigator.serviceWorker.ready; }).then(function (reg) {
+      return reg.pushManager.getSubscription().then(function (s) {
+        if (s || !VAPID) return s;
+        return reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64(VAPID) });
+      });
+    }).then(function (sub) {
+      if (!sub) return;
+      return fetch('/push/abonner', { method: 'POST', credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': window.NATHO_CSRF || '' }, body: JSON.stringify(sub.toJSON()) })
+        .then(function (r) { if (r.ok) { try { localStorage.setItem('natho_push_sync', String(Date.now())); } catch (e) {} } });
+    }).catch(function () {});
+  }, 2500);
+})();
+"""
+
+def push_sync_js():
+    try:
+        vapid = _vapid_keys()[1] if _push_ok() else ""
+    except Exception:
+        vapid = ""
+    if not vapid:
+        return ""
+    return "<script>" + PUSH_SYNC_JS.replace("__VAPID__", _json_for_script(vapid)) + "</script>"
+
+# Le planificateur des réveils démarre dès le lancement du serveur (avant : à la première visite seulement,
+# donc un réveil tôt le matin après une mise à jour de nuit pouvait ne pas partir).
+_rappel_scheduler_kick()
+
+# La sonnerie peut partir sur N'IMPORTE QUELLE page (tableau de bord, cours…) : son écran plein (« wk-overlay ») a besoin de
+# son style partout, pas seulement sur la page Réveil (sinon il s'affichait tout en bas de la page, invisible).
+WK_OVERLAY_CSS = """<style>
+.wk-overlay { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 10070; background: #F0F8FF; background: var(--bg-gradient, #F0F8FF);
+  overflow-y: auto; display: flex; align-items: center; justify-content: center; padding: 16px; }
+.wk-overlay .wk-wrap { width: 100%; max-width: 640px; min-height: 70vh; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  text-align: center; gap: 14px; background: radial-gradient(circle at 50% 30%, #FDEBD0 0%, transparent 60%); border-radius: 24px; padding: 24px 12px; }
+html[data-theme="dark"] .wk-overlay .wk-wrap { background: radial-gradient(circle at 50% 30%, #4A3A22 0%, transparent 62%); }
+.wk-overlay .wk-clock { font-size: 76px; font-weight: 900; letter-spacing: 2px; line-height: 1; color: var(--ink); }
+.wk-overlay .wk-bell { font-size: 64px; animation: wk-ring 1.2s infinite; display: inline-block; }
+@keyframes wk-ring { 0%,100% { transform: rotate(0); } 10% { transform: rotate(18deg); } 20% { transform: rotate(-16deg); } 30% { transform: rotate(12deg); } 40% { transform: rotate(-8deg); } 50% { transform: rotate(0); } }
+.wk-overlay .wk-de { font-size: 22px; font-weight: 800; max-width: 620px; }
+.wk-overlay .wk-fr { font-size: 15px; color: var(--muted); max-width: 620px; }
+.wk-overlay .wk-btns { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+.wk-overlay .wk-btns .btn { font-size: 17px; padding: 14px 22px; margin: 4px; }
+@media (max-width: 560px) { .wk-overlay .wk-clock { font-size: 60px; } }
+</style>"""
 
 # =========================================================
 # === v5.6 : SPRECHEN-TRAINING A2 — Herr Natheno (Prüfer), Sankara et Nefertiti ===
