@@ -6545,10 +6545,8 @@ def layout(title, body, user=None):
     apk_cls = " has-apk" if has_apk else ""
     apk_href = url_for("telecharger_app") if has_apk else "#"
     apk_dl = ' download="NATHO.apk"' if has_apk else ""
-    apk_btn = (f'<a class="apk-btn install-btn{apk_cls}" id="install-btn" href="{apk_href}"{apk_dl} '
-               f'title="Installer l\'application NATHO sur ton téléphone">📱 Installer l\'app</a>')
-    if not has_apk and user and user["is_admin"]:
-        apk_btn += f'<a class="apk-btn apk-missing" href="{url_for("admin")}#apk" title="Ajouter l\'APK">📱 Ajouter l\'APK</a>'
+    apk_btn = (f'<a class="apk-btn install-btn{apk_cls}" id="install-btn" href="{apk_href}"{apk_dl} hidden style="display:none !important" '
+               f'aria-hidden="true" tabindex="-1">📱 Installer l\'app</a>')        # v5.6 : caché, utilisé par le bandeau « Installe l'app NATHO »
 
     return f"""
 <!doctype html><html lang="{'de' if site_de else 'fr'}"><head>
@@ -6576,7 +6574,7 @@ def layout(title, body, user=None):
 
 <div class="nav">
   <a class="brand" href="{home_url}" translate="no" title="Accueil"><img src="{FAVICON_SVG}" width="28" height="28" style="border-radius:6px;" alt=""> <span>NATHO Deutsch</span></a>
-  <div class="nav-right">{apk_btn}<div class="nav-tools">{nav_links} {theme_btn} {lang_btn} {mobile_btn}</div></div>
+  <div class="nav-right">{aus_bell() if user else ""}{apk_btn}<div class="nav-tools">{nav_links} {theme_btn} {lang_btn} {mobile_btn}</div></div>
 </div>
 <div class="container">
   {flashes}
@@ -7048,7 +7046,7 @@ def index():
         <div class="card"><h3>📝 Examen Goethe A1</h3><p>Hören, Lesen, Schreiben, Sprechen : un vrai simulateur d'examen.</p></div>
         <div class="card"><h3>📈 Suivi personnel</h3><p>Ton compte, tes progrès, tes résultats, à tout moment.</p></div>
     </div>
-    {install_banner()}{natho_marquee()}{wa_float()}
+    {install_banner()}{natho_marquee()}{aus_ticker()}{wa_float()}
     """
     return page(layout("Accueil", body, user))
 
@@ -7267,7 +7265,7 @@ def dashboard():
     {nomakk_card}
     <div class="tabs">{tabs}</div>
     <div class="grid">{cards}</div>
-    {install_banner()}{natho_marquee()}{wa_float()}
+    {install_banner()}{natho_marquee()}{aus_ticker()}{wa_float()}
     """
     return page(layout("Cours", body, {"is_admin": session.get("is_admin")}))
 
@@ -19680,6 +19678,7 @@ def admin():
       </form>
     </div>
     {disk_admin_card()}
+    {aus_admin_card()}
     {sv_admin_link()}
     {acct_admin_users()}
     """
@@ -19759,6 +19758,7 @@ def compte():
     </div>
     {_nom_card()}
     {acct_compte_card()}
+    {aus_compte_card()}
     {sv_exam_card()}
     {_np_photo_card()}
     {delete_card}
@@ -19820,7 +19820,8 @@ def compte_supprimer():
     _np_tables(db)
     _sv_tables(db)
     _share_tables(db)
-    for table in ("skill_log", "rappels", "push_subs", "a2_progress", "a2_sims", "pa_access", "pa_profile", "pa_apps", "qz_players", "qz_presence", "qz_seen", "user_photo", "qz_results", "act_daily", "exam_decl", "share_log"):
+    _aus_tables(db)
+    for table in ("skill_log", "rappels", "push_subs", "a2_progress", "a2_sims", "pa_access", "pa_profile", "pa_apps", "qz_players", "qz_presence", "qz_seen", "user_photo", "qz_results", "act_daily", "exam_decl", "share_log", "aus_prefs", "aus_seen", "aus_push"):
         db.execute(f"DELETE FROM {table} WHERE user_id=?", (uid,))
     db.execute("DELETE FROM users WHERE id=?", (uid,))
     db.commit()
@@ -19956,7 +19957,7 @@ def a2_hub():
         <li><b>1 fois par semaine</b> — un module de l'examen Goethe A2, puis regarde « Progrès A2 📈 »</li>
       </ul>
     </div>
-    {install_banner()}{natho_marquee()}{wa_float()}"""
+    {install_banner()}{natho_marquee()}{aus_ticker()}{wa_float()}"""
     return page(layout("Niveau A2", body, {"is_admin": session.get("is_admin")}))
 
 # ---------------------------------------------------------------------
@@ -26835,7 +26836,7 @@ def _np_global():
         return ""
     return (NP_CSS + NP_BANNER_CSS + f'<div id="np-inv-zone" aria-live="assertive"></div>'
             f'<script>window.NATHO_CSRF = {_json_for_script(csrf_token())};</script><script>{NP_JS.replace("every = 8000", "every = %d" % (NP_PING_S * 1000))}</script>'
-            f'<script>{SV_JS}</script>' + share_global_js())
+            f'<script>{SV_JS}</script>' + share_global_js() + aus_global_js())
 
 NP_BANNER_CSS = """<style>
 #np-inv-zone { position: fixed; top: 0; left: 0; right: 0; z-index: 10050; display: flex; flex-direction: column; align-items: center; gap: 8px;
@@ -28283,6 +28284,9 @@ def _acct_register_page(v=None, err=""):
         <label for="r-mail">E-mail</label>
         <input id="r-mail" name="email" type="email" maxlength="120" value="{val('email')}" autocomplete="email" placeholder="exemple@domaine.com">
         <small class="hint">Donne au moins ton <b>téléphone</b> ou ton <b>e-mail</b>. Tu pourras te connecter avec ton prénom, ton téléphone ou ton e-mail.</small>
+        <label for="aus-q-reg">🔔 Ausbildungen qui t'intéressent <span style="font-weight:400;color:var(--muted)">(facultatif, 10 au maximum)</span></label>
+        {AUS_CSS}{aus_picker("aus", v.get("aus") or [], "aus-q-reg")}
+        <small class="hint">NATHO t'avertira dès qu'une nouvelle place d'Ausbildung est publiée en Allemagne pour ces formations. Tu pourras changer ton choix dans « Mon compte » ou avec la cloche 🔔.</small>
         <label for="pwd">Mot de passe *</label>
         <div class="pwd-wrapper">
           <input name="password" id="pwd" type="password" required autocomplete="new-password" placeholder="Min. 8 car., Maj., min., chiffre">
@@ -28355,6 +28359,7 @@ def register():
     v["prenom"] = re.sub(r"\s+", "-", v["prenom"])          # « Jean Paul » → « Jean-Paul »
     v["nom"] = re.sub(r"\s+", " ", v["nom"])
     v["email"] = v["email"].lower()
+    v["aus"] = aus_clean_choice(request.form.getlist("aus"))
     pwd = request.form.get("password", "")
     db = get_db()
     if not _acct_migrate(db):
@@ -28391,13 +28396,18 @@ def register():
     email = v["email"] or f"sans-email-{secrets.token_hex(8)}{ACCT_NO_MAIL}"
     ipc = geo_country()
     try:
-        db.execute("""INSERT INTO users(name, email, password, pseudo, pseudo_key, phone, country, country_src, ip_country, ip_seen)
+        cur = db.execute("""INSERT INTO users(name, email, password, pseudo, pseudo_key, phone, country, country_src, ip_country, ip_seen)
                       VALUES(?,?,?,?,?,?,?,?,?,?)""",
                    ((prenom + (" " + v["nom"] if v["nom"] else ""))[:60], email, hash_pwd(pwd), prenom, acct_id_key(prenom), phone or None,
                     v["country"], "choisi", ipc or None, datetime.now().strftime("%Y-%m-%d") if ipc else None))
         db.commit()
     except sqlite3.IntegrityError:
         return _acct_register_page(v, "Ce prénom, ce téléphone ou cet e-mail vient d'être pris. Vérifie et réessaie.")
+    if v["aus"]:
+        try:                                   # v5.6 : formations choisies pour les alertes Ausbildung (jamais bloquant)
+            aus_set_prefs(db, cur.lastrowid, v["aus"])
+        except Exception as e:
+            print("Inscription : alertes Ausbildung non enregistrées :", str(e)[:120])
     flash(f"Compte créé ! Ton ID de connexion est « {prenom} ». Connecte-toi.", "success")
     return redirect(url_for("login", id=prenom))
 
@@ -30054,6 +30064,565 @@ def disk_clean():
         pass
     disk_guard()
     flash(f"Cache audio vidé : {removed} fichiers, {freed // (1024 * 1024)} Mo libérés. {_DG['msg']}", "success")
+    return redirect(url_for("admin"))
+
+# =====================================================================
+# === v5.6 : ALERTES « NOUVELLE AUSBILDUNG » (vraies annonces de l'Agence fédérale pour l'emploi) ===
+# - Le serveur interroge toutes les heures l'interface publique de la Jobsuche (rest.arbeitsagentur.de, angebotsart=4 = Ausbildung,
+#   annonces publiées depuis 1 jour) pour les formations choisies par les élèves.
+# - Une annonce reste affichée 24 h. Résumé seulement (métier, établissement, ville, date, début, places et niveau si l'annonce les donne) :
+#   AUCUN lien vers le site officiel — « En savoir plus / postuler » mène à « Mon projet Allemagne » (à venir).
+# - Cloche jaune dans la barre du haut (elle bouge quand une annonce arrive) + défilé en bas des pages d'accueil + notification téléphone (1 fois / 12 h max).
+# =====================================================================
+AUS_API = "https://rest.arbeitsagentur.de/jobboerse/jobsuche-service"
+AUS_KEY = "jobboerse-jobsuche"            # identifiant public documenté (projet bundesAPI)
+AUS_EVERY_S = 3600                        # une recherche par heure (tous processus confondus)
+AUS_SHOW_S = 24 * 3600                    # une annonce reste 24 h
+AUS_MAX_BERUFE = 25                       # métiers interrogés par passage
+AUS_ALL = "*"                             # « je ne sais pas encore » = les formations les plus demandées
+AUS_POPULAR = ["Pflegefachmann/Pflegefachfrau", "Mechatroniker/-in", "Elektroniker/-in für Betriebstechnik", "Elektroniker/-in – Energie- und Gebäudetechnik",
+               "Fachinformatiker/-in – Anwendungsentwicklung", "Industriemechaniker/-in", "Anlagenmechaniker/-in für Sanitär-, Heizungs- und Klimatechnik",
+               "Bäcker/-in", "Koch/Köchin", "Hotelfachmann/-frau", "Fachkraft für Lagerlogistik", "Kaufmann/-frau im Einzelhandel"]
+_AUS = {"ok": False, "last": 0.0, "status": "", "busy": False}
+_AUS_LOCK = threading.Lock()
+
+def aus_berufe():
+    """{intitulé officiel: (traduction, domaine)} depuis la liste officielle de « Mon projet Allemagne »."""
+    return {b: (fr, dom) for dom, b, fr, _d, _c in PA_BERUFE}
+
+def aus_popular():
+    ok = aus_berufe()
+    return [b for b in AUS_POPULAR if b in ok]
+
+def _aus_tables(db):
+    if _AUS["ok"]:
+        return
+    with _AUS_LOCK:
+        if _AUS["ok"]:
+            return
+        for sql in ("""CREATE TABLE IF NOT EXISTS aus_offers (refnr TEXT PRIMARY KEY, beruf TEXT NOT NULL, titel TEXT NOT NULL, arbeitgeber TEXT NOT NULL DEFAULT '',
+                       ort TEXT NOT NULL DEFAULT '', plz TEXT NOT NULL DEFAULT '', region TEXT NOT NULL DEFAULT '', eintritt TEXT NOT NULL DEFAULT '',
+                       published TEXT NOT NULL DEFAULT '', first_seen REAL NOT NULL, level TEXT NOT NULL DEFAULT '', places INTEGER, details INTEGER NOT NULL DEFAULT 0)""",
+                    "CREATE INDEX IF NOT EXISTS aus_offers_seen ON aus_offers(first_seen)",
+                    "CREATE TABLE IF NOT EXISTS aus_prefs (user_id INTEGER NOT NULL, beruf TEXT NOT NULL, PRIMARY KEY(user_id, beruf))",
+                    "CREATE TABLE IF NOT EXISTS aus_seen (user_id INTEGER PRIMARY KEY, ts REAL NOT NULL)",
+                    "CREATE TABLE IF NOT EXISTS aus_push (user_id INTEGER PRIMARY KEY, ts REAL NOT NULL)",
+                    "CREATE TABLE IF NOT EXISTS app_meta (k TEXT PRIMARY KEY, v TEXT)"):
+            try:
+                db.execute(sql)
+                db.commit()
+            except Exception:
+                db.rollback()
+        _AUS["ok"] = True
+
+def aus_get_prefs(db, uid):
+    _aus_tables(db)
+    return [r[0] for r in db.execute("SELECT beruf FROM aus_prefs WHERE user_id=?", (uid,)).fetchall()]
+
+def aus_clean_choice(values):
+    ok = aus_berufe()
+    out = []
+    for v in values or []:
+        v = str(v)[:120]
+        if (v == AUS_ALL or v in ok) and v not in out:
+            out.append(v)
+    return out[:10]
+
+def aus_set_prefs(db, uid, values):
+    _aus_tables(db)
+    vals = aus_clean_choice(values)
+    db.execute("DELETE FROM aus_prefs WHERE user_id=?", (uid,))
+    for v in vals:
+        db.execute("INSERT OR IGNORE INTO aus_prefs(user_id, beruf) VALUES(?,?)", (uid, v))
+    db.commit()
+    return vals
+
+def _aus_wanted(prefs):
+    """Métiers réellement suivis par un élève (« * » = les plus demandés)."""
+    out = []
+    for p in prefs:
+        for b in (aus_popular() if p == AUS_ALL else [p]):
+            if b not in out:
+                out.append(b)
+    return out
+
+# ---------------- récupération des annonces (serveur, en arrière-plan) ----------------
+def _aus_http_json(url):
+    import urllib.request
+    req = urllib.request.Request(url, headers={"X-API-Key": AUS_KEY, "User-Agent": "NATHO/5.6", "Accept": "application/json"})
+    with urllib.request.urlopen(req, timeout=30) as r:
+        return json.loads(r.read(3 * 1024 * 1024).decode("utf-8", "ignore"))
+
+def _aus_parse_list(data):
+    """Lit la réponse de la recherche (format v4, et tolère les noms de champs de la v6)."""
+    items = (data or {}).get("stellenangebote") or (data or {}).get("ergebnisse") or []
+    out = []
+    for it in items[:60]:
+        if not isinstance(it, dict):
+            continue
+        ref = it.get("refnr") or it.get("referenznummer") or ""
+        titel = it.get("titel") or it.get("stellenangebotsTitel") or it.get("beruf") or ""
+        ao = it.get("arbeitsort") or (it.get("arbeitsorte") or [{}])[0] or {}
+        if not ref or not titel:
+            continue
+        out.append({"refnr": str(ref)[:80], "titel": str(titel)[:200], "arbeitgeber": str(it.get("arbeitgeber") or "")[:160],
+                    "ort": str(ao.get("ort") or "")[:80], "plz": str(ao.get("plz") or "")[:10], "region": str(ao.get("region") or "")[:60],
+                    "eintritt": str(it.get("eintrittsdatum") or "")[:10], "published": str(it.get("aktuelleVeroeffentlichungsdatum") or it.get("veroeffentlichungsdatum") or "")[:10]})
+    return out
+
+def aus_level_from_text(txt):
+    """Niveau d'allemand demandé, seulement s'il est écrit dans l'annonce (sinon chaîne vide)."""
+    t = str(txt or "")
+    m = re.findall(r"(?<![A-Za-z0-9])(A2|B1|B2|C1|C2)(?![A-Za-z0-9])", t)
+    if not m or not re.search(r"deutsch|sprach|german|niveau|kenntnis", t, re.I):
+        return ""
+    order = ["A2", "B1", "B2", "C1", "C2"]
+    return sorted(set(m), key=order.index)[0] if len(set(m)) == 1 else " ou ".join(sorted(set(m), key=order.index)[:2])
+
+def aus_places_from_text(txt):
+    m = re.search(r"(\d{1,3})\s*(?:freie\s+)?(?:Ausbildungspl[äa]tze|Ausbildungsstellen|Pl[äa]tze)\b", str(txt or ""), re.I)
+    if m:
+        n = int(m.group(1))
+        return n if 1 <= n <= 300 else None
+    return None
+
+def aus_fetch_once(conn=None, force=False):
+    """Une passe de recherche. Un seul processus serveur la fait par heure (verrou dans app_meta)."""
+    own = conn is None
+    c = conn or sqlite3.connect(DB_PATH, timeout=20)
+    c.row_factory = sqlite3.Row
+    try:
+        _AUS["ok"] = False
+        _aus_tables(c)
+        now = time.time()
+        row = c.execute("SELECT v FROM app_meta WHERE k='aus_fetch_last'").fetchone()
+        last = float(row[0]) if row and row[0] else 0.0
+        if not force and now - last < AUS_EVERY_S:
+            return "pas encore l'heure"
+        if row:
+            cur = c.execute("UPDATE app_meta SET v=? WHERE k='aus_fetch_last' AND v=?", (str(now), row[0]))
+        else:
+            cur = c.execute("INSERT OR IGNORE INTO app_meta(k, v) VALUES('aus_fetch_last', ?)", (str(now),))
+        c.commit()
+        if cur.rowcount != 1:
+            return "déjà faite par un autre processus"
+        from urllib.parse import quote
+        chosen = [r[0] for r in c.execute("SELECT beruf, COUNT(*) n FROM aus_prefs WHERE beruf != ? GROUP BY beruf ORDER BY n DESC", (AUS_ALL,)).fetchall()]
+        berufe = []
+        for b in chosen + aus_popular():
+            if b in aus_berufe() and b not in berufe:
+                berufe.append(b)
+        berufe = berufe[:AUS_MAX_BERUFE]
+        new, errors = [], 0
+        for b in berufe:
+            try:
+                q = f"jobs?angebotsart=4&was={quote(_pa_term(b))}&veroeffentlichtseit=1&size=50&page=1&pav=false"
+                try:
+                    data = _aus_http_json(f"{AUS_API}/pc/v4/{q}")
+                except Exception:                  # version 4 retirée un jour → version 6 (même interface)
+                    data = _aus_http_json(f"{AUS_API}/pc/v6/{q}")
+                for it in _aus_parse_list(data):
+                    cur = c.execute("""INSERT OR IGNORE INTO aus_offers(refnr, beruf, titel, arbeitgeber, ort, plz, region, eintritt, published, first_seen)
+                                       VALUES(?,?,?,?,?,?,?,?,?,?)""", (it["refnr"], b, it["titel"], it["arbeitgeber"], it["ort"], it["plz"], it["region"],
+                                                                        it["eintritt"], it["published"], now))
+                    if cur.rowcount == 1:
+                        new.append((it["refnr"], b))
+                c.commit()
+            except Exception as e:
+                errors += 1
+                _AUS["status"] = f"erreur pour « {b} » : {str(e)[:120]}"
+            time.sleep(0.8)
+        # détails (niveau d'allemand, nombre de places) pour 40 nouvelles annonces au plus
+        for ref, _b in new[:40]:
+            try:
+                d = _aus_http_json(f"{AUS_API}/pc/v4/jobdetails/{base64.b64encode(ref.encode()).decode()}")
+                txt = " ".join(str(d.get(k) or "") for k in ("stellenangebotsBeschreibung", "stellenbeschreibung", "stellenangebotsTitel"))
+                c.execute("UPDATE aus_offers SET level=?, places=?, details=1 WHERE refnr=?", (aus_level_from_text(txt), aus_places_from_text(txt), ref))
+                c.commit()
+            except Exception:
+                c.execute("UPDATE aus_offers SET details=1 WHERE refnr=?", (ref,))
+                c.commit()
+            time.sleep(0.5)
+        c.execute("DELETE FROM aus_offers WHERE first_seen < ?", (now - 2 * AUS_SHOW_S,))
+        c.commit()
+        _aus_notify(c, now, [b for _r, b in new])
+        n24 = c.execute("SELECT COUNT(*) FROM aus_offers WHERE first_seen >= ?", (now - AUS_SHOW_S,)).fetchone()[0]
+        status = (f"{datetime.now().strftime('%d.%m.%Y %H:%M')} : {len(berufe)} métiers vérifiés, {len(new)} nouvelle{'s' if len(new) > 1 else ''} "
+                  f"annonce{'s' if len(new) > 1 else ''}, {n24} affichée{'s' if n24 > 1 else ''} (24 h)")
+        if errors:
+            status += f" · {errors} erreur(s) : {_AUS['status']}"
+        c.execute("INSERT INTO app_meta(k, v) VALUES('aus_status', ?) ON CONFLICT(k) DO UPDATE SET v=excluded.v", (status,))
+        c.commit()
+        print("Alertes Ausbildung :", status)
+        return status
+    finally:
+        if own:
+            c.close()
+
+def _aus_notify(c, now, new_berufe):
+    """Notification téléphone (si l'élève l'a activée) : au plus une toutes les 12 heures, pour SES formations."""
+    if not new_berufe or not _push_ok():
+        return
+    newset = set(new_berufe)
+    prefs = {}
+    for r in c.execute("SELECT user_id, beruf FROM aus_prefs").fetchall():
+        prefs.setdefault(r[0], []).append(r[1])
+    last = {r[0]: r[1] for r in c.execute("SELECT user_id, ts FROM aus_push").fetchall()}
+    subs = {r[0] for r in c.execute("SELECT DISTINCT user_id FROM push_subs").fetchall()}
+    names = aus_berufe()
+    for uid, p in prefs.items():
+        if uid not in subs or now - last.get(uid, 0) < 12 * 3600:
+            continue
+        mine = [b for b in _aus_wanted(p) if b in newset]
+        if not mine:
+            continue
+        n = sum(1 for b in new_berufe if b in mine)
+        lab = names.get(mine[0], ("",))[0] or mine[0]
+        try:
+            _push_send(c, uid, {"title": f"🔔 {n} nouvelle{'s' if n > 1 else ''} Ausbildung{'s' if n > 1 else ''} en Allemagne",
+                                "body": f"{lab}{' et d’autres formations' if len(mine) > 1 else ''} : publiée{'s' if n > 1 else ''} aujourd'hui. Touche pour voir.",
+                                "url": "/dashboard#aus-zone", "tag": "aus-alertes", "vib": [200, 100, 200], "sticky": False})
+            c.execute("INSERT INTO aus_push(user_id, ts) VALUES(?,?) ON CONFLICT(user_id) DO UPDATE SET ts=excluded.ts", (uid, now))
+            c.commit()
+        except Exception as e:
+            print("Alertes Ausbildung : notification impossible :", str(e)[:120])
+
+def _aus_loop():
+    time.sleep(45)
+    while True:
+        try:
+            if not _AUS["busy"]:
+                _AUS["busy"] = True
+                try:
+                    aus_fetch_once()
+                finally:
+                    _AUS["busy"] = False
+        except Exception as e:
+            print("Alertes Ausbildung : passe impossible :", str(e)[:160])
+        time.sleep(300)
+
+if os.environ.get("NATHO_AUS_ALERTS", "on").lower() != "off":
+    threading.Thread(target=_aus_loop, daemon=True).start()
+
+# ---------------- lecture pour l'élève ----------------
+def _aus_rows(db, prefs=None, limit=30):
+    _aus_tables(db)
+    now = time.time()
+    rows = [dict(r) for r in db.execute("SELECT * FROM aus_offers WHERE first_seen >= ? ORDER BY first_seen DESC, published DESC LIMIT 400", (now - AUS_SHOW_S,)).fetchall()]
+    if prefs is not None:
+        want = set(_aus_wanted(prefs))
+        rows = [r for r in rows if r["beruf"] in want]
+    return rows[:limit]
+
+def _aus_public(r):
+    names = aus_berufe()
+    fr = names.get(r["beruf"], ("", ""))[0]
+    ago = max(0, int((time.time() - r["first_seen"]) // 3600))
+    def de_date(s):
+        try:
+            return datetime.strptime(s[:10], "%Y-%m-%d").strftime("%d.%m.%Y")
+        except Exception:
+            return ""
+    clean = lambda s: re.sub(r"(https?://\S+|www\.\S+|\S+@\S+)", "", s or "").strip()      # jamais de lien ni d'e-mail
+    return {"id": r["refnr"], "beruf": r["beruf"], "fr": fr, "titel": clean(r["titel"]), "employeur": clean(r["arbeitgeber"]) or "Établissement non précisé",
+            "ville": r["ort"], "region": r["region"], "publie": de_date(r["published"]) or "aujourd'hui", "debut": de_date(r["eintritt"]),
+            "niveau": r["level"] or "", "places": r["places"], "ago": "il y a moins d'1 h" if ago < 1 else f"il y a {ago} h",
+            "icone": "🩺" if r["beruf"].startswith("Pflege") else ("⚙️" if "echatron" in r["beruf"] or "mechanik" in r["beruf"] else
+                     ("⚡" if "Elektron" in r["beruf"] else ("💻" if "Fachinformatik" in r["beruf"] else ("🥖" if "Bäcker" in r["beruf"] else
+                      ("🍳" if "Koch" in r["beruf"] else "🎓")))))}
+
+@app.route("/api/ausbildung/nouvelles")
+@login_required
+def aus_api_list():
+    uid = session["user_id"]
+    db = get_db()
+    prefs = aus_get_prefs(db, uid)
+    rows = _aus_rows(db, prefs, 40)
+    seen = db.execute("SELECT ts FROM aus_seen WHERE user_id=?", (uid,)).fetchone()
+    seen_ts = seen[0] if seen else 0
+    unseen = sum(1 for r in rows if r["first_seen"] > seen_ts)
+    if request.args.get("vu") == "1":
+        db.execute("INSERT INTO aus_seen(user_id, ts) VALUES(?,?) ON CONFLICT(user_id) DO UPDATE SET ts=excluded.ts", (uid, time.time()))
+        db.commit()
+    return jsonify({"items": [_aus_public(r) for r in rows], "new": unseen, "prefs": prefs})
+
+@app.route("/api/ausbildung/choix", methods=["POST"])
+@login_required
+def aus_api_choice():
+    d = request.get_json(silent=True) or {}
+    vals = aus_set_prefs(get_db(), session["user_id"], d.get("berufe") if isinstance(d.get("berufe"), list) else [])
+    return jsonify({"ok": True, "prefs": vals})
+
+@app.route("/compte/ausbildung", methods=["POST"])
+@login_required
+def aus_compte_save():
+    vals = aus_set_prefs(get_db(), session["user_id"], request.form.getlist("aus"))
+    flash("Alertes enregistrées : tu seras averti(e) des nouvelles Ausbildungen choisies." if vals else "Alertes désactivées (aucune formation choisie).", "success")
+    return redirect(url_for("compte") + "#aus-card")
+
+# ---------------- interface ----------------
+AUS_CSS = """<style>
+.aus-bell { position: relative; width: 44px; height: 44px; border-radius: 50%; border: 0; background: #FFD400; color: #111; font-size: 22px; cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center; box-shadow: 0 4px 14px rgba(255,212,0,.55); margin-right: 6px; flex: none; }
+.aus-bell .aus-badge { position: absolute; top: -4px; right: -4px; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 99px; background: #E10600; color: #fff;
+  font-size: 12px; font-weight: 900; display: flex; align-items: center; justify-content: center; border: 2px solid #fff; }
+.aus-bell .aus-badge[hidden] { display: none; }
+.aus-bell.ring { animation: ausRing 1.4s ease-in-out infinite; transform-origin: 50% 10%; }
+@keyframes ausRing { 0%, 55%, 100% { transform: rotate(0); } 5% { transform: rotate(18deg); } 15% { transform: rotate(-16deg); } 25% { transform: rotate(12deg); }
+  35% { transform: rotate(-8deg); } 45% { transform: rotate(4deg); } }
+@media (prefers-reduced-motion: reduce) { .aus-bell.ring { animation: none; } }
+.aus-zone { margin: 22px 0 8px; } .aus-zone h2 { margin: 0 0 4px; font-size: 19px; } .aus-zone .sub { color: var(--muted); font-size: 13px; margin: 0 0 10px; }
+.aus-track { display: flex; gap: 10px; overflow-x: auto; scroll-snap-type: x mandatory; padding: 4px 2px 10px; scrollbar-width: thin; }
+.aus-card { flex: 0 0 250px; scroll-snap-align: start; background: var(--card-bg); border-radius: 16px; padding: 12px 14px; box-shadow: 0 4px 14px rgba(0,0,0,.08);
+  border-top: 5px solid #FFD400; cursor: pointer; text-align: left; border-left: 0; border-right: 0; border-bottom: 0; color: var(--ink); font-family: inherit; }
+.aus-card .t { font-weight: 800; font-size: 15px; line-height: 1.3; margin: 4px 0; } .aus-card .m { font-size: 13px; color: var(--muted); line-height: 1.45; }
+.aus-card .new { display: inline-block; background: #E10600; color: #fff; font-weight: 900; font-size: 11px; padding: 2px 8px; border-radius: 99px; }
+.aus-ov { position: fixed; inset: 0; background: rgba(0,0,0,.55); z-index: 10060; display: flex; align-items: flex-end; justify-content: center; }
+.aus-box { background: var(--card-bg, #fff); color: var(--ink, #10324a); width: min(560px, 100%); border-radius: 22px 22px 0 0; padding: 18px 16px calc(18px + env(safe-area-inset-bottom));
+  max-height: 90vh; overflow-y: auto; animation: ausUp .3s ease-out both; }
+@media (min-width: 640px) { .aus-ov { align-items: center; } .aus-box { border-radius: 22px; } }
+@keyframes ausUp { from { transform: translateY(40px); opacity: 0; } to { transform: none; opacity: 1; } }
+.aus-box h3 { margin: 0 0 4px; } .aus-item { background: var(--input-bg); border-radius: 12px; padding: 10px 12px; margin: 8px 0; cursor: pointer; }
+.aus-item b { display: block; } .aus-item small { color: var(--muted); }
+.aus-fact { display: flex; gap: 8px; padding: 7px 0; border-bottom: 1px solid var(--border-light); font-size: 15px; } .aus-fact span:first-child { flex: none; width: 26px; }
+.aus-more { display: block; width: 100%; text-align: center; background: #FFD400 !important; color: #111 !important; font-weight: 900 !important; border: 0; border-radius: 12px;
+  padding: 13px; margin-top: 14px; text-decoration: none; font-size: 16px; }
+.aus-pick { max-height: 260px; overflow-y: auto; border: 1px solid var(--border-light); border-radius: 12px; padding: 6px 10px; margin: 8px 0; }
+.aus-pick label { display: flex; gap: 8px; align-items: flex-start; padding: 6px 0; font-size: 14px; margin: 0; cursor: pointer; }
+.aus-pick label input { width: auto; margin: 3px 0 0; } .aus-pick .grp { font-size: 11px; text-transform: uppercase; letter-spacing: .5px; color: var(--muted); margin: 8px 0 2px; font-weight: 800; }
+</style>"""
+
+def aus_picker(name, selected, search_id):
+    """Liste à cocher des formations (le plus demandé en premier), avec recherche."""
+    sel = set(selected or [])
+    ok = aus_berufe()
+    top = [AUS_ALL] + aus_popular()
+    def box(v, lab):
+        return (f'<label data-q="{h((lab + " " + v).lower(), quote=True)}"><input type="checkbox" name="{name}" value="{h(v, quote=True)}"{" checked" if v in sel else ""}>'
+                f'<span>{lab}</span></label>')
+    html = '<div class="grp">⭐ Les plus demandées</div>' + box(AUS_ALL, "🌍 <b>Je ne sais pas encore</b> : toutes les formations les plus demandées")
+    for b in top[1:]:
+        html += box(b, f"<b>{h(ok[b][0])}</b> <small>({h(b)})</small>")
+    last = None
+    for dom, b, fr, _d, _c in PA_BERUFE:
+        if b in top:
+            continue
+        if dom != last:
+            html += f'<div class="grp">{h(dom)}</div>'
+            last = dom
+        html += box(b, f"<b>{h(fr)}</b> <small>({h(b)})</small>")
+    return (f'<input type="search" id="{search_id}" placeholder="🔎 Chercher une formation (ex. : soins, méca, boulanger)" autocomplete="off" style="margin:0">'
+            f'<div class="aus-pick" data-for="{search_id}">{html}</div>'
+            f'<script>(function(){{var i=document.getElementById({_json_for_script(search_id)});if(!i)return;var box=i.nextElementSibling;'
+            f'i.addEventListener("input",function(){{var t=i.value.trim().toLowerCase();box.querySelectorAll("label").forEach(function(l){{l.style.display=!t||l.getAttribute("data-q").indexOf(t)>=0?"":"none";}});'
+            f'box.querySelectorAll(".grp").forEach(function(g){{g.style.display=t?"none":"";}});}});}})();</script>')
+
+def aus_compte_card():
+    db = get_db()
+    prefs = aus_get_prefs(db, session["user_id"])
+    warn = "" if prefs else ('<div class="flash warning" style="margin-bottom:10px">🔔 Choisis les Ausbildungen qui t\'intéressent : '
+                             'tu seras averti(e) dès qu\'une nouvelle place est publiée en Allemagne.</div>')
+    return f"""{AUS_CSS}
+    <div class="card" id="aus-card">{warn}
+      <h2>🔔 Mes alertes Ausbildung</h2>
+      <p style="color:var(--muted);margin-top:0">NATHO t'avertit (cloche jaune + notification) quand une nouvelle place d'Ausbildung est publiée en Allemagne pour les formations que tu coches (10 au maximum).</p>
+      <form method="post" action="{url_for('aus_compte_save')}">{aus_picker("aus", prefs, "aus-q-compte")}<button class="btn" type="submit">Enregistrer mes alertes</button></form>
+    </div>"""
+
+def aus_bell():
+    if "user_id" not in session:
+        return ""
+    return (f'{AUS_CSS}<button type="button" class="aus-bell" id="aus-bell" aria-label="Nouvelles Ausbildungen" title="Nouvelles Ausbildungen">🔔'
+            f'<span class="aus-badge" id="aus-badge" hidden>0</span></button>')
+
+def aus_ticker():
+    """Défilé des nouvelles annonces en bas des pages d'accueil (remplacé en direct par le navigateur pour les élèves connectés)."""
+    try:
+        db = get_db()
+        rows = _aus_rows(db, None, 12)
+    except Exception:
+        rows = []
+    visitor = "user_id" not in session
+    cards = "".join(_aus_card_html(_aus_public(r), url_for("register") if visitor else None) for r in rows)
+    empty = '<p class="sub" style="margin:0">Pas de nouvelle annonce ces dernières 24 heures : reviens bientôt, la recherche se fait toutes les heures.</p>'
+    return f"""{AUS_CSS}<div class="aus-zone" id="aus-zone">
+      <h2>🆕 Nouvelles Ausbildungen publiées en Allemagne</h2>
+      <p class="sub">Annonces des dernières 24 heures, publiées par des établissements allemands sur le site de l'Agence fédérale pour l'emploi.{" Tes formations d'abord." if "user_id" in session else ""}</p>
+      <div class="aus-track" id="aus-track">{cards or empty}</div></div>
+      <script>window.NATHO_AUS_PUBLIC = {_json_for_script([_aus_public(r) for r in rows])};
+      (function(){{                                 /* les annonces défilent toutes seules (pause quand l'élève touche) */
+        var tr = document.getElementById('aus-track'); if (!tr || tr.__auto) return; tr.__auto = 1;
+        if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+        var pause = 0; ['touchstart', 'mouseenter', 'focusin'].forEach(function(e){{ tr.addEventListener(e, function(){{ pause = Date.now() + 8000; }}, {{passive: true}}); }});
+        var t = setInterval(function(){{
+          if (!document.body.contains(tr)) {{ clearInterval(t); return; }}
+          if (document.hidden || Date.now() < pause || tr.scrollWidth <= tr.clientWidth + 4) return;
+          var c = tr.querySelector('.aus-card'); var step = c ? c.getBoundingClientRect().width + 10 : 260;
+          if (tr.scrollLeft + tr.clientWidth >= tr.scrollWidth - 4) tr.scrollTo({{left: 0, behavior: 'smooth'}});
+          else tr.scrollBy({{left: step, behavior: 'smooth'}});
+        }}, 3500);
+      }})();</script>"""
+
+def _aus_card_html(p, href=None):
+    places = f" · {p['places']} place{'s' if p['places'] > 1 else ''}" if p.get("places") else ""
+    inner = (f'<span class="new">NOUVEAU · {h(p["ago"])}</span>'
+             f'<div class="t">{p["icone"]} {h(p["fr"] or p["titel"])}</div><div class="m">🏢 {h(p["employeur"])}<br>📍 {h(p["ville"] or p["region"] or "Allemagne")}'
+             f'{(" · début " + h(p["debut"])) if p["debut"] else ""}{h(places)}</div>')
+    if href:                                   # visiteur : la carte invite à créer un compte
+        return f'<a class="aus-card" href="{h(href, quote=True)}" style="text-decoration:none">{inner}<div class="m" style="margin-top:6px;font-weight:800;color:#7B4BD6">Crée ton compte pour être averti(e) →</div></a>'
+    return f'<button type="button" class="aus-card" data-aus="{h(p["id"], quote=True)}">{inner}</button>'
+
+AUS_JS = r"""
+(function () {
+  if (window.__ausStarted) return; window.__ausStarted = true;
+  var DATA = { items: [], prefs: [], loaded: false }, lastN = 0, BERUFE = __BERUFE__;
+  function esc(s) { var d = document.createElement('div'); d.textContent = s == null ? '' : String(s); return d.innerHTML; }
+  function go(u) { if (window.nathoGo) window.nathoGo(u); else location.href = u; }
+  function card(p) {
+    var places = p.places ? ' · ' + p.places + ' place' + (p.places > 1 ? 's' : '') : '';
+    return '<button type="button" class="aus-card" data-aus="' + esc(p.id) + '"><span class="new">NOUVEAU · ' + esc(p.ago) + '</span>' +
+      '<div class="t">' + p.icone + ' ' + esc(p.fr || p.titel) + '</div><div class="m">🏢 ' + esc(p.employeur) + '<br>📍 ' + esc(p.ville || p.region || 'Allemagne') +
+      (p.debut ? ' · début ' + esc(p.debut) : '') + esc(places) + '</div></button>';
+  }
+  function fact(i, t) { return '<div class="aus-fact"><span>' + i + '</span><span>' + t + '</span></div>'; }
+  function find(id) {
+    var all = DATA.items.concat(window.NATHO_AUS_PUBLIC || []);
+    for (var i = 0; i < all.length; i++) if (all[i].id === id) return all[i];
+    return null;
+  }
+  function overlay(html) {
+    var ov = document.createElement('div'); ov.className = 'aus-ov'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true');
+    ov.innerHTML = '<div class="aus-box">' + html + '<button type="button" class="btn ghost aus-x" style="width:100%;margin-top:10px">Fermer</button></div>';
+    document.body.appendChild(ov);
+    function close() { if (ov.parentNode) ov.parentNode.removeChild(ov); document.removeEventListener('keydown', esc_); }
+    function esc_(e) { if (e.key === 'Escape') close(); }
+    document.addEventListener('keydown', esc_);
+    ov.addEventListener('click', function (e) { if (e.target === ov || e.target.closest('.aus-x')) close(); });
+    return { el: ov, close: close };
+  }
+  function detail(p) {
+    var o = overlay('<span class="new" style="background:#E10600;color:#fff;font-weight:900;font-size:11px;padding:2px 8px;border-radius:99px">NOUVEAU · ' + esc(p.ago) + '</span>' +
+      '<h3 style="margin:8px 0 2px">' + p.icone + ' ' + esc(p.fr || p.titel) + '</h3><p style="margin:0 0 8px;color:var(--muted);font-size:14px">' + esc(p.titel) + '</p>' +
+      fact('🏢', 'Ausbildung proposée par <b>' + esc(p.employeur) + '</b>') +
+      fact('📅', 'Publiée le <b>' + esc(p.publie) + '</b>') +
+      fact('📍', 'Lieu : <b>' + esc(p.ville || 'non précisé') + '</b>' + (p.region ? ' (' + esc(p.region) + ')' : '')) +
+      fact('🚀', 'Début : <b>' + esc(p.debut || 'non précisé dans l\'annonce') + '</b>') +
+      fact('👥', 'Places : <b>' + (p.places ? esc(p.places) : 'non précisé dans l\'annonce') + '</b>') +
+      fact('🗣️', 'Niveau d\'allemand demandé : <b>' + esc(p.niveau || 'non précisé dans l\'annonce') + '</b>') +
+      '<p style="font-size:13px;color:var(--muted);margin:10px 0 0">Annonce réelle publiée sur le site officiel de l\'Agence fédérale pour l\'emploi. Elle disparaît de NATHO après 24 heures.</p>' +
+      '<a class="aus-more" href="/projet-allemagne">📌 En savoir plus et postuler : Mon projet Allemagne</a>');
+    o.el.querySelector('.aus-more').addEventListener('click', function (e) { e.preventDefault(); o.close(); go('/projet-allemagne'); });
+  }
+  function render() {
+    var tr = document.getElementById('aus-track'); if (!tr || !DATA.loaded) return;
+    var mine = DATA.items, ids = {}, extra = [];
+    mine.forEach(function (p) { ids[p.id] = 1; });
+    (window.NATHO_AUS_PUBLIC || []).forEach(function (p) { if (!ids[p.id]) extra.push(p); });
+    var list = mine.concat(extra).slice(0, 20);
+    if (list.length) tr.innerHTML = list.map(card).join('');
+  }
+  function badge(n) {
+    lastN = n; var b = document.getElementById('aus-badge'), bell = document.getElementById('aus-bell'); if (!b || !bell) return;
+    b.textContent = n > 9 ? '9+' : String(n); b.hidden = !n; bell.classList.toggle('ring', n > 0);
+    bell.title = n ? n + ' nouvelle(s) Ausbildung(s) pour toi' : 'Nouvelles Ausbildungen';
+  }
+  function load(markSeen) {
+    return fetch('/api/ausbildung/nouvelles' + (markSeen ? '?vu=1' : ''), { credentials: 'same-origin', cache: 'no-store' }).then(function (r) {
+      var ct = r.headers.get('content-type') || ''; return ct.indexOf('json') >= 0 ? r.json() : null;
+    }).then(function (d) {
+      if (!d) return; DATA.items = d.items || []; DATA.prefs = d.prefs || []; DATA.loaded = true;
+      badge(markSeen ? 0 : (d.new || 0)); render();
+    }).catch(function () {});
+  }
+  function picker(sel) {
+    var s = {}; sel.forEach(function (v) { s[v] = 1; });
+    var h = '<input type="search" class="aus-pq" placeholder="🔎 Chercher une formation" style="margin:0"><div class="aus-pick">';
+    BERUFE.forEach(function (g) {
+      h += '<div class="grp">' + esc(g[0]) + '</div>';
+      g[1].forEach(function (b) { h += '<label data-q="' + esc((b[1] + ' ' + b[0]).toLowerCase()) + '"><input type="checkbox" value="' + esc(b[0]) + '"' + (s[b[0]] ? ' checked' : '') + '><span>' + b[1] + '</span></label>'; });
+    });
+    return h + '</div>';
+  }
+  function panel() {
+    load(true).then(function () {
+      var items = DATA.items;
+      var o = overlay('<h3>🔔 Nouvelles Ausbildungen pour toi</h3><p style="margin:0 0 6px;color:var(--muted);font-size:14px">Annonces publiées ces dernières 24 heures pour les formations que tu as choisies.</p>' +
+        (items.length ? items.map(function (p) {
+          return '<div class="aus-item" data-aus="' + esc(p.id) + '"><b>' + p.icone + ' ' + esc(p.fr || p.titel) + '</b><small>🏢 ' + esc(p.employeur) + ' · 📍 ' + esc(p.ville || p.region || 'Allemagne') + ' · ' + esc(p.ago) + '</small></div>';
+        }).join('') : '<p class="aus-item" style="cursor:default">' + (DATA.prefs.length ? 'Pas de nouvelle annonce pour tes formations depuis 24 heures. La recherche se fait toutes les heures : reviens bientôt.' : 'Tu n\'as pas encore choisi de formations : coche celles qui t\'intéressent ci-dessous.') + '</p>') +
+        '<details' + (DATA.prefs.length ? '' : ' open') + ' style="margin-top:10px"><summary style="cursor:pointer;font-weight:800">⚙️ Choisir mes formations (' + DATA.prefs.length + ')</summary>' + picker(DATA.prefs) +
+        '<button type="button" class="btn aus-save" style="width:100%">Enregistrer mes alertes</button></details>');
+      var pq = o.el.querySelector('.aus-pq');
+      pq.addEventListener('input', function () {
+        var t = pq.value.trim().toLowerCase();
+        o.el.querySelectorAll('.aus-pick label').forEach(function (l) { l.style.display = !t || l.getAttribute('data-q').indexOf(t) >= 0 ? '' : 'none'; });
+        o.el.querySelectorAll('.aus-pick .grp').forEach(function (g) { g.style.display = t ? 'none' : ''; });
+      });
+      o.el.querySelector('.aus-save').addEventListener('click', function () {
+        var vals = Array.prototype.map.call(o.el.querySelectorAll('.aus-pick input:checked'), function (i) { return i.value; });
+        var b = this; b.disabled = true; b.textContent = 'Enregistrement…';
+        fetch('/api/ausbildung/choix', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': window.NATHO_CSRF || '' },
+          body: JSON.stringify({ berufe: vals }) }).then(function (r) { return r.json(); }).then(function () { o.close(); panel(); }).catch(function () { b.disabled = false; b.textContent = 'Réessayer'; });
+      });
+      o.el.addEventListener('click', function (e) { var it = e.target.closest('[data-aus]'); if (!it) return; var p = find(it.getAttribute('data-aus')); if (p) { o.close(); detail(p); } });
+    });
+  }
+  document.addEventListener('click', function (e) {
+    if (!e.target.closest) return;
+    if (e.target.closest('#aus-bell')) { e.preventDefault(); panel(); return; }
+    var c = e.target.closest('.aus-card[data-aus]'); if (c) { var p = find(c.getAttribute('data-aus')); if (p) detail(p); }
+  });
+  document.addEventListener('natho:nav', function () { setTimeout(function () { render(); badge(lastN); }, 50); });
+  load(false); setInterval(function () { if (!document.hidden) load(false); }, 300000);
+})();
+"""
+
+def aus_global_js():
+    ok = aus_berufe()
+    groups = [["⭐ Les plus demandées", [[AUS_ALL, "🌍 <b>Je ne sais pas encore</b> : toutes les formations les plus demandées"]] +
+               [[b, f"<b>{h(ok[b][0])}</b> <small>({h(b)})</small>"] for b in aus_popular()]]]
+    cur, last = None, None
+    for dom, b, fr, _d, _c in PA_BERUFE:
+        if b in AUS_POPULAR:
+            continue
+        if dom != last:
+            cur = [dom, []]
+            groups.append(cur)
+            last = dom
+        cur[1].append([b, f"<b>{h(fr)}</b> <small>({h(b)})</small>"])
+    return f"<script>{AUS_JS.replace('__BERUFE__', _json_for_script(groups))}</script>"
+
+def aus_admin_card():
+    db = get_db()
+    _aus_tables(db)
+    st = (db.execute("SELECT v FROM app_meta WHERE k='aus_status'").fetchone() or ["pas encore de recherche"])[0]
+    n24 = db.execute("SELECT COUNT(*) FROM aus_offers WHERE first_seen >= ?", (time.time() - AUS_SHOW_S,)).fetchone()[0]
+    nusers = db.execute("SELECT COUNT(DISTINCT user_id) FROM aus_prefs").fetchone()[0]
+    top = db.execute("SELECT beruf, COUNT(*) n FROM aus_prefs GROUP BY beruf ORDER BY n DESC LIMIT 6").fetchall()
+    names = aus_berufe()
+    tops = ", ".join(f"{(names.get(r[0], (r[0],))[0] if r[0] != AUS_ALL else 'toutes les populaires')} ({r[1]})" for r in top) or "—"
+    return f"""<div class="card" style="border-left:5px solid #FFD400">
+      <h2 style="margin-top:0">🔔 Alertes Ausbildung</h2>
+      <p style="margin:0 0 6px"><b>{n24}</b> annonces affichées (24 h) · <b>{nusers}</b> élèves avec des alertes · les plus suivies : {h(tops)}</p>
+      <p style="color:var(--muted);font-size:13px;margin:0 0 8px">Dernière recherche : {h(st)}. Recherche automatique toutes les heures sur l'interface publique de la Jobsuche de l'Agence fédérale pour l'emploi.</p>
+      <form method="post" action="{url_for('aus_admin_run')}" style="margin:0"><button class="btn ghost" type="submit">🔄 Lancer une recherche maintenant</button></form></div>"""
+
+@app.route("/admin/ausbildung/recherche", methods=["POST"])
+@admin_required
+def aus_admin_run():
+    if _AUS["busy"]:
+        flash("Une recherche est déjà en cours.", "warning")
+    else:
+        def work():
+            _AUS["busy"] = True
+            try:
+                aus_fetch_once(force=True)
+            except Exception as e:
+                print("Alertes Ausbildung : recherche impossible :", str(e)[:160])
+            finally:
+                _AUS["busy"] = False
+        threading.Thread(target=work, daemon=True).start()
+        flash("Recherche lancée (1 à 2 minutes). Recharge la page ensuite pour voir le résultat.", "success")
     return redirect(url_for("admin"))
 
 # =========================================================
