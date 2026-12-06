@@ -25040,12 +25040,16 @@ def projet_allemagne():
     # 1. profil
     def sel(name, cur):
         opts = '<option value="">— choisir —</option>'
+        top = next((x for x in PA_BERUFE if x[1] == PFL_BERUF), None)
+        if top:                                           # v5.6 : le métier le plus demandé en premier
+            opts += (f'<optgroup label="⭐ Le plus demandé"><option value="{h(top[1], quote=True)}"{" selected" if top[1] == cur else ""}>'
+                     f'{h(top[1])} — {h(top[2])} (maison de retraite, hôpital)</option></optgroup>')
         last = None
         for dom, b, fr, dur, ch in PA_BERUFE:
             if dom != last:
                 opts += ("</optgroup>" if last else "") + f'<optgroup label="{h(dom, quote=True)}">'
                 last = dom
-            opts += f'<option value="{h(b, quote=True)}"{" selected" if b == cur else ""}>{h(b)} — {h(fr)}</option>'
+            opts += f'<option value="{h(b, quote=True)}"{" selected" if b == cur and b != PFL_BERUF else ""}>{h(b)} — {h(fr)}</option>'
         return f'<select name="{name}" id="pa_{name}">{opts}</optgroup></select>'
     niv_opts = "".join(f'<option{" selected" if d.get("niveau") == n else ""}>{n}</option>' for n in ("A1", "A2", "B1", "B2", "C1"))
     reg_opts = "".join(f'<option value="{h(r, quote=True)}"{" selected" if r == region else ""}>{h(r) if r else "Toute l&#39;Allemagne"}</option>' for r in _PA_BUNDESLAENDER)
@@ -25161,8 +25165,10 @@ def projet_allemagne():
       allemandes, tes documents, ton calendrier, le suivi de tes candidatures et les phrases B1/B2 pour écrire, téléphoner et passer l'entretien.</p>
       <a class="btn no-print" href="/projet-allemagne/guide" style="margin-top:14px;background:#FFCE00;color:#0B2545;font-weight:800;border:0">❓ Comment ça marche ? Le guide pas à pas</a>
       <div class="pa-nav no-print"><a href="#projet">1 · Mon projet</a><a href="#offres">2 · Offres officielles</a><a href="#metiers">3 · Métiers</a>
-        <a href="#docs">4 · Documents</a><a href="#calendrier">5 · Calendrier</a><a href="#suivi">6 · Candidatures</a><a href="#outils">7 · B1/B2</a><a href="#regles">8 · Règles</a></div>
+        <a href="#docs">4 · Documents</a><a href="#calendrier">5 · Calendrier</a><a href="#suivi">6 · Candidatures</a><a href="#outils">7 · B1/B2</a><a href="#regles">8 · Règles</a>
+        <a href="/projet-allemagne/pflege" style="background:#0E7C66">🩺 Soins (Pflege)</a></div>
     </div>
+    {pfl_highlight_card()}
     <div class="card pa-sec" id="projet"><h2><span class="pa-num">1</span> Mon projet</h2>{profil}{exam}</div>
     <div class="card pa-sec" id="offres"><h2><span class="pa-num">2</span> Les offres officielles pour mon métier</h2>
       <p style="color:var(--muted);font-size:14px;margin-top:0">Ces boutons ouvrent la recherche <b>en direct</b> sur les sites officiels allemands, là où les entreprises
@@ -25219,6 +25225,223 @@ def projet_allemagne():
     }})();
     </script>"""
     return page(layout("Mon projet Allemagne", body, {"is_admin": session.get("is_admin")}))
+
+# =====================================================================
+# === v5.6 : MON PROJET ALLEMAGNE — AUSBILDUNG EN SOINS (PFLEGE), la plus demandée ===
+# Page détaillée : le métier (généraliste, maisons de retraite), conditions, salaire officiel, recherche, candidature pas à pas,
+# exemple complet de lettre + CV (personne fictive), entretien, vocabulaire, visa. Même accès privé que « Mon projet Allemagne ».
+# Sources : Pflegeberufegesetz (PflBG, §§ 59-61), BIBB « Pflegeausbildung aktuell », pflegeausbildung.net, tarif TVAöD-Pflege.
+# =====================================================================
+PFL_BERUF = "Pflegefachmann/Pflegefachfrau"
+
+PFL_VOC = [
+    ("die Pflegefachfrau / der Pflegefachmann", "l'infirmière / l'infirmier (diplômé·e d'État)"), ("die Altenpflege", "les soins aux personnes âgées"),
+    ("das Pflegeheim / das Seniorenzentrum", "la maison de retraite"), ("die Bewohnerin / der Bewohner", "la résidente / le résident"),
+    ("die Langzeitpflege", "les soins de longue durée"), ("die Grundpflege", "les soins de base (toilette, habillage…)"),
+    ("beim Waschen und Anziehen helfen", "aider à la toilette et à l'habillage"), ("das Essen anreichen", "aider à manger"),
+    ("die Mobilisation", "aider la personne à bouger / se lever"), ("die Demenz", "la démence"),
+    ("der Blutdruck", "la tension artérielle"), ("die Medikamente", "les médicaments"),
+    ("die Pflegedokumentation", "le dossier de soins"), ("die Übergabe", "la transmission entre deux équipes"),
+    ("der Schichtdienst / der Frühdienst / der Nachtdienst", "le travail posté / le service du matin / de nuit"), ("die Angehörigen", "la famille du résident"),
+]
+PFL_QA = [
+    ("Warum möchten Sie in der Altenpflege arbeiten?", "Pourquoi voulez-vous travailler auprès des personnes âgées ?",
+     "Ich arbeite gern mit älteren Menschen. Ich habe meine Großmutter drei Jahre lang gepflegt und gemerkt, wie wichtig Zeit, Geduld und Respekt sind."),
+    ("Was wissen Sie über die Pflegeausbildung?", "Que savez-vous de la formation en soins ?",
+     "Die Ausbildung dauert drei Jahre. Ich lerne in der Pflegeschule und arbeite praktisch im Pflegeheim, im Krankenhaus und in der ambulanten Pflege."),
+    ("Wie gehen Sie mit Stress um?", "Comment gérez-vous le stress ?",
+     "Ich bleibe ruhig, mache eine Aufgabe nach der anderen und spreche mit meinem Team, wenn ich Hilfe brauche."),
+    ("Können Sie im Schichtdienst arbeiten?", "Pouvez-vous travailler en horaires décalés ?",
+     "Ja, das ist für mich kein Problem. Ich weiß, dass Pflege rund um die Uhr gebraucht wird, auch am Wochenende."),
+    ("Wie reagieren Sie, wenn ein Bewohner mit Demenz unruhig ist?", "Comment réagissez-vous si un résident atteint de démence est agité ?",
+     "Ich spreche langsam und freundlich, höre zu und versuche, ihn zu beruhigen. Wenn nötig, hole ich eine Kollegin."),
+    ("Warum sollen wir Sie nehmen?", "Pourquoi devrions-nous vous choisir ?",
+     "Ich bin zuverlässig, geduldig und lerne schnell. Ich habe schon Erfahrung mit älteren Menschen und möchte lange in Ihrem Haus bleiben."),
+]
+
+PFL_LETTER = [
+    ("Grace Beispiel · Rue Exemple 12 · Douala, Kamerun · Tel.: +237 6XX XX XX XX · grace.beispiel@email.cm",
+     "Ton nom, ton adresse, ton téléphone avec l'indicatif et un e-mail sérieux."),
+    ("Seniorenzentrum Sonnenhof · Frau Anna Muster · Musterstraße 5 · 12345 Musterstadt",
+     "Le nom exact de l'établissement et de la personne à contacter (dans l'annonce : « Ansprechpartnerin »)."),
+    ("Douala, 6. Dezember 2026", "Ville et date, à droite."),
+    ("Bewerbung um einen Ausbildungsplatz als Pflegefachfrau (Vertiefung: stationäre Langzeitpflege) zum 1. September 2027",
+     "L'objet, en gras : le métier exact, la spécialisation « maison de retraite » et la date de début."),
+    ("Sehr geehrte Frau Muster,", "« Madame Muster, » — on écrit le nom quand on le connaît."),
+    ("auf der Website der Bundesagentur für Arbeit habe ich Ihre Anzeige für einen Ausbildungsplatz als Pflegefachfrau gelesen. Die Arbeit mit älteren Menschen liegt mir sehr am Herzen. Deshalb bewerbe ich mich mit großem Interesse in Ihrem Seniorenzentrum.",
+     "J'ai lu votre annonce sur le site de l'Agence fédérale pour l'emploi. Le travail avec les personnes âgées me tient beaucoup à cœur : je postule donc avec grand intérêt."),
+    ("Im Juli 2024 habe ich in Kamerun das Baccalauréat (Schulabschluss, Serie D – Naturwissenschaften) bestanden. Seit drei Jahren helfe ich bei der Pflege meiner Großmutter: Ich unterstütze sie beim Waschen, Anziehen und Essen und begleite sie zu Arztterminen.",
+     "Ton diplôme, puis ton expérience concrète avec des personnes âgées : c'est ce que les maisons de retraite regardent en premier."),
+    ("Außerdem habe ich ein dreimonatiges Praktikum in einem Pflegeheim in Douala gemacht. Dort habe ich gelernt, wie wichtig Geduld, Respekt und ein freundliches Wort für die Bewohnerinnen und Bewohner sind.",
+     "Un stage, même court, dans un centre de santé ou une maison de retraite au pays est un vrai plus. Dis ce que tu y as appris."),
+    ("Ich arbeite gern im Team, bin zuverlässig und bereit, im Schichtdienst sowie am Wochenende zu arbeiten. Mein Deutsch habe ich bis zum Niveau B1 gelernt (Zertifikat telc Deutsch B1); zurzeit bereite ich mich auf B2 vor.",
+     "Tes qualités + ta disponibilité pour les horaires décalés + ton niveau d'allemand prouvé par un certificat."),
+    ("Über eine Einladung zu einem Vorstellungsgespräch – gern auch per Video – freue ich mich sehr.",
+     "Tu proposes l'entretien en visio : c'est normal quand on postule depuis l'étranger."),
+    ("Mit freundlichen Grüßen · Grace Beispiel", "« Cordialement » + ta signature."),
+    ("Anlagen: Lebenslauf, Zeugnis mit beglaubigter Übersetzung, Sprachzertifikat B1, Praktikumsbescheinigung",
+     "La liste des pièces jointes."),
+]
+
+PFL_CV = [
+    ("Persönliche Daten", "Grace Beispiel · geboren am 12.03.2004 in Douala · Staatsangehörigkeit: kamerunisch · Rue Exemple 12, Douala · +237 6XX XX XX XX · grace.beispiel@email.cm",
+     "Informations personnelles. La photo n'est pas obligatoire en Allemagne ; si tu en mets une, une photo professionnelle."),
+    ("Schulbildung", "2017 – 2024 · Lycée Exemple, Douala · Abschluss: Baccalauréat, Serie D (Naturwissenschaften), Juli 2024",
+     "Scolarité : du plus récent au plus ancien, avec le nom exact du diplôme."),
+    ("Praktische Erfahrung", "03/2025 – 05/2025 · Praktikum im Pflegeheim « Exemple », Douala: Hilfe bei der Grundpflege, Essen anreichen, Spaziergänge und Gespräche mit Bewohnern · seit 2022 · Pflege der Großmutter in der Familie",
+     "Expérience pratique : stages et aide à un proche âgé, avec les tâches concrètes."),
+    ("Sprachkenntnisse", "Französisch: Muttersprache · Englisch: gut (B1) · Deutsch: B1 (telc Deutsch B1, 10/2026), B2-Kurs seit 11/2026",
+     "Langues avec le niveau du cadre européen et le certificat."),
+    ("Weitere Kenntnisse", "Erste-Hilfe-Kurs (2025) · Ehrenamt in der Kirchengemeinde (Besuche bei älteren Menschen) · Word, Internet",
+     "Premiers secours, bénévolat, informatique : tout ce qui montre ton sérieux et ton envie d'aider."),
+    ("Interessen", "Kochen, Singen im Chor", "Centres d'intérêt : 1 ou 2, honnêtes."),
+    ("Ort, Datum, Unterschrift", "Douala, 6. Dezember 2026 · Grace Beispiel", "Lieu, date et signature en bas."),
+]
+
+def _pfl_say(de):
+    return say_btn("🔊", "de", de=de, css="nef2-say")
+
+PFL_CSS = """<style>
+.pfl-hero { background: linear-gradient(135deg, #0B2545, #0E7C66 60%, #27AE60); color: #fff; border-radius: 20px; padding: 22px; margin-bottom: 14px; }
+.pfl-hero h1, .pfl-hero p { color: #fff; margin: 0; } .pfl-hero p { margin-top: 8px; opacity: .95; line-height: 1.55; }
+.pfl-toc { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 8px; margin-top: 14px; }
+.pfl-toc a { background: rgba(255,255,255,.15); color: #fff; text-decoration: none; padding: 8px 10px; border-radius: 10px; font-weight: 700; font-size: 14px; }
+.pfl-sec { scroll-margin-top: 80px; } .pfl-sec h2 { margin-top: 0; }
+.pfl-box { background: var(--input-bg); border-radius: 12px; padding: 10px 12px; margin: 8px 0; line-height: 1.55; font-size: 15px; }
+.pfl-step { display: flex; gap: 10px; margin: 10px 0; } .pfl-step b.n { flex: none; width: 28px; height: 28px; border-radius: 50%; background: #0E7C66; color: #fff; display: flex; align-items: center; justify-content: center; }
+.pfl-step div { line-height: 1.55; font-size: 15px; }
+.pfl-letter { background: #fff; color: #10324a; border-radius: 12px; padding: 16px; border: 1px solid #d8e3ea; position: relative; }
+.pfl-letter .ex { display: inline-block; margin: 0 0 12px; background: #C0392B; color: #fff; font-weight: 800; font-size: 11px; padding: 3px 8px; border-radius: 6px; }
+.pfl-l { margin: 0 0 10px; } .pfl-l .de { font-family: Georgia, serif; font-size: 15px; line-height: 1.6; } .pfl-l .fr { color: #5B7A90; font-size: 13px; margin-top: 2px; }
+.pfl-cv td { vertical-align: top; padding: 8px; border-bottom: 1px solid var(--border-light); white-space: normal !important; font-size: 14px; } .pfl-cv td:first-child { font-weight: 800; width: 30%; }
+.pfl-warn { border-left: 4px solid #C0392B; }
+</style>"""
+
+def pfl_highlight_card():
+    """Carte mise en avant en haut de « Mon projet Allemagne »."""
+    pay = PA_PAY.get(PFL_BERUF, [])
+    p = pay[0][1] if pay else []
+    pays = " · ".join(f"{i + 1}re année : {_pa_eur(v)}" if i == 0 else f"{i + 1}e : {_pa_eur(v)}" for i, v in enumerate(p))
+    return f"""<div class="card no-print" style="border:3px solid #0E7C66;background:linear-gradient(135deg,rgba(14,124,102,.10),rgba(39,174,96,.06))">
+      <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">
+        <div style="font-size:42px">🩺</div>
+        <div style="flex:1;min-width:220px"><span style="background:#C0392B;color:#fff;font-weight:800;font-size:12px;padding:3px 9px;border-radius:99px">⭐ LA PLUS DEMANDÉE</span>
+          <h2 style="margin:6px 0 2px">Ausbildung en soins (Pflege) : maisons de retraite</h2>
+          <p style="margin:0;color:var(--muted);font-size:14px">Pflegefachfrau / Pflegefachmann · 3 ans · salaire de formation (tarif public) : {pays or "voir la fiche"} brut par mois.
+          Tout pour postuler : conditions, recherche, exemple complet de lettre et de CV, entretien, visa.</p></div>
+        <a class="btn" style="background:#0E7C66" href="/projet-allemagne/pflege">Tout savoir et postuler →</a></div></div>"""
+
+@app.route("/projet-allemagne/pflege")
+@login_required
+def pa_pflege():
+    if not _pa_has_access(session["user_id"]):
+        return page(layout("Mon projet Allemagne", _pa_soon_page(), {"is_admin": session.get("is_admin")}))
+    d = _pa_profile(session["user_id"])
+    region = d.get("region", "")
+    from urllib.parse import quote
+    base = "https://www.arbeitsagentur.de/jobsuche/suche?angebotsart=4"
+    wo = f"&wo={quote(region)}" if region else ""
+    searches = [("🔎 Toutes les places Pflegefachfrau / Pflegefachmann", f"{base}&was={quote('Pflegefachmann')}{wo}"),
+                ("👵 Places en maison de retraite (Altenpflege)", f"{base}&was={quote('Pflegefachfrau Altenpflege')}{wo}"),
+                ("🏠 Places « Seniorenzentrum / Pflegeheim »", f"{base}&was={quote('Pflegefachfrau Pflegeheim')}{wo}"),
+                ("🌍 Annonces ouvertes à l'étranger", f"{base}&was={quote('Pflegefachfrau Ausland')}{wo}")]
+    srch = "".join(f'<a class="btn ghost" style="display:block;margin:6px 0;text-align:left" href="{h(u, quote=True)}" target="_blank" rel="noopener noreferrer">{t} ↗</a>' for t, u in searches)
+    pay = PA_PAY.get(PFL_BERUF, [])
+    pay_rows = "".join(f"<tr><td>{i + 1}{'re' if i == 0 else 'e'} année</td><td><b>{_pa_eur(v)}</b> brut / mois</td></tr>" for i, v in enumerate(pay[0][1])) if pay else ""
+    voc = "".join(f'<tr><td><b>{h(de)}</b> {_pfl_say(de)}</td><td>{h(fr)}</td></tr>' for de, fr in PFL_VOC)
+    qa = "".join(f'<details class="pfl-box"><summary><b>{h(q)}</b> {_pfl_say(q)}<br><small style="color:var(--muted)">{h(qfr)}</small></summary>'
+                 f'<p style="margin:8px 0 0">💡 {h(a)} {_pfl_say(a)}</p></details>' for q, qfr, a in PFL_QA)
+    letter = "".join(f'<div class="pfl-l"><div class="de">{h(de)}</div><div class="fr">👉 {h(fr)}</div></div>' for de, fr in PFL_LETTER)
+    cv = "".join(f'<tr><td>{h(a)}</td><td>{h(b)}<div style="color:var(--muted);font-size:12px;margin-top:4px">👉 {h(c)}</div></td></tr>' for a, b, c in PFL_CV)
+    toc = [("metier", "🩺 Le métier"), ("conditions", "✅ Conditions"), ("salaire", "💶 Salaire"), ("chercher", "🔎 Trouver une place"),
+           ("postuler", "📝 Postuler pas à pas"), ("lettre", "✉️ Exemple de lettre"), ("cv", "📄 Exemple de CV"), ("entretien", "💬 Entretien"),
+           ("vocabulaire", "📖 Vocabulaire"), ("visa", "🛂 Visa et départ")]
+    step = lambda n, t: f'<div class="pfl-step"><b class="n">{n}</b><div>{t}</div></div>'
+    body = f"""{PA_CSS}{A2_CSS}{PFL_CSS}
+    <div class="pfl-hero"><h1>🩺 Ausbildung en soins (Pflege)</h1>
+      <p>L'Ausbildung la plus demandée par les élèves africains : <b>Pflegefachfrau / Pflegefachmann</b>, avec un travail auprès des personnes âgées
+      en <b>maison de retraite</b>. L'Allemagne manque de soignants : les établissements recrutent toute l'année, y compris à l'étranger.</p>
+      <div class="pfl-toc">{"".join(f'<a href="#pf-{k}">{t}</a>' for k, t in toc)}</div></div>
+
+    <div class="card pfl-sec" id="pf-metier"><h2>🩺 Le métier</h2>
+      <div class="pfl-box">Depuis 2020, la formation est <b>généraliste</b> : on devient <b>Pflegefachfrau / Pflegefachmann</b> (infirmier·e) et on peut travailler
+      partout : maisons de retraite, hôpitaux, soins à domicile. Elle dure <b>3 ans</b> : cours à la <b>Pflegeschule</b> (école de soins) et pratique chez
+      ton employeur et dans d'autres services.</div>
+      <div class="pfl-box">👵 <b>Pour travailler en maison de retraite</b>, choisis un employeur de « Langzeitpflege » (soins de longue durée) : un <b>Pflegeheim</b> ou
+      un <b>Seniorenzentrum</b>. Avec cette spécialisation, la loi (§ 59 PflBG) permet aussi de choisir, au cours de la formation, de terminer avec le diplôme
+      <b>« Altenpflegerin / Altenpfleger »</b> (soins aux personnes âgées) au lieu du diplôme généraliste. Le diplôme généraliste ouvre plus de portes.</div>
+      <div class="pfl-box">Le travail : aider à la toilette, à l'habillage et aux repas, faire bouger les résidents, surveiller la tension, donner les médicaments
+      prescrits, écrire le dossier de soins, parler avec les familles, accompagner les personnes atteintes de démence. On travaille en <b>équipe</b> et en
+      <b>horaires décalés</b> (matin, soir, nuit, week-end).</div>
+      <div class="pfl-box" style="font-size:14px">Il existe aussi des formations plus courtes d'<b>aide-soignant·e</b> (Pflegehelfer / Pflegeassistenz, 1 à 2 ans),
+      avec des règles différentes selon le Land : vérifie sur <a href="https://www.arbeitsagentur.de/berufenet" target="_blank" rel="noopener noreferrer">BERUFENET</a>.</div></div>
+
+    <div class="card pfl-sec" id="pf-conditions"><h2>✅ Les conditions</h2>
+      {step(1, "<b>Un diplôme de fin d'études</b> d'au moins 10 années d'école (en Allemagne : « mittlerer Schulabschluss »). Le Bac convient en général ; l'école ou les autorités du Land vérifient l'équivalence de ton diplôme.")}
+      {step(2, "<b>L'allemand :</b> au moins <b>B1</b>, et beaucoup d'écoles et d'employeurs demandent <b>B2</b>. Lis bien chaque annonce. Avec un certificat officiel (Goethe, telc, ÖSD, ECL).")}
+      {step(3, "<b>La santé :</b> un certificat médical d'aptitude, et la preuve de vaccination contre la rougeole (obligatoire pour travailler dans les soins en Allemagne).")}
+      {step(4, "<b>Un casier judiciaire</b> sans condamnation (on te demandera un extrait de casier judiciaire, traduit).")}
+      {step(5, "<b>Pas de limite d'âge</b> légale : des candidats de 30 ou 35 ans sont acceptés. Ce qui compte : ta motivation, ton allemand et ton sérieux.")}</div>
+
+    <div class="card pfl-sec" id="pf-salaire"><h2>💶 Le salaire pendant la formation</h2>
+      <table class="pfl-cv"><tbody>{pay_rows}</tbody></table>
+      <p style="color:var(--muted);font-size:13px">Tarif du service public (TVAöD-Pflege), en vigueur depuis le 1er mai 2026. Les établissements privés ou associatifs paient parfois
+      un peu moins ou un peu plus : le montant exact est dans ton contrat. Après le diplôme, le salaire augmente nettement : chiffres officiels dans
+      l'<a href="https://web.arbeitsagentur.de/entgeltatlas/" target="_blank" rel="noopener noreferrer">Entgeltatlas</a>.</p></div>
+
+    <div class="card pfl-sec" id="pf-chercher"><h2>🔎 Trouver une place</h2>
+      <p style="margin-top:0">Recherches en direct sur le site officiel de l'Agence fédérale pour l'emploi{(" (région : <b>" + h(region) + "</b>)") if region else ""} :</p>{srch}
+      <div class="pfl-box">Les grands employeurs du secteur sont les maisons de retraite des associations (Caritas, Diakonie, AWO, Croix-Rouge allemande…), des villes et
+      des groupes privés. Regarde aussi la page « Karriere » ou « Ausbildung » de leur site.</div>
+      <div class="pfl-box">📘 Infos officielles : <a href="https://www.pflegeausbildung.net" target="_blank" rel="noopener noreferrer">pflegeausbildung.net</a> (ministère fédéral)
+      · <a href="https://www.make-it-in-germany.com" target="_blank" rel="noopener noreferrer">make-it-in-germany.com</a> (portail officiel pour venir travailler en Allemagne).</div>
+      <div class="pfl-box">📅 Les écoles de soins ont souvent <b>plusieurs rentrées par an</b> (par exemple avril, août-septembre ou octobre, selon l'école) : postule 6 à 12 mois avant.</div>
+      <a class="btn ok" href="/projet-allemagne#suivi">➕ Noter mes candidatures dans « Mes candidatures »</a></div>
+
+    <div class="card pfl-sec" id="pf-postuler"><h2>📝 Postuler pas à pas</h2>
+      {step(1, "<b>Prépare ton allemand</b> jusqu'au B1 (puis B2) et passe un examen officiel. Sans certificat, ta candidature est rarement retenue.")}
+      {step(2, "<b>Prépare tes documents</b> : passeport, Bac et relevés de notes avec <b>traduction assermentée</b> en allemand, certificat de langue, attestations de stage, certificat de vaccination.")}
+      {step(3, "<b>Écris ta lettre et ton CV</b> en allemand (exemples ci-dessous). NATHO peut les générer pour toi : choisis le métier « soins ».")}
+      {step(4, "<b>Choisis 10 à 20 établissements</b> et adapte chaque lettre : nom de l'établissement, nom de la personne, date de début.")}
+      {step(5, "<b>Envoie comme demandé</b> dans l'annonce : souvent un portail en ligne, sinon un seul PDF par e-mail (lettre + CV + documents).")}
+      {step(6, "<b>Relance</b> poliment après 2 à 3 semaines sans réponse (phrases prêtes dans « 7 · B1/B2 »).")}
+      {step(7, "<b>L'entretien</b>, souvent en visio : entraîne-toi avec Neferti (mode entretien) et avec les questions ci-dessous.")}
+      {step(8, "<b>Le contrat</b> : tu signes un contrat de formation avec l'établissement, qui t'inscrit à l'école de soins. Ensuite, le visa.")}
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><a class="btn" href="/ausbildung/bewerbung?beruf=pflege">📝 Générer MA lettre et MON CV (soins)</a>
+        <a class="btn ghost" href="/ausbildung/pflege">🧰 Vocabulaire du métier</a></div></div>
+
+    <div class="card pfl-sec" id="pf-lettre"><h2>✉️ Exemple complet de lettre de motivation (Anschreiben)</h2>
+      <p style="color:var(--muted);font-size:14px;margin-top:0">Personne fictive, pour une maison de retraite. Sous chaque partie : ce qu'elle veut dire et pourquoi elle est là.
+      Ne copie pas mot pour mot : raconte TA vraie expérience.</p>
+      <div class="pfl-letter"><span class="ex">EXEMPLE — personne fictive</span>{letter}</div></div>
+
+    <div class="card pfl-sec" id="pf-cv"><h2>📄 Exemple complet de CV (Lebenslauf)</h2>
+      <p style="color:var(--muted);font-size:14px;margin-top:0">En Allemagne, le CV est un <b>tableau</b> clair d'une à deux pages, du plus récent au plus ancien, daté et signé.</p>
+      <div class="pfl-letter" style="padding:10px"><span class="ex">EXEMPLE — personne fictive</span><table class="pfl-cv"><tbody>{cv}</tbody></table></div>
+      <div class="pfl-box pfl-warn" style="margin-top:12px"><b>❌ Les erreurs qui font rejeter une candidature :</b><br>
+        la même lettre envoyée partout · le mauvais nom d'établissement · des diplômes sans traduction · un niveau d'allemand exagéré (il sera vérifié à l'entretien)
+        · une adresse e-mail fantaisiste · des fautes non corrigées · des documents envoyés en 10 fichiers au lieu d'un seul PDF.</div>
+      <div class="pfl-box"><b>✅ Ce que les maisons de retraite veulent lire :</b> patience, respect des personnes âgées, travail en équipe, fiabilité,
+        disponibilité pour les horaires décalés, une expérience avec des personnes âgées (famille, stage, bénévolat) et un allemand qui progresse.</div></div>
+
+    <div class="card pfl-sec" id="pf-entretien"><h2>💬 Les questions de l'entretien</h2>
+      <p style="color:var(--muted);font-size:14px;margin-top:0">Touche une question pour voir une bonne réponse. 🔊 pour écouter et répéter à voix haute.</p>{qa}
+      <a class="btn ok" href="/a2/neferti?mode=interview" style="margin-top:8px">💼 S'entraîner avec Neferti</a></div>
+
+    <div class="card pfl-sec" id="pf-vocabulaire"><h2>📖 Le vocabulaire de la maison de retraite</h2>
+      <div style="overflow-x:auto"><table class="pfl-cv"><tbody>{voc}</tbody></table></div></div>
+
+    <div class="card pfl-sec" id="pf-visa"><h2>🛂 Le visa et le départ</h2>
+      {step(1, "Avec ton <b>contrat de formation</b> signé, prends rendez-vous à l'<b>ambassade d'Allemagne</b> de ton pays pour un visa national de formation professionnelle (§ 16a de la loi sur le séjour).")}
+      {step(2, "Documents demandés en général : passeport, contrat de formation, confirmation de l'école de soins, certificat de langue, diplômes traduits, assurance maladie. <b>La liste exacte est sur le site de l'ambassade.</b>")}
+      {step(3, "Le salaire de formation sert de preuve de ressources : l'ambassade vérifie qu'il est suffisant.")}
+      {step(4, "À l'arrivée : déclaration de domicile (Anmeldung), compte bancaire, assurance maladie, puis titre de séjour auprès du service des étrangers.")}
+      <div class="pfl-box pfl-warn">⚖️ <b>Personne n'a le droit de te faire payer une place d'Ausbildung</b> (§ 296a SGB III). Si on te demande de l'argent pour une place,
+      c'est suspect : ne paie pas. Les vrais employeurs ne demandent jamais d'argent.</div></div>
+
+    <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center" class="no-print">
+      <a class="btn ok" href="/projet-allemagne">🇩🇪 Retour à Mon projet Allemagne</a><button class="btn ghost" type="button" onclick="window.print()">🖨️ Imprimer cette page</button></div>"""
+    return page(layout("Ausbildung en soins (Pflege) — Mon projet Allemagne", body, {"is_admin": session.get("is_admin")}))
 
 # ---- v5.6 : bouton « Contacter NATHO » (WhatsApp Business) ----
 WA_NUMBER = "237655530514"   # +237 655 53 05 14
@@ -29346,6 +29569,7 @@ def natho_info():
       <p>Un espace complet pour organiser ton départ en Ausbildung, étape par étape. <b>Il arrive bientôt</b> dans NATHO. Voici ce qu'il contiendra :</p>
       <ul class="ni-list">
         <li><b>Mon projet</b> : ton métier visé, ton niveau d'allemand, ta région et ta date de départ. Tout le reste s'adapte à toi.</li>
+        <li><b>🩺 Ausbildung en soins (Pflege)</b>, la plus demandée : le métier en maison de retraite, les conditions, le salaire officiel, un exemple complet de lettre et de CV, l'entretien et le visa.</li>
         <li><b>Offres officielles</b> : les places d'Ausbildung en direct depuis les sites officiels allemands (Agence fédérale pour l'emploi, IHK, artisanat).</li>
         <li><b>Plus de 70 métiers officiels</b> avec leur durée et le <b>vrai salaire de formation</b> de chaque année (chiffres officiels).</li>
         <li><b>Mes documents</b> : la liste de tout ce qu'il faut pour postuler puis pour le visa, à cocher au fur et à mesure.</li>
