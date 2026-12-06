@@ -6671,11 +6671,12 @@ def _tts_purge():
             if name.endswith(".mp3"):
                 files.append((os.path.getmtime(p), os.path.getsize(p), p))
         total = sum(f[1] for f in files)
-        if total <= TTS_CACHE_MAX_BYTES:
+        cap = _dg_cache_cap(_dg_volume()[0])          # v5.6 : limite adaptée à la taille du disque
+        if total <= cap:
             return
         files.sort()
         for _, size, p in files:
-            if total <= TTS_CACHE_MAX_BYTES * 0.8:
+            if total <= cap * 0.8:
                 break
             try:
                 os.remove(p)
@@ -19678,6 +19679,7 @@ def admin():
         <button class="btn" type="submit">Ajouter</button>
       </form>
     </div>
+    {disk_admin_card()}
     {sv_admin_link()}
     {acct_admin_users()}
     """
@@ -29604,6 +29606,232 @@ def share_admin_stats(db, days=30):
                          AND user_id IN (SELECT id FROM users WHERE COALESCE(is_admin,0)=0) GROUP BY channel ORDER BY n DESC""", (since,)).fetchall()
     return [(r["channel"], r["n"], r["u"]) for r in rows]
 
+# =====================================================================
+# === v5.6 : PROTECTION DU DISQUE (volume Railway) ===
+# Le cache audio (MP3 générés, tous recréables) ne peut plus remplir le disque :
+#  - limite adaptée à la taille du volume (35 % du disque, 300 Mo au maximum) ;
+#  - nettoyage au démarrage (AVANT l'ouverture de la base), toutes les 5 minutes, et en urgence dès que le disque est presque plein ;
+#  - suppression des fichiers temporaires abandonnés (écritures ratées, anciens téléchargements) ;
+#  - la base de données, les clés, l'APK et les photos ne sont JAMAIS supprimés.
+# =====================================================================
+import shutil as _dg_shutil
+
+_DG = {"last": 0.0, "msg": "", "lock": threading.Lock()}
+
+def _dg_volume():
+    try:
+        u = _dg_shutil.disk_usage(DATA_DIR)
+        return u.total, u.free
+    except Exception:
+        return 0, 0
+
+def _dg_cache_cap(total):
+    env_mb = int(os.environ.get("NATHO_TTS_CACHE_MB", "300") or 300)
+    cap = env_mb * 1024 * 1024
+    if total:
+        cap = min(cap, int(total * 0.35))
+    return max(cap, 20 * 1024 * 1024)
+
+def _dg_free_target(total):
+    return max(60 * 1024 * 1024, min(int(total * 0.12), 1024 * 1024 * 1024)) if total else 60 * 1024 * 1024
+
+def _dg_dir_size(path):
+    tot = 0
+    try:
+        for e in os.scandir(path):
+            try:
+                if e.is_file(follow_symlinks=False):
+                    tot += e.stat().st_size
+            except OSError:
+                pass
+    except OSError:
+        pass
+    return tot
+
+def disk_guard(emergency=False, startup=False):
+    """Libère de la place si besoin. Retourne un petit rapport (texte)."""
+    if not _DG["lock"].acquire(blocking=False):
+        return "nettoyage déjà en cours"
+    try:
+        now = time.time()
+        removed, freed = 0, 0
+        total, free0 = _dg_volume()
+        was_full = free0 < 8 * 1024 * 1024
+        # 1. fichiers temporaires abandonnés (écritures ratées, téléchargements interrompus)
+        tts_dir = os.path.join(DATA_DIR, "tts_cache")
+        for folder in (DATA_DIR, tts_dir):
+            try:
+                for e in os.scandir(folder):
+                    n = e.name
+                    if not e.is_file(follow_symlinks=False):
+                        continue
+                    stale = now - e.stat().st_mtime > (60 if (emergency or startup) else 900)
+                    if (n.endswith(".tmp") or n.endswith(".part") or (n.startswith("geo_pays.db.") and n.endswith(".tmp"))) and stale:
+                        try:
+                            sz = e.stat().st_size; os.remove(e.path); removed += 1; freed += sz
+                        except OSError:
+                            pass
+                    elif n == "geo_pays.db.lock" and now - e.stat().st_mtime > 1800:
+                        try:
+                            os.remove(e.path)
+                        except OSError:
+                            pass
+            except OSError:
+                pass
+        # 2. cache audio : les plus anciens d'abord (tout est recréé à la demande)
+        files = []
+        try:
+            for e in os.scandir(tts_dir):
+                if e.is_file(follow_symlinks=False) and e.name.endswith(".mp3"):
+                    st = e.stat()
+                    files.append([st.st_mtime, st.st_size, e.path])
+        except OSError:
+            pass
+        files.sort()
+        cache = sum(f[1] for f in files)
+        cap = _dg_cache_cap(total)
+        target = _dg_free_target(total)
+        if was_full:
+            # disque plein : les MP3 écrits pendant la panne peuvent être coupés → on les supprime aussi (recréés à la demande)
+            for f in [f for f in files if now - f[0] < 24 * 3600 or f[1] < 1024]:
+                try:
+                    os.remove(f[2]); removed += 1; freed += f[1]; cache -= f[1]; f[1] = -1
+                except OSError:
+                    pass
+            files = [f for f in files if f[1] >= 0]
+        free = _dg_volume()[1]
+        i = 0
+        while i < len(files) and (cache > cap * 0.8 or (free + 0 < target and (emergency or startup or cache > 0))):
+            mt, sz, p = files[i]
+            i += 1
+            if cache <= cap * 0.8 and free >= target:
+                break
+            try:
+                os.remove(p); removed += 1; freed += sz; cache -= sz; free += sz
+            except OSError:
+                pass
+        # 3. toujours trop plein : la base des pays par IP (facultative, retéléchargeable) passe en dernier
+        if _dg_volume()[1] < target and (emergency or startup):
+            for n in ("geo_pays.db",):
+                p = os.path.join(DATA_DIR, n)
+                if os.path.exists(p):
+                    try:
+                        sz = os.path.getsize(p); os.remove(p); removed += 1; freed += sz
+                    except OSError:
+                        pass
+        # 4. journal de la base (WAL) : on le réduit quand c'est possible
+        try:
+            c = sqlite3.connect(DB_PATH, timeout=5)
+            try:
+                c.execute("PRAGMA wal_checkpoint(TRUNCATE)")
+            finally:
+                c.close()
+        except Exception:
+            pass
+        _DG["last"] = now
+        total, free1 = _dg_volume()
+        msg = (f"{removed} fichier(s) supprimé(s), {freed // (1024 * 1024)} Mo libérés · libre : {free1 // (1024 * 1024)} Mo sur {total // (1024 * 1024)} Mo"
+               if removed else f"rien à supprimer · libre : {free1 // (1024 * 1024)} Mo sur {total // (1024 * 1024)} Mo")
+        _DG["msg"] = msg
+        if removed or startup or emergency:
+            print("Disque :", msg)
+        return msg
+    except Exception as e:
+        print("Disque : nettoyage impossible :", str(e)[:160])
+        return "erreur : " + str(e)[:120]
+    finally:
+        _DG["lock"].release()
+
+# au démarrage, AVANT l'ouverture de la base de données
+try:
+    disk_guard(startup=True)
+except Exception as _e:
+    print("Disque : vérification au démarrage impossible :", _e)
+
+def _dg_loop():
+    while True:
+        time.sleep(300)
+        try:
+            total, free = _dg_volume()
+            files_cache = _dg_dir_size(os.path.join(DATA_DIR, "tts_cache"))
+            if free < _dg_free_target(total) or files_cache > _dg_cache_cap(total):
+                disk_guard(emergency=free < _dg_free_target(total))
+        except Exception:
+            pass
+
+threading.Thread(target=_dg_loop, daemon=True).start()
+
+def _dg_on_error(sender, exception, **extra):
+    """Erreur « disque plein » pendant une requête → nettoyage d'urgence immédiat (au plus 1 fois par minute)."""
+    try:
+        s = str(exception).lower()
+        if ("disk i/o error" in s or "database or disk is full" in s or "no space left" in s) and time.time() - _DG["last"] > 60:
+            threading.Thread(target=lambda: disk_guard(emergency=True), daemon=True).start()
+    except Exception:
+        pass
+
+@app.before_request
+def _dg_watch():
+    """Contrôle très léger (1 appel système, au plus toutes les 30 s par processus) : disque presque plein → nettoyage d'urgence."""
+    try:
+        now = time.time()
+        if now - _DG.get("chk", 0) < 30:
+            return
+        _DG["chk"] = now
+        total, free = _dg_volume()
+        if total and free < max(15 * 1024 * 1024, int(total * 0.03)) and now - _DG["last"] > 60:
+            _DG["last"] = now
+            threading.Thread(target=lambda: disk_guard(emergency=True), daemon=True).start()
+    except Exception:
+        pass
+
+from flask import got_request_exception as _dg_got_exc
+_dg_got_exc.connect(_dg_on_error, app)
+
+def disk_admin_card():
+    total, free = _dg_volume()
+    mb = lambda b: f"{b / (1024 * 1024):.0f} Mo"
+    used = total - free if total else 0
+    pct = round(100 * used / total) if total else 0
+    parts = []
+    for lab, p in (("Base de données", DB_PATH), ("Journal de la base (WAL)", DB_PATH + "-wal"), ("Application APK", os.path.join(DATA_DIR, "natho.apk")),
+                   ("Base des pays par IP", os.path.join(DATA_DIR, "geo_pays.db"))):
+        try:
+            if os.path.exists(p):
+                parts.append((lab, os.path.getsize(p)))
+        except OSError:
+            pass
+    parts.append(("Cache audio (MP3 recréables)", _dg_dir_size(os.path.join(DATA_DIR, "tts_cache"))))
+    col = "#C0392B" if pct >= 90 else ("#E67E22" if pct >= 75 else "#27AE60")
+    rows = "".join(f"<tr><td>{h(l)}</td><td style='text-align:right'><b>{mb(s)}</b></td></tr>" for l, s in parts)
+    return f"""<div class="card" style="border-left:5px solid {col}">
+      <h2 style="margin-top:0">💾 Espace disque du serveur</h2>
+      <p style="margin:0 0 8px"><b style="color:{col}">{pct} % utilisé</b> · {mb(used)} sur {mb(total)} · libre : <b>{mb(free)}</b></p>
+      <div style="height:12px;background:var(--input-bg);border-radius:8px;overflow:hidden;margin-bottom:10px"><div style="height:100%;width:{pct}%;background:{col}"></div></div>
+      <table><tbody>{rows}</tbody></table>
+      <p style="color:var(--muted);font-size:13px">Le cache audio est limité à {mb(_dg_cache_cap(total))} et nettoyé tout seul toutes les 5 minutes. {h(_DG["msg"])}</p>
+      <form method="post" action="{url_for('disk_clean')}" style="margin:0" onsubmit="return confirm('Vider le cache audio ? Les voix seront recréées automatiquement quand les élèves les écoutent.')">
+        <button class="btn ghost" type="submit">🧹 Libérer de l'espace (vider le cache audio)</button></form>
+    </div>"""
+
+@app.route("/admin/disque/nettoyer", methods=["POST"])
+@admin_required
+def disk_clean():
+    removed, freed = 0, 0
+    tts_dir = os.path.join(DATA_DIR, "tts_cache")
+    try:
+        for e in os.scandir(tts_dir):
+            if e.is_file(follow_symlinks=False) and (e.name.endswith(".mp3") or e.name.endswith(".tmp")):
+                try:
+                    sz = e.stat().st_size; os.remove(e.path); removed += 1; freed += sz
+                except OSError:
+                    pass
+    except OSError:
+        pass
+    disk_guard()
+    flash(f"Cache audio vidé : {removed} fichiers, {freed // (1024 * 1024)} Mo libérés. {_DG['msg']}", "success")
+    return redirect(url_for("admin"))
+
 # =========================================================
 # === v5.6 : SPRECHEN-TRAINING A2 — Herr Natheno (Prüfer), Sankara et Nefertiti ===
 # Épreuve orale du Goethe-Zertifikat A2 jouée en entier (Teil 1, 2, 3). Chaque simulation tire d'autres cartes,
@@ -30583,7 +30811,15 @@ def _level_menu(admin_link, desktop=False):
 # LANCEMENT
 # ---------------------------------------------------------
 with app.app_context():
-    init_db()
+    try:
+        init_db()
+    except sqlite3.OperationalError as _e:          # v5.6 : disque plein → on libère de la place et on réessaie au lieu de planter
+        print("Démarrage : base indisponible (", _e, ") → nettoyage du disque puis nouvel essai")
+        disk_guard(emergency=True)
+        try:
+            init_db()
+        except Exception as _e2:
+            print("Démarrage : la base reste indisponible :", _e2)
 
 if __name__ == "__main__":
     app.run(debug=os.environ.get("NATHO_DEBUG") == "1", host="0.0.0.0", port=int(os.environ.get("PORT", "5000")))
