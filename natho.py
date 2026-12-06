@@ -5333,6 +5333,7 @@ INSTALL_JS = """<script>
     deferred = e;
     window.__nathoDeferred = e;
     root.classList.add('can-install');
+    try { window.dispatchEvent(new Event('natho:can-install')); } catch (x) {}
     root.classList.remove('nb-installed');          // Chrome propose l'installation : l'app n'est donc pas (ou plus) installée
     try { localStorage.removeItem('natho_installed'); } catch (x) {}
   });
@@ -10034,9 +10035,6 @@ def telecharger_app():
     env_url = _apk_env_url()
     if env_url:
         return redirect(env_url)
-    if not session.get("is_admin"):          # v5.6 : plus de fichier APK pour le public → installation par le bandeau
-        flash("Pour installer NATHO, touche « 📲 Installer » en haut de la page d'accueil.", "info")
-        return redirect(url_for("index"))
     if not os.path.isfile(APK_PATH):
         flash("L'application Android n'est pas encore disponible. Reviens bientôt !", "warning")
         return redirect(url_for("index"))
@@ -28701,7 +28699,7 @@ def admin_erreurs():
 # Visible pour tous ceux qui n'ont pas encore installé NATHO (Android, iPhone, ordinateur), y compris dans le navigateur
 # de WhatsApp / Facebook. « Installer » : installation directe (Chrome) ou les étapes adaptées au téléphone.
 # Disparaît dès que l'app est installée (mode application, événement « appinstalled », getInstalledRelatedApps).
-# Plus aucun fichier APK n'est proposé (les fichiers .apk téléchargés depuis un site font afficher des alertes de sécurité).
+# Android : vraie fenêtre d'installation de Chrome dès qu'elle est prête ; fichier APK en plus s'il a été déposé dans l'admin.
 # =====================================================================
 INSTALL_BANNER_CSS = """<style>
 .nb-inst { display: flex; position: relative; align-items: center; gap: 12px; background: linear-gradient(135deg, #0B2545, #1E6F99); color: #fff; border-radius: 18px;
@@ -28768,9 +28766,32 @@ NB_JS = r"""
       show('<ol><li>Touche le menu <b>≡</b> en bas à droite.</li><li>Choisis <b>« Ajouter page à »</b> puis <b>« Écran d\'accueil »</b>.</li><li>Confirme : NATHO apparaît sur ton écran.</li></ol>');
       return;
     }
-    if (/android/i.test(ua)) {
-      show('<ol><li>Touche le menu <b>⋮</b> en haut à droite de Chrome.</li><li>Choisis <b>« Installer l\'application »</b> ou <b>« Ajouter à l\'écran d\'accueil »</b>.</li>'
-         + '<li>Confirme : NATHO apparaît sur ton écran comme une application.</li></ol>');
+    if (/android/i.test(ua)) {                       // Chrome Android : l'installation devient possible après quelques secondes sur la page
+      var apk = el ? el.getAttribute('data-apk') : '';
+      show('<p id="nb-wait" style="margin-top:0"><b>⏳ Chrome prépare l\'installation de NATHO…</b><br><small>Reste sur cette page quelques secondes (jusqu\'à 30 secondes la première fois).</small></p>'
+         + '<button type="button" class="nb-help-open" id="nb-now" disabled style="width:100%;border:0;opacity:.45;cursor:pointer;font-size:16px">📲 Installer maintenant</button>'
+         + (apk ? '<a class="nb-help-open" id="nb-apk" href="' + apk + '" download="NATHO.apk" style="background:#1E6F99">⬇️ Télécharger l\'app (fichier APK)</a>' : '')
+         + '<p style="font-size:14px;margin-bottom:0">Ou tout de suite : menu <b>⋮</b> en haut à droite de Chrome → <b>« Installer l\'application »</b> ou <b>« Ajouter à l\'écran d\'accueil »</b>.</p>');
+      var armed = false;
+      function arm() {
+        var b = document.getElementById('nb-now'), w = document.getElementById('nb-wait');
+        if (armed || !b || !window.__nathoDeferred) return;
+        armed = true; b.disabled = false; b.style.opacity = 1;
+        if (w) w.innerHTML = '<b>✅ C\'est prêt !</b> Touche « Installer maintenant » : NATHO s\'installe sur ton téléphone.';
+        b.onclick = function () {
+          var d = window.__nathoDeferred; if (!d) return; window.__nathoDeferred = null;
+          var box = document.getElementById('install-help'); if (box) box.classList.remove('show');
+          d.prompt(); d.userChoice.then(function (r) { if (r && r.outcome === 'accepted') installed(); }).catch(function () {});
+        };
+      }
+      window.addEventListener('natho:can-install', arm); arm();
+      var ap = document.getElementById('nb-apk');
+      if (ap) ap.addEventListener('click', function () {
+        setTimeout(function () {
+          var w = document.getElementById('nb-wait');
+          if (w) w.innerHTML = '<b>⬇️ NATHO.apk se télécharge.</b><br><small>Ouvre-le depuis la notification ou le dossier <b>Téléchargements</b>, autorise l\'installation si Android le demande, puis touche <b>Installer</b>.</small>';
+        }, 400);
+      });
       return;
     }
     show('<ol><li>Dans <b>Chrome</b> ou <b>Edge</b>, clique sur l\'icône d\'installation <b>⊕</b> à droite de la barre d\'adresse (ou menu <b>⋮</b> → <b>« Installer NATHO »</b>).</li>'
@@ -28782,7 +28803,7 @@ NB_JS = r"""
 
 def install_banner():
     return f"""{INSTALL_BANNER_CSS}
-    <div class="nb-inst" id="nb-inst" role="region" aria-label="Installer l'application NATHO">
+    <div class="nb-inst" id="nb-inst" role="region" aria-label="Installer l'application NATHO" data-apk="{h(url_for('telecharger_app'), quote=True) if _apk_available() else ''}">
       <img src="/icon-192.png" alt="" width="56" height="56">
       <div class="nb-t"><b>Installe l'app NATHO</b><small>Gratuite · s'ouvre comme une vraie application, en plein écran, depuis ton écran d'accueil.</small>
         <span class="nb-stars">🇩🇪 Allemand A1 · A2</span> <small style="display:inline">· Android et iPhone</small></div>
