@@ -6636,7 +6636,7 @@ def layout(title, body, user=None):
 <audio id="natho-audio" preload="auto" playsinline></audio>
 
 <footer>
-    © NATHO — Plateforme d'apprentissage de l'allemand A1 · A2 · v5.8<br>
+    © NATHO — Plateforme d'apprentissage de l'allemand A1 · A2 · v5.9<br>
     <a href="/politique">Politique de confidentialité</a> |
     <a href="/cgu">Conditions d'utilisation</a> |
     <a href="/mentions">Mentions légales</a>
@@ -19958,12 +19958,9 @@ def _a2_dash_card(niv):
             f'<div style="min-width:220px;flex:0 1 280px" class="niv-light">{_niveau_switch_html("A1")}</div></div>')
 
 A2_TOOLS = [
-    ("📚", "Leçons A2 (nouveau)", "Le programme A2 en 24 leçons : cours audio, vocabulaire avec exemples, grammaire expliquée, dialogue et exercices corrigés. Leçons 1 à 4 disponibles.", "a2_lecons", "#00A3E8"),
-    ("📘", "Cours A2", "624 phrases du quotidien en 26 cours (travail, logement, médecin, voyages, passé, comparaisons…), avec audio.", "a2_cours", "#7B4BD6"),
-    ("📖", "Vocabulaire A2", "910 mots et expressions en 31 thèmes, avec l'article et l'audio.", "a2_vocabulaire", "#3498DB"),
-    ("🗣️", "Dialogues A2", "40 dialogues de la vie réelle à écouter et à rejouer à voix haute.", "a2_dialogues", "#16A085"),
+    ("📚", "Leçons A2", "Le programme A2 complet en 24 leçons, toutes ouvertes : plus de 700 phrases audio, plus de 1 200 mots du quotidien avec une phrase d'exemple, grammaire expliquée en français, dialogues et exercices corrigés.", "a2_lecons", "#00A3E8"),
     ("📕", "Neferti Wörterbuch (NW)", "Le dictionnaire parlant : demande « comment on dit… ? », écoute chaque mot et sa phrase d'exemple, lecture auto même écran éteint (verbes A2 inclus).", "nw_page", "#00A3E8"),
-    ("🎵", "Playlists A2", "Tous les cours, mots, dialogues et verbes A2 à écouter comme sur Spotify, même écran éteint.", "a2_playlists", "#1DB954"),
+    ("🎵", "Playlists A2", "Les phrases, les mots et les dialogues des 24 leçons (et les verbes A2) à écouter comme sur Spotify, même écran éteint.", "a2_playlists", "#1DB954"),
     ("📐", "Grammatik A2", "11 chapitres : Perfekt, Präteritum, weil/dass, Dativ, Wechselpräpositionen, Komparativ, Adjektive, Konjunktiv II… Explications en français et exercices corrigés.", "a2_grammatik", "#5B2DB0"),
     ("🧑🏾‍🦱", "Neferti A2", "Neferti te salue et parle avec toi : conversation au passé, avec correction de chaque réponse.", "a2_neferti", "#FF6FA5"),
     ("🎤", "Sprechen-Training A2", "L'oral du Goethe A2 joué en entier par Herr Natheno (examinateur), Sankara et Nefertiti, avec 3 voix. À écouter en français + allemand ou en allemand seulement ; chaque simulation est différente.", "a2_sprechen_sim", "#C0392B"),
@@ -19980,8 +19977,6 @@ def a2_hub():
     niv = _user_niveau(session["user_id"])
     cards = "".join(f"""<div class="a2-card" style="--c:{c}"><h3>{ic} {h(t)}</h3><p>{h(d)}</p>
         <a class="btn" style="background:{c};color:#fff" href="{url_for(ep)}">Ouvrir →</a></div>""" for ic, t, d, ep, c in A2_TOOLS)
-    cards += """<div class="a2-card" style="--c:#9AA5B1"><h3>📚 Cours « Menschen A2 » condensé <span class="a2-tag">Bientôt</span></h3>
-        <p>Les 24 leçons du livre, résumées avec dialogues, vocabulaire et audio. Elles arrivent dans la prochaine mise à jour.</p></div>"""
     body = f"""{A2_CSS}{rs_stories_bar()}
     <div class="a2-hero">
       <h1>Niveau A2 — Elementare Sprachverwendung 🚀</h1>
@@ -23961,6 +23956,72 @@ def _g_build():
 A2_GEN_INFO = {}
 _g_build()
 
+# =====================================================================
+# === v5.9 : IMAGES (emoji) pour les Teile de l'examen A2 qui ont des images le jour J (Hören T2 et T3, Sprechen) ===
+# =====================================================================
+A2_PICS = [
+    ("ananas", "🍍"), ("äpfel", "🍎"), ("apfel", "🍎"), ("banane", "🍌"), ("mango", "🥭"), ("kirsche", "🍒"), ("tomate", "🍅"), ("kartoffel", "🥔"),
+    ("salat", "🥗"), ("schnitzel", "🍖"), ("pommes", "🍟"), ("pizza", "🍕"), ("pilz", "🍄"), ("fisch", "🐟"), ("reis", "🍚"), ("hähnchen", "🍗"),
+    ("spaghetti", "🍝"), ("suppe", "🍲"), ("kaffee", "☕"), ("tee", "🍵"), ("wasser", "💧"), ("schokolade", "🍫"), ("brot", "🍞"), ("kuchen", "🍰"),
+    ("fahrrad", "🚲"), ("auto", "🚗"), ("straßenbahn", "🚋"), ("u-bahn", "🚇"), ("bus", "🚌"), ("zug", "🚆"), ("flieg", "✈️"), ("flug", "✈️"), ("zu fuß", "🚶"),
+    ("zu hause", "🏠"), ("handy", "📱"), ("geldbeutel", "👛"), ("jacke", "🧥"), ("schal", "🧣"), ("t-shirt", "👕"), ("uhr", "⌚"), ("kopfhörer", "🎧"),
+    ("fotokalender", "📆"), ("kalender", "📆"), ("buch", "📖"), ("kinokarte", "🎟️"), ("parfüm", "🧴"), ("blumen", "💐"), ("spiel", "🎲"), ("tasse", "☕"),
+    ("drucker", "🖨️"), ("techniker", "🧑‍🔧"), ("regnet", "🌧️"), ("bewölkt", "☁️"), ("sonne", "☀️"), ("schnee", "❄️"), ("meer", "🏖️"), ("berge", "⛰️"),
+    ("österreich", "🇦🇹"), ("schweiz", "🇨🇭"), ("café", "☕"), ("sport", "🏃"), ("arbeit", "💼"), ("büro", "🏢"), ("altstadt", "🏰"), ("stadtrand", "🏘️"),
+    ("zentrum", "🏙️"), ("zimmer", "🛏️"), ("küche", "🍳"), ("bad", "🛁"), ("balkon", "🌿"), ("flur", "🚪"), ("wohnzimmer", "🛋️"), ("schlafzimmer", "🛏️"),
+    ("kinderzimmer", "🧸"), ("arbeitszimmer", "💻"), ("laut", "🔊"), ("klein", "🤏"), ("teuer", "💶"), ("euro", "💶"), ("tisch", "🪑"),
+    ("verschlafen", "😴"), ("unfall", "💥"), ("verpasst", "⏰"), ("essen gehen", "🍽️"), ("zahnarzt", "🦷"), ("deutschkurs", "📚"), ("umzug", "📦"),
+    ("schwimm", "🏊"), ("kino", "🎬"), ("einkauf", "🛒"), ("bank", "🏦"), ("werkstatt", "🔧"), ("bäckerei", "🥨"), ("hotel", "🏨"), ("schule", "🏫"),
+    ("supermarkt", "🛒"), ("krankenhaus", "🏥"), ("theater", "🎭"), ("lesen", "📖"), ("ausruhen", "😌"), ("markt", "🧺"), ("ausflug", "🥾"), ("putzen", "🧹"),
+    ("party", "🎉"), ("oma", "👵"), ("bewerbung", "📝"), ("fußball", "⚽"), ("geburtstag", "🎂"), ("wohnort", "📍"), ("beruf", "👷"), ("hobby", "🎨"),
+    ("sprache", "🗣️"), ("familie", "👨‍👩‍👧"), ("lieblingsessen", "🍲"), ("wochenende", "🗓️"), ("urlaub", "🏝️"), ("musik", "🎵"), ("wohnung", "🏠"),
+    ("arbeitsweg", "🚏"), ("frühstück", "🥐"), ("fernsehen", "📺"), ("freunde", "👫"), ("kochen", "👩‍🍳"), ("lernen", "✏️"), ("wetter", "🌤️"), ("zukunft", "🔮"),
+    ("grau", "⬜"), ("grün", "🟩"), ("schwarz", "⬛"), ("weiß", "⬜"), ("blau", "🟦"), ("rot", "🟥"),
+]
+_A2_DAYS = {"montag": "Mo", "dienstag": "Di", "mittwoch": "Mi", "donnerstag": "Do", "freitag": "Fr", "samstag": "Sa", "sonntag": "So"}
+_A2_CLOCK = "🕛🕐🕑🕒🕓🕔🕕🕖🕗🕘🕙🕚"
+
+def a2_pic(text, maxn=3):
+    """Petite image (emoji) qui représente une réponse, comme les dessins de l'examen."""
+    low = str(text or "").lower()
+    found = []
+    for k, e in A2_PICS:
+        i = low.find(k)
+        if i >= 0 and e not in [x[1] for x in found]:
+            # un mot plus long déjà trouvé au même endroit l'emporte (« schlafzimmer » plutôt que « zimmer »)
+            if any(j <= i < j + len(kk) for j, _e, kk in [(f[0], f[1], f[2]) for f in found]):
+                continue
+            found.append((i, e, k))
+    m = re.search(r"\bum (\d{1,2}) uhr", low)
+    if m:
+        found = [f for f in found if f[2] != "uhr"]
+        found.append((m.start(), _A2_CLOCK[int(m.group(1)) % 12], "uhr"))
+    pics = "".join(e for _i, e, _k in sorted(found)[:maxn])
+    day = next((v for k, v in _A2_DAYS.items() if k in low), "")
+    if day:
+        pics = "📅" + pics
+    if re.fullmatch(r"\s*\d+\s*", low):
+        pics = pics or "🔢"
+    return pics or "🖼️"
+
+A2_PIC_CSS = """<style>
+.a2-pics { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; margin: 10px 0; padding: 0; list-style: none; }
+.a2-pics li { background: var(--input-bg); border-radius: 14px; padding: 8px; text-align: center; font-size: 13px; }
+.a2-pics .pic { display: block; font-size: 34px; line-height: 1.2; }
+.a2-pics b { display: inline-block; background: #2F8CBB; color: #fff; border-radius: 50%; width: 22px; height: 22px; line-height: 22px; margin-right: 3px; }
+.a2-abc { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.a2-abc label { display: flex; flex-direction: column; align-items: center; gap: 4px; background: var(--input-bg); border: 2px solid transparent; border-radius: 14px;
+  padding: 10px 6px; cursor: pointer; text-align: center; font-size: 13px; }
+.a2-abc label:has(input:checked) { border-color: #2F8CBB; background: rgba(47,140,187,.12); }
+.a2-abc .pic { font-size: 34px; line-height: 1.2; }
+.a2-card-pic { font-size: 26px; margin-right: 6px; vertical-align: middle; }
+</style>"""
+
+def _a2_abc_pic(name, opts):
+    return '<div class="a2-abc">' + "".join(
+        f'<label><input type="radio" name="{name}" value="{l}" required><span class="pic">{a2_pic(o)}</span><span><b>{l})</b> {h(o)}</span></label>'
+        for l, o in zip("abc", opts)) + "</div>"
+
 # ---- v5.6 : GOETHE-ZERTIFIKAT A2 — pages d'examen (même moteur que l'A1 : chrono, « Andere Prüfung », note sur 100) ----
 GX_LIMITS.update({"a2horen": 30, "a2lesen": 30, "a2schreiben": 30, "a2sprechen": 15})
 _GX_SKEY.update({"a2horen": "gx_a2horen", "a2lesen": "gx_a2lesen", "a2schreiben": "gx_a2schreiben", "a2sprechen": "gx_a2sprechen"})
@@ -24108,21 +24169,21 @@ def a2_horen():
     html1 = "".join(f'<div class="gx-q"><h4>{k + 1}. {h(A2_H1[i][0])}</h4>{_a2_play(1, i, "Text hören (2×)")}{_gx_abc(f"a1_{k}", A2_H1[i][2])}</div>'
                     for k, i in enumerate(st["t1"]))
     d2 = A2_H2[st["t2"]]
-    opts2 = "".join(f"<li><b>{'abcdefgh'[j]})</b> {h(o)}</li>" for j, o in enumerate(d2[3]))
+    opts2 = "".join(f"<li><span class='pic'>{a2_pic(o)}</span><b>{'abcdefgh'[j]}</b> {h(o)}</li>" for j, o in enumerate(d2[3]))
     rows2 = "".join(f'<div class="gx-q" style="display:flex;gap:12px;align-items:center;flex-wrap:wrap"><h4 style="margin:0;min-width:150px">{k + 6}. {h(it)}</h4>{_a2_select(f"a2_{k}", len(d2[3]))}</div>'
                     for k, it in enumerate(d2[2]))
-    html3 = "".join(f'<div class="gx-q"><h4>{k + 11}. {h(A2_H3[i][0])}</h4>{_a2_play(3, i, "Gespräch hören (2×)")}{_gx_abc(f"a3_{k}", A2_H3[i][2])}</div>'
+    html3 = "".join(f'<div class="gx-q"><h4>{k + 11}. {h(A2_H3[i][0])}</h4>{_a2_play(3, i, "Gespräch hören (2×)")}{_a2_abc_pic(f"a3_{k}", A2_H3[i][2])}</div>'
                     for k, i in enumerate(st["t3"]))
     d4 = A2_H4[st["t4"]]
     rows4 = "".join(f'<div class="gx-q"><h4>{k + 16}. {h(s)}</h4>{_gx_radio(f"a4_{k}", [("j", "Ja"), ("n", "Nein")])}</div>' for k, s in enumerate(d4[2]))
-    body = f"""{GX_CSS}{HOER_CSS}{A2_CSS}
+    body = f"""{GX_CSS}{HOER_CSS}{A2_CSS}{A2_PIC_CSS}
     {_gx_head("Goethe A2 — Hören", "Modul Hören · 4 Teile · 20 Aufgaben · 30 Minuten. Lesen Sie zuerst die Aufgaben, dann hören Sie den Text.")}
     {_gx_switch("a2horen", "/a2/pruefung/horen")}
     <form method="post" id="gx-form">
       {_gx_teil(1, "Kurze Texte", "Sie hören fünf kurze Texte. Sie hören jeden Text zweimal. Kreuzen Sie an: a, b oder c.")}
       {html1}
       {_gx_teil(2, "Gespräch", "Sie hören ein Gespräch. Sie hören den Text einmal. Wählen Sie für die Aufgaben 6–10 einen passenden Buchstaben.")}
-      <div class="gx-q"><h4>{h(d2[0])}</h4>{_a2_play(2, st["t2"], "Gespräch hören (1×)")}<ul style="columns:2;margin:8px 0">{opts2}</ul></div>
+      <div class="gx-q"><h4>{h(d2[0])}</h4>{_a2_play(2, st["t2"], "Gespräch hören (1×)")}<ul class="a2-pics">{opts2}</ul></div>
       {rows2}
       {_gx_teil(3, "Kurze Gespräche", "Sie hören fünf kurze Gespräche. Sie hören jeden Text zweimal. Kreuzen Sie an: a, b oder c.")}
       {html3}
@@ -24352,25 +24413,25 @@ def a2_sprechen():
     cards = ""
     for k, ci in enumerate(st["t1"]):
         word = A2_P1[ci][0]
-        cards += (f'<div class="gx-q"><h4>Karte {k + 1}: <span style="background:#FDEBD0;color:#5A3A10;padding:3px 10px;border-radius:8px">{h(word)}</span></h4>'
+        cards += (f'<div class="gx-q"><h4>Karte {k + 1}: <span style="background:#FDEBD0;color:#5A3A10;padding:3px 10px;border-radius:8px"><span class="a2-card-pic">{a2_pic(word, 1)}</span>{h(word)}</span></h4>'
                   f'<label for="q_{k}">Ihre Frage an den Partner:</label><div style="display:flex;gap:8px;align-items:center"><input type="text" id="q_{k}" name="q_{k}" maxlength="300" autocomplete="off" style="flex:1;margin:0">{mic(f"q_{k}")}</div>'
                   f'<label for="r_{k}">Ihre Antwort auf dieselbe Frage:</label><div style="display:flex;gap:8px;align-items:center"><input type="text" id="r_{k}" name="r_{k}" maxlength="400" autocomplete="off" style="flex:1;margin:0">{mic(f"r_{k}")}</div></div>')
     tp = A2_P2[st["t2"]]
     pl = A2_P3[st["t3"]]
     slots = _gx_radio("slot", [(str(j), s) for j, s in enumerate(pl[3])])
-    body = f"""{GX_CSS}{A2_CSS}
+    body = f"""{GX_CSS}{A2_CSS}{A2_PIC_CSS}
     {_gx_head("Goethe A2 — Sprechen", "Modul Sprechen · 3 Teile · 15 Minuten. Klicken Sie auf 🎤 und sprechen Sie, klicken Sie noch einmal zum Stoppen. Sie können auch schreiben.")}
     {_gx_switch("a2sprechen", "/a2/pruefung/sprechen")}
     <form method="post" id="gx-form" class="gx-form">
       {_gx_teil(1, "Fragen zur Person", "Sie bekommen vier Karten. Stellen Sie mit jedem Wort eine Frage und beantworten Sie die Frage auch selbst. Beispiel: Wohnort → Wo wohnst du? — Ich wohne in Yaoundé.")}
       {cards}
       {_gx_teil(2, "Über sich erzählen", "Erzählen Sie etwas über sich. Sprechen Sie zu allen vier Punkten (mindestens 35 Wörter).")}
-      <div class="gx-q"><h4>{h(tp[0])}</h4><ul style="columns:2">{''.join(f"<li>{h(x)}</li>" for x in tp[1])}</ul>
+      <div class="gx-q"><h4>{a2_pic(tp[0], 1)} {h(tp[0])}</h4><ul class="a2-pics">{''.join(f"<li><span class='pic'>❓</span>{h(x)}</li>" for x in tp[1])}</ul>
         <div style="display:flex;gap:8px;align-items:flex-start"><textarea id="mono" name="mono" rows="6" style="flex:1" spellcheck="false"></textarea>{mic("mono")}</div></div>
       {_gx_teil(3, "Gemeinsam etwas planen", "Sie möchten etwas mit Ihrem Partner machen. Finden Sie eine Zeit, wenn Sie beide frei sind, und machen Sie einen Vorschlag.")}
       <div class="gx-q"><h4>{h(pl[0])}</h4>
-        <div class="gx-ads"><div class="gx-text" style="margin:0"><b>Ihr Kalender</b><br>{'<br>'.join(h(x) for x in pl[1])}</div>
-        <div class="gx-text" style="margin:0"><b>Kalender Ihres Partners</b><br>{'<br>'.join(h(x) for x in pl[2])}</div></div>
+        <div class="gx-ads"><div class="gx-text" style="margin:0"><b>📒 Ihr Kalender</b><br>{'<br>'.join(a2_pic(x, 1) + ' ' + h(x) for x in pl[1])}</div>
+        <div class="gx-text" style="margin:0"><b>📗 Kalender Ihres Partners</b><br>{'<br>'.join(a2_pic(x, 1) + ' ' + h(x) for x in pl[2])}</div></div>
         <p style="margin:10px 0 4px"><b>Wann haben Sie beide eine Stunde Zeit?</b></p>{slots}
         <label for="prop">Ihr Vorschlag an den Partner (1–2 Sätze):</label>
         <div style="display:flex;gap:8px;align-items:flex-start"><textarea id="prop" name="prop" rows="3" style="flex:1" spellcheck="false" placeholder="Hast du um … Zeit? Wollen wir …"></textarea>{mic("prop")}</div></div>
@@ -25357,11 +25418,6 @@ PA_REDEMITTEL = [
 
 # Sources officielles affichées sur la page
 PA_SOURCES = [
- ("Ausbildungsplatzsuche — Agence fédérale pour l'emploi", "https://www.arbeitsagentur.de/ausbildungsplatzsuche"),
- ("JOBSUCHE (offres d'Ausbildung) — Agence fédérale pour l'emploi", "https://www.arbeitsagentur.de/jobsuche/"),
- ("IHK-Lehrstellenbörse (industrie et commerce)", "https://www.ihk-lehrstellenboerse.de"),
- ("Lehrstellen-Radar (chambres des métiers, artisanat)", "https://www.lehrstellen-radar.de"),
- ("Make it in Germany — offres et guide officiels", "https://www.make-it-in-germany.com/en/working-in-germany/job-listings"),
  ("BERUFENET — fiches métiers officielles", "https://www.arbeitsagentur.de/berufenet"),
  ("BIBB — liste officielle des 324 métiers reconnus", "https://www.bibb.de/verzeichnis-ausbildungsberufe"),
  ("Make it in Germany — visa pour une formation professionnelle", "https://www.make-it-in-germany.com/de/visum-aufenthalt/arten/berufsausbildung"),
@@ -25497,12 +25553,11 @@ def _pa_links(beruf, region=""):
     from urllib.parse import quote
     t = _pa_term(beruf)
     wo = f"&wo={quote(region)}" if region else ""
-    base = "https://www.arbeitsagentur.de/jobsuche/suche?angebotsart=4"
-    return [("🔎 Offres d'Ausbildung (Agence fédérale)", f"{base}&was={quote(t)}{wo}", "Toutes les places publiées pour ce métier, en direct."),
-            ("🌍 Offres ouvertes à l'international", f"{base}&was={quote(t + ' Ausland')}{wo}", "Annonces qui mentionnent l'étranger (Ausland)."),
-            ("🛂 Offres qui parlent de visa", f"{base}&was={quote(t + ' Visum')}{wo}", "Entreprises habituées aux candidats étrangers."),
-            ("🏭 IHK-Lehrstellenbörse", "https://www.ihk-lehrstellenboerse.de", "Places des entreprises de l'industrie et du commerce."),
-            ("🔨 Lehrstellen-Radar (artisanat)", "https://www.lehrstellen-radar.de", "Places des entreprises artisanales (chambres des métiers)."),
+    # v5.9 : les liens vers les sites d'annonces sont cachés ; l'élève passe par NATHO pour postuler
+    _ = wo
+    return [("🔔 Mes alertes Ausbildung NATHO", "/projet-allemagne#annonces", "Les vraies places publiées pour ce métier arrivent dans ta cloche 🔔, avec leur date."),
+            ("📩 Postuler avec NATHO", wa_link(f"Bonjour NATHO 👋 Je cherche une Ausbildung « {t} »{(' en ' + region) if region else ''}. Pouvez-vous m'aider à postuler ?"),
+             "Écris-nous sur WhatsApp : on t'aide à trouver la place et à préparer ta candidature."),
             ("📘 Fiche métier officielle (BERUFENET)", "https://www.arbeitsagentur.de/berufenet", f"Cherche « {t} » : contenu, durée, salaire de formation.")]
 
 def _pa_eur(v):
@@ -25824,10 +25879,10 @@ def projet_allemagne():
         if dom != last:
             rows += f'<h3 style="margin:16px 0 4px" class="pa-dom">{h(dom)}</h3>'
             last = dom
-        jl = f"https://www.arbeitsagentur.de/jobsuche/suche?angebotsart=4&was={urllib.parse.quote_plus(_pa_term(b))}"
+        jl = wa_link(f"Bonjour NATHO 👋 Je m'intéresse à l'Ausbildung « {b} » ({fr}). Pouvez-vous m'aider à trouver une place et à postuler ?")
         rows += (f'<div class="pa-beruf" data-q="{h((b + " " + fr + " " + dom).lower(), quote=True)}"><div><b>{h(b)}</b><span>{h(fr)} · {h(dur)} ans · {h(ch)}</span>'
                  f'<span style="color:#1E8449;font-weight:600">💶 {h(_pa_pay_short(b))}</span></div>'
-                 f'<div class="acts"><a class="btn ghost" href="{h(jl, quote=True)}" target="_blank" rel="noopener noreferrer">Offres ↗</a></div></div>')
+                 f'<div class="acts"><a class="btn ghost" href="{h(jl, quote=True)}" target="_blank" rel="noopener noreferrer">📩 Postuler avec NATHO</a></div></div>')
     # 4. checklist
     check_html, n_tot = "", 0
     for grp, items in PA_CHECK:
@@ -25873,7 +25928,7 @@ def projet_allemagne():
         <div><label for="pa_aberuf">Métier</label><input id="pa_aberuf" name="beruf" maxlength="120" value="{h(_pa_term(beruf) if beruf else '', quote=True)}"></div>
         <div><label for="pa_ort">Ville</label><input id="pa_ort" name="ort" maxlength="80"></div>
         <div><label for="pa_frist">Date limite</label><input id="pa_frist" type="date" name="frist"></div>
-        <div><label for="pa_link">Lien de l'offre (site officiel)</label><input id="pa_link" name="link" maxlength="400" placeholder="https://www.arbeitsagentur.de/jobsuche/jobdetail/…"></div>
+        <div><label for="pa_link">Lien de l'offre (facultatif)</label><input id="pa_link" name="link" maxlength="400" placeholder="https://…"></div>
         <div><label for="pa_notes">Notes</label><input id="pa_notes" name="notes" maxlength="300" placeholder="B1 exigé, candidature en ligne uniquement…"></div>
       </div><button class="btn ok" type="submit" style="margin-top:10px">Ajouter</button></form></details>"""
     # 7. boîte à outils B1/B2
@@ -26084,10 +26139,9 @@ def pa_pflege():
     from urllib.parse import quote
     base = "https://www.arbeitsagentur.de/jobsuche/suche?angebotsart=4"
     wo = f"&wo={quote(region)}" if region else ""
-    searches = [("🔎 Toutes les places Pflegefachfrau / Pflegefachmann", f"{base}&was={quote('Pflegefachmann')}{wo}"),
-                ("👵 Places en maison de retraite (Altenpflege)", f"{base}&was={quote('Pflegefachfrau Altenpflege')}{wo}"),
-                ("🏠 Places « Seniorenzentrum / Pflegeheim »", f"{base}&was={quote('Pflegefachfrau Pflegeheim')}{wo}"),
-                ("🌍 Annonces ouvertes à l'étranger", f"{base}&was={quote('Pflegefachfrau Ausland')}{wo}")]
+    _ = (base, wo)   # v5.9 : liens des sites d'annonces cachés ; l'élève passe par NATHO
+    searches = [("🔔 Mes alertes Ausbildung (places en soins infirmiers)", "/projet-allemagne#annonces"),
+                ("📩 Postuler avec NATHO (WhatsApp)", wa_link("Bonjour NATHO 👋 Je cherche une Ausbildung Pflegefachfrau / Pflegefachmann. Pouvez-vous m'aider à postuler ?"))]
     srch = "".join(f'<a class="btn ghost" style="display:block;margin:6px 0;text-align:left" href="{h(u, quote=True)}" target="_blank" rel="noopener noreferrer">{t} ↗</a>' for t, u in searches)
     pay = PA_PAY.get(PFL_BERUF, [])
     pay_rows = "".join(f"<tr><td>{i + 1}{'re' if i == 0 else 'e'} année</td><td><b>{_pa_eur(v)}</b> brut / mois</td></tr>" for i, v in enumerate(pay[0][1])) if pay else ""
@@ -29623,9 +29677,7 @@ _SV_LOCK = threading.Lock()
 
 SV_SECTIONS = [
     # (clé, libellé, niveau, préfixes d'adresse) — l'ordre compte : le plus précis d'abord
-    ("a2_cours", "Cours A2", "A2", ("/a2/cours",)),
-    ("a2_vocab", "Vocabulaire et verbes A2", "A2", ("/a2/vocabulaire", "/a2/verbes")),
-    ("a2_dial", "Dialogues A2", "A2", ("/a2/dialogues",)),
+    ("a2_vocab", "Verbes A2", "A2", ("/a2/verbes",)),
     ("a2_play", "Playlists A2", "A2", ("/a2/playlists",)),
     ("a2_gram", "Grammatik A2", "A2", ("/a2/grammatik",)),
     ("a2_nef", "Neferti A2 (+ entretien)", "A2", ("/a2/neferti",)),
@@ -29634,11 +29686,11 @@ SV_SECTIONS = [
     ("a2_schr", "Schreiben-Trainer A2", "A2", ("/a2/schreiben",)),
     ("a2_exam", "Examen blanc Goethe A2", "A2", ("/a2/pruefung",)),
     ("a2_prog", "Progrès A2", "A2", ("/a2/progres",)),
+    ("a2lec", "Leçons A2", "A2", ("/a2/lecon",)),
     ("a2_home", "Accueil A2", "A2", ("/a2",)),
     ("ausb", "Ausbildung (métiers, CV, lettre)", "Commun", ("/ausbildung",)),
     ("projet", "Mon projet Allemagne", "Commun", ("/projet-allemagne",)),
     ("nw", "Neferti Wörterbuch (NW)", "Commun", ("/nw",)),
-    ("a2lec", "Leçons A2", "A2", ("/a2/lecon",)),
     ("nef", "Neferti A1", "A1", ("/neferti",)),
     ("quiz", "Quiz A1", "A1", ("/quiz",)),
     ("goethe", "Examen blanc Goethe A1", "A1", ("/goethe",)),
@@ -30468,10 +30520,8 @@ def natho_info():
       </div>"""))
     sections.append(("a2", "📘 Le niveau A2 : aller plus loin", f"""
       <div class="ni-grid">
-        {_ni_f("📘 Cours A2", f"{sp(c['a2cours'])} phrases dans {len(A2_COURS) if 'A2_COURS' in globals() else 26} catégories du quotidien et du travail, avec l'audio.")}
-        {_ni_f("📖 Vocabulaire A2", f"{sp(c['a2vocab'])} mots en {len(A2_VOCAB) if 'A2_VOCAB' in globals() else 31} thèmes.")}
+        {_ni_f("📚 Leçons A2", f"24 leçons : {sp(c['a2cours'])} phrases audio et {sp(c['a2vocab'])} mots du quotidien, avec grammaire, dialogues et exercices.")}
         {_ni_f("🔤 Verbes A2", f"{c['a2verbs']} nouveaux verbes avec le Perfekt et des exemples.")}
-        {_ni_f("🗣️ Dialogues A2", f"{c['a2dial']} dialogues réalistes : médecin, travail, logement, administration…")}
         {_ni_f("📐 Grammatik A2", f"{c['a2gram']} chapitres expliqués en français, avec des exercices corrigés.")}
         {_ni_f("✍️ Schreiben-Trainer", "Écris tes e-mails et messages comme à l'examen : NATHO vérifie les points de la consigne, la longueur et les fautes fréquentes.")}
         {_ni_f("🎤 Sprechen-Training A2", "L'oral du Goethe A2 joué avec un examinateur et deux candidats, en français + allemand ou en allemand seulement.")}
@@ -31228,11 +31278,19 @@ def aus_fetch_once(conn=None, force=False):
                 c.execute("UPDATE aus_offers SET details=1 WHERE refnr=?", (ref,))
                 c.commit()
             time.sleep(0.3)
+        # v5.9 : 2e source publique (Arbeitnow, sans clé) : offres « Ausbildung » en Allemagne — utile si l'Agence ne renvoie rien au serveur
+        try:
+            an_new, an_n = aus_fetch_arbeitnow(c, berufe, now, old_cut)
+            new += an_new
+            _AUS["arbeitnow"] = an_n
+        except Exception as e:
+            _AUS["arbeitnow"] = "erreur : " + _aus_err(e)
         # nettoyage : publiée il y a plus de ~8 mois, ou plus vue en ligne depuis 3 jours (place pourvue / annonce retirée).
         # Si l'Agence n'a pas répondu à cette passe, on ne retire rien (pour ne pas vider la cloche à cause d'une panne).
         c.execute("DELETE FROM aus_offers WHERE published != '' AND published < ?", (old_cut,))
         if not errors:
-            c.execute("DELETE FROM aus_offers WHERE MAX(last_seen, first_seen) < ?", (now - 3 * 86400,))
+            c.execute("DELETE FROM aus_offers WHERE MAX(last_seen, first_seen) < ? AND refnr NOT LIKE 'NATHO-%' AND refnr NOT LIKE 'AN-%'", (now - 3 * 86400,))
+        c.execute("DELETE FROM aus_offers WHERE refnr LIKE 'AN-%' AND last_seen < ?", (now - 4 * 86400,))
         c.commit()
         _aus_notify(c, now, [b for _r, b, _p in new])
         n24 = c.execute("SELECT COUNT(*) FROM aus_offers").fetchone()[0]
@@ -31240,6 +31298,7 @@ def aus_fetch_once(conn=None, force=False):
                   f"annonce{'s' if len(new) > 1 else ''}, {n24} affichée{'s' if n24 > 1 else ''}" + (f" (dont {older} plus ancienne{'s' if older > 1 else ''} que 30 jours, ajoutée{'s' if older > 1 else ''} car peu d'annonces récentes)" if older else ""))
         if errors:
             status += f" · {errors} erreur(s) : {_AUS['status']}"
+        status += f" · Arbeitnow : {_AUS.get('arbeitnow', '—')}"
         if berufe and errors == len(berufe):
             status = "❌ L'Agence n'a répondu pour AUCUNE formation (clique « Tester la connexion à l'Agence ») · " + status
         c.execute("INSERT INTO app_meta(k, v) VALUES('aus_status', ?) ON CONFLICT(k) DO UPDATE SET v=excluded.v", (status,))
@@ -31483,7 +31542,7 @@ def aus_ticker():
     empty = '<p class="sub" style="margin:0">Les annonces arrivent : la recherche se fait toutes les heures. Reviens dans un moment.</p>'
     return f"""{AUS_CSS}<div class="aus-zone" id="aus-zone">
       <h2>🆕 Places d'Ausbildung publiées en Allemagne</h2>
-      <p class="sub">Vraies annonces publiées par des établissements allemands sur le site de l'Agence fédérale pour l'emploi, avec leur date exacte : d'abord les 30 derniers jours ; s'il y en a peu, des annonces plus anciennes (jusqu'à 8 mois) encore en ligne.{" Tes formations d'abord." if "user_id" in session else ""}</p>
+      <p class="sub">Vraies annonces publiées par des établissements allemands, avec leur date exacte : d'abord les 30 derniers jours ; s'il y en a peu, des annonces plus anciennes (moins d'un an) encore en ligne. Pour postuler, passe par NATHO.{" Tes formations d'abord." if "user_id" in session else ""}</p>
       <div class="aus-track" id="aus-track">{cards or empty}</div></div>
       <script>window.NATHO_AUS_PUBLIC = {_json_for_script([_aus_public(r) for r in rows])};
       (function(){{                                 /* les annonces défilent toutes seules (pause quand l'élève touche) */
@@ -31640,7 +31699,7 @@ AUS_JS = r"""
     });
   }
   function panel() {
-    var o = overlay('<h3>🔔 Ausbildungen pour toi</h3><p style="margin:0 0 6px;color:var(--muted);font-size:14px">Vraies annonces, les plus récentes en premier, avec leur date exacte de publication et de mise à jour. S\'il y en a peu sur 30 jours, des annonces plus anciennes (jusqu\'à 8 mois) encore en ligne sont ajoutées : leur date te le dit.</p>' +
+    var o = overlay('<h3>🔔 Ausbildungen pour toi</h3><p style="margin:0 0 6px;color:var(--muted);font-size:14px">Vraies annonces, les plus récentes en premier, avec leur date exacte de publication et de mise à jour. S\'il y en a peu sur 30 jours, des annonces plus anciennes (moins d\'un an) encore en ligne sont ajoutées : leur date te le dit. Pour postuler, touche « 📩 Postuler avec NATHO ».</p>' +
       '<div class="aus-pbody"><p class="aus-item" style="cursor:default">⏳ Chargement des annonces…</p></div>');
     if (DATA.loaded) fill(o);                        // affichage immédiat avec ce qu'on a déjà
     badge(0);
@@ -31690,8 +31749,6 @@ def aus_admin_card():
     db = get_db()
     _aus_tables(db)
     st = (db.execute("SELECT v FROM app_meta WHERE k='aus_status'").fetchone() or ["pas encore de recherche"])[0]
-    chosen = [r[0] for r in db.execute("SELECT beruf, COUNT(*) n FROM aus_prefs WHERE beruf != ? GROUP BY beruf ORDER BY n DESC", (AUS_ALL,)).fetchall()]
-    jobs = [[b, _pa_term(b)] for b in list(dict.fromkeys([x for x in chosen if x in aus_berufe()] + aus_popular()))[:14]]
     n24 = db.execute("SELECT COUNT(*) FROM aus_offers WHERE first_seen >= ?", (time.time() - AUS_SHOW_S,)).fetchone()[0]
     ntot = db.execute("SELECT COUNT(*) FROM aus_offers").fetchone()[0]
     nusers = db.execute("SELECT COUNT(DISTINCT user_id) FROM aus_prefs").fetchone()[0]
@@ -31702,14 +31759,15 @@ def aus_admin_card():
         "SELECT beruf, COUNT(*) n FROM aus_offers GROUP BY beruf ORDER BY n DESC LIMIT 12").fetchall())
     return f"""<div class="card" style="border-left:5px solid #FFD400">
       <h2 style="margin-top:0">🔔 Alertes Ausbildung</h2>
-      <p style="margin:0 0 6px"><b>{ntot}</b> annonces affichées (30 jours, ou jusqu'à 8 mois quand il y en a peu ; dont <b>{n24}</b> arrivées ces dernières 24 h) · <b>{nusers}</b> élèves avec des alertes · les plus suivies : {h(tops)}</p>
+      <p style="margin:0 0 6px"><b>{ntot}</b> annonces affichées (30 jours, ou jusqu'à 1 an quand il y en a peu ; dont <b>{n24}</b> arrivées ces dernières 24 h) · <b>{nusers}</b> élèves avec des alertes · les plus suivies : {h(tops)}</p>
       <p style="color:var(--muted);font-size:13px;margin:0 0 8px">Dernière recherche : {h(st)}. Recherche automatique toutes les heures sur l'interface publique de la Jobsuche de l'Agence fédérale pour l'emploi.</p>
       <p style="font-size:13px;margin:0 0 8px">Par formation : {h(per) or "aucune annonce enregistrée"}<br>Notifications téléphone : {"✅ configurées" if _push_ok() else "❌ non configurées (clés VAPID absentes) : la cloche marche, mais aucune notification n'est envoyée"}</p>
       <div style="display:flex;gap:8px;flex-wrap:wrap"><form method="post" action="{url_for('aus_admin_run')}" style="margin:0"><button class="btn ghost" type="submit">🔄 Lancer une recherche maintenant</button></form>
       <form method="post" action="{url_for('aus_admin_test')}" style="margin:0"><button class="btn" type="submit">🩺 Tester la connexion à l'Agence</button></form>
-      <button type="button" class="btn ghost" id="aus-planb" data-jobs="{h(json.dumps(jobs, ensure_ascii=False), quote=True)}">📱 Plan B : chercher depuis mon téléphone</button></div>
-      <p id="aus-planb-msg" style="font-size:13px;margin:8px 0 0"></p>
-      <script>{AUS_PLANB_JS}</script></div>"""
+      </div>
+      <p style="font-size:13px;margin:8px 0 0;color:var(--muted)">Sources : Agence fédérale pour l'emploi (Jobsuche) + Arbeitnow (offres « Ausbildung ») + tes annonces ajoutées à la main.
+      Les élèves ne voient jamais le lien du site d'origine : ils postulent en passant par NATHO (WhatsApp).</p>
+      {aus_admin_add_form()}</div>"""
 
 AUS_PLANB_JS = r"""
 (function () {
@@ -31781,12 +31839,21 @@ def aus_admin_test():
         d = _aus_search(f"angebotsart=4&was={quote('Pflegefachmann')}&size=5&page=1&pav=false", timeout=15)
         items = _aus_parse_list(d)
         tot = d.get("maxErgebnisse", len(items)) if isinstance(d, dict) else len(items)
+        raw = (f"réponse : clés {list(d)[:6]}, maxErgebnisse = {d.get('maxErgebnisse', '?')}") if isinstance(d, dict) else f"réponse de type {type(d).__name__}"
+        try:
+            d2 = _aus_search("was=" + quote("Pflege") + "&size=5&page=1", timeout=15)
+            raw += f" · sans filtre Ausbildung : {d2.get('maxErgebnisse', '?') if isinstance(d2, dict) else '?'} offres"
+        except Exception as e2:
+            raw += " · sans filtre : " + _aus_err(e2)
         if items:
             ex = items[0]
             flash(f"✅ L'Agence répond ({_AUS.get('ep')}) : {tot} annonces d'Ausbildung en soins infirmiers en ligne. Exemple : « {ex['titel'][:70]} », "
                   f"publiée le {_aus_de_date(ex['published']) or 'date non précisée'}. Si la cloche reste vide, clique « Lancer une recherche maintenant ».", "success")
         else:
-            flash("⚠️ L'Agence répond, mais elle renvoie 0 annonce pour « Pflegefachmann ». Réessaie dans quelques minutes.", "warning")
+            flash("⚠️ L'Agence répond, mais elle renvoie 0 annonce pour « Pflegefachmann » (il y en a normalement des centaines). "
+                  f"{raw}. Cela veut presque toujours dire que l'Agence filtre les serveurs situés hors d'Europe : dans Railway, mets le service "
+                  "dans la région EU West (Amsterdam), redéploie, puis refais ce test. En attendant, NATHO utilise la 2e source (Arbeitnow) "
+                  "et tu peux ajouter des annonces à la main ci-dessous.", "warning")
     except Exception as e:
         err = _aus_err(e)
         why = ("L'Agence refuse les requêtes venant de ce serveur. Dans Railway, place le service dans une région Europe "
@@ -31845,21 +31912,21 @@ def aus_pa_section():
     items = []
     for r in rows:
         p = _aus_public(r)
-        notes = f"Réf. {r['refnr']}" + (f" · niveau {p['niveau']}" if p["niveau"] else "") + (f" · publiée le {p['publie']}" if p["publie"] else "")
+        notes = (f"niveau {p['niveau']} · " if p["niveau"] else "") + (f"publiée le {p['publie']}" if p["publie"] else "")
+        wa_msg = (f"Bonjour NATHO 👋 Je veux postuler à cette Ausbildung vue dans mes alertes : « {p['titel']} » chez {p['employeur']} à {p['ville'] or 'Allemagne'} "
+                  f"(publiée le {p['publie']}, code NATHO {p['id'][:8]}). Pouvez-vous m'aider ?")
         items.append(f"""<div class="aus-pa-it">
           <div><span class="aus-tag{'' if p['nouveau'] else ' old'}">{h('NOUVEAU · ' + p['ago'] if p['nouveau'] else p['badge'] + ' · ' + p['ago'])}</span></div>
           <b>{p['icone']} {h(p['fr'] or p['titel'])}</b>
           <div class="aus-pa-m">{h(p['titel'])}<br>🏢 {h(p['employeur'])} · 📍 {h(p['ville'] or p['region'] or 'Allemagne')}{(' (' + h(p['region']) + ')') if p['region'] and p['ville'] else ''}<br>
             📅 Publiée le <b>{h(p['publie'])}</b>{(' · 🔄 mise à jour le <b>' + h(p['maj']) + '</b>') if p['maj'] else ''}{(' · 🚀 début ' + h(p['debut'])) if p['debut'] else ''}
-            {(' · 🗣️ niveau ' + h(p['niveau'])) if p['niveau'] else ''}{(' · 👥 ' + str(int(p['places'])) + ' place(s)') if p['places'] else ''}<br>
-            🔢 Numéro de référence : <code class="aus-ref">{h(r['refnr'])}</code></div>
+            {(' · 🗣️ niveau ' + h(p['niveau'])) if p['niveau'] else ''}{(' · 👥 ' + str(int(p['places'])) + ' place(s)') if p['places'] else ''}</div>
           <div class="aus-pa-b">
-            <a class="btn" href="{h(aus_official_url(r['refnr']), quote=True)}" target="_blank" rel="noopener noreferrer">🌐 Ouvrir l'annonce officielle</a>
-            <button class="btn ghost aus-copy" type="button" data-ref="{h(r['refnr'], quote=True)}">📋 Copier la référence</button>
+            <a class="btn" href="{h(wa_link(wa_msg), quote=True)}" target="_blank" rel="noopener noreferrer" style="background:#25D366;color:#fff">📩 Postuler avec NATHO</a>
             <form method="post" action="/projet-allemagne/candidature" style="margin:0;display:inline">
               <input type="hidden" name="csrf_token" value="{h(csrf_token(), quote=True)}">
               <input type="hidden" name="firma" value="{h(r['arbeitgeber'] or 'Entreprise', quote=True)}"><input type="hidden" name="beruf" value="{h(r['beruf'], quote=True)}">
-              <input type="hidden" name="ort" value="{h(r['ort'], quote=True)}"><input type="hidden" name="link" value="{h(aus_official_url(r['refnr']), quote=True)}">
+              <input type="hidden" name="ort" value="{h(r['ort'], quote=True)}"><input type="hidden" name="link" value="">
               <input type="hidden" name="notes" value="{h(notes, quote=True)}">
               <button class="btn ghost" type="submit">➕ Suivre cette candidature</button></form></div></div>""")
     empty = '<p style="color:var(--muted)">Les annonces arrivent : la recherche se fait toutes les heures. Reviens dans un moment.</p>'
@@ -31872,8 +31939,7 @@ def aus_pa_section():
 </style>
     <div class="card pa-sec" id="annonces" style="border-top:5px solid #FFD400"><h2>🔔 Mes annonces Ausbildung</h2>
       <p style="color:var(--muted);font-size:14px;margin-top:0">Les vraies annonces reçues par tes alertes (encore en ligne, avec leur date), avec la date exacte de publication et de mise à jour,
-      le <b>numéro de référence officiel</b> et le bouton vers l'annonce. Avant de postuler, lis le mode d'emploi : il t'explique tout, étape par étape.</p>
-      <a class="btn" href="/projet-allemagne/postuler" style="background:#FFD400;color:#111;font-weight:900;border:0;margin:0 0 8px">🔰 Mode d'emploi : chercher et postuler sur le site officiel</a>
+      et le bouton <b>📩 Postuler avec NATHO</b> : tu nous écris sur WhatsApp et on t'aide à préparer et envoyer ta candidature.</p>
       {demo}<div class="aus-pa-list">{"".join(items) or empty}</div>
       <script>(function(){{document.querySelectorAll('.aus-copy').forEach(function(b){{b.addEventListener('click',function(){{var r=b.getAttribute('data-ref');
         function ok(){{b.textContent='✅ Copiée : ' + r;}}
@@ -31881,6 +31947,116 @@ def aus_pa_section():
           b.textContent='👆 Numéro sélectionné : appuie longuement pour copier';}}
         if(navigator.clipboard&&navigator.clipboard.writeText){{navigator.clipboard.writeText(r).then(ok,sel);}}else{{sel();}}}});}});}})();</script>
     </div>"""
+
+
+# ---------------- v5.9 : 2e source + annonces ajoutées par l'administrateur ----------------
+AN_API = "https://www.arbeitnow.com/api/job-board-api"
+_AN_RX = re.compile(r"ausbildung|azubi|auszubildende|duales studium|apprentice", re.I)
+
+def wa_link(msg):
+    return "https://wa.me/" + WA_NUMBER + "?text=" + urllib.parse.quote(msg)
+
+def aus_fetch_arbeitnow(c, berufe, now, old_cut):
+    """Offres d'Ausbildung publiées sur Arbeitnow (API publique gratuite, sans clé). Rend (nouvelles, résumé)."""
+    import urllib.request
+    terms = [(b, _pa_term(b).lower()[:7]) for b in berufe if len(_pa_term(b)) >= 4]
+    new, seen, kept = [], 0, 0
+    for page_ in (1, 2, 3):
+        req = urllib.request.Request(f"{AN_API}?page={page_}", headers={"User-Agent": "NATHO-Ausbildung/5.9 (+education app)", "Accept": "application/json"})
+        with urllib.request.urlopen(req, timeout=25) as r:
+            data = json.loads(r.read(4 * 1024 * 1024).decode("utf-8", "ignore"))
+        jobs = data.get("data") or []
+        if not jobs:
+            break
+        for j in jobs:
+            seen += 1
+            title = str(j.get("title") or "")
+            blob = title + " " + " ".join(map(str, (j.get("tags") or []) + (j.get("job_types") or [])))
+            if not _AN_RX.search(blob):
+                continue
+            low = title.lower()
+            beruf = next((b for b, t in terms if t and t in low), None)
+            if not beruf:
+                continue
+            try:
+                pub = datetime.fromtimestamp(int(j.get("created_at") or now)).strftime("%Y-%m-%d")
+            except Exception:
+                pub = datetime.now().strftime("%Y-%m-%d")
+            if pub < old_cut:
+                continue
+            ref = "AN-" + str(j.get("slug") or hashlib.sha1(title.encode()).hexdigest())[:70]
+            loc = str(j.get("location") or "")[:80]
+            kept += 1
+            if c.execute("SELECT 1 FROM aus_offers WHERE refnr=?", (ref,)).fetchone():
+                c.execute("UPDATE aus_offers SET last_seen=? WHERE refnr=?", (now, ref))
+                continue
+            c.execute("""INSERT OR IGNORE INTO aus_offers(refnr, beruf, titel, arbeitgeber, ort, plz, region, eintritt, published, modified, first_seen, last_seen, details)
+                         VALUES(?,?,?,?,?,?,?,?,?,?,?,?,1)""", (ref, beruf, title[:200], str(j.get("company_name") or "")[:160], loc, "", "", "", pub, "", now, now))
+            new.append((ref, beruf, pub))
+        c.commit()
+        time.sleep(0.5)
+    return new, f"{seen} offres lues, {kept} Ausbildung retenues, {len(new)} nouvelles"
+
+@app.route("/admin/ausbildung/ajouter", methods=["POST"])
+@admin_required
+def aus_admin_add():
+    """L'administrateur ajoute une vraie annonce (vue sur le site de l'Agence, un salon, une entreprise…) : elle fait sonner la cloche."""
+    f = request.form
+    beruf = f.get("beruf") or ""
+    titel = (f.get("titel") or "").strip()[:200]
+    if beruf not in aus_berufe() or not titel:
+        flash("Choisis la formation et écris le titre de l'annonce.", "warning")
+        return redirect(url_for("admin") + "#aus-add")
+    pub = (f.get("published") or "")[:10] or datetime.now().strftime("%Y-%m-%d")
+    try:
+        datetime.strptime(pub, "%Y-%m-%d")
+    except Exception:
+        pub = datetime.now().strftime("%Y-%m-%d")
+    db = get_db()
+    _aus_tables(db)
+    now = time.time()
+    ref = f"NATHO-{int(now)}-{random.randint(100, 999)}"
+    db.execute("""INSERT INTO aus_offers(refnr, beruf, titel, arbeitgeber, ort, plz, region, eintritt, published, modified, first_seen, last_seen, details)
+                  VALUES(?,?,?,?,?,?,?,?,?,?,?,?,1)""", (ref, beruf, titel, (f.get("firma") or "").strip()[:160], (f.get("ort") or "").strip()[:80], "",
+                                                       (f.get("region") or "").strip()[:60], (f.get("eintritt") or "")[:10], pub, "", now, now))
+    db.commit()
+    try:
+        _aus_notify(db, now, [beruf])
+    except Exception as e:
+        print("Alertes Ausbildung : notification impossible :", str(e)[:160])
+    flash(f"✅ Annonce ajoutée : « {titel} ». Les élèves qui suivent cette formation sont prévenus (cloche + téléphone).", "success")
+    return redirect(url_for("admin") + "#aus-add")
+
+@app.route("/admin/ausbildung/retirer", methods=["POST"])
+@admin_required
+def aus_admin_del():
+    ref = (request.form.get("ref") or "")[:90]
+    db = get_db()
+    db.execute("DELETE FROM aus_offers WHERE refnr=? AND refnr LIKE 'NATHO-%'", (ref,))
+    db.commit()
+    flash("Annonce retirée.", "success")
+    return redirect(url_for("admin") + "#aus-add")
+
+def aus_admin_add_form():
+    db = get_db()
+    names = aus_berufe()
+    opts = "".join(f'<option value="{h(b, quote=True)}">{h(names[b][0])}</option>' for b in sorted(names, key=lambda x: names[x][0]))
+    mine = db.execute("SELECT refnr, titel, arbeitgeber, ort, published FROM aus_offers WHERE refnr LIKE 'NATHO-%' ORDER BY first_seen DESC LIMIT 30").fetchall()
+    tok = csrf_token()
+    lst = "".join(f"""<li>{h(r['titel'])} · {h(r['arbeitgeber'])} · {h(r['ort'])} · {h(_aus_de_date(r['published']))}
+        <form method="post" action="{url_for('aus_admin_del')}" style="display:inline;margin:0"><input type="hidden" name="csrf_token" value="{tok}">
+        <input type="hidden" name="ref" value="{h(r['refnr'], quote=True)}"><button class="btn ghost" style="padding:2px 8px;font-size:12px">Retirer</button></form></li>""" for r in mine)
+    return f"""<details id="aus-add" style="margin-top:10px"><summary style="cursor:pointer;font-weight:800">➕ Ajouter une annonce à la main (elle fait sonner la cloche)</summary>
+      <form method="post" action="{url_for('aus_admin_add')}" style="margin-top:8px"><input type="hidden" name="csrf_token" value="{tok}">
+        <label>Formation</label><select name="beruf" required>{opts}</select>
+        <label>Titre de l'annonce</label><input name="titel" maxlength="200" required placeholder="Ausbildung zum Pflegefachmann (m/w/d) 2027">
+        <label>Entreprise</label><input name="firma" maxlength="160" placeholder="Klinikum Nord">
+        <div style="display:flex;gap:8px;flex-wrap:wrap"><div style="flex:1 1 140px"><label>Ville</label><input name="ort" maxlength="80" placeholder="Hamburg"></div>
+        <div style="flex:1 1 140px"><label>Région (Land)</label><input name="region" maxlength="60" placeholder="Hamburg"></div></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap"><div style="flex:1 1 140px"><label>Date de publication (vraie)</label><input type="date" name="published"></div>
+        <div style="flex:1 1 140px"><label>Début de la formation</label><input type="date" name="eintritt"></div></div>
+        <button class="btn ok" type="submit" style="margin-top:8px">🔔 Publier l'annonce</button></form>
+      {('<ul style="margin-top:8px">' + lst + '</ul>') if lst else ''}</details>"""
 
 # =====================================================================
 # === v5.6b : MON PROJET ALLEMAGNE — « Mode d'emploi : chercher et postuler sur le site officiel » ===
@@ -33748,6 +33924,11 @@ _NW_Q = [
     ("any", r"^(?:traduis|traduire|traduction de|traduction|traduit|traduis-moi|traduis moi|ubersetze|ubersetz)\s+(?:le mot\s+)?(?P<x>.+?)(?:\s+en\s+(?:allemand|francais))?$"),
     ("any", r"^(?:recherche|recherches|rechercher|cherche|chercher|trouve|trouver|montre-moi|montre moi|donne-moi|donne moi|suche|such)\s+(?:moi\s+)?(?:le mot\s+|le verbe\s+|un mot\s+)?(?P<x>.+)$"),
     ("conj", r"^(?:conjugue|conjuguer|conjugaison(?: de| du verbe)?|le verbe)\s+(?P<x>.+)$"),
+    # v5.9 : questions en anglais
+    ("spell", r"^how\s+(?:do\s+(?:you|i)\s+|to\s+)?(?:spell|write)\s+(?P<x>.+?)(?:\s+in\s+german)?$"),
+    ("fr2de", r"^(?:how\s+(?:do\s+(?:you|i)\s+|to\s+)?say|what\s+is)\s+(?P<x>.+?)\s+in\s+german$"),
+    ("de2fr", r"^what\s+(?:does|is)\s+(?P<x>.+?)\s+mean(?:\s+in\s+(?:english|french))?$"),
+    ("de2fr", r"^(?:meaning of|translate)\s+(?P<x>.+)$"),
 ]
 _NW_FILL = re.compile(r"^(?:neferti|nefertiti|s'il te plait|stp|svp|dis-moi|dis moi|dites-moi|est-ce que tu sais|tu sais|je voudrais savoir|je veux savoir|bitte)[ ,]+")
 
@@ -33756,6 +33937,21 @@ def _nw_clean_x(x):
     x = re.sub(r"^(?:le mot|le verbe|l'expression|le nom|un mot|une phrase)\s+", "", x.strip())
     x = re.sub(r"\s+(?:s'il te plait|stp|svp|bitte|neferti)$", "", x)
     return re.sub(r"\s+", " ", x).strip()
+
+# v5.9 : petit dictionnaire anglais → français, pour les questions « how do you say … in German? »
+NW_EN_FR = dict(p.split("=") for p in (
+    "bread=pain|water=eau|food=nourriture|eat=manger|drink=boire|house=maison|home=maison|car=voiture|work=travailler|job=travail|school=école|"
+    "book=livre|friend=ami|family=famille|mother=mère|father=père|brother=frère|sister=sœur|child=enfant|man=homme|woman=femme|day=jour|"
+    "night=nuit|morning=matin|evening=soir|week=semaine|month=mois|year=année|today=aujourd'hui|tomorrow=demain|yesterday=hier|time=temps|"
+    "money=argent|city=ville|country=pays|street=rue|train=train|bus=bus|plane=avion|doctor=médecin|hospital=hôpital|sick=malade|"
+    "good=bon|bad=mauvais|big=grand|small=petit|new=nouveau|old=vieux|beautiful=beau|hot=chaud|cold=froid|happy=heureux|tired=fatigué|"
+    "go=aller|come=venir|see=voir|speak=parler|learn=apprendre|read=lire|write=écrire|listen=écouter|sleep=dormir|buy=acheter|"
+    "pay=payer|help=aider|love=aimer|live=habiter|open=ouvrir|close=fermer|wait=attendre|ask=demander|answer=répondre|understand=comprendre|"
+    "room=chambre|kitchen=cuisine|door=porte|window=fenêtre|table=table|chair=chaise|phone=téléphone|computer=ordinateur|apple=pomme|"
+    "meat=viande|fish=poisson|rice=riz|milk=lait|coffee=café|tea=thé|sugar=sucre|salt=sel|shop=magasin|market=marché|price=prix|"
+    "weather=temps|rain=pluie|sun=soleil|teacher=professeur|student=étudiant|exam=examen|apprenticeship=formation|company=entreprise|"
+    "boss=chef|colleague=collègue|thank you=merci|please=s'il vous plaît|yes=oui|no=non|hello=bonjour|goodbye=au revoir|sorry=pardon"
+).split("|"))
 
 def nw_intent(text):
     """Comprend la demande de l'élève. Rend (intention, mot)."""
@@ -33793,7 +33989,7 @@ def nw_intent(text):
         if ml:
             mode = "L:" + ml.group(1).upper()
         return ("play", mode)
-    if re.fullmatch(r"(bonjour|salut|coucou|bonsoir|hello|hallo|guten (morgen|tag|abend)|hey)( neferti)?", t):
+    if re.fullmatch(r"(bonjour|salut|coucou|bonsoir|hello|hallo|hi|good (morning|evening)|guten (morgen|tag|abend)|hey)( neferti)?", t):
         return ("hello", "")
     asks = "?" in str(text)
     if not asks and re.fullmatch(r"(oui |ouais |)(ca va|ça va|je vais (tres )?bien|bien|tres bien|super|mir geht'?s gut|gut|sehr gut|ca va bien|ça va bien|pas mal)( merci)?( et toi)?", t):
@@ -33804,13 +34000,22 @@ def nw_intent(text):
         return ("notfine", "")
     if re.fullmatch(r"(merci|merci beaucoup|danke|danke schon|vielen dank)( neferti)?", t):
         return ("thanks", "")
-    if re.search(r"\b(qui es-tu|qui es tu|tu es qui|que sais-tu faire|que peux-tu faire|aide|aide-moi|aide moi|help|comment (ca|ça) marche)\b", t):
+    if re.search(r"\b(qui es-tu|qui es tu|tu es qui|que sais-tu faire|que peux-tu faire|aide|aide-moi|aide moi|help|comment (ca|ça) marche|who are you|what can you do)\b", t):
         return ("help", "")
-    if re.search(r"\b(reussir|conseil|conseils|astuce|astuces|faire un bon|bien faire|preparer|comment faire|comment se passe|tips)\b", t) and \
+    lv = re.search(r"\b(a1|a2|b1)\b", t)
+    if re.search(r"\b(nouvel|nouveau|autre|encore un) (exercice|exo|sujet)\b|\bnew (exercise|task)\b", t) and has_request_context() and session.get("nw_task"):
+        return ("coach", session["nw_task"].get("lvl", "A2"))
+    if re.search(r"\b(schreiben|ecrit|writing)\b", t) and (lv or re.search(r"\b(exercice|exo|entrain\w*|pratiquer|exercise|practice|corrige)\b", t)) \
+            and not re.search(r"\b(conseil|astuce|tips|format|comment se passe)\b", t):
+        return ("coach", (lv.group(1) if lv else "a2").upper())
+    if re.search(r"\b(reussir|conseil|conseils|astuce|astuces|faire un bon|bien faire|preparer|comment faire|comment on fait|comment se passe|tips|how to|how do i|pass)\b", t) and \
             re.search(r"\b(schreiben|ecrit|ecrire|horen|hoeren|ecoute|lesen|lecture|sprechen|oral|parler|examen)\b", t):
         mod = ("schreiben" if re.search(r"schreiben|ecrit|ecrire", t) else "horen" if re.search(r"horen|hoeren|ecoute", t) else
                "lesen" if re.search(r"lesen|lecture", t) else "sprechen" if re.search(r"sprechen|oral|parler", t) else "all")
-        return ("tips", mod)
+        return ("tips", mod + ("|" + lv.group(1).upper() if lv else ""))
+    if re.fullmatch(r"(le |un |l')?(horen|hoeren|hören|lesen|sprechen)( (du |de l'|d')?examen)?( goethe)?( niveau)? (a1|a2|b1)", t):
+        m_ = re.search(r"horen|hoeren|hören|lesen|sprechen", t).group(0)
+        return ("tips", {"hoeren": "horen", "hören": "horen"}.get(m_, m_) + "|" + lv.group(1).upper())
     if re.search(r"\b(explique|expliquer|explication|c'est quoi|comment on utilise|comment utiliser|comment on emploie|regle|grammaire|quand (est-ce qu'on|on) (met|utilise))\b", t):
         if a2l_grammar_answer(t):
             return ("gram", t)
@@ -33853,7 +34058,15 @@ def _nw_word_answer(e, direction, asked):
 
 def nw_answer(text, prev=None):
     """Répond à une demande : texte écrit, phrases à dire (FR/DE), fiches de mots et éventuelle action de lecture."""
+    st_ = session.get("nw_task") if has_request_context() else None
+    if isinstance(st_, dict) and len(re.findall(r"[A-Za-zÄÖÜäöüß]+", str(text))) >= 5 and nw_intent(text)[0] == "any":
+        try:
+            return nw_coach_grade(str(text), st_)
+        except Exception:
+            session.pop("nw_task", None)
     intent, x = nw_intent(text)
+    if intent == "coach":
+        return nw_coach_start(x)
     out = {"intent": intent, "q": x, "text": "", "say": [], "items": [], "action": None}
     if intent in ("play", "resume", "stop", "next", "prev", "bookmark"):
         out["action"] = {"do": intent, "mode": x or "all"}
@@ -33867,7 +34080,8 @@ def nw_answer(text, prev=None):
     if intent == "empty":
         out["text"] = "Je t'écoute : dis ou écris un mot, par exemple « comment on dit manger ? »."
     elif intent == "hello":
-        out["text"] = "Bonjour ! 😊 Que veux-tu chercher aujourd'hui ? Dis-moi un mot en français ou en allemand."
+        out["text"] = "Hallo! 😊 Wie kann ich dir heute helfen? Ich höre dir auf Deutsch, Französisch und Englisch zu."
+        out["say"] = [_nw_seg(out["text"].replace("😊", ""), "de")]
     elif intent == "howareyou":
         out["text"] = "Je vais très bien, merci ! Et toi ? Dis-moi quel mot tu veux apprendre."
     elif intent == "fine":
@@ -33877,17 +34091,16 @@ def nw_answer(text, prev=None):
     elif intent == "thanks":
         out["text"] = "Avec plaisir ! Gern geschehen ! 😊"
     elif intent == "help":
-        out["text"] = ("Je suis Neferti, ton dictionnaire qui parle. Tu peux me demander : « comment on dit manger ? », « que veut dire Brot ? », "
+        out["text"] = ("Je suis Neferti, ton dictionnaire qui parle et ta coach d'examen. Dis « schreiben A2 » (ou A1, B1) : je t'explique la structure, je te donne un exercice et je corrige ta réponse. "
+                       "Dis « sprechen B1 », « lesen A1 », « hören A2 » : je t'explique l'épreuve et comment la réussir. Tu peux aussi me demander : « comment on dit manger ? », « que veut dire Brot ? », "
                        "« comment on écrit Brötchen ? », « recherche boire », « Was heißt Haus? ». Dis « lecture auto » pour écouter les mots les uns après "
                        "les autres (même écran éteint), « stop » pour arrêter, et « reprends » pour continuer là où tu t'es arrêté.")
     if intent == "tips":
-        mods = [x] if x in NW_EXAM_TIPS else list(NW_EXAM_TIPS)
-        parts = []
-        for m_ in mods:
-            title, tips = NW_EXAM_TIPS[m_]
-            parts.append(title + " : " + " ".join(f"{k + 1}) {tp}" for k, tp in enumerate(tips if len(mods) == 1 else tips[:3])))
-        out["text"] = ("Voici mes conseils, valables pour tous les niveaux. " + " ".join(parts))
-        out["say"] = [_nw_seg(p[:285]) for p in parts][:4]
+        mod_, _, lvl_ = x.partition("|")
+        out["text"] = nw_module_help(mod_, lvl_ or "")
+        if not lvl_:
+            out["text"] = "(Exemple au niveau A2 — dis par exemple « sprechen B1 » pour un autre niveau.)\n\n" + out["text"]
+        out["say"] = [_nw_seg(p.replace("\n", " ")[:285]) for p in out["text"].split("\n\n") if p.strip()][:4]
         return out
     if intent == "gram":
         g_ = a2l_grammar_answer(x)
@@ -33898,9 +34111,12 @@ def nw_answer(text, prev=None):
             out["link"] = f"/a2/lecon/{n_}#gram"
             return out
     if out["text"]:
-        out["say"] = [_nw_seg(re.sub(r"[😊🎉💛]", "", out["text"]))]
+        if not out["say"]:
+            out["say"] = [_nw_seg(re.sub(r"[😊🎉💛]", "", out["text"]))]
         return out
     side = {"fr2de": "fr", "de2fr": "de", "spell": "both", "conj": "de", "any": "both"}[intent]
+    if intent == "fr2de" and _nw_fold(x) in NW_EN_FR:
+        x = NW_EN_FR[_nw_fold(x)]
     res = nw_search(x, side)
     if not res and side != "both":
         res = nw_search(x, "both")
@@ -33986,16 +34202,18 @@ def nw_api_hello():
     db.execute("INSERT INTO nw_greet(user_id, day) VALUES(?,?) ON CONFLICT(user_id) DO UPDATE SET day=excluded.day", (uid, day))
     db.commit()
     name = _nw_first_name(uid)
-    hi = "Bonsoir" if hour >= 18 else ("Bonjour" if hour >= 5 else "Bonsoir")
-    text = f"{hi}{' ' + name if name else ''} ! 😊 Comment vas-tu aujourd'hui ? Que veux-tu comme aide ? Parle-moi ou écris-moi un mot : je te le traduis et je te le dis."
-    say = [_nw_seg(f"{hi} {name} ! Comment vas-tu aujourd'hui ? Que veux-tu comme aide ?" if name else f"{hi} ! Comment vas-tu aujourd'hui ? Que veux-tu comme aide ?")]
+    hi = "Guten Abend" if hour >= 18 or hour < 5 else ("Guten Morgen" if hour < 11 else "Guten Tag")
+    core = f"{hi}{' ' + name if name else ''}! Wie geht es dir heute? Wobei kann ich dir helfen?"
+    end = "Ich höre dir auf Deutsch, Französisch und Englisch zu."
+    text = core + " 😊 " + end
+    say = [_nw_seg(core, "de"), _nw_seg(end, "de")]
     return jsonify({"greet": True, "text": text, "say": say})
 
 @app.route("/nw/api/ask", methods=["POST"])
 @login_required
 def nw_api_ask():
     d = request.get_json(silent=True) or {}
-    q = str(d.get("q") or "")[:200]
+    q = str(d.get("q") or "")[:1500]
     if not _rate_ok("nwask", str(session["user_id"]), 240, 600):
         return jsonify({"text": "Doucement 🙂 attends quelques secondes avant ta prochaine question.", "say": [], "items": [], "action": None})
     return jsonify(nw_answer(q))
@@ -34082,12 +34300,13 @@ def nw_page():
       <div class="nw-chat" id="nw-chat" aria-live="polite"></div>
       <div class="nw-chips">{chips}</div>
       <div class="nw-langrow"><span>Je parle en :</span>
-        <button type="button" class="nw-lang on" data-lang="fr-FR">🇫🇷 français</button>
-        <button type="button" class="nw-lang" data-lang="de-DE">🇩🇪 allemand</button>
+        <button type="button" class="nw-lang on" data-lang="de-DE">🇩🇪 Deutsch</button>
+        <button type="button" class="nw-lang" data-lang="fr-FR">🇫🇷 français</button>
+        <button type="button" class="nw-lang" data-lang="en-US">🇬🇧 English</button>
         <label class="nw-voice"><input type="checkbox" id="nw-voice" checked> 🔊 Neferti parle</label></div>
       <div class="nm-bar">
         <div class="nm-field">
-          <input type="text" id="nw-in" placeholder="Écris ou maintiens 🎤 : « comment on dit manger ? »" maxlength="200" autocomplete="off" enterkeyhint="search" value="{h(q, quote=True)}">
+          <input type="text" id="nw-in" placeholder="Écris ou maintiens 🎤 : « comment on dit manger ? »" maxlength="1500" autocomplete="off" enterkeyhint="send" value="{h(q, quote=True)}">
           <div class="nm-rec" id="nw-rec"><span class="nm-dot"></span><span class="nm-time" id="nw-time">0:00</span><span class="nm-live" id="nw-live">…</span><button type="button" class="nm-x" id="nw-cancel" title="Annuler">🗑</button></div>
         </div>
         <button type="button" class="nm-btn" id="nw-mic" aria-label="Parler à Neferti">🎤</button>
@@ -34171,7 +34390,7 @@ NW_CSS = """<style>
 @media (max-width: 480px) { .nw-hero { flex-direction: column; text-align: center; padding: 14px; } .nw-face { width: 74px; height: 74px; } .nw-hero h1 { font-size: 21px; } } .nw-hero p { margin: 0; opacity: .95; line-height: 1.5; font-size: 14.5px; }
 .nw-tag { background: #FFD400; color: #111; border-radius: 8px; padding: 1px 8px; font-size: 15px; vertical-align: middle; }
 .nw-chat { max-height: 460px; min-height: 90px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; padding: 4px 2px 8px; }
-.nw-b { max-width: 92%; padding: 10px 13px; border-radius: 16px; line-height: 1.5; font-size: 15px; word-wrap: break-word; }
+.nw-b { white-space: pre-line; max-width: 92%; padding: 10px 13px; border-radius: 16px; line-height: 1.5; font-size: 15px; word-wrap: break-word; }
 .nw-b.me { align-self: flex-end; background: #2F8CBB; color: #fff; border-bottom-right-radius: 4px; }
 .nw-b.ne { align-self: flex-start; background: var(--input-bg); border-bottom-left-radius: 4px; }
 .nw-b.ne b.nw-who { color: #7B4BD6; display: block; font-size: 12px; margin-bottom: 2px; }
@@ -34206,7 +34425,7 @@ NW_JS = r"""
 (function () {
   var CFG = window.NW_CFG || {}, chat = document.getElementById('nw-chat'), inp = document.getElementById('nw-in');
   if (!chat || !inp) return;
-  var face = document.querySelector('.nw-face'), lang = 'fr-FR', voiceOn = document.getElementById('nw-voice');
+  var face = document.querySelector('.nw-face'), lang = 'de-DE', voiceOn = document.getElementById('nw-voice');
   try { if (localStorage.getItem('nw_voice') === '0') voiceOn.checked = false; } catch (e) {}
   voiceOn.addEventListener('change', function () { try { localStorage.setItem('nw_voice', voiceOn.checked ? '1' : '0'); } catch (e) {} if (!voiceOn.checked) stopVoice(); });
   function esc(s) { var d = document.createElement('div'); d.textContent = s == null ? '' : String(s); return d.innerHTML; }
@@ -34825,6 +35044,7 @@ def rs_profil(uid=None):
     bio = bio_r["bio"] if bio_r else ""
     state = rs_friend_state(db, me, uid)
     nfr = len(rs_friend_ids(db, uid))
+    nreq = db.execute("SELECT COUNT(*) FROM rs_friends WHERE (a=? OR b=?) AND status='p' AND req != ?", (uid, uid, uid)).fetchone()[0] if own else 0
     online = uid in _rs_online_set(db, [uid])
     big = db.execute("SELECT ts FROM user_photo_big WHERE user_id=?", (uid,)).fetchone()
     full = (f"/photo/{uid}?big=1&v={big['ts']}" if big else u["photo"]) if u["photo"] else ""
@@ -34837,7 +35057,7 @@ def rs_profil(uid=None):
       <button type="button" class="rs-bigav" id="rs-bigav" data-full="{h(full, quote=True)}" data-uid="{uid}" data-st="{1 if g else 0}" aria-label="Voir la photo de profil">{_rs_av(u, 128, ring)}</button>
       <div class="rs-id"><h1>{h(u["name"])} {"<span class='rs-verif' title='Fondateur de NATHO'>✔</span>" if u["admin"] else ""}</h1>
         <div class="rs-meta"><span class="np-lv{' a2' if u['level'] == 'A2' else ''}" style="margin:0">{u['level']}</span> {flag}
-        <span>{nfr} ami{'s' if nfr > 1 else ''}</span>{' · <span class="rs-on">● en ligne</span>' if online and not own else ''}</div></div>
+        {(f'<a class="rs-frlink" href="/profil/{uid}/amis">👥 {nfr} ami{"s" if nfr > 1 else ""}' + (f' · <b class="rs-un">{nreq}</b>' if own and nreq else '') + '</a>') if (own or session.get("is_admin")) else f"<span>{nfr} ami{'s' if nfr > 1 else ''}</span>"}{' · <span class="rs-on">● en ligne</span>' if online and not own else ''}</div></div>
     </div></div>"""
     if own:
         bio_html = f"""<div class="rs-bio" id="rs-bio-view">{h(bio) if bio else '<i style="color:var(--muted)">Écris ta bio : qui tu es, ton pays, ton objectif en Allemagne…</i>'}</div>
@@ -35420,6 +35640,10 @@ RS_CSS = """<style>
 .rs-id h1 { margin: 0 0 4px; font-size: 24px; } .rs-meta { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; color: var(--muted); font-size: 14px; }
 .rs-verif { display: inline-flex; width: 20px; height: 20px; border-radius: 50%; background: #2E86DE; color: #fff; font-size: 12px; align-items: center; justify-content: center; vertical-align: middle; }
 .rs-on { color: #1E9E52; font-weight: 700; }
+.rs-frlink { display: inline-flex; align-items: center; gap: 4px; background: var(--input-bg); border-radius: 99px; padding: 3px 11px; font-weight: 800; text-decoration: none !important; color: var(--ink) !important; }
+.rs-frlink:hover { background: #2F8CBB; color: #fff !important; }
+.rs-tabs { display: flex; gap: 6px; flex-wrap: wrap; margin: 0 0 10px; } .rs-tabs a { padding: 6px 12px; border-radius: 99px; background: var(--input-bg); font-weight: 700; text-decoration: none !important; color: var(--ink) !important; }
+.rs-tabs a.on { background: #2F8CBB; color: #fff !important; }
 .rs-card h2 { margin-top: 0; font-size: 18px; } .rs-sub { color: var(--muted); font-size: 13.5px; margin: -4px 0 10px; line-height: 1.45; }
 .rs-bio { font-size: 15px; line-height: 1.55; margin-bottom: 10px; white-space: pre-wrap; word-wrap: break-word; }
 .rs-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; } .rs-row .btn { margin: 0; }
@@ -35558,19 +35782,23 @@ RS_JS = r"""
     function tick() { if (!paused) { var p = 1 - Math.max(0, left - (Date.now() - t0)) / DUR; bars[idx].style.width = (p * 100) + '%'; } raf = requestAnimationFrame(tick); }
     function run() { clearTimeout(timer); t0 = Date.now(); timer = setTimeout(next, left); }
     function pause() { if (paused) return; paused = true; clearTimeout(timer); left = Math.max(0, left - (Date.now() - t0)); }
-    function play() { if (!paused) return; paused = false; run(); }
+    function play() { if (!paused || g.me) return; paused = false; run(); }
     function show() {
       var it = g.items[idx]; left = DUR; paused = false;
       for (var i = 0; i < bars.length; i++) bars[i].style.width = i < idx ? '100%' : '0%';
       img.src = it.url; o.querySelector('.rs-ago').textContent = it.ago; o.querySelector('.rs-cap').textContent = it.caption || '';
       if (!g.me && !it.seen) { it.seen = true; post('/api/rs/statut/' + it.id + '/vu').catch(function () {}); }
       if (g.me) {
-        foot.innerHTML = '<div class="rs-own"><button type="button" data-v="1">👁 Vues</button><button type="button" data-del="1">🗑 Supprimer</button></div>';
+        foot.innerHTML = '<div class="rs-own"><button type="button" data-v="1">👁 Vues…</button><button type="button" data-del="1">🗑 Supprimer</button></div>';
+        (function (sid) { getj('/api/rs/statut/' + sid + '/vues').then(function (d) {
+          var b = foot.querySelector('[data-v]'); if (b && g.items[idx] && g.items[idx].id === sid) b.textContent = '👁 ' + (d.n || 0) + ' vue' + ((d.n || 0) > 1 ? 's' : '');
+        }).catch(function () {}); })(it.id);
       } else {
         foot.innerHTML = '<div class="rs-reacts">' + C.reacts.map(function (r) { return '<button type="button" data-r="' + r[0] + '" title="' + esc(r[1]) + '"' + (it.r === r[0] ? ' class="on"' : '') + '>' + r[2] + '</button>'; }).join('') + '</div>' +
           '<form class="rs-reply"><input type="text" maxlength="500" placeholder="' + (g.friend ? 'Répondre à ' + esc(g.name) + '…' : 'Réponds en message (amis seulement)') + '"><button type="submit">➤</button></form>' +
           '<div style="text-align:center;margin-top:6px"><button type="button" data-rep="1" style="background:none;border:0;color:rgba(255,255,255,.7);font-size:12px;cursor:pointer">⚑ Signaler</button></div>';
       }
+      if (g.me) { paused = true; clearTimeout(timer); bars[idx].style.width = '100%'; return; }   // v5.9 : mon statut reste affiché (vues toujours cliquables)
       run();
     }
     function next() { if (idx < g.items.length - 1) { idx++; show(); } else if (gi < GROUPS.length - 1 && !GROUPS[gi + 1].me) { close(); viewer(gi + 1, 0); } else close(); }
@@ -35581,6 +35809,7 @@ RS_JS = r"""
     o.querySelector('.rs-tap.r').onclick = next; o.querySelector('.rs-tap.l').onclick = prev;
     var img0 = o.querySelector('.rs-svimg');
     img0.addEventListener('pointerdown', pause); img0.addEventListener('pointerup', play); img0.addEventListener('pointerleave', play);
+    foot.addEventListener('pointerdown', pause);
     foot.addEventListener('focusin', pause); foot.addEventListener('focusout', function () { setTimeout(play, 200); });
     foot.addEventListener('click', function (e) {
       var b = e.target.closest('button'); if (!b) return; var it = g.items[idx];
@@ -35601,7 +35830,7 @@ RS_JS = r"""
           var s = sheet('<h3>👁 ' + (d.n || 0) + ' vue' + ((d.n || 0) > 1 ? 's' : '') + '</h3>' + ((d.items || []).map(function (v) {
             return '<div class="rs-item">' + av(v, 40) + '<div class="rs-tx"><b>' + esc(v.name) + '</b><small>' + esc(v.ago) + '</small></div>' + (v.r ? '<span style="width:34px;height:34px">' + (map[v.r] || '') + '</span>' : '') + '</div>';
           }).join('') || '<p class="rs-note">Personne n\'a encore vu ce statut.</p>') + '<button type="button" class="btn ghost">Fermer</button>');
-          s.querySelector('.btn').onclick = function () { s.close(); play(); };
+          s.querySelector('.btn').onclick = function () { s.close(); if (!g.me) play(); };
         });
       } else if (b.getAttribute('data-rep')) {
         pause();
@@ -35849,6 +36078,77 @@ NAV57_CSS = """<style>
 }
 @media (max-width: 360px) { .nav.nav-user > .nav-right { gap: 6px; } .rs-me .rs-av { width: 32px !important; height: 32px !important; } }
 </style>"""
+
+
+# ---------------- v5.9 : page « Mes amis » (amis, demandes reçues et envoyées ; l'administrateur voit tous ses Nathoniens) ----------------
+@app.route("/profil/<int:uid>/amis")
+@login_required
+def rs_amis(uid):
+    db = get_db()
+    _rs_tables(db)
+    me = session["user_id"]
+    if uid != me and not session.get("is_admin"):
+        return redirect(url_for("rs_amis", uid=me))
+    users0 = _rs_users(db, [uid])
+    if uid not in users0:
+        return redirect(url_for("rs_profil"))
+    tab = request.args.get("t", "amis")
+    q = (request.args.get("q") or "").strip()[:40]
+    fids = rs_friend_ids(db, uid)
+    got = [r["req"] for r in db.execute("SELECT req FROM rs_friends WHERE (a=? OR b=?) AND status='p' AND req != ? ORDER BY ts DESC LIMIT 300", (uid, uid, uid)).fetchall()]
+    sent = [r[0] for r in db.execute("SELECT CASE WHEN a=? THEN b ELSE a END FROM rs_friends WHERE (a=? OR b=?) AND status='p' AND req=? ORDER BY ts DESC LIMIT 300",
+                                     (uid, uid, uid, uid)).fetchall()]
+    tabs = [("amis", f"👥 Amis ({len(fids)})"), ("recues", f"📥 Demandes reçues ({len(got)})"), ("envoyees", f"📤 Envoyées ({len(sent)})")]
+    if session.get("is_admin") and uid == me:
+        nall = db.execute("SELECT COUNT(*) FROM users WHERE id != ?", (me,)).fetchone()[0]
+        tabs.append(("tous", f"🌍 Tous mes Nathoniens ({nall})"))
+    if tab not in [t[0] for t in tabs]:
+        tab = "amis"
+    if tab == "recues":
+        ids = got
+    elif tab == "envoyees":
+        ids = sent
+    elif tab == "tous":
+        ids = [r[0] for r in db.execute("SELECT id FROM users WHERE id != ? ORDER BY id DESC LIMIT 2000", (me,)).fetchall()]
+    else:
+        ids = fids
+    users = _rs_users(db, ids)
+    on = _rs_online_set(db, list(users))
+    rows = []
+    for x in ids:
+        u = users.get(x)
+        if not u:
+            continue
+        if q and q.lower() not in (u.get("name") or "").lower():
+            continue
+        btn = ""
+        if uid == me and tab == "recues":
+            btn = (f'<button type="button" class="btn ok rs-fa" data-uid="{x}" data-act="accept">✅ Accepter</button>'
+                   f'<button type="button" class="btn ghost rs-fa" data-uid="{x}" data-act="decline">Refuser</button>')
+        elif uid == me and tab == "envoyees":
+            btn = f'<button type="button" class="btn ghost rs-fa" data-uid="{x}" data-act="cancel">Annuler</button>'
+        elif uid == me and tab == "amis":
+            btn = f'<a class="btn rs-msg-btn" href="/messages/{x}">💬</a>'
+        rows.append(f"""<div class="rs-item"><a href="/profil/{x}" style="display:flex;gap:10px;align-items:center;flex:1;min-width:0;text-decoration:none;color:inherit">
+          {_rs_av(u, 46)}<span class="rs-tx"><b>{h(u['name'])}{' <span class="rs-dot"></span>' if x in on else ''}</b><small>{u['level']} {_rs_flag(u.get('country'))}</small></span></a>{btn}</div>""")
+    empty = {"amis": "Pas encore d'amis. Cherche des Nathoniens depuis ton profil et envoie une demande 🤝",
+             "recues": "Aucune demande reçue pour le moment.", "envoyees": "Aucune demande en attente.", "tous": "Aucun Nathonien."}[tab]
+    tabs_html = "".join(f'<a class="{"on" if k == tab else ""}" href="/profil/{uid}/amis?t={k}">{h(lab)}</a>' for k, lab in tabs)
+    body = f"""{RS_CSS}<div class="rs-prof"><div class="card rs-card">
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px"><a href="/profil/{uid}" class="btn ghost" style="margin:0">←</a>
+        <h2 style="margin:0">{'Mes amis' if uid == me else 'Amis de ' + h(users0[uid]['name'])}</h2></div>
+      <div class="rs-tabs">{tabs_html}</div>
+      <form method="get" style="margin:0 0 8px"><input type="hidden" name="t" value="{tab}"><input type="search" name="q" value="{h(q, quote=True)}" placeholder="Chercher un prénom…" maxlength="40"></form>
+      <div class="rs-list">{''.join(rows) or '<p class="rs-sub">' + empty + '</p>'}</div></div></div>
+    <script>(function () {{
+      document.querySelectorAll('.rs-fa').forEach(function (b) {{ b.onclick = function () {{
+        b.disabled = true;
+        fetch('/api/rs/ami', {{ method: 'POST', credentials: 'same-origin', headers: {{ 'Content-Type': 'application/json', 'X-CSRF-Token': window.NATHO_CSRF || {_json_for_script(csrf_token())} }},
+          body: JSON.stringify({{ uid: +b.getAttribute('data-uid'), act: b.getAttribute('data-act') }}) }})
+          .then(function (r) {{ return r.json(); }}).then(function () {{ location.reload(); }}).catch(function () {{ b.disabled = false; }});
+      }}; }});
+    }})();</script>"""
+    return page(layout("Mes amis", body, {"is_admin": session.get("is_admin")}))
 
 # =====================================================================
 # === v5.8 : EXAMENS NATHO SÉRIEUX (A1 et A2) ===
@@ -37053,7 +37353,7 @@ def a2_verbes():
 @app.route("/a2/playlists")
 @login_required
 def a2_playlists():
-    sections = [("a2cours", "📘 Cours A2", A2_COURS), ("a2vocab", "📖 Vocabulaire A2", A2_VOCAB), ("a2dial", "🗣️ Dialogues A2", A2_DIALOGUES),
+    sections = [("a2cours", "📘 Phrases des leçons", A2_COURS), ("a2vocab", "📖 Mots des leçons (avec exemple)", A2_VOCAB), ("a2dial", "🗣️ Dialogues des leçons", A2_DIALOGUES),
                 ("a2verbes", "🔤 Verbes A2", dict(A2_VERB_GROUPS))]
     html_s = ""
     for kind, title, data in sections:
@@ -37106,8 +37406,7 @@ def a2_progres():
         pct = int(100 * val / total) if total else 0
         return (f'<div style="margin:10px 0"><div style="display:flex;justify-content:space-between"><a href="{link}"><b>{label}</b></a><span>{val}/{total}</span></div>'
                 f'<div style="height:10px;background:var(--input-bg);border-radius:99px;overflow:hidden"><div style="height:100%;width:{pct}%;background:#7B4BD6"></div></div></div>')
-    content = (row("📘 Cours A2", done_c, len(A2_COURS), "/a2/cours") + row("📖 Vocabulaire A2 (thèmes)", done_v, len(A2_VOCAB), "/a2/vocabulaire")
-               + row("🗣️ Dialogues A2", done_d, len(A2_DIALOGUES), "/a2/dialogues")
+    content = (row("📚 Leçons A2 terminées", len(_a2_done(uid, "lecon") & {str(x) for x in a2l_available()}), len(a2l_available()), "/a2/lecons")
                + row("📐 Grammatik A2 (chapitres)", len(gram_done & {c["key"] for c in A2_GRAMMAR}), len(A2_GRAMMAR), "/a2/grammatik"))
     def tr(label, src, link):
         v = by_src.get(src, [])
@@ -37192,7 +37491,7 @@ def _a1_menu_links():
             ("quiz_a1", "Quiz intelligent 🎮"), ("goethe", "Examen Goethe A1 🎯"), ("progress", "Progrès A1 📈")]
 
 def _a2_menu_links():
-    return [("a2_hub", "Accueil A2 🚀"), ("a2_lecons", "Leçons A2 📚"), ("a2_cours", "Cours A2 📘"), ("a2_vocabulaire", "Vocabulaire A2 📖"), ("a2_dialogues", "Dialogues A2 🗣️"),
+    return [("a2_hub", "Accueil A2 🚀"), ("a2_lecons", "Leçons A2 📚"),
             ("nw_page", "Neferti Wörterbuch (NW) 📕"), ("a2_playlists", "Playlists A2 🎵"), ("a2_grammatik", "Grammatik A2 📐"), ("a2_neferti", _nef_lab("Neferti A2")), ("a2_sprechen_sim", "Sprechen-Training 🎤"), ("quiz_a2", "Quiz intelligent 🎮"),
             ("a2_schreiben", "Schreiben-Trainer ✍️"), ("ausbildung", "Ausbildung 🧰"), ("a2_pruefung", "Examen Goethe A2 🎯"), ("a2_progres", "Progrès A2 📈")]
 
@@ -37762,6 +38061,2491 @@ Wir brauchen drei ___ Thunfisch.|Dosen;Dose;Dosens|0|Pluriel de die Dose : die D
 Wie sagt man « le ticket de caisse » ?|der Kassenbon;die Kasse;das Sonderangebot|0|der Kassenbon.""")
 
 # =====================================================================
+# === v5.9 : LEÇONS A2 — lot 2 : leçons 5 à 9 (contenu original NATHO) ===
+# =====================================================================
+A2L[5] = dict(
+obj=["Visiter une ville : monuments, rues, places", "Demander et indiquer un lieu", "Décliner l'adjectif après l'article défini (der alte Dom, die schöne Brücke)",
+     "Proposer une visite et donner son avis sur une ville"],
+voc="""die Sehenswürdigkeit|la curiosité, le monument à voir|n|Der Dom ist die bekannteste Sehenswürdigkeit der Stadt.|La cathédrale est le monument le plus connu de la ville.
+die Stadtführung|la visite guidée de la ville|n|Die Stadtführung beginnt um zehn Uhr am Rathaus.|La visite guidée commence à dix heures devant la mairie.
+der Stadtplan|le plan de la ville|n|Hast du einen Stadtplan dabei?|Tu as un plan de la ville sur toi ?
+die Altstadt|la vieille ville|n|Die Altstadt ist sehr romantisch.|La vieille ville est très romantique.
+der Dom|la cathédrale|n|Der Dom ist über 600 Jahre alt.|La cathédrale a plus de 600 ans.
+die Kirche|l'église|n|Neben der Kirche gibt es ein kleines Café.|À côté de l'église, il y a un petit café.
+das Rathaus|la mairie|n|Das Rathaus steht am Marktplatz.|La mairie se trouve sur la place du marché.
+der Marktplatz|la place du marché|n|Auf dem Marktplatz ist samstags Markt.|Sur la place du marché, il y a un marché le samedi.
+der Platz|la place|n|Wir treffen uns auf dem großen Platz.|On se retrouve sur la grande place.
+die Brücke|le pont|n|Die alte Brücke ist nur für Fußgänger.|Le vieux pont est réservé aux piétons.
+der Fluss|le fleuve, la rivière|n|Der Fluss fließt mitten durch die Stadt.|Le fleuve traverse le centre de la ville.
+das Ufer|la rive|n|Am Ufer kann man spazieren gehen.|On peut se promener sur la rive.
+der Turm|la tour|n|Vom Turm hat man einen tollen Blick.|Depuis la tour, on a une vue magnifique.
+das Denkmal|le monument commémoratif|n|Das Denkmal erinnert an einen Dichter.|Le monument rappelle le souvenir d'un poète.
+das Schloss|le château|n|Im Schloss gibt es heute ein Museum.|Dans le château, il y a aujourd'hui un musée.
+die Burg|le château fort|n|Die Burg liegt auf einem Berg.|Le château fort se trouve sur une montagne.
+das Museum|le musée|n|Das Museum ist montags geschlossen.|Le musée est fermé le lundi.
+die Ausstellung|l'exposition|n|Die Ausstellung über Afrika ist sehr interessant.|L'exposition sur l'Afrique est très intéressante.
+der Eintritt|l'entrée (le prix)|n|Der Eintritt kostet acht Euro.|L'entrée coûte huit euros.
+die Fußgängerzone|la zone piétonne|n|In der Fußgängerzone gibt es viele Geschäfte.|Dans la zone piétonne, il y a beaucoup de magasins.
+die Gasse|la ruelle|n|Die engen Gassen sind sehr alt.|Les ruelles étroites sont très anciennes.
+die Ecke|le coin|n|Das Café ist gleich an der Ecke.|Le café est juste au coin.
+die Kreuzung|le carrefour|n|An der Kreuzung gehen Sie links.|Au carrefour, allez à gauche.
+die Ampel|le feu (de circulation)|n|Warte, die Ampel ist rot!|Attends, le feu est rouge !
+der Bahnhof|la gare|n|Der Bahnhof ist zehn Minuten zu Fuß von hier.|La gare est à dix minutes à pied d'ici.
+die Haltestelle|l'arrêt (bus, tram)|n|Die Haltestelle ist vor dem Kino.|L'arrêt est devant le cinéma.
+das Viertel|le quartier|n|Das Viertel ist bei Studenten sehr beliebt.|Le quartier est très apprécié des étudiants.
+der Park|le parc|n|Im Park machen viele Leute ein Picknick.|Dans le parc, beaucoup de gens font un pique-nique.
+der Hafen|le port|n|Hamburg hat einen großen Hafen.|Hambourg a un grand port.
+der Tourist|le touriste|n|Im Sommer kommen viele Touristen.|En été, beaucoup de touristes viennent.
+der Stadtführer|le guide (de la ville)|n|Der Stadtführer erzählt viele Geschichten.|Le guide raconte beaucoup d'histoires.
+das Gebäude|le bâtiment|n|Das moderne Gebäude ist die Bibliothek.|Le bâtiment moderne est la bibliothèque.
+die Aussicht|la vue|n|Die Aussicht vom Turm ist wunderschön.|La vue depuis la tour est magnifique.
+besichtigen|visiter (un lieu)|v|Morgen besichtigen wir das Schloss.|Demain, nous visitons le château.
+spazieren gehen|se promener|v|Am Sonntag gehen wir am Fluss spazieren.|Le dimanche, nous nous promenons au bord du fleuve.
+fotografieren|photographier|v|Darf man im Museum fotografieren?|A-t-on le droit de photographier dans le musée ?
+zeigen|montrer|v|Kannst du mir den Weg zeigen?|Tu peux me montrer le chemin ?
+überqueren|traverser|v|Überqueren Sie die Brücke.|Traversez le pont.
+abbiegen|tourner (dans une rue)|v|Biegen Sie an der Ampel rechts ab.|Au feu, tournez à droite.
+sich verlaufen|se perdre (à pied)|v|Ich habe mich in der Altstadt verlaufen.|Je me suis perdu dans la vieille ville.
+erreichen|atteindre|v|Den Dom erreichen Sie in fünf Minuten.|Vous atteignez la cathédrale en cinq minutes.
+alt|vieux, ancien|a|Das alte Rathaus ist sehr schön.|L'ancienne mairie est très belle.
+modern|moderne|a|Ich mag die moderne Architektur.|J'aime l'architecture moderne.
+berühmt|célèbre|a|Das ist die berühmte Brücke aus dem Film.|C'est le pont célèbre du film.
+eng|étroit|a|Die Straße ist sehr eng.|La rue est très étroite.
+breit|large|a|Die breite Straße führt zum Bahnhof.|La rue large mène à la gare.
+geradeaus|tout droit|a|Gehen Sie immer geradeaus.|Allez toujours tout droit.
+gegenüber|en face (de)|a|Das Hotel ist gegenüber vom Bahnhof.|L'hôtel est en face de la gare.
+in der Nähe|à proximité|x|Gibt es hier in der Nähe eine Apotheke?|Y a-t-il une pharmacie près d'ici ?
+zu Fuß|à pied|x|Wir gehen zu Fuß, es ist nicht weit.|Nous y allons à pied, ce n'est pas loin.
+einen Ausflug machen|faire une excursion|x|Am Wochenende machen wir einen Ausflug nach Bonn.|Le week-end, nous faisons une excursion à Bonn.
+sich lohnen|valoir la peine|v|Der Besuch im Museum lohnt sich.|La visite du musée vaut la peine.""",
+gram=[
+ ("L'adjectif après l'article défini (der, die, das)",
+  "Après der/die/das (et dieser, jeder, welcher), l'adjectif prend -e ou -en. Retiens : -e au nominatif singulier (et à l'accusatif féminin et neutre) ; partout ailleurs -en (pluriel, datif, accusatif masculin).",
+  [["", "masculin", "neutre", "féminin", "pluriel"],
+   ["Nominatif", "der alte Turm", "das alte Schloss", "die alte Brücke", "die alten Häuser"],
+   ["Accusatif", "den alten Turm", "das alte Schloss", "die alte Brücke", "die alten Häuser"],
+   ["Datif", "dem alten Turm", "dem alten Schloss", "der alten Brücke", "den alten Häusern"]],
+  [("Der alte Dom ist sehr berühmt.", "La vieille cathédrale est très célèbre."), ("Wir besichtigen den alten Turm.", "Nous visitons la vieille tour."),
+   ("Das Café ist neben der kleinen Kirche.", "Le café est à côté de la petite église."), ("Die engen Gassen gefallen mir.", "Les ruelles étroites me plaisent.")]),
+ ("Indiquer le chemin",
+  "On utilise l'impératif poli (verbe + Sie) et des prépositions de lieu avec le datif : an der Ampel, an der Kreuzung, gegenüber vom Bahnhof, neben dem Park.",
+  [["Expression", "Sens"], ["Gehen Sie geradeaus.", "Allez tout droit."], ["Biegen Sie links/rechts ab.", "Tournez à gauche/droite."], ["Überqueren Sie die Brücke.", "Traversez le pont."],
+   ["Das ist gegenüber vom Rathaus.", "C'est en face de la mairie."], ["Das ist an der Ecke.", "C'est au coin."]],
+  [("Entschuldigung, wie komme ich zum Dom?", "Excusez-moi, comment aller à la cathédrale ?"), ("Gehen Sie bis zur Ampel und dann rechts.", "Allez jusqu'au feu et puis à droite.")]),
+],
+phr="""Entschuldigung, wie komme ich zum Bahnhof?|Excusez-moi, comment aller à la gare ?
+Gehen Sie geradeaus und dann die zweite Straße links.|Allez tout droit puis prenez la deuxième rue à gauche.
+Ist das weit von hier?|Est-ce loin d'ici ?
+Nein, das sind nur fünf Minuten zu Fuß.|Non, c'est seulement à cinq minutes à pied.
+Können Sie mir das auf dem Stadtplan zeigen?|Pouvez-vous me le montrer sur le plan ?
+Ich bin nicht von hier, tut mir leid.|Je ne suis pas d'ici, désolé.
+Was kann man hier besichtigen?|Que peut-on visiter ici ?
+Die Altstadt lohnt sich wirklich.|La vieille ville vaut vraiment le détour.
+Wann beginnt die nächste Stadtführung?|Quand commence la prochaine visite guidée ?
+Wie viel kostet der Eintritt für Studenten?|Combien coûte l'entrée pour les étudiants ?
+Gibt es eine Ermäßigung für Schüler?|Y a-t-il une réduction pour les élèves ?
+Darf man hier fotografieren?|A-t-on le droit de photographier ici ?
+Von oben hat man einen tollen Blick auf die ganze Stadt.|D'en haut, on a une vue superbe sur toute la ville.
+Lass uns am Fluss spazieren gehen.|Allons nous promener au bord du fleuve.
+Ich habe mich verlaufen. Wo bin ich hier?|Je me suis perdu. Où suis-je ?
+Das alte Rathaus ist gegenüber von der Kirche.|L'ancienne mairie est en face de l'église.
+Die Haltestelle ist direkt vor dem Museum.|L'arrêt est juste devant le musée.
+Wir treffen uns um drei am Marktplatz.|On se retrouve à trois heures sur la place du marché.
+Welche Sehenswürdigkeit gefällt dir am besten?|Quel monument te plaît le plus ?
+Mir gefällt die kleine Gasse hinter dem Dom am besten.|C'est la petite ruelle derrière la cathédrale qui me plaît le plus.
+Die Stadt ist kleiner, als ich gedacht habe.|La ville est plus petite que je ne le pensais.
+In Yaoundé gibt es auch schöne Sehenswürdigkeiten.|À Yaoundé aussi, il y a de beaux monuments.
+Das Museum ist montags geschlossen.|Le musée est fermé le lundi.
+Wir haben die Burg auf dem Berg besichtigt.|Nous avons visité le château fort sur la montagne.
+Die Fußgängerzone ist am Samstag sehr voll.|La zone piétonne est très bondée le samedi.
+Kannst du ein Foto von mir machen?|Tu peux me prendre en photo ?
+Die Führung dauert ungefähr zwei Stunden.|La visite dure environ deux heures.
+Wo ist hier die nächste Toilette?|Où sont les toilettes les plus proches ?
+An der Kreuzung müssen Sie rechts abbiegen.|Au carrefour, vous devez tourner à droite.
+Die Stadt hat mir sehr gut gefallen.|La ville m'a beaucoup plu.""",
+dlg=("Verlaufen in der Altstadt", [
+ ("A", "Entschuldigung, können Sie mir helfen? Ich suche das Stadtmuseum.", "Excusez-moi, pouvez-vous m'aider ? Je cherche le musée de la ville."),
+ ("B", "Gern. Sie sind schon ganz nah. Gehen Sie hier geradeaus bis zur großen Kirche.", "Volontiers. Vous êtes déjà tout près. Allez tout droit jusqu'à la grande église."),
+ ("A", "Bis zur Kirche, gut. Und dann?", "Jusqu'à l'église, d'accord. Et ensuite ?"),
+ ("B", "Dann biegen Sie links ab und überqueren die alte Brücke. Das Museum ist gleich gegenüber.", "Ensuite tournez à gauche et traversez le vieux pont. Le musée est juste en face."),
+ ("A", "Super, vielen Dank! Wissen Sie, ob das Museum heute geöffnet ist?", "Super, merci beaucoup ! Savez-vous si le musée est ouvert aujourd'hui ?"),
+ ("B", "Ja, bis 18 Uhr. Und um 16 Uhr gibt es eine kostenlose Führung.", "Oui, jusqu'à 18 heures. Et à 16 heures, il y a une visite guidée gratuite."),
+ ("A", "Perfekt, dann mache ich die Führung mit.", "Parfait, alors je participe à la visite."),
+ ("B", "Viel Spaß! Die neue Ausstellung lohnt sich wirklich.", "Amusez-vous bien ! La nouvelle exposition vaut vraiment le détour.")]),
+exo="""Wir besichtigen den ___ Dom.|alten;alte;alter|0|Accusatif masculin après den → -en.
+Die ___ Brücke ist sehr berühmt.|alte;alten;alter|0|Nominatif féminin après die → -e.
+Das Café ist neben dem ___ Park.|großen;große;großer|0|Datif après dem → -en.
+Die ___ Gassen sind sehr eng.|alten;alte;altes|0|Pluriel après die → -en.
+Wie komme ich ___ Bahnhof?|zum;zur;zu der|0|der Bahnhof → zu + dem = zum.
+Wie komme ich ___ Kirche?|zur;zum;zu die|0|die Kirche → zu + der = zur.
+Biegen Sie an der Ampel links ___.|ab;an;auf|0|abbiegen est séparable : biegen … ab.
+Ich habe ___ in der Altstadt verlaufen.|mich;mir;sich|0|sich verlaufen → ich habe mich verlaufen.
+Das Hotel ist gegenüber ___ Bahnhof.|vom;den;der|0|gegenüber von + datif → vom Bahnhof.
+Der Besuch ___ sich wirklich.|lohnt;lohnen;gelohnt|0|der Besuch (er) → lohnt sich.
+Wie sagt man « la visite guidée » ?|die Führung;die Ausstellung;der Eintritt|0|die (Stadt)führung = la visite guidée.""")
+
+A2L[6] = dict(
+obj=["Parler des fêtes en Allemagne et chez soi", "Inviter, accepter, refuser", "Utiliser les prépositions de temps : im, am, um, von … bis, ab, über, vor, nach",
+     "Raconter une fête au passé"],
+voc="""das Fest|la fête|n|Das Fest findet im Park statt.|La fête a lieu dans le parc.
+die Feier|la fête, la célébration|n|Nach der Prüfung machen wir eine kleine Feier.|Après l'examen, nous faisons une petite fête.
+die Party|la soirée, la fête|n|Kommst du am Samstag zu meiner Party?|Tu viens à ma soirée samedi ?
+die Einladung|l'invitation|n|Vielen Dank für die Einladung!|Merci beaucoup pour l'invitation !
+der Gast|l'invité|n|Wir erwarten zwanzig Gäste.|Nous attendons vingt invités.
+der Geburtstag|l'anniversaire|n|Heute hat meine Schwester Geburtstag.|Aujourd'hui, c'est l'anniversaire de ma sœur.
+die Hochzeit|le mariage|n|Die Hochzeit war wunderschön.|Le mariage était magnifique.
+Weihnachten|Noël|n|An Weihnachten besuchen wir die Familie.|À Noël, nous rendons visite à la famille.
+Ostern|Pâques|n|Zu Ostern suchen die Kinder Eier.|À Pâques, les enfants cherchent des œufs.
+Silvester|la Saint-Sylvestre (31 décembre)|n|An Silvester feiern wir bis Mitternacht.|À la Saint-Sylvestre, nous faisons la fête jusqu'à minuit.
+Neujahr|le Nouvel An|n|An Neujahr sind alle Geschäfte geschlossen.|Le jour de l'An, tous les magasins sont fermés.
+der Karneval|le carnaval|n|Im Februar ist in Köln Karneval.|En février, c'est le carnaval à Cologne.
+das Konzert|le concert|n|Das Konzert beginnt um 20 Uhr.|Le concert commence à 20 heures.
+die Veranstaltung|l'événement, la manifestation|n|Die Veranstaltung ist kostenlos.|L'événement est gratuit.
+das Programm|le programme|n|Hast du das Programm vom Stadtfest gesehen?|As-tu vu le programme de la fête de la ville ?
+die Musik|la musique|n|Die Musik war sehr laut.|La musique était très forte.
+der Tanz|la danse|n|Nach dem Essen gibt es Tanz.|Après le repas, il y a de la danse.
+das Feuerwerk|le feu d'artifice|n|Um Mitternacht gibt es ein Feuerwerk.|À minuit, il y a un feu d'artifice.
+die Kerze|la bougie|n|Auf dem Kuchen sind zwanzig Kerzen.|Sur le gâteau, il y a vingt bougies.
+der Kuchen|le gâteau|n|Ich backe einen Kuchen für die Feier.|Je fais un gâteau pour la fête.
+die Torte|la tarte, le gâteau à étages|n|Die Hochzeitstorte war riesig.|Le gâteau de mariage était énorme.
+das Geschenk|le cadeau|n|Ich habe noch kein Geschenk für sie.|Je n'ai pas encore de cadeau pour elle.
+die Überraschung|la surprise|n|Die Party ist eine Überraschung.|La fête est une surprise.
+der Termin|le rendez-vous, la date|n|Den Termin für die Feier wissen wir noch nicht.|La date de la fête, nous ne la connaissons pas encore.
+der Feiertag|le jour férié|n|Der 3. Oktober ist ein Feiertag in Deutschland.|Le 3 octobre est un jour férié en Allemagne.
+das Wochenende|le week-end|n|Am Wochenende habe ich Zeit.|Le week-end, j'ai le temps.
+die Mitternacht|minuit|n|Die Party dauert bis Mitternacht.|La fête dure jusqu'à minuit.
+feiern|fêter, faire la fête|v|Wir feiern meinen Geburtstag am Samstag.|Nous fêtons mon anniversaire samedi.
+einladen|inviter|v|Ich lade dich zu meiner Party ein.|Je t'invite à ma fête.
+stattfinden|avoir lieu|v|Das Fest findet auf dem Marktplatz statt.|La fête a lieu sur la place du marché.
+tanzen|danser|v|Wir haben die ganze Nacht getanzt.|Nous avons dansé toute la nuit.
+gratulieren|féliciter|v|Ich gratuliere dir zum Geburtstag!|Je te souhaite un joyeux anniversaire !
+mitbringen|apporter|v|Soll ich etwas mitbringen?|Dois-je apporter quelque chose ?
+absagen|annuler, décliner|v|Leider muss ich die Party absagen.|Malheureusement, je dois annuler ma venue à la fête.
+zusagen|accepter (une invitation)|v|Ich habe schon zugesagt.|J'ai déjà accepté.
+vorbereiten|préparer|v|Wir bereiten das Essen zusammen vor.|Nous préparons le repas ensemble.
+dekorieren|décorer|v|Die Kinder dekorieren den Raum.|Les enfants décorent la salle.
+sich freuen auf|se réjouir de (à venir)|v|Ich freue mich auf das Fest.|Je me réjouis de la fête.
+anstoßen|trinquer|v|Lasst uns auf das neue Jahr anstoßen!|Trinquons à la nouvelle année !
+lustig|drôle, amusant|a|Der Abend war sehr lustig.|La soirée était très amusante.
+traditionell|traditionnel|a|Wir tragen traditionelle Kleidung.|Nous portons des vêtements traditionnels.
+laut|fort, bruyant|a|Die Nachbarn finden die Musik zu laut.|Les voisins trouvent la musique trop forte.
+ab|à partir de|a|Ab 20 Uhr gibt es Musik.|À partir de 20 heures, il y a de la musique.
+über|pendant, plus de (durée)|a|Über Ostern fahren wir zu meiner Tante.|Pendant Pâques, nous allons chez ma tante.
+vor|avant ; il y a|a|Vor dem Essen sprechen wir ein Gebet.|Avant le repas, nous disons une prière.
+nach|après|a|Nach der Feier räumen wir auf.|Après la fête, nous rangeons.
+Herzlichen Glückwunsch!|Félicitations ! / Joyeux anniversaire !|x|Herzlichen Glückwunsch zum Geburtstag!|Joyeux anniversaire !
+Frohe Weihnachten!|Joyeux Noël !|x|Frohe Weihnachten und ein gutes neues Jahr!|Joyeux Noël et bonne année !
+Prost!|Santé ! (en trinquant)|x|Prost, auf uns!|Santé, à nous !
+Viel Spaß!|Amuse-toi bien !|x|Viel Spaß auf dem Konzert!|Amuse-toi bien au concert !
+Das ist nett von dir.|C'est gentil de ta part.|x|Das ist nett von dir, aber ich kann nicht.|C'est gentil de ta part, mais je ne peux pas.
+Schade!|Dommage !|x|Schade, dass du nicht kommen kannst.|Dommage que tu ne puisses pas venir.""",
+gram=[
+ ("Les prépositions de temps",
+  "im + mois/saison (im Mai, im Winter) ; am + jour/moment/date (am Montag, am Abend, am 3. Oktober) ; um + heure (um 8 Uhr) ; von … bis (de … à) ; ab (à partir de) ; "
+  "über (pendant, sur une période : über Weihnachten) ; vor / nach + datif (vor dem Essen, nach der Feier).",
+  [["Préposition", "Avec", "Exemple"], ["im", "mois, saison", "im Dezember"], ["am", "jour, partie de la journée, date", "am Samstagabend"], ["um", "heure", "um 20 Uhr"],
+   ["von … bis", "durée", "von 18 bis 23 Uhr"], ["ab", "point de départ", "ab Montag"], ["über", "période de fête", "über Ostern"], ["vor / nach", "+ datif", "vor der Party / nach dem Konzert"]],
+  [("Die Party ist am Samstag von acht bis Mitternacht.", "La fête a lieu samedi de huit heures à minuit."), ("Ab Januar arbeite ich in Hamburg.", "À partir de janvier, je travaille à Hambourg."),
+   ("Über Weihnachten bleiben wir zu Hause.", "Pendant Noël, nous restons à la maison.")]),
+ ("Inviter, accepter, refuser",
+  "Pour refuser poliment : remercier, dire pourquoi (weil … verbe à la fin) et proposer autre chose.",
+  [["Inviter", "Accepter", "Refuser"], ["Hast du Lust, … zu kommen?", "Ja, gern! Ich komme.", "Leider kann ich nicht, weil …"], ["Ich lade dich zu … ein.", "Super, ich freue mich!", "Schade, ich habe schon etwas vor."]],
+  [("Leider kann ich nicht kommen, weil ich arbeiten muss.", "Malheureusement je ne peux pas venir, parce que je dois travailler.")]),
+],
+phr="""Ich lade dich zu meiner Geburtstagsparty ein.|Je t'invite à ma fête d'anniversaire.
+Die Party ist am Samstag ab acht Uhr.|La fête a lieu samedi à partir de huit heures.
+Hast du Lust zu kommen?|Tu as envie de venir ?
+Ja, gern! Ich komme bestimmt.|Oui, volontiers ! Je viendrai sûrement.
+Soll ich etwas mitbringen?|Dois-je apporter quelque chose ?
+Bring doch einen Salat oder etwas zu trinken mit.|Apporte donc une salade ou quelque chose à boire.
+Leider kann ich nicht, ich muss am Samstag arbeiten.|Malheureusement je ne peux pas, je dois travailler samedi.
+Schade! Vielleicht beim nächsten Mal.|Dommage ! Peut-être la prochaine fois.
+Vielen Dank für die Einladung, ich freue mich sehr.|Merci beaucoup pour l'invitation, je suis très content.
+Herzlichen Glückwunsch zum Geburtstag!|Joyeux anniversaire !
+Alles Gute und viel Gesundheit!|Tous mes vœux et une bonne santé !
+Wie feiert ihr Weihnachten in Kamerun?|Comment fêtez-vous Noël au Cameroun ?
+Bei uns feiert die ganze Familie zusammen.|Chez nous, toute la famille fait la fête ensemble.
+Wir kochen viel und tanzen bis spät in die Nacht.|Nous cuisinons beaucoup et dansons jusque tard dans la nuit.
+Das Stadtfest findet vom 12. bis 14. Juni statt.|La fête de la ville a lieu du 12 au 14 juin.
+Das Konzert beginnt um halb neun.|Le concert commence à huit heures et demie.
+Um Mitternacht gibt es ein großes Feuerwerk.|À minuit, il y a un grand feu d'artifice.
+Vor der Feier müssen wir noch einkaufen.|Avant la fête, nous devons encore faire les courses.
+Nach dem Essen haben alle getanzt.|Après le repas, tout le monde a dansé.
+Die Hochzeit war wirklich wunderschön.|Le mariage était vraiment magnifique.
+Ich habe meiner Freundin eine Überraschungsparty gemacht.|J'ai fait une fête surprise à mon amie.
+Was ziehst du zur Hochzeit an?|Qu'est-ce que tu mets pour le mariage ?
+Wir haben auf das neue Jahr angestoßen.|Nous avons trinqué à la nouvelle année.
+In Deutschland sind am 25. und 26. Dezember Feiertage.|En Allemagne, le 25 et le 26 décembre sont fériés.
+Über Ostern fahre ich zu meinen Verwandten.|Pendant Pâques, je vais chez mes proches.
+Der Eintritt zum Fest ist frei.|L'entrée à la fête est gratuite.
+Die Musik war ein bisschen zu laut.|La musique était un peu trop forte.
+Ich freue mich schon auf Silvester.|Je me réjouis déjà de la Saint-Sylvestre.
+Bis wann geht die Party?|Jusqu'à quand dure la fête ?
+Es war ein toller Abend, danke für alles!|C'était une super soirée, merci pour tout !""",
+dlg=("Eine Einladung", [
+ ("A", "Hallo Amina! Ich mache am Samstag eine kleine Party, weil ich die B1-Prüfung bestanden habe.", "Salut Amina ! Je fais une petite fête samedi parce que j'ai réussi l'examen B1."),
+ ("B", "Wow, herzlichen Glückwunsch! Das ist ja toll! Wann fängt die Party an?", "Waouh, félicitations ! C'est génial ! La fête commence quand ?"),
+ ("A", "Ab sieben Uhr, bei mir zu Hause. Hast du Lust zu kommen?", "À partir de sept heures, chez moi. Tu as envie de venir ?"),
+ ("B", "Ja, gern! Aber ich arbeite bis sechs. Ich komme also etwas später.", "Oui, volontiers ! Mais je travaille jusqu'à six heures. J'arriverai donc un peu plus tard."),
+ ("A", "Kein Problem. Ach, und kannst du deine Musikbox mitbringen?", "Pas de problème. Ah, et tu peux apporter ton enceinte ?"),
+ ("B", "Klar! Soll ich auch etwas zu essen mitbringen?", "Bien sûr ! Je dois aussi apporter quelque chose à manger ?"),
+ ("A", "Vielleicht einen Salat? Ich koche Ndolé und Reis.", "Peut-être une salade ? Je cuisine du ndolé et du riz."),
+ ("B", "Lecker! Ich freue mich schon auf Samstag.", "Miam ! J'ai déjà hâte d'être samedi.")]),
+exo="""Die Party ist ___ Samstag.|am;im;um|0|Avec un jour → am.
+Wir feiern ___ Dezember.|im;am;um|0|Avec un mois → im.
+Das Konzert beginnt ___ 20 Uhr.|um;am;im|0|Avec une heure → um.
+___ dem Essen tanzen wir.|Nach;Ab;Um|0|nach + datif : après le repas.
+Das Fest findet auf dem Marktplatz ___.|statt;an;ab|0|stattfinden est séparable : findet … statt.
+Ich lade dich zu meiner Party ___.|ein;an;mit|0|einladen est séparable : lade … ein.
+Leider kann ich nicht kommen, weil ich arbeiten ___.|muss;müssen;muss ich|0|Après weil, le verbe conjugué va à la fin.
+Ich freue mich ___ das Fest.|auf;über;für|0|sich freuen auf = se réjouir de quelque chose à venir.
+Die Party geht ___ acht ___ Mitternacht.|von … bis;ab … um;am … im|0|von … bis = de … à.
+Wie sagt man « annuler (sa venue) » ?|absagen;zusagen;einladen|0|absagen = annuler, zusagen = accepter.
+Herzlichen ___ zum Geburtstag!|Glückwunsch;Dank;Gruß|0|Herzlichen Glückwunsch = félicitations.""")
+
+A2L[7] = dict(
+obj=["Parler de sport et de forme", "Donner un conseil avec sollte et un souhait avec würde / könnte", "Dire ce qu'on aimerait faire",
+     "Comprendre les règles d'un club de sport"],
+voc="""der Sport|le sport|n|Welchen Sport machst du?|Quel sport fais-tu ?
+der Verein|le club, l'association|n|Ich bin seit zwei Jahren im Fußballverein.|Je suis au club de football depuis deux ans.
+die Mannschaft|l'équipe|n|Unsere Mannschaft hat gewonnen.|Notre équipe a gagné.
+das Spiel|le match, le jeu|n|Das Spiel beginnt um 15 Uhr.|Le match commence à 15 heures.
+das Training|l'entraînement|n|Das Training ist dienstags und donnerstags.|L'entraînement a lieu le mardi et le jeudi.
+der Trainer|l'entraîneur|n|Der Trainer ist sehr streng.|L'entraîneur est très sévère.
+das Fitnessstudio|la salle de sport|n|Ich gehe dreimal pro Woche ins Fitnessstudio.|Je vais à la salle de sport trois fois par semaine.
+der Fußball|le football ; le ballon|n|Fußball ist in Kamerun sehr beliebt.|Le football est très populaire au Cameroun.
+der Ball|le ballon|n|Wirf mir den Ball!|Lance-moi le ballon !
+das Tor|le but|n|Er hat zwei Tore geschossen.|Il a marqué deux buts.
+der Spieler|le joueur|n|Er ist ein sehr guter Spieler.|C'est un très bon joueur.
+das Schwimmbad|la piscine|n|Das Schwimmbad ist im Sommer immer voll.|La piscine est toujours pleine en été.
+das Fahrrad|le vélo|n|Ich fahre jeden Tag mit dem Fahrrad zur Arbeit.|Je vais tous les jours au travail à vélo.
+der Lauf|la course|n|Der Lauf ist zehn Kilometer lang.|La course fait dix kilomètres.
+die Bewegung|le mouvement, l'activité physique|n|Bewegung ist gut für die Gesundheit.|L'activité physique est bonne pour la santé.
+die Gesundheit|la santé|n|Sport ist wichtig für die Gesundheit.|Le sport est important pour la santé.
+die Kraft|la force|n|Für diesen Sport braucht man viel Kraft.|Pour ce sport, il faut beaucoup de force.
+der Muskel|le muscle|n|Nach dem Training tun mir die Muskeln weh.|Après l'entraînement, j'ai mal aux muscles.
+der Rücken|le dos|n|Yoga ist gut für den Rücken.|Le yoga est bon pour le dos.
+die Übung|l'exercice|n|Mach diese Übung jeden Morgen.|Fais cet exercice chaque matin.
+der Wettkampf|la compétition|n|Am Sonntag haben wir einen Wettkampf.|Dimanche, nous avons une compétition.
+der Sieg|la victoire|n|Das war ein wichtiger Sieg.|C'était une victoire importante.
+die Mitgliedschaft|l'adhésion, l'abonnement|n|Die Mitgliedschaft kostet 25 Euro im Monat.|L'abonnement coûte 25 euros par mois.
+das Mitglied|le membre|n|Der Verein hat 300 Mitglieder.|Le club a 300 membres.
+trainieren|s'entraîner|v|Wir trainieren zweimal pro Woche.|Nous nous entraînons deux fois par semaine.
+laufen|courir|v|Ich laufe jeden Morgen im Park.|Je cours chaque matin dans le parc.
+joggen|faire du jogging|v|Joggst du gern?|Tu aimes faire du jogging ?
+schwimmen|nager|v|Ich kann leider nicht schwimmen.|Malheureusement, je ne sais pas nager.
+Rad fahren|faire du vélo|v|Am Wochenende fahren wir Rad.|Le week-end, nous faisons du vélo.
+gewinnen|gagner|v|Wer hat das Spiel gewonnen?|Qui a gagné le match ?
+verlieren|perdre|v|Wir haben leider 1 zu 2 verloren.|Nous avons malheureusement perdu 1 à 2.
+sich bewegen|bouger|v|Du solltest dich mehr bewegen.|Tu devrais bouger davantage.
+sich anmelden|s'inscrire|v|Ich möchte mich im Verein anmelden.|Je voudrais m'inscrire au club.
+aufhören|arrêter|v|Ich habe mit dem Rauchen aufgehört.|J'ai arrêté de fumer.
+abnehmen|maigrir|v|Er möchte fünf Kilo abnehmen.|Il voudrait perdre cinq kilos.
+zunehmen|grossir|v|Im Winter nehme ich immer zu.|En hiver, je grossis toujours.
+sich ausruhen|se reposer|v|Nach dem Lauf musst du dich ausruhen.|Après la course, tu dois te reposer.
+sollte|devrait (conseil)|v|Du solltest mehr Wasser trinken.|Tu devrais boire plus d'eau.
+könnte|pourrait|v|Wir könnten zusammen joggen.|Nous pourrions faire du jogging ensemble.
+würde gern|aimerait bien|v|Ich würde gern Tennis spielen.|J'aimerais bien jouer au tennis.
+fit|en forme|a|Ich möchte fit bleiben.|Je veux rester en forme.
+gesund|en bonne santé, sain|a|Sport hält gesund.|Le sport maintient en bonne santé.
+anstrengend|fatigant, épuisant|a|Das Training war sehr anstrengend.|L'entraînement était très épuisant.
+regelmäßig|régulièrement|a|Man sollte regelmäßig Sport machen.|On devrait faire du sport régulièrement.
+schnell|rapide|a|Er läuft sehr schnell.|Il court très vite.
+langsam|lent|a|Fang langsam an!|Commence doucement !
+zweimal pro Woche|deux fois par semaine|x|Ich gehe zweimal pro Woche schwimmen.|Je vais nager deux fois par semaine.
+in Form bleiben|rester en forme|x|Wie bleibst du in Form?|Comment restes-tu en forme ?
+Sport treiben|faire du sport|x|Treibst du Sport?|Fais-tu du sport ?
+eine Pause machen|faire une pause|x|Lass uns eine kurze Pause machen.|Faisons une petite pause.
+Lust haben auf|avoir envie de|x|Hast du Lust auf ein Fußballspiel?|Tu as envie d'un match de foot ?""",
+gram=[
+ ("Le Konjunktiv II pour conseiller et proposer : sollte, könnte, würde",
+  "Conseil : « du solltest + infinitif à la fin ». Proposition polie : « wir könnten … ». Souhait : « ich würde gern … » ou « ich hätte gern … ». Le verbe principal va à la fin.",
+  [["", "sollen → sollte", "können → könnte", "werden → würde"], ["ich", "sollte", "könnte", "würde"], ["du", "solltest", "könntest", "würdest"], ["er/sie", "sollte", "könnte", "würde"],
+   ["wir", "sollten", "könnten", "würden"], ["ihr", "solltet", "könntet", "würdet"], ["sie/Sie", "sollten", "könnten", "würden"]],
+  [("Du solltest mehr Sport machen.", "Tu devrais faire plus de sport."), ("Wir könnten am Samstag schwimmen gehen.", "Nous pourrions aller nager samedi."),
+   ("Ich würde gern einen Marathon laufen.", "J'aimerais bien courir un marathon."), ("Sie sollten weniger Zucker essen.", "Vous devriez manger moins de sucre.")]),
+],
+phr="""Welchen Sport machst du gern?|Quel sport aimes-tu faire ?
+Ich spiele Fußball in einem Verein.|Je joue au football dans un club.
+Ich gehe zweimal pro Woche ins Fitnessstudio.|Je vais à la salle de sport deux fois par semaine.
+Du solltest mehr Sport machen.|Tu devrais faire plus de sport.
+Wir könnten zusammen joggen gehen.|Nous pourrions aller courir ensemble.
+Ich würde gern schwimmen lernen.|J'aimerais bien apprendre à nager.
+Sport ist gut für die Gesundheit.|Le sport est bon pour la santé.
+Nach dem Training bin ich immer total müde.|Après l'entraînement, je suis toujours complètement fatigué.
+Das Training war heute sehr anstrengend.|L'entraînement était très épuisant aujourd'hui.
+Mir tun die Beine weh.|J'ai mal aux jambes.
+Wie oft trainiert ihr?|À quelle fréquence vous entraînez-vous ?
+Wir trainieren dienstags und freitags.|Nous nous entraînons le mardi et le vendredi.
+Wer hat das Spiel gewonnen?|Qui a gagné le match ?
+Unsere Mannschaft hat 3 zu 1 gewonnen.|Notre équipe a gagné 3 à 1.
+Ich möchte mich im Verein anmelden.|Je voudrais m'inscrire au club.
+Was kostet die Mitgliedschaft?|Combien coûte l'adhésion ?
+Man sollte jeden Tag dreißig Minuten laufen.|On devrait marcher trente minutes chaque jour.
+Ich fahre jeden Tag mit dem Rad zur Schule.|Je vais tous les jours à l'école à vélo.
+Fang langsam an und mach regelmäßig Pausen.|Commence doucement et fais régulièrement des pauses.
+Ich habe keine Zeit für Sport.|Je n'ai pas le temps pour le sport.
+Du könntest morgens früher aufstehen.|Tu pourrais te lever plus tôt le matin.
+Ich bin nicht so sportlich, aber ich tanze gern.|Je ne suis pas très sportif, mais j'aime danser.
+Hast du Lust auf ein Fußballspiel am Sonntag?|Tu as envie d'un match de foot dimanche ?
+Ich habe mit dem Rauchen aufgehört.|J'ai arrêté de fumer.
+Er möchte abnehmen und fit bleiben.|Il veut maigrir et rester en forme.
+Trink genug Wasser beim Training!|Bois assez d'eau pendant l'entraînement !
+Im Sommer gehe ich oft schwimmen.|En été, je vais souvent nager.
+Die Kamerunische Nationalmannschaft heißt die Unbezähmbaren Löwen.|L'équipe nationale du Cameroun s'appelle les Lions indomptables.
+Wir haben leider knapp verloren.|Nous avons malheureusement perdu de peu.
+Bewegung macht gute Laune.|L'activité physique met de bonne humeur.""",
+dlg=("Im Fitnessstudio", [
+ ("A", "Guten Tag! Ich würde gern bei Ihnen trainieren. Was kostet die Mitgliedschaft?", "Bonjour ! J'aimerais bien m'entraîner chez vous. Combien coûte l'abonnement ?"),
+ ("B", "Für Studenten 19 Euro im Monat. Sie könnten auch erst ein kostenloses Probetraining machen.", "Pour les étudiants, 19 euros par mois. Vous pourriez aussi d'abord faire une séance d'essai gratuite."),
+ ("A", "Das ist eine gute Idee. Ich habe nämlich lange keinen Sport gemacht.", "C'est une bonne idée. En fait, je n'ai pas fait de sport depuis longtemps."),
+ ("B", "Dann sollten Sie langsam anfangen. Zweimal pro Woche ist am Anfang genug.", "Alors vous devriez commencer doucement. Deux fois par semaine, c'est assez au début."),
+ ("A", "Und gibt es auch Kurse?", "Et il y a aussi des cours ?"),
+ ("B", "Ja, Yoga am Montag und Zumba am Mittwoch. Die Kurse sind im Preis inklusive.", "Oui, yoga le lundi et zumba le mercredi. Les cours sont compris dans le prix."),
+ ("A", "Super. Dann komme ich morgen zum Probetraining.", "Super. Alors je viens demain pour la séance d'essai."),
+ ("B", "Gern. Bringen Sie bitte ein Handtuch und Sportschuhe mit.", "Avec plaisir. Apportez s'il vous plaît une serviette et des chaussures de sport.")]),
+exo="""Du ___ mehr Wasser trinken.|solltest;sollte;sollst du|0|du → solltest (conseil).
+Wir ___ am Samstag schwimmen gehen.|könnten;könnte;können wir|0|wir → könnten (proposition).
+Ich ___ gern Tennis spielen.|würde;würdest;werde|0|ich → würde gern + infinitif.
+Er sollte mehr Sport ___.|machen;macht;gemacht|0|Après sollte, l'infinitif va à la fin.
+Ich möchte mich im Verein ___.|anmelden;anmeldet;meldet an|0|Infinitif à la fin après möchte.
+Wer hat das Spiel ___?|gewonnen;gewinnt;gewinnen|0|gewinnen → hat gewonnen.
+Ich habe mit dem Rauchen ___.|aufgehört;aufhört;geaufhört|0|aufhören est séparable : auf-ge-hört.
+Wie sagt man « l'équipe » ?|die Mannschaft;der Verein;das Mitglied|0|der Verein = le club, die Mannschaft = l'équipe.
+Nach dem Lauf musst du ___ ausruhen.|dich;dir;sich|0|du → dich ausruhen.
+Wie sagt man « fatigant » ?|anstrengend;langsam;regelmäßig|0|anstrengend = épuisant, fatigant.""")
+
+A2L[8] = dict(
+obj=["Décrire des douleurs et des maladies", "Prendre rendez-vous chez le médecin", "Donner une raison avec weil et une conséquence avec deshalb",
+     "Comprendre les conseils du médecin et de la pharmacie"],
+voc="""der Arzt|le médecin|n|Ich muss heute zum Arzt.|Je dois aller chez le médecin aujourd'hui.
+die Ärztin|la femme médecin|n|Die Ärztin hat mich untersucht.|La médecin m'a examiné.
+die Praxis|le cabinet médical|n|Die Praxis ist im ersten Stock.|Le cabinet est au premier étage.
+der Termin|le rendez-vous|n|Ich hätte gern einen Termin für morgen.|Je voudrais un rendez-vous pour demain.
+die Sprechstunde|les heures de consultation|n|Die Sprechstunde ist von 8 bis 12 Uhr.|Les consultations ont lieu de 8 à 12 heures.
+das Wartezimmer|la salle d'attente|n|Bitte nehmen Sie im Wartezimmer Platz.|Veuillez prendre place dans la salle d'attente.
+die Versichertenkarte|la carte d'assurance maladie|n|Haben Sie Ihre Versichertenkarte dabei?|Avez-vous votre carte d'assurance maladie ?
+die Krankenversicherung|l'assurance maladie|n|In Deutschland braucht jeder eine Krankenversicherung.|En Allemagne, tout le monde a besoin d'une assurance maladie.
+das Rezept|l'ordonnance|n|Der Arzt gibt mir ein Rezept.|Le médecin me donne une ordonnance.
+die Apotheke|la pharmacie|n|Die Apotheke ist gleich neben der Praxis.|La pharmacie est juste à côté du cabinet.
+das Medikament|le médicament|n|Nehmen Sie das Medikament dreimal täglich.|Prenez le médicament trois fois par jour.
+die Tablette|le comprimé|n|Nimm eine Tablette nach dem Essen.|Prends un comprimé après le repas.
+der Schmerz|la douleur|n|Ich habe starke Schmerzen im Knie.|J'ai de fortes douleurs au genou.
+die Kopfschmerzen|le mal de tête|n|Ich habe seit gestern Kopfschmerzen.|J'ai mal à la tête depuis hier.
+die Bauchschmerzen|le mal de ventre|n|Das Kind hat Bauchschmerzen.|L'enfant a mal au ventre.
+das Fieber|la fièvre|n|Sie hat 39 Grad Fieber.|Elle a 39 de fièvre.
+der Husten|la toux|n|Gegen Husten hilft heißer Tee.|Contre la toux, le thé chaud aide.
+der Schnupfen|le rhume|n|Ich habe einen Schnupfen.|J'ai un rhume.
+die Erkältung|le refroidissement|n|Er hat eine schwere Erkältung.|Il a un gros refroidissement.
+die Grippe|la grippe|n|Mit Grippe muss man im Bett bleiben.|Avec la grippe, il faut rester au lit.
+die Malaria|le paludisme|n|Malaria ist in vielen Ländern Afrikas ein Problem.|Le paludisme est un problème dans beaucoup de pays d'Afrique.
+die Verletzung|la blessure|n|Die Verletzung ist nicht schlimm.|La blessure n'est pas grave.
+der Unfall|l'accident|n|Ich hatte einen kleinen Unfall mit dem Fahrrad.|J'ai eu un petit accident à vélo.
+das Krankenhaus|l'hôpital|n|Er liegt seit Montag im Krankenhaus.|Il est à l'hôpital depuis lundi.
+der Notarzt|le médecin d'urgence|n|Ruf schnell den Notarzt!|Appelle vite le médecin d'urgence !
+die Krankmeldung|l'arrêt maladie|n|Ich brauche eine Krankmeldung für meinen Chef.|J'ai besoin d'un arrêt maladie pour mon chef.
+der Hals|la gorge, le cou|n|Mein Hals tut weh.|J'ai mal à la gorge.
+der Bauch|le ventre|n|Mein Bauch tut weh.|J'ai mal au ventre.
+das Knie|le genou|n|Ich bin aufs Knie gefallen.|Je suis tombé sur le genou.
+der Arm|le bras|n|Er hat sich den Arm gebrochen.|Il s'est cassé le bras.
+das Bein|la jambe|n|Mein Bein ist geschwollen.|Ma jambe est enflée.
+der Zahn|la dent|n|Ich habe Zahnschmerzen.|J'ai mal aux dents.
+wehtun|faire mal|v|Mir tut der Rücken weh.|J'ai mal au dos.
+untersuchen|examiner|v|Der Arzt untersucht das Kind.|Le médecin examine l'enfant.
+sich verletzen|se blesser|v|Ich habe mich beim Fußball verletzt.|Je me suis blessé au foot.
+sich (etwas) brechen|se casser (quelque chose)|v|Sie hat sich das Bein gebrochen.|Elle s'est cassé la jambe.
+fallen|tomber|v|Ich bin auf der Treppe gefallen.|Je suis tombé dans l'escalier.
+husten|tousser|v|Er hustet die ganze Nacht.|Il tousse toute la nuit.
+einnehmen|prendre (un médicament)|v|Nehmen Sie die Tropfen vor dem Schlafen ein.|Prenez les gouttes avant de dormir.
+sich erholen|se rétablir|v|Erhol dich gut!|Repose-toi bien !
+krank|malade|a|Ich bin krank und kann nicht kommen.|Je suis malade et ne peux pas venir.
+gesund|en bonne santé|a|Bleib gesund!|Reste en bonne santé !
+schlimm|grave|a|Ist es schlimm?|C'est grave ?
+müde|fatigué|a|Ich bin immer so müde.|Je suis toujours si fatigué.
+schwindlig|pris de vertige|a|Mir ist schwindlig.|J'ai la tête qui tourne.
+weil|parce que (verbe à la fin)|a|Ich bleibe zu Hause, weil ich Fieber habe.|Je reste à la maison parce que j'ai de la fièvre.
+deshalb|c'est pourquoi (inversion)|a|Ich habe Fieber, deshalb bleibe ich zu Hause.|J'ai de la fièvre, c'est pourquoi je reste à la maison.
+Gute Besserung!|Bon rétablissement !|x|Gute Besserung, bis bald!|Bon rétablissement, à bientôt !
+Was fehlt Ihnen?|Qu'est-ce qui ne va pas ?|x|Was fehlt Ihnen denn?|Qu'est-ce qui ne va pas, alors ?
+dreimal täglich|trois fois par jour|x|Nehmen Sie die Tabletten dreimal täglich.|Prenez les comprimés trois fois par jour.
+im Bett bleiben|rester au lit|x|Sie sollten zwei Tage im Bett bleiben.|Vous devriez rester au lit deux jours.""",
+gram=[
+ ("weil et deshalb : donner une raison, une conséquence",
+  "weil introduit une subordonnée : le verbe conjugué va À LA FIN. deshalb est un adverbe en position 1 : le verbe vient JUSTE APRÈS (inversion).",
+  [["Phrase 1", "Lien", "Phrase 2"], ["Ich bleibe zu Hause,", "weil", "ich krank bin."], ["Ich bin krank,", "deshalb", "bleibe ich zu Hause."],
+   ["Ich gehe zum Arzt,", "weil", "mir der Kopf wehtut."], ["Mir tut der Kopf weh,", "deshalb", "gehe ich zum Arzt."]],
+  [("Ich kann nicht kommen, weil ich Fieber habe.", "Je ne peux pas venir parce que j'ai de la fièvre."),
+   ("Ich hatte einen Unfall, deshalb liege ich im Krankenhaus.", "J'ai eu un accident, c'est pourquoi je suis à l'hôpital.")]),
+ ("Dire où on a mal : wehtun + datif",
+  "« Mir tut der Kopf weh » (singulier) ; « Mir tun die Füße weh » (pluriel). La personne est au datif : mir, dir, ihm, ihr. On peut aussi dire « Ich habe Kopfschmerzen ».",
+  [["Personne", "Exemple"], ["ich → mir", "Mir tut der Bauch weh."], ["du → dir", "Tut dir der Hals weh?"], ["er → ihm", "Ihm tun die Beine weh."], ["sie → ihr", "Ihr tut der Arm weh."]],
+  [("Was tut Ihnen weh?", "Où avez-vous mal ?")]),
+],
+phr="""Ich hätte gern einen Termin, so schnell wie möglich.|Je voudrais un rendez-vous, le plus vite possible.
+Können Sie heute Nachmittag kommen?|Pouvez-vous venir cet après-midi ?
+Was fehlt Ihnen?|Qu'est-ce qui ne va pas ?
+Ich habe seit drei Tagen Fieber und Kopfschmerzen.|J'ai de la fièvre et mal à la tête depuis trois jours.
+Mir tut der Hals weh, und ich huste viel.|J'ai mal à la gorge et je tousse beaucoup.
+Seit wann haben Sie die Schmerzen?|Depuis quand avez-vous ces douleurs ?
+Machen Sie bitte den Oberkörper frei.|Découvrez le haut du corps, s'il vous plaît.
+Es ist nichts Schlimmes, nur eine Erkältung.|Ce n'est rien de grave, juste un refroidissement.
+Ich schreibe Ihnen ein Rezept.|Je vous fais une ordonnance.
+Nehmen Sie die Tabletten dreimal täglich nach dem Essen.|Prenez les comprimés trois fois par jour après le repas.
+Sie sollten zwei Tage im Bett bleiben und viel trinken.|Vous devriez rester au lit deux jours et boire beaucoup.
+Brauchen Sie eine Krankmeldung für die Arbeit?|Avez-vous besoin d'un arrêt maladie pour le travail ?
+Ich kann heute nicht kommen, weil ich krank bin.|Je ne peux pas venir aujourd'hui parce que je suis malade.
+Ich habe Fieber, deshalb bleibe ich zu Hause.|J'ai de la fièvre, c'est pourquoi je reste à la maison.
+Ich bin beim Fußball gefallen und habe mir das Knie verletzt.|Je suis tombé au foot et je me suis blessé au genou.
+Ist es schlimm, Frau Doktor?|C'est grave, docteur ?
+Gibt es dieses Medikament ohne Rezept?|Ce médicament existe-t-il sans ordonnance ?
+Haben Sie etwas gegen Husten?|Avez-vous quelque chose contre la toux ?
+Mir ist schlecht und schwindlig.|J'ai la nausée et la tête qui tourne.
+Rufen Sie sofort den Notarzt unter 112 an!|Appelez tout de suite le médecin d'urgence au 112 !
+Gute Besserung! Erhol dich gut.|Bon rétablissement ! Repose-toi bien.
+Bitte bringen Sie Ihre Versichertenkarte mit.|Apportez votre carte d'assurance maladie, s'il vous plaît.
+Nehmen Sie bitte im Wartezimmer Platz.|Prenez place dans la salle d'attente, s'il vous plaît.
+Ich bin gegen Penizillin allergisch.|Je suis allergique à la pénicilline.
+Wie lange muss ich die Tabletten nehmen?|Combien de temps dois-je prendre les comprimés ?
+Kommen Sie in einer Woche zur Kontrolle.|Revenez dans une semaine pour un contrôle.
+Mein Sohn hat Bauchschmerzen und will nichts essen.|Mon fils a mal au ventre et ne veut rien manger.
+Vor der Reise nach Kamerun sollte man sich impfen lassen.|Avant de voyager au Cameroun, on devrait se faire vacciner.
+In Deutschland braucht jeder eine Krankenversicherung.|En Allemagne, tout le monde a besoin d'une assurance maladie.
+Mir geht es schon viel besser, danke.|Je vais déjà beaucoup mieux, merci.""",
+dlg=("In der Arztpraxis", [
+ ("A", "Guten Morgen, Herr Mbarga. Was fehlt Ihnen denn?", "Bonjour, monsieur Mbarga. Qu'est-ce qui ne va pas ?"),
+ ("B", "Ich habe seit Montag Halsschmerzen und Fieber. Heute Nacht habe ich auch viel gehustet.", "J'ai mal à la gorge et de la fièvre depuis lundi. Cette nuit, j'ai aussi beaucoup toussé."),
+ ("A", "Ich untersuche Sie mal. Machen Sie bitte den Mund auf … Ja, der Hals ist ganz rot.", "Je vais vous examiner. Ouvrez la bouche, s'il vous plaît… Oui, la gorge est toute rouge."),
+ ("B", "Ist es schlimm?", "C'est grave ?"),
+ ("A", "Nein, das ist eine Erkältung. Ich schreibe Ihnen ein Rezept für einen Hustensaft.", "Non, c'est un refroidissement. Je vous fais une ordonnance pour un sirop contre la toux."),
+ ("B", "Danke. Ich arbeite in einer Bäckerei. Kann ich morgen arbeiten?", "Merci. Je travaille dans une boulangerie. Est-ce que je peux travailler demain ?"),
+ ("A", "Nein, Sie sollten bis Freitag zu Hause bleiben. Ich gebe Ihnen eine Krankmeldung.", "Non, vous devriez rester à la maison jusqu'à vendredi. Je vous donne un arrêt maladie."),
+ ("B", "Vielen Dank, Frau Doktor.", "Merci beaucoup, docteur."),
+ ("A", "Gute Besserung!", "Bon rétablissement !")]),
+exo="""Ich bleibe zu Hause, weil ich Fieber ___.|habe;hat;habe ich|0|weil → verbe conjugué à la fin.
+Ich bin krank, deshalb ___ ich nicht.|komme;kommen;ich komme|0|deshalb → verbe juste après (inversion).
+Mir ___ der Kopf weh.|tut;tun;tue|0|der Kopf (singulier) → tut … weh.
+Mir ___ die Füße weh.|tun;tut;tue|0|die Füße (pluriel) → tun … weh.
+Tut ___ der Hals weh? (du)|dir;dich;du|0|wehtun + datif : du → dir.
+Ihm tut der Arm weh. « Ihm » veut dire :|à lui;à elle;à moi|0|ihm = datif de er.
+Ich habe mich beim Fußball ___.|verletzt;geverletzt;verletze|0|Les verbes en ver- n'ont pas de ge-.
+Sie hat sich das Bein ___.|gebrochen;gebrecht;brechen|0|brechen → gebrochen.
+Wie sagt man « l'ordonnance » ?|das Rezept;die Rechnung;die Tablette|0|das Rezept = l'ordonnance (et la recette).
+Wie sagt man « Bon rétablissement ! » ?|Gute Besserung!;Gute Reise!;Viel Glück!|0|Gute Besserung = bon rétablissement.""")
+
+A2L[9] = dict(
+obj=["Parler de son travail et de son entreprise", "Comprendre une offre d'emploi ou d'Ausbildung", "Décliner l'adjectif sans article (gute Kenntnisse, mit großer Erfahrung)",
+     "Téléphoner au travail"],
+voc="""die Arbeit|le travail|n|Ich fahre mit dem Bus zur Arbeit.|Je vais au travail en bus.
+der Betrieb|l'entreprise, l'exploitation|n|Der Betrieb hat 50 Mitarbeiter.|L'entreprise a 50 employés.
+die Firma|l'entreprise, la société|n|Ich arbeite bei einer großen Firma.|Je travaille dans une grande entreprise.
+der Chef|le chef, le patron|n|Mein Chef ist sehr freundlich.|Mon chef est très aimable.
+die Chefin|la cheffe, la patronne|n|Die Chefin ist heute nicht im Büro.|La cheffe n'est pas au bureau aujourd'hui.
+der Kollege|le collègue|n|Meine Kollegen helfen mir viel.|Mes collègues m'aident beaucoup.
+der Mitarbeiter|l'employé, le collaborateur|n|Wir suchen neue Mitarbeiter.|Nous cherchons de nouveaux employés.
+der Auszubildende (Azubi)|l'apprenti|n|Der Azubi lernt im Betrieb und in der Berufsschule.|L'apprenti apprend en entreprise et à l'école professionnelle.
+die Ausbildung|la formation professionnelle|n|Die Ausbildung dauert drei Jahre.|La formation dure trois ans.
+die Stelle|le poste, l'emploi|n|Ich habe eine neue Stelle gefunden.|J'ai trouvé un nouveau poste.
+die Stellenanzeige|l'offre d'emploi|n|Ich habe die Stellenanzeige im Internet gelesen.|J'ai lu l'offre d'emploi sur Internet.
+die Bewerbung|la candidature|n|Ich schicke meine Bewerbung per E-Mail.|J'envoie ma candidature par e-mail.
+der Lebenslauf|le CV|n|Vergiss nicht deinen Lebenslauf!|N'oublie pas ton CV !
+das Vorstellungsgespräch|l'entretien d'embauche|n|Morgen habe ich ein Vorstellungsgespräch.|Demain, j'ai un entretien d'embauche.
+die Erfahrung|l'expérience|n|Haben Sie Erfahrung in diesem Beruf?|Avez-vous de l'expérience dans ce métier ?
+die Kenntnisse|les connaissances|n|Gute Deutschkenntnisse sind wichtig.|De bonnes connaissances en allemand sont importantes.
+das Gehalt|le salaire (mensuel)|n|Das Gehalt ist gut.|Le salaire est bon.
+der Lohn|la paie, le salaire|n|Der Lohn kommt am Monatsende.|La paie arrive à la fin du mois.
+die Arbeitszeit|le temps de travail, les horaires|n|Die Arbeitszeit ist von 7 bis 16 Uhr.|Les horaires sont de 7 à 16 heures.
+die Schicht|le poste (travail posté), l'équipe|n|Diese Woche habe ich Nachtschicht.|Cette semaine, je suis de nuit.
+die Überstunde|l'heure supplémentaire|n|Gestern habe ich zwei Überstunden gemacht.|Hier, j'ai fait deux heures supplémentaires.
+der Urlaub|les congés|n|Ich habe 30 Tage Urlaub im Jahr.|J'ai 30 jours de congés par an.
+die Pause|la pause|n|Die Mittagspause dauert eine halbe Stunde.|La pause de midi dure une demi-heure.
+das Büro|le bureau|n|Das Büro ist im dritten Stock.|Le bureau est au troisième étage.
+die Werkstatt|l'atelier|n|In der Werkstatt reparieren wir Autos.|Dans l'atelier, nous réparons des voitures.
+die Maschine|la machine|n|Die Maschine ist kaputt.|La machine est en panne.
+das Werkzeug|l'outil|n|Bitte räum das Werkzeug auf.|Range les outils, s'il te plaît.
+der Kunde|le client|n|Der Kunde wartet schon.|Le client attend déjà.
+die Besprechung|la réunion|n|Die Besprechung ist um neun Uhr.|La réunion est à neuf heures.
+der Vertrag|le contrat|n|Ich habe den Vertrag unterschrieben.|J'ai signé le contrat.
+arbeiten|travailler|v|Ich arbeite als Elektriker.|Je travaille comme électricien.
+verdienen|gagner (de l'argent)|v|Ein Azubi verdient im ersten Jahr etwa 1000 Euro.|Un apprenti gagne environ 1000 euros la première année.
+sich bewerben (um)|postuler (à)|v|Ich bewerbe mich um eine Ausbildungsstelle.|Je postule pour une place d'apprentissage.
+einstellen|embaucher|v|Die Firma stellt zehn Azubis ein.|L'entreprise embauche dix apprentis.
+kündigen|démissionner ; licencier|v|Er hat seine Stelle gekündigt.|Il a démissionné de son poste.
+reparieren|réparer|v|Kannst du die Maschine reparieren?|Peux-tu réparer la machine ?
+erledigen|accomplir, régler|v|Ich muss noch viel erledigen.|Je dois encore régler beaucoup de choses.
+zuständig sein für|être responsable de|v|Ich bin für die Kunden zuständig.|Je suis responsable des clients.
+zurückrufen|rappeler|v|Kann ich Sie später zurückrufen?|Puis-je vous rappeler plus tard ?
+ausrichten|transmettre (un message)|v|Können Sie ihm etwas ausrichten?|Pouvez-vous lui transmettre un message ?
+pünktlich|ponctuel|a|In Deutschland muss man pünktlich sein.|En Allemagne, il faut être ponctuel.
+zuverlässig|fiable|a|Wir suchen zuverlässige Mitarbeiter.|Nous cherchons des employés fiables.
+selbstständig|autonome|a|Sie arbeiten selbstständig.|Vous travaillez de façon autonome.
+technisch|technique|a|Ich interessiere mich für technische Berufe.|Je m'intéresse aux métiers techniques.
+handwerklich|manuel (artisanal)|a|Er ist handwerklich sehr geschickt.|Il est très habile de ses mains.
+Vollzeit|à plein temps|a|Ich arbeite Vollzeit.|Je travaille à plein temps.
+Teilzeit|à temps partiel|a|Sie arbeitet Teilzeit, 20 Stunden pro Woche.|Elle travaille à temps partiel, 20 heures par semaine.
+von Beruf|de profession|x|Was sind Sie von Beruf?|Quelle est votre profession ?
+im Team arbeiten|travailler en équipe|x|Ich arbeite gern im Team.|J'aime travailler en équipe.
+eine Nachricht hinterlassen|laisser un message|x|Möchten Sie eine Nachricht hinterlassen?|Voulez-vous laisser un message ?
+Bleiben Sie bitte dran.|Ne quittez pas.|x|Einen Moment, bleiben Sie bitte dran.|Un instant, ne quittez pas.""",
+gram=[
+ ("L'adjectif sans article",
+  "Sans article, c'est l'adjectif qui porte la marque du cas (comme der/die/das) : guter Kaffee (der), gutes Wetter (das), gute Arbeit (die), gute Kenntnisse (pluriel). "
+  "Au datif : mit gutem Werkzeug, mit großer Erfahrung, mit netten Kollegen. Très fréquent dans les offres d'emploi.",
+  [["", "masculin", "neutre", "féminin", "pluriel"], ["Nominatif", "guter Lohn", "gutes Gehalt", "gute Arbeit", "gute Kenntnisse"],
+   ["Accusatif", "guten Lohn", "gutes Gehalt", "gute Arbeit", "gute Kenntnisse"], ["Datif", "gutem Lohn", "gutem Gehalt", "guter Arbeit", "guten Kenntnissen"]],
+  [("Wir bieten gutes Gehalt und flexible Arbeitszeiten.", "Nous offrons un bon salaire et des horaires flexibles."),
+   ("Sie haben gute Deutschkenntnisse.", "Vous avez de bonnes connaissances en allemand."), ("Wir suchen Mitarbeiter mit großer Erfahrung.", "Nous cherchons des collaborateurs avec une grande expérience.")]),
+ ("Téléphoner au travail",
+  "Formules utiles : se présenter avec son nom et l'entreprise, demander la personne, laisser un message.",
+  [["Situation", "Phrase"], ["Se présenter", "Firma Weber, Sie sprechen mit Davy Kamga."], ["Demander quelqu'un", "Kann ich bitte Frau Klein sprechen?"],
+   ["La personne n'est pas là", "Sie ist leider nicht im Haus."], ["Proposer", "Kann ich ihr etwas ausrichten?"]],
+  [("Ich rufe wegen der Stellenanzeige an.", "J'appelle au sujet de l'offre d'emploi.")]),
+],
+phr="""Was sind Sie von Beruf?|Quelle est votre profession ?
+Ich arbeite als Mechatroniker bei einer Autofirma.|Je travaille comme mécatronicien dans une entreprise automobile.
+Ich mache eine Ausbildung zum Elektroniker.|Je fais une formation d'électronicien.
+Die Ausbildung dauert dreieinhalb Jahre.|La formation dure trois ans et demi.
+Ich arbeite drei Tage im Betrieb und zwei Tage in der Berufsschule.|Je travaille trois jours en entreprise et deux jours à l'école professionnelle.
+Wie viel verdient man in der Ausbildung?|Combien gagne-t-on pendant la formation ?
+Meine Arbeitszeit ist von sieben bis halb vier.|Mes horaires sont de sept heures à quinze heures trente.
+Ich arbeite gern im Team.|J'aime travailler en équipe.
+Ich habe schon Erfahrung mit Computern.|J'ai déjà de l'expérience avec les ordinateurs.
+Ich rufe wegen der Stellenanzeige an.|J'appelle au sujet de l'offre d'emploi.
+Ist die Stelle noch frei?|Le poste est-il encore libre ?
+Kann ich bitte Herrn Schulz sprechen?|Puis-je parler à monsieur Schulz, s'il vous plaît ?
+Er ist gerade in einer Besprechung.|Il est en réunion en ce moment.
+Möchten Sie eine Nachricht hinterlassen?|Voulez-vous laisser un message ?
+Bitte sagen Sie ihm, dass ich angerufen habe.|Dites-lui s'il vous plaît que j'ai appelé.
+Kann er mich zurückrufen? Meine Nummer ist …|Peut-il me rappeler ? Mon numéro est …
+Wir bieten gutes Gehalt und nette Kollegen.|Nous offrons un bon salaire et des collègues sympathiques.
+Sie haben gute Deutschkenntnisse und sind zuverlässig.|Vous avez de bonnes connaissances en allemand et vous êtes fiable.
+Ich habe mich um eine Ausbildungsstelle beworben.|J'ai postulé pour une place d'apprentissage.
+Ich habe morgen ein Vorstellungsgespräch.|J'ai un entretien d'embauche demain.
+Ich bin für die Reparatur der Maschinen zuständig.|Je suis responsable de la réparation des machines.
+Diese Woche habe ich Frühschicht.|Cette semaine, je suis du matin.
+Ich habe 30 Tage Urlaub im Jahr.|J'ai 30 jours de congés par an.
+Mein Chef ist streng, aber fair.|Mon chef est sévère mais juste.
+Am Anfang war alles neu für mich.|Au début, tout était nouveau pour moi.
+Ich muss heute noch viel erledigen.|Je dois encore régler beaucoup de choses aujourd'hui.
+Pünktlichkeit ist in Deutschland sehr wichtig.|La ponctualité est très importante en Allemagne.
+Ich habe den Vertrag gestern unterschrieben.|J'ai signé le contrat hier.
+Was gefällt Ihnen an Ihrer Arbeit?|Qu'est-ce qui vous plaît dans votre travail ?
+Mir gefällt, dass ich jeden Tag etwas Neues lerne.|Ce qui me plaît, c'est que j'apprends quelque chose de nouveau chaque jour.""",
+dlg=("Ein Anruf wegen einer Ausbildungsstelle", [
+ ("A", "Autohaus Berger, guten Tag. Sie sprechen mit Frau Lang.", "Garage Berger, bonjour. Vous parlez avec madame Lang."),
+ ("B", "Guten Tag, mein Name ist Davy Kamga. Ich rufe wegen der Ausbildungsstelle als Kfz-Mechatroniker an.", "Bonjour, je m'appelle Davy Kamga. J'appelle au sujet de la place d'apprentissage de mécatronicien automobile."),
+ ("A", "Ah ja. Dafür ist Herr Berger zuständig, aber er ist gerade in der Werkstatt.", "Ah oui. C'est monsieur Berger qui s'en occupe, mais il est à l'atelier en ce moment."),
+ ("B", "Können Sie ihm etwas ausrichten? Ich möchte wissen, ob die Stelle noch frei ist.", "Pouvez-vous lui transmettre un message ? Je voudrais savoir si le poste est encore libre."),
+ ("A", "Ja, die Stelle ist noch frei. Schicken Sie uns doch Ihre Bewerbung per E-Mail.", "Oui, le poste est encore libre. Envoyez-nous donc votre candidature par e-mail."),
+ ("B", "Sehr gern. Was muss in der Bewerbung sein?", "Très volontiers. Que doit contenir la candidature ?"),
+ ("A", "Ein Anschreiben, Ihr Lebenslauf und Ihre Zeugnisse. Gute Deutschkenntnisse sind wichtig.", "Une lettre de motivation, votre CV et vos bulletins. De bonnes connaissances en allemand sont importantes."),
+ ("B", "Vielen Dank für die Information. Auf Wiederhören!", "Merci beaucoup pour l'information. Au revoir !")]),
+exo="""Wir bieten ___ Gehalt.|gutes;guter;gute|0|das Gehalt, sans article → gutes.
+Sie haben ___ Deutschkenntnisse.|gute;guten;guter|0|Pluriel, accusatif, sans article → gute.
+Wir suchen Leute mit ___ Erfahrung.|großer;große;großen|0|mit + datif féminin sans article → großer.
+Ich trinke gern ___ Kaffee.|starken;starker;starkes|0|der Kaffee, accusatif sans article → starken.
+Ich bewerbe mich ___ eine Ausbildungsstelle.|um;für;auf|0|sich bewerben um = postuler à.
+Kann ich Sie später ___?|zurückrufen;zurückruft;rufen zurück|0|Infinitif à la fin après kann.
+Ich bin ___ die Kunden zuständig.|für;von;mit|0|zuständig sein für = être responsable de.
+Die Firma ___ zehn Azubis ein.|stellt;stellen;einstellt|0|einstellen est séparable : stellt … ein.
+Wie sagt man « le CV » ?|der Lebenslauf;die Bewerbung;das Zeugnis|0|der Lebenslauf = le CV.
+Wie sagt man « fiable » ?|zuverlässig;pünktlich;selbstständig|0|zuverlässig = fiable.""")
+
+# =====================================================================
+# === v5.9 : LEÇONS A2 — lot 3 : leçons 10 à 14 (contenu original NATHO) ===
+# =====================================================================
+A2L[10] = dict(
+obj=["Réserver, commander et payer au restaurant", "Se plaindre poliment", "Employer dass pour rapporter une opinion ou une information",
+     "Parler de ses plats préférés"],
+voc="""das Restaurant|le restaurant|n|Wir gehen heute Abend ins Restaurant.|Ce soir, nous allons au restaurant.
+die Speisekarte|le menu, la carte|n|Kann ich bitte die Speisekarte haben?|Puis-je avoir la carte, s'il vous plaît ?
+die Getränkekarte|la carte des boissons|n|Die Getränkekarte liegt auf dem Tisch.|La carte des boissons est sur la table.
+die Bestellung|la commande|n|Darf ich Ihre Bestellung aufnehmen?|Puis-je prendre votre commande ?
+die Vorspeise|l'entrée|n|Als Vorspeise nehme ich eine Suppe.|En entrée, je prends une soupe.
+das Hauptgericht|le plat principal|n|Das Hauptgericht ist Fisch mit Reis.|Le plat principal est du poisson avec du riz.
+die Nachspeise|le dessert|n|Möchten Sie noch eine Nachspeise?|Désirez-vous encore un dessert ?
+das Gericht|le plat|n|Das ist ein typisches Gericht aus Kamerun.|C'est un plat typique du Cameroun.
+die Beilage|l'accompagnement|n|Als Beilage gibt es Kartoffeln oder Reis.|En accompagnement, il y a des pommes de terre ou du riz.
+die Suppe|la soupe|n|Die Suppe ist zu salzig.|La soupe est trop salée.
+der Salat|la salade|n|Ich nehme einen gemischten Salat.|Je prends une salade composée.
+das Fleisch|la viande|n|Ich esse kein Schweinefleisch.|Je ne mange pas de porc.
+das Hähnchen|le poulet|n|Das Hähnchen ist sehr lecker.|Le poulet est très bon.
+der Fisch|le poisson|n|Der Fisch ist heute ganz frisch.|Le poisson est tout frais aujourd'hui.
+das Gemüse|les légumes|n|Ich hätte gern mehr Gemüse.|Je voudrais plus de légumes.
+die Soße|la sauce|n|Die Soße ist ein bisschen scharf.|La sauce est un peu épicée.
+das Getränk|la boisson|n|Was möchten Sie trinken?|Que désirez-vous boire ?
+der Saft|le jus|n|Einen Orangensaft, bitte.|Un jus d'orange, s'il vous plaît.
+der Kellner|le serveur|n|Der Kellner bringt die Rechnung.|Le serveur apporte l'addition.
+die Kellnerin|la serveuse|n|Die Kellnerin ist sehr freundlich.|La serveuse est très aimable.
+der Koch|le cuisinier|n|Der Koch kommt aus Italien.|Le cuisinier vient d'Italie.
+die Rechnung|l'addition, la facture|n|Die Rechnung, bitte!|L'addition, s'il vous plaît !
+das Trinkgeld|le pourboire|n|In Deutschland gibt man etwa zehn Prozent Trinkgeld.|En Allemagne, on donne environ dix pour cent de pourboire.
+die Reservierung|la réservation|n|Ich habe eine Reservierung auf den Namen Kamga.|J'ai une réservation au nom de Kamga.
+der Tisch|la table|n|Ist dieser Tisch noch frei?|Cette table est-elle encore libre ?
+die Gabel|la fourchette|n|Könnte ich noch eine Gabel bekommen?|Pourrais-je avoir encore une fourchette ?
+das Messer|le couteau|n|Das Messer ist nicht sauber.|Le couteau n'est pas propre.
+der Löffel|la cuillère|n|Für die Suppe brauche ich einen Löffel.|Pour la soupe, j'ai besoin d'une cuillère.
+der Teller|l'assiette|n|Der Teller ist sehr voll.|L'assiette est très pleine.
+das Glas|le verre|n|Ein Glas Wasser, bitte.|Un verre d'eau, s'il vous plaît.
+die Serviette|la serviette|n|Haben Sie noch Servietten?|Avez-vous encore des serviettes ?
+bestellen|commander|v|Wir möchten bestellen.|Nous voudrions commander.
+reservieren|réserver|v|Ich möchte einen Tisch für vier Personen reservieren.|Je voudrais réserver une table pour quatre personnes.
+empfehlen|recommander|v|Was können Sie uns empfehlen?|Que pouvez-vous nous recommander ?
+bezahlen|payer|v|Wir möchten bitte bezahlen.|Nous voudrions payer, s'il vous plaît.
+sich beschweren|se plaindre|v|Ich möchte mich beschweren, das Essen ist kalt.|Je voudrais me plaindre, le repas est froid.
+schmecken|avoir bon goût, plaire (nourriture)|v|Hat es Ihnen geschmeckt?|Ça vous a plu ?
+probieren|goûter|v|Probier mal den Kuchen!|Goûte donc le gâteau !
+bringen|apporter|v|Bringen Sie mir bitte noch ein Wasser.|Apportez-moi encore une eau, s'il vous plaît.
+lecker|délicieux|a|Das Essen war sehr lecker.|Le repas était délicieux.
+scharf|épicé, piquant|a|Ich mag scharfes Essen.|J'aime la nourriture épicée.
+salzig|salé|a|Die Kartoffeln sind zu salzig.|Les pommes de terre sont trop salées.
+süß|sucré|a|Der Kuchen ist mir zu süß.|Le gâteau est trop sucré pour moi.
+kalt|froid|a|Die Suppe ist leider kalt.|La soupe est malheureusement froide.
+frisch|frais|a|Das Brot ist ganz frisch.|Le pain est tout frais.
+vegetarisch|végétarien|a|Haben Sie auch vegetarische Gerichte?|Avez-vous aussi des plats végétariens ?
+dass|que (verbe à la fin)|a|Ich finde, dass das Restaurant zu teuer ist.|Je trouve que le restaurant est trop cher.
+Guten Appetit!|Bon appétit !|x|Guten Appetit, lasst es euch schmecken!|Bon appétit, régalez-vous !
+Zusammen oder getrennt?|Ensemble ou séparément ?|x|Zahlen Sie zusammen oder getrennt?|Vous payez ensemble ou séparément ?
+Stimmt so.|Gardez la monnaie.|x|Das macht 18 Euro. – Hier sind 20, stimmt so.|Ça fait 18 euros. – Voici 20, gardez la monnaie.
+Ich hätte gern …|Je voudrais …|x|Ich hätte gern das Hähnchen mit Reis.|Je voudrais le poulet avec du riz.
+Was darf es sein?|Que désirez-vous ?|x|Guten Abend, was darf es sein?|Bonsoir, que désirez-vous ?""",
+gram=[
+ ("La subordonnée avec dass",
+  "dass (que) introduit une subordonnée : le verbe conjugué va À LA FIN. On l'emploie après : ich finde, ich glaube, ich denke, ich weiß, es ist schön/wichtig, ich hoffe.",
+  [["Principale", "dass", "… verbe à la fin"], ["Ich finde,", "dass", "das Essen sehr lecker ist."], ["Ich glaube,", "dass", "das Restaurant am Montag geschlossen hat."],
+   ["Es ist schön,", "dass", "du mitkommen kannst."], ["Ich hoffe,", "dass", "es dir geschmeckt hat."]],
+  [("Ich finde, dass die Preise zu hoch sind.", "Je trouve que les prix sont trop élevés."), ("Der Kellner sagt, dass der Fisch frisch ist.", "Le serveur dit que le poisson est frais."),
+   ("Ich weiß, dass du kein Fleisch isst.", "Je sais que tu ne manges pas de viande.")]),
+ ("Commander poliment : ich hätte gern / ich möchte / könnte ich",
+  "« Ich hätte gern … » et « Ich möchte … » sont les formules les plus polies pour commander. « Könnte ich … bekommen? » pour demander quelque chose en plus.",
+  [["Formule", "Exemple"], ["Ich hätte gern …", "Ich hätte gern eine Suppe."], ["Ich möchte …", "Ich möchte bitte bestellen."], ["Könnte ich … bekommen?", "Könnte ich noch ein Glas bekommen?"]],
+  [("Für mich bitte das Hähnchen.", "Pour moi, le poulet s'il vous plaît.")]),
+],
+phr="""Ich möchte einen Tisch für vier Personen reservieren.|Je voudrais réserver une table pour quatre personnes.
+Für wann, bitte? – Für Samstag um sieben.|Pour quand ? – Pour samedi à sept heures.
+Ist dieser Tisch noch frei?|Cette table est-elle encore libre ?
+Kann ich bitte die Speisekarte haben?|Puis-je avoir la carte, s'il vous plaît ?
+Was können Sie uns empfehlen?|Que pouvez-vous nous recommander ?
+Ich hätte gern das Hähnchen mit Reis.|Je voudrais le poulet avec du riz.
+Als Vorspeise nehme ich eine Tomatensuppe.|En entrée, je prends une soupe à la tomate.
+Ist das Gericht scharf?|Ce plat est-il épicé ?
+Haben Sie auch vegetarische Gerichte?|Avez-vous aussi des plats végétariens ?
+Ich esse kein Schweinefleisch.|Je ne mange pas de porc.
+Was möchten Sie trinken?|Que désirez-vous boire ?
+Eine große Flasche Wasser, bitte.|Une grande bouteille d'eau, s'il vous plaît.
+Guten Appetit!|Bon appétit !
+Hat es Ihnen geschmeckt?|Ça vous a plu ?
+Ja, danke, es war sehr lecker.|Oui, merci, c'était délicieux.
+Entschuldigung, die Suppe ist leider kalt.|Excusez-moi, la soupe est malheureusement froide.
+Ich habe Fisch bestellt, nicht Fleisch.|J'ai commandé du poisson, pas de la viande.
+Wir warten schon seit vierzig Minuten.|Nous attendons depuis déjà quarante minutes.
+Könnte ich noch eine Gabel bekommen?|Pourrais-je avoir encore une fourchette ?
+Die Rechnung, bitte!|L'addition, s'il vous plaît !
+Zusammen oder getrennt?|Ensemble ou séparément ?
+Getrennt, bitte. Ich zahle das Hähnchen und die Cola.|Séparément, s'il vous plaît. Je paie le poulet et le coca.
+Das macht 23 Euro 50. – Machen Sie 25, stimmt so.|Ça fait 23,50 euros. – Faites 25, gardez la monnaie.
+Kann ich mit Karte bezahlen?|Puis-je payer par carte ?
+Ich finde, dass das Restaurant ein bisschen teuer ist.|Je trouve que le restaurant est un peu cher.
+Ich glaube, dass der Koch aus Kamerun kommt.|Je crois que le cuisinier vient du Cameroun.
+Mein Lieblingsgericht ist Poulet DG.|Mon plat préféré est le poulet DG.
+In Deutschland gibt man ungefähr zehn Prozent Trinkgeld.|En Allemagne, on donne environ dix pour cent de pourboire.
+Möchten Sie noch eine Nachspeise oder einen Kaffee?|Désirez-vous encore un dessert ou un café ?
+Nein danke, ich bin satt.|Non merci, je n'ai plus faim.""",
+dlg=("Ein Problem im Restaurant", [
+ ("A", "Guten Abend! Haben Sie schon gewählt?", "Bonsoir ! Vous avez déjà choisi ?"),
+ ("B", "Ja. Ich hätte gern den Fisch mit Gemüse und ein Glas Ananassaft.", "Oui. Je voudrais le poisson avec des légumes et un verre de jus d'ananas."),
+ ("A", "Sehr gern.", "Très volontiers."),
+ ("B", "Entschuldigung! Ich habe Fisch bestellt, aber Sie haben mir Fleisch gebracht.", "Excusez-moi ! J'ai commandé du poisson, mais vous m'avez apporté de la viande."),
+ ("A", "Oh, das tut mir leid! Ich bringe Ihnen sofort den Fisch.", "Oh, je suis désolé ! Je vous apporte tout de suite le poisson."),
+ ("B", "Danke. Und könnte ich noch eine Serviette bekommen?", "Merci. Et pourrais-je avoir encore une serviette ?"),
+ ("A", "Natürlich. … So, bitte schön. Der Saft geht auf Kosten des Hauses.", "Bien sûr. … Voilà. Le jus est offert par la maison."),
+ ("B", "Oh, das ist nett! Der Fisch ist wirklich lecker. Die Rechnung, bitte.", "Oh, c'est gentil ! Le poisson est vraiment délicieux. L'addition, s'il vous plaît.")]),
+exo="""Ich finde, dass das Essen sehr lecker ___.|ist;sein;ist es|0|dass → verbe conjugué à la fin.
+Ich glaube, dass er heute nicht ___.|kommt;kommen;kommt er|0|dass → verbe à la fin.
+Es ist schön, dass du mitkommen ___.|kannst;kann;können|0|du → kannst, à la fin.
+Ich ___ gern eine Suppe.|hätte;habe gern;hatte|0|Ich hätte gern = je voudrais.
+Hat es Ihnen ___?|geschmeckt;schmeckt;geschmecken|0|schmecken → hat geschmeckt.
+Was können Sie uns ___?|empfehlen;empfohlen;empfiehlt|0|Infinitif à la fin après können.
+Ich möchte mich ___.|beschweren;beschwere;beschwert|0|Infinitif à la fin après möchte.
+Wie sagt man « l'addition » ?|die Rechnung;die Bestellung;das Trinkgeld|0|die Rechnung = l'addition.
+Wie sagt man « Gardez la monnaie » ?|Stimmt so.;Das stimmt nicht.;Guten Appetit.|0|Stimmt so = c'est bon comme ça.
+Als ___ nehme ich einen Salat.|Vorspeise;Rechnung;Gabel|0|die Vorspeise = l'entrée.""")
+
+A2L[11] = dict(
+obj=["Féliciter et offrir un cadeau", "Parler des objets du quotidien et de leur utilité", "Employer les verbes réfléchis (sich freuen, sich interessieren, sich ärgern)",
+     "Choisir un cadeau avec welcher/dieser"],
+voc="""das Geschenk|le cadeau|n|Das Geschenk ist für meine Mutter.|Le cadeau est pour ma mère.
+der Glückwunsch|la félicitation, le vœu|n|Herzlichen Glückwunsch zur Hochzeit!|Toutes nos félicitations pour le mariage !
+die Karte|la carte|n|Ich schreibe ihr eine Geburtstagskarte.|Je lui écris une carte d'anniversaire.
+der Gutschein|le bon d'achat|n|Ich schenke ihm einen Gutschein.|Je lui offre un bon d'achat.
+der Blumenstrauß|le bouquet de fleurs|n|Ich bringe einen Blumenstrauß mit.|J'apporte un bouquet de fleurs.
+die Kette|le collier|n|Die Kette ist aus Silber.|Le collier est en argent.
+der Ring|la bague|n|Er hat ihr einen Ring geschenkt.|Il lui a offert une bague.
+die Uhr|la montre, l'horloge|n|Meine Uhr ist stehen geblieben.|Ma montre s'est arrêtée.
+die Tasche|le sac|n|Die Tasche ist aus Leder.|Le sac est en cuir.
+der Geldbeutel|le porte-monnaie|n|Ich habe meinen Geldbeutel vergessen.|J'ai oublié mon porte-monnaie.
+der Schlüssel|la clé|n|Wo sind meine Schlüssel?|Où sont mes clés ?
+das Handy|le téléphone portable|n|Mein Handy ist kaputt.|Mon portable est cassé.
+das Ladegerät|le chargeur|n|Hast du ein Ladegerät für mich?|As-tu un chargeur pour moi ?
+die Kopfhörer|les écouteurs, le casque|n|Mit Kopfhörern höre ich Musik im Bus.|Avec mes écouteurs, j'écoute de la musique dans le bus.
+der Regenschirm|le parapluie|n|Nimm einen Regenschirm mit!|Prends un parapluie !
+die Sonnenbrille|les lunettes de soleil|n|Die Sonnenbrille steht dir gut.|Les lunettes de soleil te vont bien.
+das Parfüm|le parfum|n|Das Parfüm riecht sehr gut.|Le parfum sent très bon.
+das Buch|le livre|n|Ich schenke dir ein Buch über Deutschland.|Je t'offre un livre sur l'Allemagne.
+das Spielzeug|le jouet|n|Das Kind freut sich über das Spielzeug.|L'enfant est content du jouet.
+die Lampe|la lampe|n|Die Lampe ist praktisch zum Lesen.|La lampe est pratique pour lire.
+die Kerze|la bougie|n|Die Kerze riecht nach Vanille.|La bougie sent la vanille.
+das Material|la matière|n|Aus welchem Material ist das?|C'est en quelle matière ?
+das Holz|le bois|n|Die Figur ist aus Holz.|La figurine est en bois.
+das Leder|le cuir|n|Die Schuhe sind aus Leder.|Les chaussures sont en cuir.
+das Plastik|le plastique|n|Die Flasche ist aus Plastik.|La bouteille est en plastique.
+das Metall|le métal|n|Der Schlüsselanhänger ist aus Metall.|Le porte-clés est en métal.
+die Größe|la taille|n|Welche Größe brauchst du?|Quelle taille te faut-il ?
+schenken|offrir|v|Was schenkst du deiner Schwester?|Qu'offres-tu à ta sœur ?
+gratulieren|féliciter|v|Wir gratulieren dir zur Prüfung!|Nous te félicitons pour ton examen !
+einpacken|emballer|v|Können Sie das als Geschenk einpacken?|Pouvez-vous faire un paquet cadeau ?
+umtauschen|échanger (un article)|v|Kann ich das umtauschen?|Puis-je l'échanger ?
+sich freuen über|être content de (reçu)|v|Ich freue mich sehr über dein Geschenk.|Je suis très content de ton cadeau.
+sich freuen auf|se réjouir de (à venir)|v|Wir freuen uns auf deinen Besuch.|Nous nous réjouissons de ta visite.
+sich interessieren für|s'intéresser à|v|Er interessiert sich für Technik.|Il s'intéresse à la technique.
+sich ärgern über|s'énerver à cause de|v|Ich ärgere mich über den Lärm.|Je m'énerve à cause du bruit.
+sich bedanken|remercier|v|Ich möchte mich für das Geschenk bedanken.|Je voudrais remercier pour le cadeau.
+sich wünschen|souhaiter, désirer|v|Was wünschst du dir zum Geburtstag?|Que souhaites-tu pour ton anniversaire ?
+sich entscheiden|se décider|v|Ich kann mich nicht entscheiden.|Je n'arrive pas à me décider.
+benutzen|utiliser|v|Ich benutze das Handy jeden Tag.|J'utilise le portable tous les jours.
+praktisch|pratique|a|Ein Rucksack ist sehr praktisch.|Un sac à dos est très pratique.
+nützlich|utile|a|Das Geschenk ist sehr nützlich.|Le cadeau est très utile.
+originell|original|a|Das ist ein originelles Geschenk.|C'est un cadeau original.
+teuer|cher|a|Die Uhr war zu teuer.|La montre était trop chère.
+günstig|bon marché, avantageux|a|Im Internet ist es günstiger.|Sur Internet, c'est moins cher.
+kaputt|cassé, en panne|a|Der Regenschirm ist schon kaputt.|Le parapluie est déjà cassé.
+dieser|ce, cet, cette (-ci)|a|Dieser Ring gefällt mir.|Cette bague me plaît.
+welcher|quel, lequel|a|Welche Tasche nimmst du?|Quel sac prends-tu ?
+Alles Gute!|Tous mes vœux !|x|Alles Gute zum Geburtstag!|Joyeux anniversaire !
+Das wäre doch nicht nötig gewesen!|Il ne fallait pas !|x|Oh, danke! Das wäre doch nicht nötig gewesen!|Oh, merci ! Il ne fallait pas !
+Viel Glück!|Bonne chance !|x|Viel Glück bei der Prüfung!|Bonne chance pour l'examen !
+Ich habe eine Idee.|J'ai une idée.|x|Ich habe eine Idee: Wir schenken ihr einen Gutschein.|J'ai une idée : nous lui offrons un bon d'achat.""",
+gram=[
+ ("Les verbes réfléchis",
+  "Le pronom réfléchi suit le sujet : ich freue mich, du freust dich, er/sie freut sich, wir freuen uns, ihr freut euch, sie/Sie freuen sich. "
+  "Beaucoup de ces verbes ont une préposition fixe : sich freuen über/auf, sich interessieren für, sich ärgern über.",
+  [["Personne", "Pronom", "Exemple"], ["ich", "mich", "Ich freue mich über das Geschenk."], ["du", "dich", "Interessierst du dich für Fußball?"], ["er/sie/es", "sich", "Sie ärgert sich über den Bus."],
+   ["wir", "uns", "Wir freuen uns auf die Ferien."], ["ihr", "euch", "Habt ihr euch schon entschieden?"], ["sie/Sie", "sich", "Sie bedanken sich für die Hilfe."]],
+  [("Ich freue mich sehr über die Blumen.", "Je suis très content des fleurs."), ("Er interessiert sich für Elektronik.", "Il s'intéresse à l'électronique."),
+   ("Wir freuen uns auf das Wochenende.", "Nous nous réjouissons du week-end.")]),
+ ("dieser et welcher",
+  "Ils se déclinent comme der/die/das : dieser Ring, diese Kette, dieses Buch ; Welchen Ring? (accusatif masculin).",
+  [["", "masculin", "neutre", "féminin", "pluriel"], ["Nominatif", "dieser", "dieses", "diese", "diese"], ["Accusatif", "diesen", "dieses", "diese", "diese"], ["Datif", "diesem", "diesem", "dieser", "diesen"]],
+  [("Welchen Schal nimmst du? – Diesen hier.", "Quelle écharpe prends-tu ? – Celle-ci.")]),
+],
+phr="""Herzlichen Glückwunsch zum Geburtstag!|Joyeux anniversaire !
+Alles Gute und viel Erfolg!|Tous mes vœux et beaucoup de succès !
+Hier, das ist für dich. Ich hoffe, es gefällt dir.|Tiens, c'est pour toi. J'espère que ça te plaît.
+Oh, vielen Dank! Das wäre doch nicht nötig gewesen.|Oh, merci beaucoup ! Il ne fallait pas.
+Ich freue mich sehr über dein Geschenk.|Je suis très content de ton cadeau.
+Was wünschst du dir zum Geburtstag?|Que souhaites-tu pour ton anniversaire ?
+Ich wünsche mir neue Kopfhörer.|Je voudrais de nouveaux écouteurs.
+Was schenken wir Mama zum Muttertag?|Qu'offrons-nous à maman pour la fête des mères ?
+Ich habe keine Idee. Hast du einen Vorschlag?|Je n'ai pas d'idée. Tu as une proposition ?
+Wir könnten ihr einen Gutschein schenken.|Nous pourrions lui offrir un bon d'achat.
+Er interessiert sich sehr für Technik.|Il s'intéresse beaucoup à la technique.
+Dann schenken wir ihm ein Werkzeugset.|Alors offrons-lui un kit d'outils.
+Können Sie das bitte als Geschenk einpacken?|Pouvez-vous faire un paquet cadeau, s'il vous plaît ?
+Kann ich das umtauschen, wenn es nicht passt?|Puis-je l'échanger si ça ne va pas ?
+Welche Tasche gefällt dir besser? – Diese hier.|Quel sac te plaît le plus ? – Celui-ci.
+Die Tasche ist aus Leder und sehr praktisch.|Le sac est en cuir et très pratique.
+Die Figur ist aus Holz, sie kommt aus Foumban.|La figurine est en bois, elle vient de Foumban.
+Ich kann mich nicht entscheiden.|Je n'arrive pas à me décider.
+Ich ärgere mich, weil mein Handy schon wieder kaputt ist.|Je suis énervé parce que mon portable est encore cassé.
+Hast du ein Ladegerät für mich?|As-tu un chargeur pour moi ?
+Ich habe meinen Schlüssel verloren.|J'ai perdu ma clé.
+Wir gratulieren dir zur bestandenen Prüfung!|Nous te félicitons d'avoir réussi ton examen !
+Ich möchte mich für deine Hilfe bedanken.|Je voudrais te remercier pour ton aide.
+In Deutschland öffnet man das Geschenk oft sofort.|En Allemagne, on ouvre souvent le cadeau tout de suite.
+Bei uns bringt man zum Besuch oft Obst oder Getränke mit.|Chez nous, on apporte souvent des fruits ou des boissons quand on rend visite.
+Das ist wirklich ein originelles Geschenk!|C'est vraiment un cadeau original !
+Ich habe schon lange so eine Uhr gesucht.|Je cherchais une montre comme ça depuis longtemps.
+Viel Glück bei deiner neuen Arbeit!|Bonne chance dans ton nouveau travail !
+Wir freuen uns schon auf die Hochzeit.|Nous nous réjouissons déjà du mariage.
+Danke für die schöne Karte!|Merci pour la belle carte !""",
+dlg=("Ein Geschenk für Opa", [
+ ("A", "Opa hat nächste Woche Geburtstag. Was schenken wir ihm?", "Papi fête son anniversaire la semaine prochaine. Qu'est-ce qu'on lui offre ?"),
+ ("B", "Hm, er interessiert sich doch für Radios. Vielleicht ein neues Radio?", "Hum, il s'intéresse aux radios. Peut-être une nouvelle radio ?"),
+ ("A", "Er hat schon drei Radios! Ich habe eine andere Idee: eine Uhr.", "Il a déjà trois radios ! J'ai une autre idée : une montre."),
+ ("B", "Eine Uhr ist teuer. Welche meinst du?", "Une montre, c'est cher. Laquelle tu veux dire ?"),
+ ("A", "Diese hier, im Prospekt. Sie ist aus Metall und kostet nur 40 Euro.", "Celle-ci, dans le prospectus. Elle est en métal et ne coûte que 40 euros."),
+ ("B", "Die ist schön! Und praktisch, weil sie große Zahlen hat.", "Elle est belle ! Et pratique, parce qu'elle a de grands chiffres."),
+ ("A", "Genau. Opa freut sich bestimmt darüber.", "Exactement. Papi en sera sûrement content."),
+ ("B", "Gut, dann kaufen wir sie morgen und lassen sie einpacken.", "Bien, alors on l'achète demain et on la fait emballer.")]),
+exo="""Ich freue ___ über das Geschenk.|mich;mir;sich|0|ich → mich.
+Interessierst du ___ für Fußball?|dich;dir;sich|0|du → dich.
+Wir freuen ___ auf die Ferien.|uns;euch;sich|0|wir → uns.
+Er ärgert sich ___ den Lärm.|über;auf;für|0|sich ärgern über.
+Sie interessiert sich ___ Technik.|für;über;auf|0|sich interessieren für.
+Wir freuen uns ___ deinen Besuch (il viendra).|auf;über;für|0|sich freuen auf = à venir.
+___ Ring gefällt dir? (accusatif)|Welchen;Welcher;Welches|0|der Ring, accusatif → welchen.
+Ich nehme ___ Tasche.|diese;dieser;diesen|0|die Tasche, accusatif → diese.
+Die Figur ist ___ Holz.|aus;von;mit|0|être fait en : aus + matière.
+Wie sagt man « échanger un article » ?|umtauschen;einpacken;schenken|0|umtauschen = échanger.""")
+
+A2L[12] = dict(
+obj=["Décrire ses habitudes alimentaires", "Parler d'une condition avec wenn", "Comparer les repas en Allemagne et chez soi",
+     "Comprendre une recette simple"],
+voc="""das Frühstück|le petit-déjeuner|n|Zum Frühstück esse ich Brot mit Marmelade.|Au petit-déjeuner, je mange du pain avec de la confiture.
+das Mittagessen|le déjeuner|n|Das Mittagessen ist um zwölf Uhr.|Le déjeuner est à midi.
+das Abendessen|le dîner|n|Zum Abendessen gibt es oft Brot und Käse.|Au dîner, il y a souvent du pain et du fromage.
+die Mahlzeit|le repas|n|Ich esse drei Mahlzeiten am Tag.|Je fais trois repas par jour.
+der Snack|l'en-cas|n|Zwischendurch esse ich einen Snack.|Entre les repas, je mange un en-cas.
+das Lebensmittel|l'aliment|n|Frische Lebensmittel sind gesund.|Les aliments frais sont sains.
+das Obst|les fruits|n|Ich esse jeden Tag Obst.|Je mange des fruits tous les jours.
+die Banane|la banane|n|Die Bananen kommen aus Kamerun.|Les bananes viennent du Cameroun.
+die Mango|la mangue|n|Eine reife Mango ist sehr süß.|Une mangue mûre est très sucrée.
+die Kartoffel|la pomme de terre|n|Die Deutschen essen viele Kartoffeln.|Les Allemands mangent beaucoup de pommes de terre.
+der Reis|le riz|n|Bei uns gibt es oft Reis mit Soße.|Chez nous, il y a souvent du riz en sauce.
+die Nudeln|les pâtes|n|Die Kinder essen gern Nudeln.|Les enfants aiment manger des pâtes.
+das Brot|le pain|n|In Deutschland gibt es über 300 Brotsorten.|En Allemagne, il y a plus de 300 sortes de pain.
+das Ei|l'œuf|n|Ich esse zwei Eier zum Frühstück.|Je mange deux œufs au petit-déjeuner.
+der Käse|le fromage|n|Der Käse ist aus der Schweiz.|Le fromage vient de Suisse.
+die Wurst|la saucisse, la charcuterie|n|Auf dem Markt gibt es Bratwurst.|Au marché, il y a de la saucisse grillée.
+die Milch|le lait|n|Ich trinke keine Milch.|Je ne bois pas de lait.
+der Joghurt|le yaourt|n|Ein Joghurt mit Obst ist ein guter Snack.|Un yaourt avec des fruits est un bon en-cas.
+das Öl|l'huile|n|Für den Ndolé braucht man Öl.|Pour le ndolé, il faut de l'huile.
+der Zucker|le sucre|n|Zu viel Zucker ist nicht gesund.|Trop de sucre, ce n'est pas sain.
+das Salz|le sel|n|Ein bisschen Salz, bitte.|Un peu de sel, s'il vous plaît.
+das Fett|la graisse|n|Fast Food hat viel Fett.|La restauration rapide contient beaucoup de graisse.
+die Ernährung|l'alimentation|n|Eine gesunde Ernährung ist wichtig.|Une alimentation saine est importante.
+die Diät|le régime|n|Sie macht gerade eine Diät.|Elle fait un régime en ce moment.
+der Vegetarier|le végétarien|n|Mein Kollege ist Vegetarier.|Mon collègue est végétarien.
+das Rezept|la recette|n|Kannst du mir das Rezept geben?|Tu peux me donner la recette ?
+die Zutat|l'ingrédient|n|Welche Zutaten brauchen wir?|De quels ingrédients avons-nous besoin ?
+der Topf|la casserole|n|Gib das Wasser in einen großen Topf.|Mets l'eau dans une grande casserole.
+die Pfanne|la poêle|n|Brate die Zwiebeln in der Pfanne.|Fais revenir les oignons dans la poêle.
+die Kantine|la cantine|n|Mittags esse ich in der Kantine.|Le midi, je mange à la cantine.
+kochen|cuisiner ; faire bouillir|v|Am Wochenende koche ich für die Familie.|Le week-end, je cuisine pour la famille.
+braten|faire frire, rôtir|v|Ich brate den Fisch in Öl.|Je fais frire le poisson dans l'huile.
+schneiden|couper|v|Schneide die Tomaten in kleine Stücke.|Coupe les tomates en petits morceaux.
+mischen|mélanger|v|Misch alles gut.|Mélange bien le tout.
+frühstücken|prendre le petit-déjeuner|v|Ich frühstücke um sieben Uhr.|Je prends mon petit-déjeuner à sept heures.
+sich ernähren|se nourrir|v|Er ernährt sich sehr gesund.|Il se nourrit très sainement.
+verzichten auf|renoncer à|v|Ich verzichte auf Zucker.|Je renonce au sucre.
+probieren|goûter|v|Willst du mal probieren?|Tu veux goûter ?
+gesund|sain|a|Gemüse ist gesund.|Les légumes, c'est sain.
+ungesund|malsain|a|Zu viel Cola ist ungesund.|Trop de coca, c'est mauvais pour la santé.
+satt|rassasié|a|Danke, ich bin satt.|Merci, je n'ai plus faim.
+hungrig|affamé|a|Nach dem Sport bin ich immer hungrig.|Après le sport, j'ai toujours faim.
+fett|gras|a|Das Essen ist mir zu fett.|Le repas est trop gras pour moi.
+reif|mûr|a|Die Bananen sind noch nicht reif.|Les bananes ne sont pas encore mûres.
+selten|rarement|a|Ich esse selten Fleisch.|Je mange rarement de la viande.
+oft|souvent|a|Wir essen oft zusammen.|Nous mangeons souvent ensemble.
+manchmal|parfois|a|Manchmal koche ich Fufu.|Parfois je cuisine du foufou.
+wenn|si, quand (verbe à la fin)|a|Wenn ich Hunger habe, esse ich eine Banane.|Quand j'ai faim, je mange une banane.
+Mahlzeit!|Bon appétit ! (au travail)|x|Mahlzeit! – Danke, gleichfalls.|Bon appétit ! – Merci, à vous aussi.
+Hunger haben|avoir faim|x|Hast du Hunger?|Tu as faim ?
+Durst haben|avoir soif|x|Ich habe großen Durst.|J'ai très soif.
+nach Rezept kochen|cuisiner en suivant une recette|x|Ich koche nie nach Rezept.|Je ne cuisine jamais en suivant une recette.""",
+gram=[
+ ("La subordonnée avec wenn (si / quand)",
+  "wenn exprime une condition ou une répétition. Le verbe va À LA FIN de la subordonnée. Si la phrase commence par wenn, la principale commence par le verbe : « Wenn ich Zeit habe, koche ich. »",
+  [["Subordonnée (wenn … verbe)", "Principale (verbe en 1er)"], ["Wenn ich Hunger habe,", "esse ich Obst."], ["Wenn es heiß ist,", "trinke ich viel Wasser."], ["Wenn du willst,", "koche ich heute."]],
+  [("Wenn ich früh aufstehe, frühstücke ich in Ruhe.", "Quand je me lève tôt, je prends mon petit-déjeuner tranquillement."),
+   ("Ich esse in der Kantine, wenn ich keine Zeit habe.", "Je mange à la cantine quand je n'ai pas le temps."), ("Wenn du Zucker isst, bekommst du schnell wieder Hunger.", "Si tu manges du sucre, tu as vite de nouveau faim.")]),
+ ("Les adverbes de fréquence",
+  "immer > meistens > oft > manchmal > selten > nie. Ils se placent en général après le verbe conjugué.",
+  [["Adverbe", "Sens"], ["immer", "toujours"], ["meistens", "la plupart du temps"], ["oft", "souvent"], ["manchmal", "parfois"], ["selten", "rarement"], ["nie", "jamais"]],
+  [("Ich esse selten Fleisch, aber oft Fisch.", "Je mange rarement de la viande, mais souvent du poisson.")]),
+],
+phr="""Was isst du normalerweise zum Frühstück?|Que manges-tu d'habitude au petit-déjeuner ?
+Ich trinke nur einen Kaffee und esse ein Brötchen.|Je bois seulement un café et je mange un petit pain.
+In Kamerun frühstücken wir oft Beignets mit Bohnen.|Au Cameroun, nous prenons souvent des beignets-haricots au petit-déjeuner.
+In Deutschland ist das Abendessen oft kalt.|En Allemagne, le dîner est souvent froid.
+Wann isst man bei euch zu Mittag?|À quelle heure déjeunez-vous chez vous ?
+Ich esse mittags in der Kantine.|Le midi, je mange à la cantine.
+Wenn ich Hunger habe, esse ich eine Banane.|Quand j'ai faim, je mange une banane.
+Wenn ich Zeit habe, koche ich selbst.|Quand j'ai le temps, je cuisine moi-même.
+Ich esse selten Fast Food.|Je mange rarement de la restauration rapide.
+Ich versuche, mich gesund zu ernähren.|J'essaie de me nourrir sainement.
+Ich verzichte abends auf Zucker.|Le soir, je renonce au sucre.
+Bist du Vegetarier?|Es-tu végétarien ?
+Nein, aber ich esse wenig Fleisch.|Non, mais je mange peu de viande.
+Was ist dein Lieblingsessen?|Quel est ton plat préféré ?
+Mein Lieblingsessen ist Fisch mit Plantains.|Mon plat préféré est le poisson avec des plantains.
+Willst du mal probieren?|Tu veux goûter ?
+Das schmeckt ein bisschen wie bei uns zu Hause.|Ça a un peu le goût de chez nous.
+Kannst du mir das Rezept geben?|Tu peux me donner la recette ?
+Zuerst schneidest du die Zwiebeln.|D'abord, tu coupes les oignons.
+Dann brätst du sie fünf Minuten in Öl.|Ensuite tu les fais revenir cinq minutes dans l'huile.
+Danach gibst du die Tomaten dazu.|Ensuite tu ajoutes les tomates.
+Zum Schluss kochst du alles zwanzig Minuten.|Pour finir, tu fais cuire le tout vingt minutes.
+Danke, ich bin satt.|Merci, je n'ai plus faim.
+Mahlzeit! – Danke, gleichfalls!|Bon appétit ! – Merci, à vous aussi !
+Zu viel Zucker und Fett ist ungesund.|Trop de sucre et de graisse, c'est mauvais pour la santé.
+Ich trinke jeden Tag zwei Liter Wasser.|Je bois deux litres d'eau par jour.
+Die Mangos sind noch nicht reif.|Les mangues ne sont pas encore mûres.
+Am Sonntag essen wir immer mit der ganzen Familie.|Le dimanche, nous mangeons toujours avec toute la famille.
+In Deutschland vermisse ich das Essen von meiner Mutter.|En Allemagne, la cuisine de ma mère me manque.
+Wenn es heiß ist, esse ich gern Obstsalat.|Quand il fait chaud, j'aime manger de la salade de fruits.""",
+dlg=("Essen in Deutschland und in Kamerun", [
+ ("A", "Sag mal, Linda, was isst du in Deutschland zum Frühstück?", "Dis-moi, Linda, que manges-tu au petit-déjeuner en Allemagne ?"),
+ ("B", "Meistens Brot mit Käse. Die Deutschen essen sehr viel Brot!", "La plupart du temps du pain avec du fromage. Les Allemands mangent énormément de pain !"),
+ ("A", "Und mittags?", "Et le midi ?"),
+ ("B", "Mittags esse ich in der Kantine. Wenn ich Zeit habe, koche ich abends warm.", "Le midi, je mange à la cantine. Quand j'ai le temps, je fais un repas chaud le soir."),
+ ("A", "Vermisst du das Essen aus Kamerun?", "La cuisine du Cameroun te manque ?"),
+ ("B", "Ja, total! Vor allem Ndolé und Poulet DG. Aber im Afroshop finde ich fast alle Zutaten.", "Oui, énormément ! Surtout le ndolé et le poulet DG. Mais à l'épicerie africaine je trouve presque tous les ingrédients."),
+ ("A", "Dann kochst du uns am Samstag Ndolé?", "Alors tu nous cuisines du ndolé samedi ?"),
+ ("B", "Gern, wenn ihr die Getränke mitbringt!", "Volontiers, si vous apportez les boissons !")]),
+exo="""Wenn ich Hunger ___, esse ich Obst.|habe;hat;habe ich|0|wenn → verbe à la fin.
+Wenn ich Zeit habe, ___ ich selbst.|koche;ich koche;kochen|0|Après la subordonnée, la principale commence par le verbe.
+Ich esse in der Kantine, wenn ich keine Zeit ___.|habe;hat;habe ich|0|Verbe à la fin de la subordonnée.
+Ich esse ___ Fleisch (presque jamais).|selten;oft;immer|0|selten = rarement.
+Ich verzichte ___ Zucker.|auf;über;für|0|verzichten auf = renoncer à.
+Danke, ich bin ___.|satt;hungrig;fett|0|satt = rassasié.
+Er ernährt ___ sehr gesund.|sich;ihn;ihm|0|sich ernähren est réfléchi.
+Zuerst ___ du die Zwiebeln.|schneidest;schneiden;du schneidest|0|zuerst en position 1 → verbe juste après.
+Wie sagt man « l'ingrédient » ?|die Zutat;das Rezept;die Mahlzeit|0|die Zutat = l'ingrédient.
+Wie sagt man « la poêle » ?|die Pfanne;der Topf;der Teller|0|die Pfanne = la poêle.""")
+
+A2L[13] = dict(
+obj=["Parler de son apprentissage des langues", "Raconter des souvenirs avec als (une fois dans le passé)", "Comparer als / wenn",
+     "Donner des conseils pour apprendre l'allemand"],
+voc="""die Sprache|la langue|n|Wie viele Sprachen sprichst du?|Combien de langues parles-tu ?
+die Muttersprache|la langue maternelle|n|Meine Muttersprache ist Ewondo.|Ma langue maternelle est l'ewondo.
+die Fremdsprache|la langue étrangère|n|Deutsch ist meine dritte Fremdsprache.|L'allemand est ma troisième langue étrangère.
+der Sprachkurs|le cours de langue|n|Ich mache einen Sprachkurs am Goethe-Institut.|Je suis un cours de langue au Goethe-Institut.
+die Prüfung|l'examen|n|Die Prüfung ist im März.|L'examen est en mars.
+das Zertifikat|le certificat|n|Ich habe das A1-Zertifikat bestanden.|J'ai réussi le certificat A1.
+die Grammatik|la grammaire|n|Die deutsche Grammatik ist nicht leicht.|La grammaire allemande n'est pas facile.
+die Aussprache|la prononciation|n|Deine Aussprache ist sehr gut.|Ta prononciation est très bonne.
+der Wortschatz|le vocabulaire|n|Ich muss meinen Wortschatz erweitern.|Je dois enrichir mon vocabulaire.
+die Vokabel|le mot de vocabulaire|n|Ich lerne jeden Tag zehn Vokabeln.|J'apprends dix mots de vocabulaire chaque jour.
+der Fehler|la faute, l'erreur|n|Aus Fehlern lernt man.|On apprend de ses erreurs.
+die Hausaufgabe|le devoir|n|Hast du die Hausaufgaben gemacht?|As-tu fait les devoirs ?
+das Wörterbuch|le dictionnaire|n|Ich benutze ein Wörterbuch auf dem Handy.|J'utilise un dictionnaire sur mon portable.
+der Lehrer|le professeur|n|Unser Lehrer erklärt sehr gut.|Notre professeur explique très bien.
+der Kursteilnehmer|le participant au cours|n|Im Kurs sind zwölf Teilnehmer.|Il y a douze participants dans le cours.
+der Dialekt|le dialecte|n|In Bayern spricht man einen starken Dialekt.|En Bavière, on parle un dialecte prononcé.
+die Kindheit|l'enfance|n|In meiner Kindheit habe ich Französisch gelernt.|Dans mon enfance, j'ai appris le français.
+die Erinnerung|le souvenir|n|Ich habe schöne Erinnerungen an die Schule.|J'ai de beaux souvenirs de l'école.
+die Lernmethode|la méthode d'apprentissage|n|Welche Lernmethode funktioniert für dich?|Quelle méthode d'apprentissage marche pour toi ?
+der Tandempartner|le partenaire d'échange linguistique|n|Mein Tandempartner lernt Französisch.|Mon partenaire d'échange apprend le français.
+lernen|apprendre|v|Ich lerne seit einem Jahr Deutsch.|J'apprends l'allemand depuis un an.
+üben|s'exercer, pratiquer|v|Ich übe jeden Tag zwanzig Minuten.|Je m'exerce vingt minutes par jour.
+wiederholen|répéter, réviser|v|Am Wochenende wiederhole ich die Vokabeln.|Le week-end, je révise le vocabulaire.
+verstehen|comprendre|v|Ich verstehe dich nicht, sprich bitte langsamer.|Je ne te comprends pas, parle plus lentement s'il te plaît.
+erklären|expliquer|v|Kannst du mir das noch einmal erklären?|Tu peux me le réexpliquer ?
+korrigieren|corriger|v|Bitte korrigieren Sie meine Fehler.|Corrigez mes fautes, s'il vous plaît.
+aussprechen|prononcer|v|Wie spricht man dieses Wort aus?|Comment prononce-t-on ce mot ?
+nachschlagen|chercher (dans un dictionnaire)|v|Ich schlage das Wort im Wörterbuch nach.|Je cherche le mot dans le dictionnaire.
+sich merken|retenir, mémoriser|v|Ich kann mir die Artikel nicht merken.|Je n'arrive pas à retenir les articles.
+vergessen|oublier|v|Ich habe das Wort vergessen.|J'ai oublié le mot.
+bestehen|réussir (un examen)|v|Ich habe die Prüfung bestanden!|J'ai réussi l'examen !
+durchfallen|échouer|v|Er ist leider durchgefallen.|Il a malheureusement échoué.
+sich unterhalten|discuter|v|Wir unterhalten uns auf Deutsch.|Nous discutons en allemand.
+schwierig|difficile|a|Der Dativ ist schwierig für mich.|Le datif est difficile pour moi.
+leicht|facile|a|Die Aussprache ist für mich leicht.|La prononciation est facile pour moi.
+fließend|couramment|a|Sie spricht fließend Englisch.|Elle parle anglais couramment.
+zweisprachig|bilingue|a|Kamerun ist ein zweisprachiges Land.|Le Cameroun est un pays bilingue.
+langsam|lentement|a|Bitte sprechen Sie langsamer.|Parlez plus lentement, s'il vous plaît.
+deutlich|distinctement|a|Sprich bitte deutlich.|Parle distinctement, s'il te plaît.
+als|quand (une fois, au passé)|a|Als ich zehn war, habe ich Englisch gelernt.|Quand j'avais dix ans, j'ai appris l'anglais.
+damals|à l'époque|a|Damals konnte ich kein Wort Deutsch.|À l'époque, je ne savais pas un mot d'allemand.
+früher|autrefois, avant|a|Früher war Deutsch für mich sehr schwer.|Avant, l'allemand était très difficile pour moi.
+Wie bitte?|Pardon ? (je n'ai pas compris)|x|Wie bitte? Können Sie das wiederholen?|Pardon ? Pouvez-vous répéter ?
+Was bedeutet …?|Que signifie … ?|x|Was bedeutet „Feierabend“?|Que signifie « Feierabend » ?
+Wie sagt man … auf Deutsch?|Comment dit-on … en allemand ?|x|Wie sagt man „ordinateur“ auf Deutsch?|Comment dit-on « ordinateur » en allemand ?
+Ich bin mir nicht sicher.|Je ne suis pas sûr.|x|Ich bin mir nicht sicher, ob das richtig ist.|Je ne suis pas sûr que ce soit juste.
+Übung macht den Meister.|C'est en forgeant qu'on devient forgeron.|x|Nicht aufgeben: Übung macht den Meister!|N'abandonne pas : c'est en forgeant qu'on devient forgeron !
+Mut haben|avoir du courage|x|Man muss Mut haben und sprechen.|Il faut avoir du courage et parler.""",
+gram=[
+ ("als : une fois dans le passé",
+  "« als » = quand, pour un événement UNIQUE dans le passé ou une période (als ich Kind war). Le verbe va à la fin. Pour une répétition ou le présent/futur, on prend « wenn ».",
+  [["Situation", "Conjonction", "Exemple"], ["une fois au passé", "als", "Als ich in Berlin ankam, war ich sehr nervös."], ["période passée", "als", "Als ich Kind war, habe ich viel gespielt."],
+   ["répétition (passé)", "wenn", "Immer wenn ich Fehler gemacht habe, hat der Lehrer gelacht."], ["présent / futur", "wenn", "Wenn ich B1 habe, bewerbe ich mich."]],
+  [("Als ich sechs war, bin ich in die Schule gekommen.", "Quand j'avais six ans, je suis entré à l'école."),
+   ("Als ich das erste Mal Deutsch gehört habe, habe ich nichts verstanden.", "La première fois que j'ai entendu de l'allemand, je n'ai rien compris.")]),
+ ("Le Präteritum des verbes de modalité",
+  "Pour raconter, on dit : ich konnte, musste, wollte, durfte, sollte (sans tréma !). « Als ich klein war, konnte ich noch nicht lesen. »",
+  [["", "können", "müssen", "wollen"], ["ich", "konnte", "musste", "wollte"], ["du", "konntest", "musstest", "wolltest"], ["er/sie", "konnte", "musste", "wollte"], ["wir", "konnten", "mussten", "wollten"]],
+  [("Damals konnte ich nur „Guten Tag“ sagen.", "À l'époque, je ne savais dire que « Guten Tag ».")]),
+],
+phr="""Wie lange lernst du schon Deutsch?|Depuis combien de temps apprends-tu l'allemand ?
+Ich lerne seit einem Jahr Deutsch.|J'apprends l'allemand depuis un an.
+Welche Sprachen sprichst du?|Quelles langues parles-tu ?
+Ich spreche Französisch, Englisch und ein bisschen Deutsch.|Je parle français, anglais et un peu allemand.
+Meine Muttersprache ist Bamiléké.|Ma langue maternelle est le bamiléké.
+Kamerun ist ein zweisprachiges Land.|Le Cameroun est un pays bilingue.
+Als ich klein war, habe ich zu Hause Ewondo gesprochen.|Quand j'étais petit, je parlais ewondo à la maison.
+Als ich das erste Mal Deutsch gehört habe, habe ich nichts verstanden.|La première fois que j'ai entendu de l'allemand, je n'ai rien compris.
+Damals konnte ich nur „Hallo“ sagen.|À l'époque, je ne savais dire que « Hallo ».
+Am Anfang war die Grammatik sehr schwer.|Au début, la grammaire était très difficile.
+Ich kann mir die Artikel nicht merken.|Je n'arrive pas à retenir les articles.
+Lern jedes Nomen immer mit dem Artikel!|Apprends toujours chaque nom avec son article !
+Ich höre jeden Tag deutsche Podcasts.|J'écoute des podcasts allemands tous les jours.
+Ich habe einen Tandempartner in Leipzig.|J'ai un partenaire d'échange à Leipzig.
+Wir unterhalten uns jeden Sonntag per Video.|Nous discutons chaque dimanche en visio.
+Wie bitte? Können Sie das bitte wiederholen?|Pardon ? Pouvez-vous répéter, s'il vous plaît ?
+Können Sie bitte langsamer sprechen?|Pouvez-vous parler plus lentement, s'il vous plaît ?
+Was bedeutet dieses Wort?|Que signifie ce mot ?
+Wie spricht man das aus?|Comment prononce-t-on ça ?
+Wie schreibt man das?|Comment ça s'écrit ?
+Bitte korrigieren Sie meine Fehler.|Corrigez mes fautes, s'il vous plaît.
+Fehler sind normal, man lernt daraus.|Les erreurs sont normales, on en tire des leçons.
+Ich habe die A1-Prüfung bestanden!|J'ai réussi l'examen A1 !
+Jetzt bereite ich mich auf die B1-Prüfung vor.|Maintenant je me prépare à l'examen B1.
+Man muss Mut haben und viel sprechen.|Il faut avoir du courage et parler beaucoup.
+Ich wiederhole die Vokabeln im Bus.|Je révise le vocabulaire dans le bus.
+Mit Liedern lerne ich am schnellsten.|C'est avec des chansons que j'apprends le plus vite.
+Ich möchte fließend Deutsch sprechen.|Je veux parler allemand couramment.
+Übung macht den Meister!|C'est en forgeant qu'on devient forgeron !
+Ich verstehe schon viel, aber das Sprechen ist noch schwer.|Je comprends déjà beaucoup, mais parler est encore difficile.""",
+dlg=("Wie lernst du Deutsch?", [
+ ("A", "Dein Deutsch ist richtig gut geworden! Wie lernst du?", "Ton allemand est devenu vraiment bon ! Comment apprends-tu ?"),
+ ("B", "Danke! Ich lerne jeden Tag eine halbe Stunde mit einer App und höre Podcasts.", "Merci ! J'apprends une demi-heure chaque jour avec une appli et j'écoute des podcasts."),
+ ("A", "Und was war am Anfang am schwierigsten?", "Et qu'est-ce qui était le plus difficile au début ?"),
+ ("B", "Die Artikel! Als ich angefangen habe, konnte ich mir nichts merken.", "Les articles ! Quand j'ai commencé, je n'arrivais à rien retenir."),
+ ("A", "Und jetzt?", "Et maintenant ?"),
+ ("B", "Jetzt lerne ich jedes Nomen mit Artikel und Farbe: blau für der, rot für die, grün für das.", "Maintenant j'apprends chaque nom avec l'article et une couleur : bleu pour der, rouge pour die, vert pour das."),
+ ("A", "Gute Idee! Und sprichst du auch mit Deutschen?", "Bonne idée ! Et tu parles aussi avec des Allemands ?"),
+ ("B", "Ja, mit meinem Tandempartner. Er lernt Französisch, ich lerne Deutsch. Das macht Spaß!", "Oui, avec mon partenaire d'échange. Il apprend le français, j'apprends l'allemand. C'est amusant !")]),
+exo="""___ ich zehn war, habe ich Englisch gelernt.|Als;Wenn;Wann|0|Une période passée → als.
+Immer ___ ich Zeit habe, lerne ich Vokabeln.|wenn;als;wann|0|Répétition → wenn.
+Als ich klein ___, habe ich viel gespielt.|war;bin;war ich|0|als → verbe à la fin.
+Damals ___ ich kein Deutsch.|konnte;kann;könnte|0|Präteritum de können : konnte.
+Ich ___ früh aufstehen (passé).|musste;muss;müsste|0|Präteritum de müssen : musste (sans tréma).
+Ich kann ___ die Artikel nicht merken.|mir;mich;sich|0|sich (datif) etwas merken → ich kann mir … merken.
+Ich habe die Prüfung ___!|bestanden;bestehen;gebestanden|0|bestehen → bestanden (be- : pas de ge-).
+Wie spricht man das ___?|aus;an;vor|0|aussprechen est séparable.
+Wie sagt man « couramment » ?|fließend;deutlich;langsam|0|fließend sprechen = parler couramment.
+Wie sagt man « réviser » ?|wiederholen;vergessen;verstehen|0|wiederholen = répéter, réviser.""")
+
+A2L[14] = dict(
+obj=["Envoyer une lettre ou un colis", "Comprendre les étapes d'un envoi au passif", "Former le passif présent (wird + participe)",
+     "Réagir quand un colis n'arrive pas"],
+voc="""die Post|la poste ; le courrier|n|Ich gehe schnell zur Post.|Je vais vite à la poste.
+der Brief|la lettre|n|Ich habe einen Brief von der Botschaft bekommen.|J'ai reçu une lettre de l'ambassade.
+das Paket|le colis|n|Das Paket ist für meine Familie in Kamerun.|Le colis est pour ma famille au Cameroun.
+das Päckchen|le petit colis|n|Ein Päckchen ist billiger als ein Paket.|Un petit colis est moins cher qu'un colis.
+der Umschlag|l'enveloppe|n|Der Brief liegt im Umschlag.|La lettre est dans l'enveloppe.
+die Briefmarke|le timbre|n|Ich brauche eine Briefmarke für Afrika.|J'ai besoin d'un timbre pour l'Afrique.
+der Briefkasten|la boîte aux lettres|n|Der Briefkasten wird um 17 Uhr geleert.|La boîte aux lettres est relevée à 17 heures.
+die Adresse|l'adresse|n|Schreib die Adresse deutlich.|Écris l'adresse lisiblement.
+der Absender|l'expéditeur|n|Der Absender steht oben links.|L'expéditeur figure en haut à gauche.
+der Empfänger|le destinataire|n|Der Empfänger muss unterschreiben.|Le destinataire doit signer.
+die Postleitzahl|le code postal|n|Wie ist deine Postleitzahl?|Quel est ton code postal ?
+das Formular|le formulaire|n|Füllen Sie bitte das Formular aus.|Remplissez le formulaire, s'il vous plaît.
+die Sendung|l'envoi|n|Die Sendung ist unterwegs.|L'envoi est en route.
+die Sendungsnummer|le numéro de suivi|n|Mit der Sendungsnummer kann man das Paket verfolgen.|Avec le numéro de suivi, on peut suivre le colis.
+der Paketbote|le livreur de colis|n|Der Paketbote kommt meistens am Vormittag.|Le livreur passe la plupart du temps le matin.
+die Packstation|la consigne à colis|n|Das Paket liegt in der Packstation.|Le colis est dans la consigne automatique.
+der Nachbar|le voisin|n|Das Paket wurde beim Nachbarn abgegeben.|Le colis a été déposé chez le voisin.
+die Benachrichtigung|l'avis de passage|n|Ich habe eine Benachrichtigung im Briefkasten gefunden.|J'ai trouvé un avis de passage dans la boîte aux lettres.
+das Gewicht|le poids|n|Das Gewicht ist maximal 31 Kilo.|Le poids est de 31 kilos maximum.
+der Inhalt|le contenu|n|Was ist der Inhalt des Pakets?|Quel est le contenu du colis ?
+der Zoll|la douane|n|Das Paket ist noch beim Zoll.|Le colis est encore à la douane.
+die Lieferung|la livraison|n|Die Lieferung dauert drei bis fünf Tage.|La livraison prend trois à cinq jours.
+die Gebühr|les frais, la taxe|n|Die Gebühr beträgt 15 Euro.|Les frais s'élèvent à 15 euros.
+die Quittung|le reçu|n|Bitte heben Sie die Quittung auf.|Conservez le reçu, s'il vous plaît.
+der Schalter|le guichet|n|Gehen Sie bitte zu Schalter drei.|Allez au guichet trois, s'il vous plaît.
+schicken|envoyer|v|Ich schicke meiner Mutter ein Paket.|J'envoie un colis à ma mère.
+verschicken|expédier|v|Die Ware wird morgen verschickt.|La marchandise sera expédiée demain.
+abholen|aller chercher, retirer|v|Ich muss ein Paket bei der Post abholen.|Je dois retirer un colis à la poste.
+abgeben|déposer, remettre|v|Kann ich das Paket hier abgeben?|Puis-je déposer le colis ici ?
+liefern|livrer|v|Das Paket wird morgen geliefert.|Le colis sera livré demain.
+ankommen|arriver|v|Ist mein Brief schon angekommen?|Ma lettre est-elle déjà arrivée ?
+verpacken|emballer|v|Das Paket muss gut verpackt werden.|Le colis doit être bien emballé.
+wiegen|peser|v|Das Paket wird zuerst gewogen.|Le colis est d'abord pesé.
+ausfüllen|remplir (un formulaire)|v|Das Formular wird ausgefüllt.|Le formulaire est rempli.
+unterschreiben|signer|v|Unterschreiben Sie hier, bitte.|Signez ici, s'il vous plaît.
+verfolgen|suivre (un envoi)|v|Ich verfolge mein Paket im Internet.|Je suis mon colis sur Internet.
+verloren gehen|se perdre|v|Mein Paket ist verloren gegangen.|Mon colis s'est perdu.
+reklamieren|faire une réclamation|v|Ich möchte die Lieferung reklamieren.|Je voudrais faire une réclamation pour la livraison.
+beschädigt|endommagé|a|Das Paket ist leider beschädigt angekommen.|Le colis est malheureusement arrivé endommagé.
+schwer|lourd|a|Das Paket ist zu schwer.|Le colis est trop lourd.
+zerbrechlich|fragile|a|Vorsicht, der Inhalt ist zerbrechlich!|Attention, le contenu est fragile !
+per Einschreiben|en recommandé|x|Schicken Sie den Brief per Einschreiben.|Envoyez la lettre en recommandé.
+per Luftpost|par avion|x|Per Luftpost geht es schneller.|Par avion, c'est plus rapide.
+unterwegs|en route|a|Dein Paket ist schon unterwegs.|Ton colis est déjà en route.
+werden|devenir ; (passif)|v|Das Paket wird morgen geliefert.|Le colis sera livré demain.
+Wie lange dauert das?|Combien de temps ça prend ?|x|Wie lange dauert ein Brief nach Kamerun?|Combien de temps met une lettre pour le Cameroun ?
+Wie viel kostet das?|Combien ça coûte ?|x|Wie viel kostet ein Paket mit fünf Kilo?|Combien coûte un colis de cinq kilos ?
+Ich hätte gern …|Je voudrais …|x|Ich hätte gern zehn Briefmarken.|Je voudrais dix timbres.
+Das ist nicht angekommen.|Ce n'est pas arrivé.|x|Meine Bestellung ist nicht angekommen.|Ma commande n'est pas arrivée.""",
+gram=[
+ ("Le passif présent : werden + participe passé",
+  "Le passif met l'action au centre, pas la personne. Forme : werden (conjugué, en 2e position) + participe passé à la fin. La personne qui agit (si on la dit) : von + datif.",
+  [["Actif", "Passif"], ["Der Mitarbeiter wiegt das Paket.", "Das Paket wird gewogen."], ["Man füllt das Formular aus.", "Das Formular wird ausgefüllt."],
+   ["Der Bote liefert die Pakete.", "Die Pakete werden (vom Boten) geliefert."], ["Man leert den Briefkasten um 17 Uhr.", "Der Briefkasten wird um 17 Uhr geleert."]],
+  [("Zuerst wird das Paket verpackt.", "D'abord, le colis est emballé."), ("Dann wird es gewogen.", "Puis il est pesé."), ("Danach wird die Adresse geschrieben.", "Ensuite on écrit l'adresse."),
+   ("Zum Schluss wird das Paket verschickt.", "Pour finir, le colis est expédié.")]),
+ ("Conjugaison de werden",
+  "werden est irrégulier : ich werde, du wirst, er/sie/es wird, wir werden, ihr werdet, sie/Sie werden.",
+  [["Personne", "werden"], ["ich", "werde"], ["du", "wirst"], ["er/sie/es", "wird"], ["wir", "werden"], ["ihr", "werdet"], ["sie/Sie", "werden"]],
+  [("Die Briefe werden jeden Morgen sortiert.", "Les lettres sont triées chaque matin.")]),
+],
+phr="""Ich möchte dieses Paket nach Kamerun schicken.|Je voudrais envoyer ce colis au Cameroun.
+Wie lange dauert ein Paket nach Douala?|Combien de temps met un colis pour Douala ?
+Per Luftpost ungefähr zwei Wochen.|Par avion, environ deux semaines.
+Was kostet ein Paket mit zehn Kilo?|Combien coûte un colis de dix kilos ?
+Was ist im Paket?|Qu'y a-t-il dans le colis ?
+Kleidung und ein paar Geschenke für meine Familie.|Des vêtements et quelques cadeaux pour ma famille.
+Bitte füllen Sie dieses Zollformular aus.|Remplissez ce formulaire de douane, s'il vous plaît.
+Ich hätte gern fünf Briefmarken für Briefe nach Afrika.|Je voudrais cinq timbres pour des lettres vers l'Afrique.
+Ich möchte den Brief per Einschreiben schicken.|Je voudrais envoyer la lettre en recommandé.
+Hier ist Ihre Quittung mit der Sendungsnummer.|Voici votre reçu avec le numéro de suivi.
+Mit dieser Nummer können Sie das Paket verfolgen.|Avec ce numéro, vous pouvez suivre le colis.
+Zuerst wird das Paket gewogen.|D'abord le colis est pesé.
+Dann wird die Gebühr bezahlt.|Puis les frais sont payés.
+Das Paket wird morgen geliefert.|Le colis sera livré demain.
+Ich war nicht zu Hause, als der Paketbote kam.|Je n'étais pas à la maison quand le livreur est passé.
+Ich habe eine Benachrichtigung im Briefkasten gefunden.|J'ai trouvé un avis de passage dans la boîte aux lettres.
+Ihr Paket wurde beim Nachbarn abgegeben.|Votre colis a été déposé chez le voisin.
+Ich möchte ein Paket abholen. Hier ist mein Ausweis.|Je voudrais retirer un colis. Voici ma pièce d'identité.
+Mein Paket ist seit zwei Wochen unterwegs.|Mon colis est en route depuis deux semaines.
+Das Paket ist leider beschädigt angekommen.|Le colis est malheureusement arrivé endommagé.
+Ich möchte mich beschweren.|Je voudrais faire une réclamation.
+Vorsicht, der Inhalt ist zerbrechlich!|Attention, le contenu est fragile !
+Wo ist hier der nächste Briefkasten?|Où est la boîte aux lettres la plus proche ?
+Der Briefkasten wird um 17 Uhr geleert.|La boîte aux lettres est relevée à 17 heures.
+Das Paket liegt noch beim Zoll.|Le colis est encore à la douane.
+Wie ist die Adresse mit Postleitzahl?|Quelle est l'adresse avec le code postal ?
+Der Absender steht auf der Rückseite.|L'expéditeur figure au dos.
+Am Schalter muss man oft lange warten.|Au guichet, il faut souvent attendre longtemps.
+Ich bestelle viel im Internet.|Je commande beaucoup sur Internet.
+Ist mein Brief von der Ausländerbehörde schon angekommen?|Ma lettre du service des étrangers est-elle déjà arrivée ?""",
+dlg=("Ein Paket nach Hause", [
+ ("A", "Guten Tag, ich möchte dieses Paket nach Yaoundé schicken.", "Bonjour, je voudrais envoyer ce colis à Yaoundé."),
+ ("B", "Gern. Zuerst wird es gewogen … Acht Kilo. Was ist drin?", "Volontiers. D'abord on le pèse… Huit kilos. Qu'est-ce qu'il y a dedans ?"),
+ ("A", "Kleidung, Schuhe und Bücher für meine Geschwister.", "Des vêtements, des chaussures et des livres pour mes frères et sœurs."),
+ ("B", "Dann füllen Sie bitte dieses Formular für den Zoll aus.", "Alors remplissez ce formulaire pour la douane, s'il vous plaît."),
+ ("A", "Wie lange dauert die Lieferung?", "Combien de temps prend la livraison ?"),
+ ("B", "Per Luftpost etwa zehn Tage. Das kostet 54 Euro.", "Par avion environ dix jours. Ça coûte 54 euros."),
+ ("A", "In Ordnung. Kann ich das Paket verfolgen?", "D'accord. Puis-je suivre le colis ?"),
+ ("B", "Ja, die Sendungsnummer steht auf der Quittung. Hier, bitte.", "Oui, le numéro de suivi est sur le reçu. Voilà.")]),
+exo="""Das Paket ___ morgen geliefert.|wird;werden;ist|0|Das Paket (singulier) → wird + participe.
+Die Briefe ___ jeden Morgen sortiert.|werden;wird;sind|0|Pluriel → werden.
+Zuerst wird das Paket ___.|gewogen;wiegen;gewiegt|0|wiegen → gewogen.
+Das Formular wird ___.|ausgefüllt;ausfüllt;ausgefüllen|0|ausfüllen → ausgefüllt.
+Du ___ nervös. (werden)|wirst;wird;werdest|0|du → wirst.
+Ich muss ein Paket bei der Post ___.|abholen;abhole;abgeholt|0|Infinitif à la fin après muss.
+Mein Brief ist noch nicht ___.|angekommen;ankommen;angekommt|0|ankommen → ist angekommen.
+Wie sagt man « le timbre » ?|die Briefmarke;der Umschlag;die Quittung|0|die Briefmarke = le timbre.
+Wie sagt man « fragile » ?|zerbrechlich;beschädigt;schwer|0|zerbrechlich = fragile.
+Wie sagt man « le destinataire » ?|der Empfänger;der Absender;der Paketbote|0|der Empfänger reçoit, der Absender envoie.""")
+
+# =====================================================================
+# === v5.9 : LEÇONS A2 — lot 4 : leçons 15 à 19 (contenu original NATHO) ===
+# =====================================================================
+A2L[15] = dict(
+obj=["Parler des médias : télé, radio, Internet, réseaux sociaux", "Employer les verbes à préposition (warten auf, denken an, sprechen über)",
+     "Poser des questions avec worauf, woran, worüber et répondre avec darauf, daran, darüber", "Donner son avis sur les médias"],
+voc="""die Medien|les médias|n|Welche Medien benutzt du jeden Tag?|Quels médias utilises-tu chaque jour ?
+das Fernsehen|la télévision (le média)|n|Im Fernsehen läuft ein Fußballspiel.|À la télé, il y a un match de foot.
+der Fernseher|le téléviseur|n|Der Fernseher ist zu laut.|La télé est trop forte.
+die Sendung|l'émission|n|Die Sendung beginnt um 20 Uhr.|L'émission commence à 20 heures.
+die Nachrichten|les informations|n|Ich sehe jeden Abend die Nachrichten.|Je regarde les informations tous les soirs.
+die Serie|la série|n|Diese Serie ist total spannend.|Cette série est vraiment captivante.
+der Film|le film|n|Hast du den Film schon gesehen?|As-tu déjà vu le film ?
+das Radio|la radio|n|Im Auto höre ich Radio.|En voiture, j'écoute la radio.
+die Zeitung|le journal|n|Mein Vater liest jeden Morgen die Zeitung.|Mon père lit le journal tous les matins.
+die Zeitschrift|le magazine|n|Die Zeitschrift erscheint jede Woche.|Le magazine paraît chaque semaine.
+das Internet|Internet|n|Ohne Internet kann ich nicht arbeiten.|Sans Internet, je ne peux pas travailler.
+die Website|le site web|n|Auf der Website findest du alle Informationen.|Sur le site, tu trouves toutes les informations.
+die App|l'application|n|Mit dieser App lerne ich Deutsch.|J'apprends l'allemand avec cette application.
+das soziale Netzwerk|le réseau social|n|Er verbringt viel Zeit in sozialen Netzwerken.|Il passe beaucoup de temps sur les réseaux sociaux.
+der Beitrag|la publication, l'article|n|Dein Beitrag hat viele Likes bekommen.|Ta publication a reçu beaucoup de likes.
+der Kommentar|le commentaire|n|Ich lese keine Kommentare.|Je ne lis pas les commentaires.
+das Video|la vidéo|n|Das Video erklärt die Grammatik sehr gut.|La vidéo explique très bien la grammaire.
+der Podcast|le podcast|n|Ich höre einen Podcast auf Deutsch.|J'écoute un podcast en allemand.
+die Werbung|la publicité|n|Im Fernsehen gibt es zu viel Werbung.|À la télé, il y a trop de publicité.
+das Passwort|le mot de passe|n|Vergiss dein Passwort nicht!|N'oublie pas ton mot de passe !
+der Bildschirm|l'écran|n|Der Bildschirm ist kaputt.|L'écran est cassé.
+die Nachricht|le message ; la nouvelle|n|Ich habe dir eine Nachricht geschickt.|Je t'ai envoyé un message.
+die Information|l'information|n|Ich suche Informationen über Ausbildungen.|Je cherche des informations sur les formations.
+der Zuschauer|le téléspectateur|n|Die Sendung hat viele Zuschauer.|L'émission a beaucoup de téléspectateurs.
+warten auf|attendre (quelque chose/quelqu'un)|v|Ich warte auf deine Antwort.|J'attends ta réponse.
+denken an|penser à|v|Ich denke oft an meine Familie.|Je pense souvent à ma famille.
+sprechen über|parler de|v|Wir sprechen über den Film.|Nous parlons du film.
+sich interessieren für|s'intéresser à|v|Ich interessiere mich für Technik-Videos.|Je m'intéresse aux vidéos de technique.
+sich erinnern an|se souvenir de|v|Erinnerst du dich an die Sendung?|Te souviens-tu de l'émission ?
+träumen von|rêver de|v|Ich träume von einer Ausbildung in Deutschland.|Je rêve d'une formation en Allemagne.
+sich ärgern über|s'énerver à cause de|v|Ich ärgere mich über die Werbung.|La publicité m'énerve.
+diskutieren über|discuter de|v|Wir diskutieren über soziale Medien.|Nous discutons des réseaux sociaux.
+herunterladen|télécharger|v|Lade die App kostenlos herunter.|Télécharge l'application gratuitement.
+posten|publier (en ligne)|v|Sie postet jeden Tag ein Foto.|Elle publie une photo chaque jour.
+teilen|partager|v|Kannst du das Video teilen?|Peux-tu partager la vidéo ?
+streamen|regarder en streaming|v|Abends streamen wir einen Film.|Le soir, nous regardons un film en streaming.
+surfen|surfer (sur Internet)|v|Er surft stundenlang im Internet.|Il surfe des heures sur Internet.
+spannend|captivant|a|Der Krimi war sehr spannend.|Le policier était très captivant.
+langweilig|ennuyeux|a|Die Sendung ist langweilig.|L'émission est ennuyeuse.
+informativ|instructif|a|Der Podcast ist sehr informativ.|Le podcast est très instructif.
+gefährlich|dangereux|a|Falsche Nachrichten können gefährlich sein.|Les fausses informations peuvent être dangereuses.
+online|en ligne|a|Bist du gerade online?|Es-tu en ligne en ce moment ?
+worauf|à quoi, sur quoi|a|Worauf wartest du?|Qu'est-ce que tu attends ?
+darauf|à cela, dessus|a|Ich warte schon lange darauf.|J'attends cela depuis longtemps.
+woran|à quoi|a|Woran denkst du?|À quoi penses-tu ?
+daran|à cela|a|Denk bitte daran!|Penses-y, s'il te plaît !
+worüber|de quoi|a|Worüber sprecht ihr?|De quoi parlez-vous ?
+darüber|de cela|a|Wir sprechen später darüber.|Nous en parlerons plus tard.
+die Fake News|les fausses informations|n|Viele Fake News verbreiten sich im Internet.|Beaucoup de fausses informations se répandent sur Internet.
+Was läuft im Fernsehen?|Qu'est-ce qu'il y a à la télé ?|x|Was läuft heute Abend im Fernsehen?|Qu'est-ce qu'il y a à la télé ce soir ?
+Meiner Meinung nach …|À mon avis …|x|Meiner Meinung nach ist das Internet sehr nützlich.|À mon avis, Internet est très utile.
+Das stimmt.|C'est vrai.|x|Das stimmt, aber es gibt auch Nachteile.|C'est vrai, mais il y a aussi des inconvénients.""",
+gram=[
+ ("Les verbes à préposition",
+  "Beaucoup de verbes ont une préposition fixe à apprendre avec eux : warten auf + accusatif, denken an + accusatif, sprechen über + accusatif, sich erinnern an + accusatif, träumen von + datif.",
+  [["Verbe", "Préposition + cas", "Exemple"], ["warten", "auf + Akk.", "Ich warte auf den Bus."], ["denken", "an + Akk.", "Ich denke an dich."], ["sprechen", "über + Akk.", "Wir sprechen über die Serie."],
+   ["sich erinnern", "an + Akk.", "Ich erinnere mich an den Film."], ["träumen", "von + Dat.", "Er träumt von einem Auto."], ["sich interessieren", "für + Akk.", "Sie interessiert sich für Politik."]],
+  [("Ich warte auf die neue Folge.", "J'attends le nouvel épisode."), ("Wir sprechen oft über soziale Medien.", "Nous parlons souvent des réseaux sociaux.")]),
+ ("wo(r)- + préposition / da(r)- + préposition",
+  "Pour une CHOSE : question avec wo(r)+préposition (worauf, woran, worüber, wovon), réponse avec da(r)+préposition (darauf, daran, darüber, davon). "
+  "On ajoute r si la préposition commence par une voyelle. Pour une PERSONNE : préposition + wen/wem (Auf wen wartest du? – Auf meinen Bruder.).",
+  [["Préposition", "Question (chose)", "Réponse"], ["auf", "Worauf wartest du?", "Ich warte darauf."], ["an", "Woran denkst du?", "Ich denke daran."], ["über", "Worüber sprecht ihr?", "Wir sprechen darüber."],
+   ["von", "Wovon träumst du?", "Ich träume davon."], ["für", "Wofür interessierst du dich?", "Ich interessiere mich dafür."]],
+  [("Worauf wartest du? – Auf die Antwort von der Firma.", "Qu'attends-tu ? – La réponse de l'entreprise."), ("Auf wen wartest du? – Auf Paul.", "Qui attends-tu ? – Paul.")]),
+],
+phr="""Welche Medien benutzt du am meisten?|Quels médias utilises-tu le plus ?
+Ich benutze vor allem das Handy und das Internet.|J'utilise surtout le portable et Internet.
+Wie viele Stunden pro Tag bist du online?|Combien d'heures par jour es-tu en ligne ?
+Ich sehe fast nie fern, ich streame lieber Serien.|Je ne regarde presque jamais la télé, je préfère les séries en streaming.
+Was läuft heute Abend im Fernsehen?|Qu'est-ce qu'il y a à la télé ce soir ?
+Um acht kommen die Nachrichten.|À huit heures, il y a les informations.
+Diese Serie ist total spannend, du musst sie sehen!|Cette série est vraiment captivante, tu dois la voir !
+Ich höre jeden Morgen Radio, wenn ich frühstücke.|J'écoute la radio chaque matin pendant mon petit-déjeuner.
+Ich lese die Nachrichten auf dem Handy.|Je lis les informations sur mon portable.
+Mit deutschen Videos lerne ich viel.|J'apprends beaucoup avec des vidéos allemandes.
+Worüber sprecht ihr gerade?|De quoi parlez-vous en ce moment ?
+Wir sprechen über den neuen Film.|Nous parlons du nouveau film.
+Worauf wartest du? – Auf eine Antwort von der Firma.|Qu'attends-tu ? – Une réponse de l'entreprise.
+Ich warte schon seit zwei Wochen darauf.|J'attends cela depuis deux semaines.
+Denk bitte daran, das Passwort zu ändern.|Pense à changer le mot de passe, s'il te plaît.
+Ich ärgere mich über die viele Werbung.|Toute cette publicité m'énerve.
+Erinnerst du dich an diese Sendung aus unserer Kindheit?|Te souviens-tu de cette émission de notre enfance ?
+Meiner Meinung nach sind soziale Medien praktisch, aber gefährlich.|À mon avis, les réseaux sociaux sont pratiques mais dangereux.
+Man darf nicht alles glauben, was im Internet steht.|On ne doit pas croire tout ce qui est écrit sur Internet.
+Ich prüfe Informationen immer auf mehreren Websites.|Je vérifie toujours les informations sur plusieurs sites.
+Kannst du mir den Link schicken?|Tu peux m'envoyer le lien ?
+Ich habe die App heruntergeladen, aber sie funktioniert nicht.|J'ai téléchargé l'application, mais elle ne fonctionne pas.
+Sie postet jeden Tag Fotos von ihrem Essen.|Elle publie chaque jour des photos de ses repas.
+Teil das Video doch in der Gruppe!|Partage donc la vidéo dans le groupe !
+Kinder sollten nicht zu lange vor dem Bildschirm sitzen.|Les enfants ne devraient pas rester trop longtemps devant l'écran.
+Früher hatten wir nur einen Fernseher für die ganze Familie.|Avant, nous n'avions qu'une télé pour toute la famille.
+Ich träume davon, einen eigenen YouTube-Kanal zu haben.|Je rêve d'avoir ma propre chaîne YouTube.
+Ohne Internet kann ich mir mein Leben nicht vorstellen.|Je ne peux pas imaginer ma vie sans Internet.
+Das stimmt, aber man sollte auch mal offline sein.|C'est vrai, mais on devrait aussi être hors ligne de temps en temps.
+Welche Sendungen siehst du gern?|Quelles émissions aimes-tu regarder ?""",
+dlg=("Zu viel Handy?", [
+ ("A", "Du schaust schon wieder auf dein Handy! Worauf wartest du denn?", "Tu regardes encore ton portable ! Qu'est-ce que tu attends donc ?"),
+ ("B", "Auf eine Nachricht von der Firma in Hamburg. Sie wollten mir heute antworten.", "Un message de l'entreprise de Hambourg. Ils voulaient me répondre aujourd'hui."),
+ ("A", "Ach so! Ich dachte, du bist wieder in den sozialen Netzwerken.", "Ah bon ! Je pensais que tu étais encore sur les réseaux sociaux."),
+ ("B", "Nein, nein. Darüber haben wir doch gesprochen. Ich bin jetzt nur noch eine Stunde am Tag online.", "Non, non. On en a parlé. Je ne suis plus qu'une heure par jour en ligne."),
+ ("A", "Und? Klappt das?", "Et alors ? Ça marche ?"),
+ ("B", "Ja, ich habe mehr Zeit für Deutsch. Ich höre jetzt Podcasts statt Videos zu schauen.", "Oui, j'ai plus de temps pour l'allemand. J'écoute des podcasts au lieu de regarder des vidéos."),
+ ("A", "Super Idee! … Oh, dein Handy klingelt!", "Super idée ! … Oh, ton portable sonne !"),
+ ("B", "Das ist die Firma! Drück mir die Daumen!", "C'est l'entreprise ! Croise les doigts pour moi !")]),
+exo="""Ich warte ___ deine Antwort.|auf;an;über|0|warten auf.
+Ich denke oft ___ meine Familie.|an;auf;von|0|denken an.
+Wir sprechen ___ den Film.|über;von;auf|0|sprechen über.
+Er träumt ___ einem eigenen Auto.|von;über;an|0|träumen von + datif.
+___ wartest du? – Auf den Bus.|Worauf;Woran;Auf was für|0|Chose + auf → worauf.
+___ denkst du? – An die Prüfung.|Woran;Worauf;Wovon|0|Chose + an → woran.
+Wir sprechen später ___.|darüber;davon;daran|0|über → darüber.
+Auf ___ wartest du? – Auf meine Schwester.|wen;was;wo|0|Pour une personne : préposition + wen.
+Ich interessiere mich ___ Technik.|für;über;an|0|sich interessieren für.
+Wie sagt man « télécharger » ?|herunterladen;teilen;posten|0|herunterladen = télécharger.""")
+
+A2L[16] = dict(
+obj=["Réserver une chambre et s'enregistrer à l'hôtel", "Poser des questions indirectes polies (Können Sie mir sagen, ob/wann/wo …?)",
+     "Signaler un problème dans la chambre", "Demander son chemin dans un bâtiment"],
+voc="""das Hotel|l'hôtel|n|Das Hotel liegt direkt am Bahnhof.|L'hôtel est juste à côté de la gare.
+die Pension|la pension (petit hôtel)|n|Die Pension ist günstig und sauber.|La pension est bon marché et propre.
+die Jugendherberge|l'auberge de jeunesse|n|In der Jugendherberge schlafen viele Schüler.|Dans l'auberge de jeunesse dorment beaucoup d'élèves.
+die Rezeption|la réception|n|Den Schlüssel bekommen Sie an der Rezeption.|Vous recevez la clé à la réception.
+das Einzelzimmer|la chambre simple|n|Ich hätte gern ein Einzelzimmer.|Je voudrais une chambre simple.
+das Doppelzimmer|la chambre double|n|Das Doppelzimmer kostet 90 Euro pro Nacht.|La chambre double coûte 90 euros la nuit.
+die Übernachtung|la nuitée|n|Die Übernachtung kostet 60 Euro mit Frühstück.|La nuitée coûte 60 euros avec le petit-déjeuner.
+die Halbpension|la demi-pension|n|Mit Halbpension ist das Abendessen inklusive.|En demi-pension, le dîner est compris.
+die Anreise|l'arrivée|n|Die Anreise ist am Freitag.|L'arrivée est vendredi.
+die Abreise|le départ|n|Am Tag der Abreise müssen Sie das Zimmer bis 11 Uhr verlassen.|Le jour du départ, vous devez libérer la chambre avant 11 heures.
+die Buchung|la réservation|n|Ich möchte meine Buchung ändern.|Je voudrais modifier ma réservation.
+der Aufzug|l'ascenseur|n|Der Aufzug ist leider kaputt.|L'ascenseur est malheureusement en panne.
+die Treppe|l'escalier|n|Nehmen Sie bitte die Treppe.|Prenez l'escalier, s'il vous plaît.
+der Stock|l'étage|n|Ihr Zimmer ist im dritten Stock.|Votre chambre est au troisième étage.
+das Erdgeschoss|le rez-de-chaussée|n|Der Frühstücksraum ist im Erdgeschoss.|La salle du petit-déjeuner est au rez-de-chaussée.
+der Keller|la cave, le sous-sol|n|Die Garage ist im Keller.|Le garage est au sous-sol.
+der Flur|le couloir|n|Das Bad ist am Ende des Flurs.|La salle de bains est au bout du couloir.
+die Klimaanlage|la climatisation|n|Die Klimaanlage funktioniert nicht.|La climatisation ne fonctionne pas.
+die Heizung|le chauffage|n|Die Heizung ist kalt.|Le chauffage est froid.
+das Handtuch|la serviette de bain|n|Könnte ich noch ein Handtuch bekommen?|Pourrais-je avoir encore une serviette ?
+die Dusche|la douche|n|Die Dusche ist sehr klein.|La douche est très petite.
+das WLAN|le wifi|n|Wie ist das Passwort für das WLAN?|Quel est le mot de passe du wifi ?
+der Parkplatz|la place de parking|n|Hat das Hotel einen Parkplatz?|L'hôtel a-t-il un parking ?
+der Ausweis|la pièce d'identité|n|Darf ich bitte Ihren Ausweis sehen?|Puis-je voir votre pièce d'identité, s'il vous plaît ?
+der Reisepass|le passeport|n|Ich habe meinen Reisepass im Zimmer vergessen.|J'ai oublié mon passeport dans la chambre.
+der Lärm|le bruit|n|Wegen des Lärms konnte ich nicht schlafen.|À cause du bruit, je n'ai pas pu dormir.
+die Aussicht|la vue|n|Das Zimmer hat eine schöne Aussicht aufs Meer.|La chambre a une belle vue sur la mer.
+buchen|réserver|v|Ich habe das Zimmer online gebucht.|J'ai réservé la chambre en ligne.
+übernachten|passer la nuit|v|Wir übernachten zwei Nächte in München.|Nous passons deux nuits à Munich.
+einchecken|s'enregistrer|v|Ab 15 Uhr können Sie einchecken.|Vous pouvez vous enregistrer à partir de 15 heures.
+auschecken|libérer la chambre|v|Wir checken morgen um zehn aus.|Nous libérons la chambre demain à dix heures.
+funktionieren|fonctionner|v|Der Fernseher funktioniert nicht.|La télé ne fonctionne pas.
+stören|déranger|v|Bitte nicht stören!|Prière de ne pas déranger !
+wecken|réveiller|v|Können Sie mich um sechs Uhr wecken?|Pouvez-vous me réveiller à six heures ?
+stornieren|annuler (une réservation)|v|Kann ich die Buchung kostenlos stornieren?|Puis-je annuler la réservation gratuitement ?
+inklusive|compris|a|Das Frühstück ist inklusive.|Le petit-déjeuner est compris.
+sauber|propre|a|Das Zimmer ist sehr sauber.|La chambre est très propre.
+schmutzig|sale|a|Das Handtuch ist schmutzig.|La serviette est sale.
+ruhig|calme|a|Ich hätte gern ein ruhiges Zimmer.|Je voudrais une chambre calme.
+frei|libre|a|Haben Sie noch ein Zimmer frei?|Avez-vous encore une chambre libre ?
+ob|si (question indirecte)|a|Wissen Sie, ob das Frühstück inklusive ist?|Savez-vous si le petit-déjeuner est compris ?
+wie lange|combien de temps|a|Können Sie mir sagen, wie lange die Bar geöffnet ist?|Pouvez-vous me dire jusqu'à quelle heure le bar est ouvert ?
+oben|en haut|a|Das Zimmer ist ganz oben.|La chambre est tout en haut.
+unten|en bas|a|Die Rezeption ist unten.|La réception est en bas.
+Bitte nicht stören.|Prière de ne pas déranger.|x|Ich hänge das Schild „Bitte nicht stören“ an die Tür.|J'accroche le panneau « Prière de ne pas déranger » à la porte.
+Können Sie mir sagen, …?|Pouvez-vous me dire … ?|x|Können Sie mir sagen, wo der Aufzug ist?|Pouvez-vous me dire où est l'ascenseur ?
+Ich hätte gern …|Je voudrais …|x|Ich hätte gern ein Zimmer für zwei Nächte.|Je voudrais une chambre pour deux nuits.
+eine Nacht|une nuit|x|Wie viel kostet eine Nacht?|Combien coûte une nuit ?
+Ich habe reserviert.|J'ai réservé.|x|Guten Abend, ich habe auf den Namen Ndi reserviert.|Bonsoir, j'ai réservé au nom de Ndi.
+Ich möchte mich beschweren.|Je voudrais me plaindre.|x|Ich möchte mich beschweren, die Heizung ist kaputt.|Je voudrais me plaindre, le chauffage est en panne.""",
+gram=[
+ ("Les questions indirectes : ob, wo, wann, wie lange …",
+  "Pour être plus poli, on met la question dans une phrase : « Können Sie mir sagen, …? », « Wissen Sie, …? », « Ich möchte wissen, … ». "
+  "Question oui/non → ob. Question avec mot interrogatif → on garde le mot (wo, wann, wie lange…). Dans les deux cas, le verbe va À LA FIN.",
+  [["Question directe", "Question indirecte"], ["Ist das Frühstück inklusive?", "Wissen Sie, ob das Frühstück inklusive ist?"], ["Wo ist der Aufzug?", "Können Sie mir sagen, wo der Aufzug ist?"],
+   ["Wann beginnt das Frühstück?", "Ich möchte wissen, wann das Frühstück beginnt."], ["Wie lange ist die Bar offen?", "Wissen Sie, wie lange die Bar offen ist?"]],
+  [("Können Sie mir sagen, ob es hier WLAN gibt?", "Pouvez-vous me dire s'il y a du wifi ici ?"), ("Wissen Sie, wann der Bus zum Flughafen fährt?", "Savez-vous quand part le bus pour l'aéroport ?")]),
+ ("Les prépositions de lieu dans un bâtiment",
+  "im Erdgeschoss, im ersten Stock, im Keller, am Ende des Flurs, neben dem Aufzug, gegenüber der Rezeption, oben, unten.",
+  [["Où ?", "Exemple"], ["im … Stock", "Ihr Zimmer ist im zweiten Stock."], ["am Ende", "Das Bad ist am Ende des Flurs."], ["neben", "Die Bar ist neben der Rezeption."]],
+  [("Der Frühstücksraum ist im Erdgeschoss, gleich links.", "La salle du petit-déjeuner est au rez-de-chaussée, tout de suite à gauche.")]),
+],
+phr="""Haben Sie noch ein Zimmer frei?|Avez-vous encore une chambre libre ?
+Ich hätte gern ein Einzelzimmer für zwei Nächte.|Je voudrais une chambre simple pour deux nuits.
+Was kostet das Zimmer pro Nacht?|Combien coûte la chambre par nuit ?
+Ist das Frühstück inklusive?|Le petit-déjeuner est-il compris ?
+Guten Abend, ich habe auf den Namen Kamga reserviert.|Bonsoir, j'ai réservé au nom de Kamga.
+Darf ich bitte Ihren Ausweis sehen?|Puis-je voir votre pièce d'identité, s'il vous plaît ?
+Ihr Zimmer ist im dritten Stock, Nummer 312.|Votre chambre est au troisième étage, numéro 312.
+Der Aufzug ist gleich hier rechts.|L'ascenseur est juste ici à droite.
+Können Sie mir sagen, wann das Frühstück beginnt?|Pouvez-vous me dire quand commence le petit-déjeuner ?
+Das Frühstück gibt es von halb sieben bis zehn Uhr.|Le petit-déjeuner est servi de six heures et demie à dix heures.
+Wissen Sie, ob es hier in der Nähe eine Apotheke gibt?|Savez-vous s'il y a une pharmacie près d'ici ?
+Wie ist das Passwort für das WLAN?|Quel est le mot de passe du wifi ?
+Können Sie mich morgen um sechs Uhr wecken?|Pouvez-vous me réveiller demain à six heures ?
+Entschuldigung, die Heizung in meinem Zimmer funktioniert nicht.|Excusez-moi, le chauffage de ma chambre ne fonctionne pas.
+Das Zimmer ist leider sehr laut.|La chambre est malheureusement très bruyante.
+Könnte ich ein ruhigeres Zimmer bekommen?|Pourrais-je avoir une chambre plus calme ?
+Es gibt keine Handtücher im Bad.|Il n'y a pas de serviettes dans la salle de bains.
+Wir schicken sofort jemanden.|Nous envoyons quelqu'un tout de suite.
+Bis wann muss ich auschecken?|Jusqu'à quelle heure dois-je libérer la chambre ?
+Kann ich mein Gepäck hier lassen?|Puis-je laisser mes bagages ici ?
+Ich möchte wissen, wie ich zum Hauptbahnhof komme.|Je voudrais savoir comment aller à la gare centrale.
+Kann ich die Buchung kostenlos stornieren?|Puis-je annuler la réservation gratuitement ?
+Ich habe das Zimmer über eine App gebucht.|J'ai réservé la chambre via une application.
+Der Frühstücksraum ist im Erdgeschoss.|La salle du petit-déjeuner est au rez-de-chaussée.
+Das Bad ist am Ende des Flurs.|La salle de bains est au bout du couloir.
+In der Jugendherberge teilt man das Zimmer.|À l'auberge de jeunesse, on partage la chambre.
+Hat das Hotel einen Parkplatz?|L'hôtel a-t-il un parking ?
+Ich hätte gern die Rechnung, bitte.|Je voudrais la facture, s'il vous plaît.
+Vielen Dank, es war ein schöner Aufenthalt.|Merci beaucoup, c'était un agréable séjour.
+Bitte nicht stören!|Prière de ne pas déranger !""",
+dlg=("An der Rezeption", [
+ ("A", "Guten Abend! Willkommen im Hotel Rheinblick.", "Bonsoir ! Bienvenue à l'hôtel Rheinblick."),
+ ("B", "Guten Abend. Ich habe ein Einzelzimmer auf den Namen Fotso reserviert.", "Bonsoir. J'ai réservé une chambre simple au nom de Fotso."),
+ ("A", "Ja, für zwei Nächte. Darf ich Ihren Ausweis sehen?", "Oui, pour deux nuits. Puis-je voir votre pièce d'identité ?"),
+ ("B", "Hier, bitte. Können Sie mir sagen, ob das Frühstück inklusive ist?", "Voilà. Pouvez-vous me dire si le petit-déjeuner est compris ?"),
+ ("A", "Ja, das Frühstück ist inklusive, von 6.30 bis 10 Uhr im Erdgeschoss.", "Oui, le petit-déjeuner est compris, de 6h30 à 10 heures au rez-de-chaussée."),
+ ("B", "Prima. Und wissen Sie, wann der erste Zug nach Köln fährt?", "Parfait. Et savez-vous à quelle heure part le premier train pour Cologne ?"),
+ ("A", "Um 5.48 Uhr. Soll ich Sie um fünf wecken?", "À 5h48. Dois-je vous réveiller à cinq heures ?"),
+ ("B", "Ja, gern. Vielen Dank!", "Oui, volontiers. Merci beaucoup !"),
+ ("A", "Hier ist Ihr Schlüssel. Zimmer 214, im zweiten Stock. Der Aufzug ist links.", "Voici votre clé. Chambre 214, au deuxième étage. L'ascenseur est à gauche.")]),
+exo="""Wissen Sie, ___ das Frühstück inklusive ist?|ob;wenn;dass|0|Question oui/non → ob.
+Können Sie mir sagen, wo der Aufzug ___?|ist;sein;ist er|0|Question indirecte → verbe à la fin.
+Ich möchte wissen, wann das Frühstück ___.|beginnt;beginnen;beginnt es|0|Verbe conjugué à la fin.
+Wissen Sie, ___ lange die Bar geöffnet ist?|wie;ob;wo|0|wie lange = combien de temps.
+Ihr Zimmer ist ___ dritten Stock.|im;am;in|0|im … Stock.
+Ab 15 Uhr können Sie ___.|einchecken;checken ein;eingecheckt|0|Infinitif à la fin après können.
+Die Heizung ___ nicht.|funktioniert;funktionieren;funktioniere|0|die Heizung (sie) → funktioniert.
+Wie sagt man « la chambre double » ?|das Doppelzimmer;das Einzelzimmer;die Übernachtung|0|Doppel = double.
+Wie sagt man « annuler une réservation » ?|stornieren;buchen;einchecken|0|stornieren = annuler.
+Wie sagt man « le rez-de-chaussée » ?|das Erdgeschoss;der Keller;der Stock|0|das Erdgeschoss = le rez-de-chaussée.""")
+
+A2L[17] = dict(
+obj=["Parler de ses voyages et moyens de transport", "Dire où l'on va et où l'on est (in die Berge / in den Bergen, ans Meer / am Meer)",
+     "Comparer les destinations", "Raconter un voyage au passé"],
+voc="""die Reise|le voyage|n|Die Reise nach Berlin hat zwölf Stunden gedauert.|Le voyage jusqu'à Berlin a duré douze heures.
+der Urlaub|les vacances (du travail)|n|Im Urlaub fahre ich ans Meer.|En vacances, je vais à la mer.
+die Ferien|les vacances (scolaires)|n|In den Ferien besuche ich meine Großeltern.|Pendant les vacances, je rends visite à mes grands-parents.
+das Reiseziel|la destination|n|Was ist dein Reiseziel?|Quelle est ta destination ?
+der Flughafen|l'aéroport|n|Der Flughafen ist 30 Kilometer von der Stadt entfernt.|L'aéroport est à 30 kilomètres de la ville.
+der Flug|le vol|n|Der Flug von Douala nach Frankfurt dauert sieben Stunden.|Le vol de Douala à Francfort dure sept heures.
+das Flugzeug|l'avion|n|Ich fliege zum ersten Mal mit dem Flugzeug.|Je prends l'avion pour la première fois.
+das Ticket|le billet|n|Ich habe die Tickets online gekauft.|J'ai acheté les billets en ligne.
+die Fahrkarte|le billet (train, bus)|n|Die Fahrkarte kostet 29 Euro.|Le billet coûte 29 euros.
+der Zug|le train|n|Der Zug hat zwanzig Minuten Verspätung.|Le train a vingt minutes de retard.
+das Gleis|la voie (gare)|n|Der Zug fährt von Gleis 7 ab.|Le train part de la voie 7.
+das Gepäck|les bagages|n|Mein Gepäck ist zu schwer.|Mes bagages sont trop lourds.
+der Koffer|la valise|n|Ich packe meinen Koffer.|Je fais ma valise.
+der Rucksack|le sac à dos|n|Mit dem Rucksack ist man flexibel.|Avec le sac à dos, on est flexible.
+das Meer|la mer|n|Wir fahren im Sommer ans Meer.|L'été, nous allons à la mer.
+der Strand|la plage|n|Am Strand von Kribi ist es wunderschön.|Sur la plage de Kribi, c'est magnifique.
+die Insel|l'île|n|Wir machen Urlaub auf einer Insel.|Nous passons nos vacances sur une île.
+der Berg|la montagne|n|In den Bergen ist die Luft frisch.|À la montagne, l'air est frais.
+der See|le lac|n|Wir zelten an einem See.|Nous campons au bord d'un lac.
+die Wüste|le désert|n|Ich möchte einmal in die Wüste reisen.|Je voudrais un jour voyager dans le désert.
+der Wald|la forêt|n|Wir wandern durch den Wald.|Nous randonnons à travers la forêt.
+das Land|la campagne ; le pays|n|Meine Eltern wohnen auf dem Land.|Mes parents habitent à la campagne.
+das Ausland|l'étranger|n|Ich möchte im Ausland arbeiten.|Je voudrais travailler à l'étranger.
+das Visum|le visa|n|Für Deutschland brauche ich ein Visum.|Pour l'Allemagne, j'ai besoin d'un visa.
+der Campingplatz|le camping|n|Der Campingplatz liegt direkt am See.|Le camping est juste au bord du lac.
+das Zelt|la tente|n|Wir schlafen im Zelt.|Nous dormons sous la tente.
+die Unterkunft|l'hébergement|n|Wir suchen eine günstige Unterkunft.|Nous cherchons un hébergement bon marché.
+reisen|voyager|v|Ich reise gern mit Freunden.|J'aime voyager avec des amis.
+fliegen|prendre l'avion, voler|v|Wir fliegen im August nach Deutschland.|Nous prenons l'avion pour l'Allemagne en août.
+packen|faire (ses bagages)|v|Hast du schon gepackt?|As-tu déjà fait tes bagages ?
+wandern|randonner|v|In den Alpen kann man gut wandern.|Dans les Alpes, on peut bien randonner.
+zelten|camper|v|Als Kind habe ich oft gezeltet.|Enfant, j'ai souvent campé.
+sich erholen|se reposer, récupérer|v|Im Urlaub möchte ich mich erholen.|En vacances, je veux me reposer.
+abfahren|partir (véhicule)|v|Wann fährt der Bus ab?|Quand part le bus ?
+ankommen|arriver|v|Wir sind spät in der Nacht angekommen.|Nous sommes arrivés tard dans la nuit.
+umsteigen|changer (de train)|v|In Köln müssen Sie umsteigen.|À Cologne, vous devez changer.
+verpassen|rater|v|Ich habe den Zug verpasst.|J'ai raté le train.
+besuchen|rendre visite, visiter|v|Wir besuchen Freunde in Wien.|Nous rendons visite à des amis à Vienne.
+weit|loin|a|Ist der Strand weit vom Hotel?|La plage est-elle loin de l'hôtel ?
+bequem|confortable|a|Mit dem Zug ist die Reise bequem.|En train, le voyage est confortable.
+billig|bon marché|a|Der Bus ist am billigsten.|Le bus est le moins cher.
+abenteuerlich|aventureux|a|Die Reise war ziemlich abenteuerlich.|Le voyage était assez aventureux.
+ans Meer|à la mer (direction)|x|Im Juli fahren wir ans Meer.|En juillet, nous allons à la mer.
+am Meer|à la mer (lieu)|x|Am Meer ist es im Sommer sehr heiß.|À la mer, il fait très chaud en été.
+in die Berge|à la montagne (direction)|x|Im Winter fahren viele Deutsche in die Berge.|En hiver, beaucoup d'Allemands vont à la montagne.
+in den Bergen|à la montagne (lieu)|x|In den Bergen hat es geschneit.|À la montagne, il a neigé.
+Gute Reise!|Bon voyage !|x|Gute Reise und komm gesund zurück!|Bon voyage et reviens en bonne santé !
+eine Reise buchen|réserver un voyage|x|Wir haben die Reise im Reisebüro gebucht.|Nous avons réservé le voyage à l'agence.
+Urlaub machen|partir en vacances|x|Wo machst du dieses Jahr Urlaub?|Où pars-tu en vacances cette année ?
+eine Pause machen|faire une pause|x|Lass uns an der Raststätte eine Pause machen.|Faisons une pause à l'aire d'autoroute.""",
+gram=[
+ ("Wohin? (accusatif) et Wo? (datif) avec les lieux de voyage",
+  "Direction (Wohin?) → préposition + accusatif : ans Meer, in die Berge, an den See, auf die Insel, in die Stadt. Lieu (Wo?) → préposition + datif : am Meer, in den Bergen, am See, auf der Insel, in der Stadt. "
+  "Villes et pays sans article : nach Berlin / in Berlin. Personnes : zu meiner Tante / bei meiner Tante.",
+  [["Wohin? (direction)", "Wo? (lieu)"], ["ans Meer", "am Meer"], ["in die Berge", "in den Bergen"], ["an den See", "am See"], ["auf die Insel", "auf der Insel"],
+   ["nach Deutschland", "in Deutschland"], ["in die Schweiz", "in der Schweiz"], ["zu Freunden", "bei Freunden"]],
+  [("Wir fahren ans Meer. Am Meer schwimmen wir jeden Tag.", "Nous allons à la mer. À la mer, nous nageons tous les jours."),
+   ("Sie fliegt in die Türkei. In der Türkei besucht sie ihre Familie.", "Elle prend l'avion pour la Turquie. En Turquie, elle rend visite à sa famille.")]),
+ ("Comparer : le comparatif et le superlatif",
+  "Comparatif : adjectif + -er + als (billiger als). Superlatif : am + adjectif + -sten (am billigsten). Irréguliers : gut – besser – am besten ; gern – lieber – am liebsten ; viel – mehr – am meisten.",
+  [["Adjectif", "Comparatif", "Superlatif"], ["schnell", "schneller", "am schnellsten"], ["billig", "billiger", "am billigsten"], ["gut", "besser", "am besten"], ["gern", "lieber", "am liebsten"]],
+  [("Der Zug ist schneller als der Bus, aber das Flugzeug ist am schnellsten.", "Le train est plus rapide que le bus, mais l'avion est le plus rapide.")]),
+],
+phr="""Wohin fährst du in den Ferien?|Où vas-tu pendant les vacances ?
+Ich fahre ans Meer, nach Kribi.|Je vais à la mer, à Kribi.
+Am Meer kann man sich gut erholen.|À la mer, on peut bien se reposer.
+Wir machen Urlaub in den Bergen.|Nous passons nos vacances à la montagne.
+Reist du lieber mit dem Zug oder mit dem Flugzeug?|Préfères-tu voyager en train ou en avion ?
+Ich fahre lieber mit dem Zug, das ist bequemer.|Je préfère prendre le train, c'est plus confortable.
+Der Bus ist am billigsten, aber er braucht am längsten.|Le bus est le moins cher, mais c'est lui qui met le plus de temps.
+Ich habe die Tickets schon online gekauft.|J'ai déjà acheté les billets en ligne.
+Hast du deinen Koffer schon gepackt?|As-tu déjà fait ta valise ?
+Vergiss deinen Reisepass nicht!|N'oublie pas ton passeport !
+Für Deutschland brauche ich ein Visum.|Pour l'Allemagne, j'ai besoin d'un visa.
+Der Flug hat drei Stunden Verspätung.|Le vol a trois heures de retard.
+In Frankfurt müssen wir umsteigen.|À Francfort, nous devons changer.
+Ich habe den Zug verpasst!|J'ai raté le train !
+Wann fährt der nächste Zug nach München?|Quand part le prochain train pour Munich ?
+Der Zug fährt von Gleis 12 ab.|Le train part de la voie 12.
+Wir sind spät in der Nacht angekommen.|Nous sommes arrivés tard dans la nuit.
+Die Reise war lang, aber sehr schön.|Le voyage était long mais très beau.
+Im Urlaub haben wir viel gesehen und viel gegessen.|En vacances, nous avons vu beaucoup de choses et beaucoup mangé.
+Wir haben bei Freunden in Wien übernachtet.|Nous avons dormi chez des amis à Vienne.
+Am liebsten reise ich mit dem Rucksack.|Ce que je préfère, c'est voyager avec un sac à dos.
+Mein Traumziel ist die Schweiz.|Ma destination de rêve est la Suisse.
+Ich möchte einmal mit dem Zug durch ganz Deutschland fahren.|Je voudrais un jour traverser toute l'Allemagne en train.
+Mit dem Deutschlandticket fährt man im Nahverkehr günstig.|Avec le Deutschlandticket, on voyage à bas prix en transport régional.
+Wir haben am See gezeltet.|Nous avons campé au bord du lac.
+Das Wetter war leider schlecht.|Le temps était malheureusement mauvais.
+Gute Reise! Schreib mir, wenn du angekommen bist.|Bon voyage ! Écris-moi quand tu seras arrivé.
+Mein Gepäck ist nicht angekommen.|Mes bagages ne sont pas arrivés.
+Ich fliege im August nach Deutschland, um meine Ausbildung zu beginnen.|Je prends l'avion pour l'Allemagne en août pour commencer ma formation.
+Reisen bildet!|Les voyages forment la jeunesse !""",
+dlg=("Ferienpläne", [
+ ("A", "Und, was machst du in den Ferien?", "Alors, qu'est-ce que tu fais pendant les vacances ?"),
+ ("B", "Ich fahre mit meiner Schwester ans Meer, nach Limbé. Und du?", "Je vais à la mer avec ma sœur, à Limbé. Et toi ?"),
+ ("A", "Ich fahre in die Berge, nach Dschang. Dort wohnt mein Onkel.", "Je vais à la montagne, à Dschang. Mon oncle habite là-bas."),
+ ("B", "Schön! In den Bergen ist es nicht so heiß. Fährst du mit dem Bus?", "Super ! À la montagne, il ne fait pas si chaud. Tu y vas en bus ?"),
+ ("A", "Ja, der Bus ist am billigsten. Aber die Fahrt dauert sechs Stunden.", "Oui, le bus est le moins cher. Mais le trajet dure six heures."),
+ ("B", "Wir nehmen den Bus nach Douala und dann ein Taxi. Das ist schneller.", "Nous prenons le bus jusqu'à Douala puis un taxi. C'est plus rapide."),
+ ("A", "Dann wünsche ich dir viel Spaß am Meer!", "Alors je te souhaite bien du plaisir à la mer !"),
+ ("B", "Danke, und dir gute Erholung in den Bergen!", "Merci, et repose-toi bien à la montagne !")]),
+exo="""Wir fahren ___ Meer.|ans;am;im|0|Direction → an + das = ans.
+___ Meer ist es heiß.|Am;Ans;Im|0|Lieu → an + dem = am.
+Im Winter fahren wir in ___ Berge.|die;den;der|0|Direction (accusatif pluriel) → in die Berge.
+In ___ Bergen ist die Luft frisch.|den;die;der|0|Lieu (datif pluriel) → in den Bergen.
+Ich fliege ___ Deutschland.|nach;in;zu|0|Pays sans article (direction) → nach.
+Sie wohnt ___ der Schweiz.|in;nach;zu|0|die Schweiz (avec article), lieu → in der Schweiz.
+Der Zug ist schneller ___ der Bus.|als;wie;dann|0|Comparatif + als.
+Das Flugzeug ist am ___.|schnellsten;schneller;schnellste|0|Superlatif : am … -sten.
+Ich fahre ___ mit dem Zug (préférence).|lieber;besser;mehr|0|gern → lieber → am liebsten.
+In Köln müssen Sie ___.|umsteigen;steigen um;umgestiegen|0|Infinitif à la fin après müssen.""")
+
+A2L[18] = dict(
+obj=["Parler de la météo et des saisons", "Comparer le climat de l'Allemagne et de son pays", "Utiliser les verbes impersonnels (es regnet, es schneit) et les verbes à préposition",
+     "Comprendre un bulletin météo"],
+voc="""das Wetter|le temps (météo)|n|Wie ist das Wetter heute?|Quel temps fait-il aujourd'hui ?
+der Wetterbericht|le bulletin météo|n|Laut Wetterbericht regnet es morgen.|D'après la météo, il pleuvra demain.
+das Klima|le climat|n|Das Klima in Kamerun ist tropisch.|Le climat au Cameroun est tropical.
+die Jahreszeit|la saison|n|Welche Jahreszeit magst du am liebsten?|Quelle saison préfères-tu ?
+der Frühling|le printemps|n|Im Frühling blühen die Blumen.|Au printemps, les fleurs fleurissent.
+der Sommer|l'été|n|Im Sommer ist es lange hell.|En été, il fait jour longtemps.
+der Herbst|l'automne|n|Im Herbst fallen die Blätter.|En automne, les feuilles tombent.
+der Winter|l'hiver|n|Der Winter in Deutschland ist kalt und dunkel.|L'hiver en Allemagne est froid et sombre.
+die Regenzeit|la saison des pluies|n|In der Regenzeit regnet es fast jeden Tag.|À la saison des pluies, il pleut presque tous les jours.
+die Trockenzeit|la saison sèche|n|In der Trockenzeit ist es sehr staubig.|À la saison sèche, il y a beaucoup de poussière.
+die Sonne|le soleil|n|Die Sonne scheint.|Le soleil brille.
+der Regen|la pluie|n|Nach dem Regen ist die Luft frisch.|Après la pluie, l'air est frais.
+der Schnee|la neige|n|Ich habe noch nie Schnee gesehen.|Je n'ai encore jamais vu de neige.
+der Wind|le vent|n|Heute weht ein starker Wind.|Aujourd'hui, il y a un vent fort.
+das Gewitter|l'orage|n|Gestern Abend gab es ein starkes Gewitter.|Hier soir, il y a eu un gros orage.
+der Sturm|la tempête|n|Der Sturm hat viele Bäume umgeworfen.|La tempête a renversé beaucoup d'arbres.
+die Wolke|le nuage|n|Am Himmel sind viele Wolken.|Il y a beaucoup de nuages dans le ciel.
+der Nebel|le brouillard|n|Bei Nebel muss man langsam fahren.|Par temps de brouillard, il faut rouler lentement.
+das Eis|la glace|n|Vorsicht, auf der Straße ist Eis!|Attention, il y a du verglas sur la route !
+die Temperatur|la température|n|Die Temperatur liegt bei minus fünf Grad.|La température est de moins cinq degrés.
+das Grad|le degré|n|Heute sind es 35 Grad!|Aujourd'hui, il fait 35 degrés !
+der Himmel|le ciel|n|Der Himmel ist blau.|Le ciel est bleu.
+die Hitze|la chaleur (forte)|n|Bei dieser Hitze kann ich nicht schlafen.|Avec cette chaleur, je ne peux pas dormir.
+die Kälte|le froid|n|An die Kälte muss ich mich erst gewöhnen.|Je dois d'abord m'habituer au froid.
+die Jacke|la veste|n|Nimm eine warme Jacke mit.|Prends une veste chaude.
+der Mantel|le manteau|n|Im Winter brauchst du einen dicken Mantel.|En hiver, il te faut un manteau épais.
+die Mütze|le bonnet|n|Ohne Mütze ist es zu kalt.|Sans bonnet, il fait trop froid.
+die Handschuhe|les gants|n|Ich habe meine Handschuhe verloren.|J'ai perdu mes gants.
+regnen|pleuvoir|v|Es regnet seit drei Tagen.|Il pleut depuis trois jours.
+schneien|neiger|v|Es hat die ganze Nacht geschneit.|Il a neigé toute la nuit.
+scheinen|briller|v|Heute scheint die Sonne.|Aujourd'hui, le soleil brille.
+blitzen|y avoir des éclairs|v|Es blitzt und donnert.|Il y a des éclairs et du tonnerre.
+frieren|avoir froid|v|Ich friere, mach bitte das Fenster zu.|J'ai froid, ferme la fenêtre s'il te plaît.
+schwitzen|transpirer|v|Bei 35 Grad schwitze ich sehr.|À 35 degrés, je transpire beaucoup.
+sich gewöhnen an|s'habituer à|v|Ich habe mich an das Wetter gewöhnt.|Je me suis habitué au temps.
+sich freuen auf|attendre avec impatience|v|Ich freue mich auf den Sommer.|J'ai hâte d'être en été.
+sich beschweren über|se plaindre de|v|Alle beschweren sich über den Regen.|Tout le monde se plaint de la pluie.
+sonnig|ensoleillé|a|Morgen wird es sonnig.|Demain, il fera beau.
+bewölkt|nuageux|a|Am Nachmittag ist es bewölkt.|L'après-midi, c'est nuageux.
+regnerisch|pluvieux|a|Der April ist oft regnerisch.|Le mois d'avril est souvent pluvieux.
+windig|venteux|a|An der Küste ist es oft windig.|Sur la côte, il y a souvent du vent.
+heiß|très chaud|a|Im März ist es in Garoua sehr heiß.|En mars, il fait très chaud à Garoua.
+warm|chaud, doux|a|Heute ist es angenehm warm.|Aujourd'hui, il fait agréablement chaud.
+kühl|frais|a|Am Abend wird es kühl.|Le soir, il fait frais.
+kalt|froid|a|Im Januar ist es sehr kalt.|En janvier, il fait très froid.
+feucht|humide|a|In Douala ist die Luft sehr feucht.|À Douala, l'air est très humide.
+nass|mouillé|a|Ich bin ganz nass geworden.|Je suis complètement trempé.
+Es ist schönes Wetter.|Il fait beau.|x|Heute ist schönes Wetter, lass uns rausgehen.|Il fait beau aujourd'hui, sortons.
+Es ist schlechtes Wetter.|Il fait mauvais.|x|Bei schlechtem Wetter bleibe ich zu Hause.|Par mauvais temps, je reste à la maison.
+minus fünf Grad|moins cinq degrés|x|Heute Nacht sind es minus fünf Grad.|Cette nuit, il fera moins cinq degrés.
+Wie viel Grad sind es?|Il fait combien de degrés ?|x|Wie viel Grad sind es heute in Yaoundé?|Il fait combien aujourd'hui à Yaoundé ?""",
+gram=[
+ ("Les verbes impersonnels avec es",
+  "Pour la météo, le sujet est toujours « es » : es regnet, es schneit, es blitzt, es donnert, es ist kalt, es ist windig. Au Perfekt : es hat geregnet, es hat geschneit.",
+  [["Présent", "Perfekt"], ["Es regnet.", "Es hat geregnet."], ["Es schneit.", "Es hat geschneit."], ["Es ist kalt.", "Es war kalt."], ["Die Sonne scheint.", "Die Sonne hat geschienen."]],
+  [("Gestern hat es den ganzen Tag geregnet.", "Hier, il a plu toute la journée."), ("Morgen soll es schneien.", "Demain, il devrait neiger.")]),
+ ("Verbes à préposition (suite) et da-/wo-",
+  "sich gewöhnen an + Akk., sich freuen auf/über + Akk., sich beschweren über + Akk. On reprend une chose avec daran, darauf, darüber.",
+  [["Verbe", "Exemple", "Reprise"], ["sich gewöhnen an", "Ich gewöhne mich an die Kälte.", "Ich gewöhne mich daran."], ["sich freuen auf", "Ich freue mich auf den Sommer.", "Ich freue mich darauf."],
+   ["sich beschweren über", "Er beschwert sich über das Wetter.", "Er beschwert sich darüber."]],
+  [("Woran musstest du dich gewöhnen? – An den Winter!", "À quoi as-tu dû t'habituer ? – À l'hiver !")]),
+],
+phr="""Wie ist das Wetter heute?|Quel temps fait-il aujourd'hui ?
+Es ist sonnig und warm, ungefähr 25 Grad.|Il fait beau et chaud, environ 25 degrés.
+Es regnet schon den ganzen Tag.|Il pleut depuis toute la journée.
+Nimm einen Regenschirm mit!|Prends un parapluie !
+Laut Wetterbericht schneit es morgen.|D'après la météo, il neigera demain.
+Ich habe noch nie Schnee gesehen.|Je n'ai encore jamais vu de neige.
+Im Winter wird es schon um vier Uhr dunkel.|En hiver, il fait déjà nuit à quatre heures.
+Ich friere! Wie viel Grad sind es?|J'ai froid ! Il fait combien de degrés ?
+Es sind minus drei Grad.|Il fait moins trois degrés.
+An die Kälte muss ich mich erst gewöhnen.|Je dois d'abord m'habituer au froid.
+Zieh eine warme Jacke und eine Mütze an.|Mets une veste chaude et un bonnet.
+In Kamerun gibt es eine Regenzeit und eine Trockenzeit.|Au Cameroun, il y a une saison des pluies et une saison sèche.
+In Douala ist es immer feucht und heiß.|À Douala, il fait toujours humide et chaud.
+Im Norden von Kamerun ist es trockener.|Dans le nord du Cameroun, il fait plus sec.
+In Deutschland gibt es vier Jahreszeiten.|En Allemagne, il y a quatre saisons.
+Welche Jahreszeit magst du am liebsten?|Quelle saison préfères-tu ?
+Ich mag den Herbst, weil die Bäume so bunt sind.|J'aime l'automne parce que les arbres sont si colorés.
+Ich freue mich schon auf den Sommer.|J'ai déjà hâte d'être en été.
+Alle beschweren sich über den Regen.|Tout le monde se plaint de la pluie.
+Gestern Abend gab es ein starkes Gewitter.|Hier soir, il y a eu un gros orage.
+Bei Nebel fahre ich sehr langsam.|Par temps de brouillard, je roule très lentement.
+Vorsicht, die Straße ist glatt!|Attention, la route est glissante !
+Am Wochenende soll es sonnig werden.|Ce week-end, il devrait faire beau.
+Bei schönem Wetter grillen wir im Garten.|Par beau temps, nous faisons un barbecue dans le jardin.
+Bei dieser Hitze kann ich nicht arbeiten.|Avec cette chaleur, je ne peux pas travailler.
+Ich bin auf dem Weg nach Hause ganz nass geworden.|J'ai été complètement trempé sur le chemin du retour.
+Im Sommer ist es in Deutschland bis zehn Uhr abends hell.|En été, en Allemagne, il fait jour jusqu'à dix heures du soir.
+Wie ist das Wetter bei euch in Kamerun?|Quel temps fait-il chez vous au Cameroun ?
+Der Himmel ist grau und es ist windig.|Le ciel est gris et il y a du vent.
+Morgen wird es wärmer.|Demain, il fera plus chaud.""",
+dlg=("Mein erster Winter", [
+ ("A", "Brr, ist das kalt! Wie viel Grad sind es heute?", "Brr, qu'il fait froid ! Il fait combien de degrés aujourd'hui ?"),
+ ("B", "Minus vier. Und laut Wetterbericht schneit es heute Nacht.", "Moins quatre. Et d'après la météo, il neigera cette nuit."),
+ ("A", "Wirklich? Ich habe noch nie Schnee gesehen!", "Vraiment ? Je n'ai encore jamais vu de neige !"),
+ ("B", "Dann freust du dich bestimmt darauf. Aber du brauchst eine wärmere Jacke.", "Alors tu dois avoir hâte. Mais il te faut une veste plus chaude."),
+ ("A", "Ja, ich friere die ganze Zeit. In Yaoundé sind es jetzt 28 Grad.", "Oui, j'ai froid tout le temps. À Yaoundé, il fait 28 degrés en ce moment."),
+ ("B", "Du gewöhnst dich daran. Am Anfang war es für mich auch schwer.", "Tu vas t'y habituer. Au début, c'était difficile pour moi aussi."),
+ ("A", "Und wann wird es wieder warm?", "Et quand est-ce qu'il refait chaud ?"),
+ ("B", "Im April, im Frühling. Aber dann regnet es oft!", "En avril, au printemps. Mais alors il pleut souvent !")]),
+exo="""Gestern hat es den ganzen Tag ___.|geregnet;geregnen;regnet|0|regnen → hat geregnet.
+Heute ___ die Sonne.|scheint;scheinen;schein|0|die Sonne → scheint.
+Ich gewöhne mich ___ die Kälte.|an;auf;über|0|sich gewöhnen an.
+Ich freue mich ___ den Sommer.|auf;an;über|0|sich freuen auf (à venir).
+Er beschwert sich ___ das Wetter.|über;auf;an|0|sich beschweren über.
+Ich gewöhne mich ___. (à cela)|daran;darauf;darüber|0|an → daran.
+Morgen wird es ___ als heute.|wärmer;warmer;am wärmsten|0|warm → wärmer (avec tréma).
+___ Winter ist es dunkel.|Im;Am;Um|0|Saison → im.
+Wie sagt man « nuageux » ?|bewölkt;sonnig;windig|0|die Wolke → bewölkt.
+Wie sagt man « j'ai froid » ?|Ich friere.;Ich schwitze.;Es ist heiß.|0|frieren = avoir froid.""")
+
+A2L[19] = dict(
+obj=["Parler des sorties culturelles : cinéma, concert, théâtre, musée", "Proposer une sortie et se mettre d'accord",
+     "Exprimer ses goûts et donner une critique", "Employer les prépositions de lieu avec Wo? et Wohin?"],
+voc="""das Kino|le cinéma|n|Gehen wir heute Abend ins Kino?|On va au cinéma ce soir ?
+das Theater|le théâtre|n|Im Theater spielen sie ein Stück von Goethe.|Au théâtre, ils jouent une pièce de Goethe.
+das Konzert|le concert|n|Das Konzert war ausverkauft.|Le concert affichait complet.
+die Oper|l'opéra|n|Ich war noch nie in der Oper.|Je ne suis encore jamais allé à l'opéra.
+die Ausstellung|l'exposition|n|Die Ausstellung zeigt Kunst aus Afrika.|L'exposition présente de l'art d'Afrique.
+die Galerie|la galerie|n|Die Galerie ist am Sonntag geöffnet.|La galerie est ouverte le dimanche.
+der Club|la boîte de nuit|n|Am Samstag gehen wir in einen Club.|Samedi, nous allons en boîte.
+die Kneipe|le bar, le bistrot|n|Wir treffen uns in der Kneipe an der Ecke.|On se retrouve au bar du coin.
+die Vorstellung|la représentation, la séance|n|Die Vorstellung beginnt um 19.30 Uhr.|La représentation commence à 19h30.
+das Stück|la pièce (de théâtre)|n|Das Stück dauert drei Stunden.|La pièce dure trois heures.
+der Schauspieler|l'acteur|n|Der Schauspieler ist sehr bekannt.|L'acteur est très connu.
+die Sängerin|la chanteuse|n|Die Sängerin kommt aus Kamerun.|La chanteuse vient du Cameroun.
+die Band|le groupe (de musique)|n|Die Band spielt Makossa.|Le groupe joue du makossa.
+das Lied|la chanson|n|Ich kenne das Lied nicht.|Je ne connais pas la chanson.
+der Künstler|l'artiste|n|Der Künstler malt mit bunten Farben.|L'artiste peint avec des couleurs vives.
+das Bild|le tableau, l'image|n|Welches Bild gefällt dir am besten?|Quel tableau te plaît le plus ?
+die Karte|le billet (spectacle)|n|Ich habe zwei Karten für das Konzert.|J'ai deux billets pour le concert.
+die Kasse|la caisse|n|Die Karten gibt es an der Kasse.|Les billets sont en vente à la caisse.
+die Reihe|le rang|n|Wir sitzen in der fünften Reihe.|Nous sommes assis au cinquième rang.
+der Platz|la place|n|Ist dieser Platz noch frei?|Cette place est-elle encore libre ?
+das Publikum|le public|n|Das Publikum hat laut geklatscht.|Le public a applaudi fort.
+der Eintritt|l'entrée|n|Der Eintritt ist frei.|L'entrée est gratuite.
+das Programm|le programme|n|Was steht heute auf dem Programm?|Qu'y a-t-il au programme aujourd'hui ?
+der Krimi|le policier (film, livre)|n|Ich sehe gern Krimis.|J'aime regarder des policiers.
+die Komödie|la comédie|n|Die Komödie war so lustig!|La comédie était tellement drôle !
+der Actionfilm|le film d'action|n|Er mag nur Actionfilme.|Il n'aime que les films d'action.
+ausgehen|sortir|v|Am Freitag gehen wir aus.|Vendredi, nous sortons.
+sich verabreden|se donner rendez-vous|v|Ich habe mich mit Lisa verabredet.|J'ai rendez-vous avec Lisa.
+vorschlagen|proposer|v|Ich schlage vor, wir gehen ins Kino.|Je propose qu'on aille au cinéma.
+klatschen|applaudir|v|Alle haben geklatscht.|Tout le monde a applaudi.
+singen|chanter|v|Sie singt auf Deutsch und auf Französisch.|Elle chante en allemand et en français.
+malen|peindre|v|Mein Bruder malt sehr gut.|Mon frère peint très bien.
+spielen|jouer|v|Was spielt heute im Kino?|Qu'est-ce qui passe au cinéma aujourd'hui ?
+reservieren|réserver|v|Ich reserviere zwei Plätze.|Je réserve deux places.
+stattfinden|avoir lieu|v|Das Konzert findet im Park statt.|Le concert a lieu dans le parc.
+ausverkauft|complet (billets)|a|Leider ist das Konzert ausverkauft.|Malheureusement, le concert est complet.
+toll|génial|a|Der Film war toll!|Le film était génial !
+langweilig|ennuyeux|a|Das Stück war langweilig.|La pièce était ennuyeuse.
+traurig|triste|a|Am Ende ist der Film sehr traurig.|À la fin, le film est très triste.
+lustig|drôle|a|Die Komödie ist sehr lustig.|La comédie est très drôle.
+spannend|captivant|a|Der Krimi war bis zum Ende spannend.|Le policier était captivant jusqu'à la fin.
+romantisch|romantique|a|Sie mag romantische Filme.|Elle aime les films romantiques.
+klassisch|classique|a|Hörst du gern klassische Musik?|Aimes-tu écouter de la musique classique ?
+Hast du Lust auf …?|As-tu envie de … ?|x|Hast du Lust auf ein Konzert?|As-tu envie d'aller à un concert ?
+Wie wäre es mit …?|Que dirais-tu de … ?|x|Wie wäre es mit dem Theater?|Que dirais-tu du théâtre ?
+Das ist eine gute Idee.|C'est une bonne idée.|x|Kino? Das ist eine gute Idee!|Le cinéma ? C'est une bonne idée !
+Ich habe keine Lust.|Je n'ai pas envie.|x|Auf einen Actionfilm habe ich keine Lust.|Je n'ai pas envie d'un film d'action.
+Einverstanden!|D'accord !|x|Um acht vor dem Kino? – Einverstanden!|À huit heures devant le cinéma ? – D'accord !
+Wie hat dir … gefallen?|Comment as-tu trouvé … ?|x|Wie hat dir der Film gefallen?|Comment as-tu trouvé le film ?
+Treffpunkt|le point de rendez-vous|n|Unser Treffpunkt ist vor dem Theater.|Notre point de rendez-vous est devant le théâtre.""",
+gram=[
+ ("Prépositions mixtes : Wohin? + accusatif / Wo? + datif",
+  "in, an, auf, vor, hinter, neben, über, unter, zwischen : direction (Wohin?) → accusatif ; lieu (Wo?) → datif. ins = in das ; im = in dem ; ans = an das ; am = an dem.",
+  [["Wohin? (Akk.)", "Wo? (Dat.)"], ["Ich gehe ins Kino.", "Ich bin im Kino."], ["Wir gehen in die Oper.", "Wir sind in der Oper."], ["Er geht in den Club.", "Er ist im Club."],
+   ["Wir treffen uns vor dem Theater. (Wo?)", "Wir gehen vor das Theater. (Wohin?)"]],
+  [("Gehen wir heute Abend ins Kino?", "On va au cinéma ce soir ?"), ("Wir treffen uns um acht vor dem Kino.", "On se retrouve à huit heures devant le cinéma."),
+   ("Im Museum darf man nicht essen.", "Dans le musée, on n'a pas le droit de manger.")]),
+ ("Proposer, accepter, refuser une sortie",
+  "Proposer : Hast du Lust …? / Wie wäre es mit …? / Wollen wir …? Accepter : Gute Idee! / Einverstanden! Refuser : Leider kann ich nicht. / Ich habe keine Lust auf …",
+  [["Proposer", "Accepter", "Refuser"], ["Wollen wir ins Konzert gehen?", "Ja, gern!", "Leider habe ich keine Zeit."], ["Wie wäre es mit Samstag?", "Einverstanden!", "Samstag geht leider nicht."]],
+  [("Wollen wir uns um acht vor dem Kino treffen?", "On se retrouve à huit heures devant le cinéma ?")]),
+],
+phr="""Hast du Lust, heute Abend auszugehen?|As-tu envie de sortir ce soir ?
+Wollen wir ins Kino gehen?|On va au cinéma ?
+Was läuft denn im Kino?|Qu'est-ce qui passe au cinéma ?
+Es gibt einen neuen Krimi aus Deutschland.|Il y a un nouveau policier allemand.
+Auf Krimis habe ich keine Lust. Wie wäre es mit einer Komödie?|Je n'ai pas envie d'un policier. Que dirais-tu d'une comédie ?
+Einverstanden! Wann beginnt die Vorstellung?|D'accord ! Quand commence la séance ?
+Um 20.15 Uhr. Wir treffen uns um acht vor dem Kino.|À 20h15. On se retrouve à huit heures devant le cinéma.
+Ich reserviere zwei Karten online.|Je réserve deux billets en ligne.
+Leider ist das Konzert schon ausverkauft.|Malheureusement, le concert est déjà complet.
+Am Samstag spielt eine Band aus Kamerun im Park.|Samedi, un groupe du Cameroun joue dans le parc.
+Der Eintritt ist frei!|L'entrée est gratuite !
+Ich war noch nie in der Oper.|Je ne suis encore jamais allé à l'opéra.
+Wie hat dir der Film gefallen?|Comment as-tu trouvé le film ?
+Der Film hat mir sehr gut gefallen, er war total spannend.|Le film m'a beaucoup plu, il était vraiment captivant.
+Das Stück war ein bisschen langweilig.|La pièce était un peu ennuyeuse.
+Die Schauspieler waren super.|Les acteurs étaient super.
+Am Ende hat das ganze Publikum geklatscht.|À la fin, tout le public a applaudi.
+Welche Musik hörst du gern?|Quelle musique aimes-tu écouter ?
+Ich höre gern Makossa und deutschen Rap.|J'aime écouter du makossa et du rap allemand.
+Im Museum gibt es eine Ausstellung über afrikanische Kunst.|Au musée, il y a une exposition sur l'art africain.
+Sonntags ist der Eintritt im Museum billiger.|Le dimanche, l'entrée du musée est moins chère.
+Ich habe mich mit Freunden in der Kneipe verabredet.|J'ai rendez-vous avec des amis au bar.
+Wir sitzen in der dritten Reihe.|Nous sommes assis au troisième rang.
+Ist dieser Platz noch frei?|Cette place est-elle encore libre ?
+Ich schlage vor, wir essen vorher noch etwas.|Je propose qu'on mange quelque chose avant.
+Samstag geht leider nicht, ich muss arbeiten.|Samedi, ça ne va pas, je dois travailler.
+Das ist eine gute Idee!|C'est une bonne idée !
+Wir sind nach dem Konzert noch in einen Club gegangen.|Après le concert, nous sommes encore allés en boîte.
+In Berlin gibt es jeden Abend viele Veranstaltungen.|À Berlin, il y a beaucoup d'événements chaque soir.
+Kultur ist für mich sehr wichtig.|La culture est très importante pour moi.""",
+dlg=("Was machen wir am Samstag?", [
+ ("A", "Hast du am Samstag schon etwas vor?", "Tu as déjà quelque chose de prévu samedi ?"),
+ ("B", "Nein, noch nicht. Warum?", "Non, pas encore. Pourquoi ?"),
+ ("A", "Im Stadtpark spielt eine Band aus Kamerun. Der Eintritt ist frei. Hast du Lust?", "Un groupe du Cameroun joue dans le parc de la ville. L'entrée est gratuite. Ça te dit ?"),
+ ("B", "Super Idee! Wann beginnt das Konzert?", "Super idée ! Quand commence le concert ?"),
+ ("A", "Um sieben. Wollen wir vorher noch essen gehen?", "À sept heures. On va manger avant ?"),
+ ("B", "Gern! Wie wäre es mit dem kleinen Restaurant neben dem Park?", "Volontiers ! Que dirais-tu du petit restaurant à côté du parc ?"),
+ ("A", "Einverstanden. Dann treffen wir uns um halb sechs vor dem Restaurant.", "D'accord. Alors on se retrouve à cinq heures et demie devant le restaurant."),
+ ("B", "Perfekt. Ich freue mich!", "Parfait. J'ai hâte !")]),
+exo="""Wir gehen heute Abend ___ Kino.|ins;im;in dem|0|Direction → in + das = ins.
+Ich bin gerade ___ Kino.|im;ins;in das|0|Lieu → in + dem = im.
+Wir gehen in ___ Oper. (direction)|die;der;den|0|Direction, féminin, accusatif → die.
+Wir sitzen in ___ Oper. (lieu)|der;die;den|0|Lieu, féminin, datif → der.
+Wir treffen uns vor ___ Theater.|dem;das;den|0|Wo? → datif : vor dem Theater.
+Wie hat dir der Film ___?|gefallen;gefällt;gefallt|0|gefallen → hat gefallen.
+Ich ___ vor, wir gehen ins Konzert.|schlage;schlagt;vorschlage|0|vorschlagen est séparable : ich schlage … vor.
+Leider ist das Konzert ___.|ausverkauft;ausgekauft;verkauft aus|0|ausverkauft = complet.
+Wie sagt man « applaudir » ?|klatschen;singen;malen|0|klatschen = applaudir.
+Wie sagt man « D'accord ! » ?|Einverstanden!;Keine Lust!;Schade!|0|Einverstanden = d'accord.""")
+
+# =====================================================================
+# === v5.9 : LEÇONS A2 — lot 5 : leçons 20 à 24 (contenu original NATHO) ===
+# =====================================================================
+A2L[20] = dict(
+obj=["Parler de lecture : livres, journaux, histoires", "Raconter des souvenirs d'enfance", "Employer le prétérit des verbes de modalité (durfte, musste, konnte, wollte, sollte)",
+     "Dire ce qu'on avait le droit / l'obligation de faire"],
+voc="""das Buch|le livre|n|Ich lese gerade ein spannendes Buch.|Je lis en ce moment un livre captivant.
+der Roman|le roman|n|Der Roman spielt in Berlin.|Le roman se passe à Berlin.
+die Geschichte|l'histoire|n|Meine Oma hat mir jeden Abend eine Geschichte erzählt.|Ma grand-mère me racontait une histoire chaque soir.
+das Märchen|le conte|n|Kennst du afrikanische Märchen?|Connais-tu des contes africains ?
+der Comic|la bande dessinée|n|Als Kind habe ich Comics geliebt.|Enfant, j'adorais les bandes dessinées.
+das Gedicht|le poème|n|In der Schule mussten wir Gedichte lernen.|À l'école, nous devions apprendre des poèmes.
+der Autor|l'auteur|n|Der Autor kommt aus Kamerun.|L'auteur vient du Cameroun.
+die Autorin|l'autrice|n|Die Autorin schreibt Krimis.|L'autrice écrit des policiers.
+die Seite|la page|n|Das Buch hat 300 Seiten.|Le livre fait 300 pages.
+das Kapitel|le chapitre|n|Ich habe nur das erste Kapitel gelesen.|Je n'ai lu que le premier chapitre.
+die Bibliothek|la bibliothèque|n|In der Bibliothek kann man Bücher ausleihen.|À la bibliothèque, on peut emprunter des livres.
+die Buchhandlung|la librairie|n|Ich habe das Buch in der Buchhandlung gekauft.|J'ai acheté le livre à la librairie.
+der Leser|le lecteur|n|Das Buch hat viele Leser.|Le livre a beaucoup de lecteurs.
+das E-Book|le livre numérique|n|Ich lese E-Books auf dem Handy.|Je lis des livres numériques sur mon portable.
+die Kindheit|l'enfance|n|Ich hatte eine glückliche Kindheit.|J'ai eu une enfance heureuse.
+das Kind|l'enfant|n|Als Kind wohnte ich auf dem Dorf.|Enfant, j'habitais au village.
+die Eltern|les parents|n|Meine Eltern waren sehr streng.|Mes parents étaient très sévères.
+das Spielzeug|le jouet|n|Wir hatten wenig Spielzeug.|Nous avions peu de jouets.
+der Spielplatz|l'aire de jeux|n|Wir haben jeden Tag auf dem Spielplatz gespielt.|Nous jouions tous les jours sur l'aire de jeux.
+die Grundschule|l'école primaire|n|In der Grundschule hatte ich eine nette Lehrerin.|À l'école primaire, j'avais une gentille maîtresse.
+die Regel|la règle|n|Zu Hause gab es klare Regeln.|À la maison, il y avait des règles claires.
+das Taschengeld|l'argent de poche|n|Ich bekam jede Woche ein bisschen Taschengeld.|Je recevais un peu d'argent de poche chaque semaine.
+lesen|lire|v|Ich lese jeden Abend vor dem Schlafen.|Je lis chaque soir avant de dormir.
+vorlesen|lire à voix haute|v|Mein Vater hat mir oft vorgelesen.|Mon père me lisait souvent des histoires.
+ausleihen|emprunter|v|Ich habe drei Bücher ausgeliehen.|J'ai emprunté trois livres.
+erzählen|raconter|v|Erzähl mal von deiner Kindheit!|Raconte-moi ton enfance !
+spielen|jouer|v|Wir spielten draußen Fußball.|Nous jouions au foot dehors.
+aufwachsen|grandir|v|Ich bin in Bafoussam aufgewachsen.|J'ai grandi à Bafoussam.
+dürfen|avoir le droit de|v|Ich durfte abends nicht fernsehen.|Je n'avais pas le droit de regarder la télé le soir.
+müssen|devoir (obligation)|v|Ich musste meiner Mutter im Haushalt helfen.|Je devais aider ma mère aux tâches ménagères.
+können|pouvoir, savoir|v|Mit fünf konnte ich schon lesen.|À cinq ans, je savais déjà lire.
+wollen|vouloir|v|Ich wollte immer Pilot werden.|Je voulais toujours devenir pilote.
+sollen|devoir (selon quelqu'un)|v|Ich sollte immer um sechs zu Hause sein.|Je devais toujours être à la maison à six heures.
+sich erinnern an|se souvenir de|v|Ich erinnere mich gut an meine erste Lehrerin.|Je me souviens bien de ma première maîtresse.
+streng|sévère|a|Mein Vater war streng, aber gerecht.|Mon père était sévère mais juste.
+glücklich|heureux|a|Wir waren arm, aber glücklich.|Nous étions pauvres mais heureux.
+frech|insolent, effronté|a|Als Kind war ich ziemlich frech.|Enfant, j'étais assez effronté.
+schüchtern|timide|a|Sie war ein schüchternes Kind.|Elle était une enfant timide.
+neugierig|curieux|a|Kinder sind sehr neugierig.|Les enfants sont très curieux.
+spannend|captivant|a|Das Buch ist von Anfang bis Ende spannend.|Le livre est captivant du début à la fin.
+damals|à l'époque|a|Damals gab es noch keine Handys.|À l'époque, il n'y avait pas encore de portables.
+früher|autrefois|a|Früher habe ich mehr gelesen.|Autrefois, je lisais davantage.
+als Kind|enfant, quand j'étais enfant|x|Als Kind wollte ich Arzt werden.|Enfant, je voulais devenir médecin.
+eine Geschichte erzählen|raconter une histoire|x|Kannst du mir eine Geschichte erzählen?|Tu peux me raconter une histoire ?
+ein Buch ausleihen|emprunter un livre|x|Kann ich mir dein Buch ausleihen?|Je peux t'emprunter ton livre ?
+es war einmal|il était une fois|x|Es war einmal ein kleiner Junge …|Il était une fois un petit garçon …
+Lieblingsbuch|livre préféré|n|Was ist dein Lieblingsbuch?|Quel est ton livre préféré ?
+die Erinnerung|le souvenir|n|Das ist eine schöne Erinnerung.|C'est un beau souvenir.
+der Bücherwurm|le rat de bibliothèque|n|Meine Schwester ist ein echter Bücherwurm.|Ma sœur est un vrai rat de bibliothèque.
+die Fantasie|l'imagination|n|Lesen fördert die Fantasie.|La lecture stimule l'imagination.""",
+gram=[
+ ("Le prétérit des verbes de modalité",
+  "Pour raconter le passé, on utilise le Präteritum des verbes de modalité : radical sans tréma + -te. ich/er ont la même forme. L'infinitif va à la fin.",
+  [["", "dürfen", "müssen", "können", "wollen", "sollen"], ["ich", "durfte", "musste", "konnte", "wollte", "sollte"], ["du", "durftest", "musstest", "konntest", "wolltest", "solltest"],
+   ["er/sie", "durfte", "musste", "konnte", "wollte", "sollte"], ["wir", "durften", "mussten", "konnten", "wollten", "sollten"], ["ihr", "durftet", "musstet", "konntet", "wolltet", "solltet"],
+   ["sie/Sie", "durften", "mussten", "konnten", "wollten", "sollten"]],
+  [("Als Kind durfte ich nicht allein in die Stadt gehen.", "Enfant, je n'avais pas le droit d'aller seul en ville."),
+   ("Wir mussten jeden Tag Wasser holen.", "Nous devions aller chercher de l'eau tous les jours."), ("Ich wollte immer Lehrer werden.", "Je voulais toujours devenir professeur.")]),
+ ("Raconter des souvenirs : als Kind, damals, früher",
+  "On mélange le Perfekt (à l'oral) et le Präteritum de sein, haben et des verbes de modalité : « Als Kind war ich oft draußen. Ich durfte lange spielen. Wir haben viel gelacht. »",
+  [["Mot", "Exemple"], ["als Kind", "Als Kind hatte ich einen Hund."], ["damals", "Damals gab es keinen Strom im Dorf."], ["früher", "Früher habe ich mehr gelesen."]],
+  [("Damals gab es im Dorf noch keinen Strom.", "À l'époque, il n'y avait pas encore d'électricité au village.")]),
+],
+phr="""Was hast du als Kind gern gelesen?|Qu'aimais-tu lire quand tu étais enfant ?
+Als Kind habe ich Comics geliebt.|Enfant, j'adorais les bandes dessinées.
+Meine Großmutter hat mir jeden Abend Märchen erzählt.|Ma grand-mère me racontait des contes tous les soirs.
+Wo bist du aufgewachsen?|Où as-tu grandi ?
+Ich bin in einem kleinen Dorf in der Nähe von Bafoussam aufgewachsen.|J'ai grandi dans un petit village près de Bafoussam.
+Damals gab es dort noch keinen Strom.|À l'époque, il n'y avait pas encore d'électricité là-bas.
+Ich durfte abends nicht lange draußen bleiben.|Je n'avais pas le droit de rester tard dehors le soir.
+Ich musste meiner Mutter im Haushalt helfen.|Je devais aider ma mère aux tâches ménagères.
+Mit fünf Jahren konnte ich schon lesen.|À cinq ans, je savais déjà lire.
+Ich wollte immer Pilot werden.|Je voulais toujours devenir pilote.
+Wir sollten immer vor sechs Uhr zu Hause sein.|Nous devions toujours être à la maison avant six heures.
+Meine Eltern waren streng, aber gerecht.|Mes parents étaient sévères mais justes.
+Wir hatten wenig Spielzeug, aber viel Fantasie.|Nous avions peu de jouets, mais beaucoup d'imagination.
+Wir haben jeden Tag draußen Fußball gespielt.|Nous jouions au foot dehors tous les jours.
+Ich erinnere mich gut an meine erste Lehrerin.|Je me souviens bien de ma première maîtresse.
+Was ist dein Lieblingsbuch?|Quel est ton livre préféré ?
+Ich lese gerade einen Roman auf Deutsch.|Je lis en ce moment un roman en allemand.
+Das Buch ist so spannend, ich kann nicht aufhören.|Le livre est si captivant que je ne peux pas m'arrêter.
+Kann ich mir dein Buch ausleihen?|Je peux t'emprunter ton livre ?
+In der Bibliothek kann man Bücher kostenlos ausleihen.|À la bibliothèque, on peut emprunter des livres gratuitement.
+Früher habe ich mehr gelesen, heute schaue ich mehr Videos.|Avant, je lisais davantage ; aujourd'hui je regarde plus de vidéos.
+Lesen ist gut für den Wortschatz.|La lecture est bonne pour le vocabulaire.
+Ich lese jeden Abend zehn Seiten.|Je lis dix pages chaque soir.
+Es war einmal ein Junge, der nach Deutschland reisen wollte.|Il était une fois un garçon qui voulait voyager en Allemagne.
+Als Kind war ich ziemlich schüchtern.|Enfant, j'étais plutôt timide.
+Meine Schwester war schon immer ein Bücherwurm.|Ma sœur a toujours été un rat de bibliothèque.
+Ich bekam jeden Sonntag ein bisschen Taschengeld.|Je recevais un peu d'argent de poche chaque dimanche.
+Damit habe ich mir Bonbons gekauft.|Avec, je m'achetais des bonbons.
+Das ist eine schöne Erinnerung.|C'est un beau souvenir.
+Erzähl mal, wie war deine Kindheit?|Raconte, comment était ton enfance ?""",
+dlg=("Erinnerungen an die Kindheit", [
+ ("A", "Was hast du als Kind am liebsten gemacht?", "Qu'est-ce que tu préférais faire quand tu étais enfant ?"),
+ ("B", "Ich habe mit meinen Cousins Fußball gespielt, jeden Tag nach der Schule.", "Je jouais au foot avec mes cousins, tous les jours après l'école."),
+ ("A", "Durftest du lange draußen bleiben?", "Tu avais le droit de rester longtemps dehors ?"),
+ ("B", "Nein, ich musste um sechs zu Hause sein. Meine Mutter war sehr streng.", "Non, je devais être à la maison à six heures. Ma mère était très sévère."),
+ ("A", "Und hast du viel gelesen?", "Et tu lisais beaucoup ?"),
+ ("B", "Ja! Mein Opa hat mir Bücher aus der Stadt mitgebracht. Ich wollte immer mehr Geschichten.", "Oui ! Mon papi me ramenait des livres de la ville. Je voulais toujours plus d'histoires."),
+ ("A", "Was wolltest du damals werden?", "Que voulais-tu devenir à l'époque ?"),
+ ("B", "Ingenieur. Und jetzt mache ich bald eine Ausbildung in der Technik. Das passt!", "Ingénieur. Et maintenant, je vais bientôt faire une formation technique. Ça colle !")]),
+exo="""Als Kind ___ ich nicht allein in die Stadt gehen.|durfte;darf;dürfte|0|Präteritum de dürfen : durfte.
+Wir ___ jeden Tag Wasser holen.|mussten;müssten;musstet|0|wir → mussten.
+Mit fünf ___ ich schon lesen.|konnte;kann;könnte|0|ich → konnte.
+Ich ___ immer Pilot werden.|wollte;will;wolltest|0|ich → wollte.
+Du ___ um sechs zu Hause sein.|solltest;sollte;sollst|0|du → solltest.
+Ich bin in Bafoussam ___.|aufgewachsen;aufwachsen;aufgewachst|0|aufwachsen → ist aufgewachsen.
+Kann ich mir dein Buch ___?|ausleihen;ausleihe;geleihen aus|0|Infinitif à la fin.
+Ich erinnere mich ___ meine Lehrerin.|an;auf;von|0|sich erinnern an.
+Wie sagt man « il était une fois » ?|Es war einmal;Es gibt einmal;Einmal war es|0|Es war einmal = il était une fois.
+Wie sagt man « emprunter » ?|ausleihen;vorlesen;erzählen|0|ausleihen = emprunter.""")
+
+A2L[21] = dict(
+obj=["Raconter un problème : panne, vol, perte, accident", "Déclarer un vol à la police ou à l'assurance", "Employer les pronoms démonstratifs (der, die, das, den)",
+     "Demander qui ? avec wer, wen, wem"],
+voc="""die Panne|la panne|n|Wir hatten auf der Autobahn eine Panne.|Nous sommes tombés en panne sur l'autoroute.
+der Ärger|les ennuis, la contrariété|n|Ich hatte heute nur Ärger.|Aujourd'hui, je n'ai eu que des ennuis.
+das Pech|la malchance|n|So ein Pech!|Quelle malchance !
+der Diebstahl|le vol (délit)|n|Ich möchte einen Diebstahl melden.|Je voudrais signaler un vol.
+der Dieb|le voleur|n|Der Dieb ist weggelaufen.|Le voleur s'est enfui.
+die Polizei|la police|n|Ruf sofort die Polizei!|Appelle tout de suite la police !
+die Anzeige|la plainte|n|Ich muss eine Anzeige bei der Polizei machen.|Je dois porter plainte à la police.
+die Versicherung|l'assurance|n|Die Versicherung bezahlt den Schaden.|L'assurance paie les dégâts.
+der Schaden|le dommage, les dégâts|n|Der Schaden ist nicht groß.|Les dégâts ne sont pas importants.
+der Unfall|l'accident|n|Bei dem Unfall wurde niemand verletzt.|Personne n'a été blessé dans l'accident.
+das Fundbüro|le bureau des objets trouvés|n|Frag doch im Fundbüro nach!|Renseigne-toi donc au bureau des objets trouvés !
+die Brieftasche|le portefeuille|n|Meine Brieftasche ist weg.|Mon portefeuille a disparu.
+die Kreditkarte|la carte de crédit|n|Ich muss meine Kreditkarte sperren lassen.|Je dois faire bloquer ma carte de crédit.
+der Ausweis|la carte d'identité|n|Mein Ausweis war in der Tasche.|Ma carte d'identité était dans le sac.
+der Reifen|le pneu|n|Der Reifen ist platt.|Le pneu est crevé.
+der Akku|la batterie (appareil)|n|Der Akku von meinem Handy ist leer.|La batterie de mon portable est vide.
+die Werkstatt|le garage (atelier)|n|Das Auto ist in der Werkstatt.|La voiture est au garage.
+der Zeuge|le témoin|n|Gab es Zeugen?|Y avait-il des témoins ?
+das Formular|le formulaire|n|Füllen Sie bitte das Formular für die Versicherung aus.|Remplissez le formulaire pour l'assurance, s'il vous plaît.
+die Beschreibung|la description|n|Können Sie den Mann beschreiben?|Pouvez-vous décrire l'homme ?
+stehlen|voler (dérober)|v|Man hat mir mein Fahrrad gestohlen.|On m'a volé mon vélo.
+verlieren|perdre|v|Ich habe meinen Schlüssel verloren.|J'ai perdu ma clé.
+finden|trouver|v|Hat jemand eine Brieftasche gefunden?|Quelqu'un a-t-il trouvé un portefeuille ?
+melden|signaler, déclarer|v|Sie müssen den Schaden sofort melden.|Vous devez déclarer les dégâts immédiatement.
+sperren|bloquer|v|Ich lasse die Karte sofort sperren.|Je fais bloquer la carte tout de suite.
+reparieren|réparer|v|Die Werkstatt repariert das Auto bis Freitag.|Le garage répare la voiture d'ici vendredi.
+kaputtgehen|tomber en panne, se casser|v|Meine Waschmaschine ist kaputtgegangen.|Ma machine à laver est tombée en panne.
+passieren|se passer, arriver|v|Was ist passiert?|Que s'est-il passé ?
+sich aufregen|s'énerver|v|Reg dich nicht auf!|Ne t'énerve pas !
+beschreiben|décrire|v|Beschreiben Sie bitte Ihre Tasche.|Décrivez votre sac, s'il vous plaît.
+helfen|aider|v|Können Sie mir bitte helfen?|Pouvez-vous m'aider, s'il vous plaît ?
+abschleppen|remorquer|v|Das Auto wird abgeschleppt.|La voiture est remorquée.
+kaputt|cassé, en panne|a|Das Handy ist kaputt.|Le portable est cassé.
+leer|vide|a|Die Batterie ist leer.|La batterie est vide.
+weg|parti, disparu|a|Mein Fahrrad ist weg!|Mon vélo a disparu !
+gestohlen|volé|a|Mein Handy wurde gestohlen.|Mon portable a été volé.
+schwarz|noir|a|Die Tasche ist schwarz und aus Leder.|Le sac est noir et en cuir.
+der/die/das|celui-ci, celle-ci (démonstratif)|a|Wie findest du den Film? – Den finde ich super.|Comment trouves-tu le film ? – Celui-là, je le trouve super.
+wer|qui (sujet)|a|Wer hat das gesehen?|Qui a vu ça ?
+wen|qui (accusatif)|a|Wen haben Sie angerufen?|Qui avez-vous appelé ?
+wem|à qui (datif)|a|Wem gehört die Tasche?|À qui appartient le sac ?
+So ein Pech!|Quelle malchance !|x|Dein Handy ist kaputt? So ein Pech!|Ton portable est cassé ? Quelle malchance !
+Das ist ärgerlich!|C'est énervant !|x|Schon wieder Verspätung, das ist ärgerlich!|Encore un retard, c'est énervant !
+Keine Sorge!|Pas d'inquiétude !|x|Keine Sorge, die Versicherung bezahlt das.|Pas d'inquiétude, l'assurance paie ça.
+Hilfe!|Au secours !|x|Hilfe! Ein Dieb!|Au secours ! Un voleur !
+eine Anzeige machen|porter plainte|x|Ich möchte eine Anzeige machen.|Je voudrais porter plainte.
+die Karte sperren lassen|faire bloquer la carte|x|Ruf die Bank an und lass die Karte sperren.|Appelle la banque et fais bloquer la carte.
+Was ist passiert?|Que s'est-il passé ?|x|Was ist denn passiert? Du bist ganz blass.|Que s'est-il passé ? Tu es tout pâle.
+Gott sei Dank!|Dieu merci !|x|Gott sei Dank ist niemand verletzt.|Dieu merci, personne n'est blessé.""",
+gram=[
+ ("Les pronoms démonstratifs der, die, das",
+  "À l'oral, on remplace souvent un nom déjà cité par der/die/das (au lieu de er/sie/es). Ils se déclinent comme l'article défini, sauf au datif pluriel : denen.",
+  [["", "masculin", "neutre", "féminin", "pluriel"], ["Nominatif", "der", "das", "die", "die"], ["Accusatif", "den", "das", "die", "die"], ["Datif", "dem", "dem", "der", "denen"]],
+  [("Kennst du den Mann? – Ja, den kenne ich.", "Tu connais l'homme ? – Oui, celui-là je le connais."), ("Wo ist die Tasche? – Die ist im Auto.", "Où est le sac ? – Il est dans la voiture."),
+   ("Hast du mit den Polizisten gesprochen? – Ja, mit denen habe ich gesprochen.", "As-tu parlé avec les policiers ? – Oui, j'ai parlé avec eux.")]),
+ ("wer, wen, wem",
+  "wer = sujet (nominatif) ; wen = complément d'objet direct (accusatif) ; wem = à qui (datif, après helfen, gehören, danken, mit, bei…).",
+  [["Cas", "Question", "Réponse"], ["Nominatif", "Wer hat das gemacht?", "Der Mann mit der Mütze."], ["Accusatif", "Wen haben Sie gesehen?", "Einen jungen Mann."], ["Datif", "Wem gehört das Fahrrad?", "Meinem Nachbarn."]],
+  [("Wem hast du dein Handy gegeben?", "À qui as-tu donné ton portable ?")]),
+],
+phr="""Was ist passiert?|Que s'est-il passé ?
+Man hat mir mein Handy gestohlen!|On m'a volé mon portable !
+Ich möchte einen Diebstahl melden.|Je voudrais signaler un vol.
+Wann und wo ist das passiert?|Quand et où cela s'est-il passé ?
+Heute Morgen im Bus, gegen acht Uhr.|Ce matin dans le bus, vers huit heures.
+Können Sie den Mann beschreiben?|Pouvez-vous décrire l'homme ?
+Er war groß und trug eine schwarze Jacke.|Il était grand et portait une veste noire.
+Meine Brieftasche ist weg, mit Ausweis und Kreditkarte.|Mon portefeuille a disparu, avec ma carte d'identité et ma carte de crédit.
+Ich muss sofort meine Karte sperren lassen.|Je dois faire bloquer ma carte immédiatement.
+Ich habe meinen Schlüssel verloren.|J'ai perdu ma clé.
+Frag doch mal im Fundbüro nach.|Renseigne-toi donc au bureau des objets trouvés.
+Wem gehört diese Tasche?|À qui appartient ce sac ?
+Die gehört mir, danke!|C'est le mien, merci !
+Wir hatten auf der Autobahn eine Panne.|Nous sommes tombés en panne sur l'autoroute.
+Der Reifen ist platt.|Le pneu est crevé.
+Das Auto muss in die Werkstatt.|La voiture doit aller au garage.
+Meine Waschmaschine ist kaputtgegangen.|Ma machine à laver est tombée en panne.
+Der Akku ist schon wieder leer.|La batterie est encore vide.
+Bei dem Unfall wurde zum Glück niemand verletzt.|Heureusement, personne n'a été blessé dans l'accident.
+Die Versicherung bezahlt den Schaden.|L'assurance paie les dégâts.
+Füllen Sie bitte dieses Formular aus.|Remplissez ce formulaire, s'il vous plaît.
+Gab es Zeugen?|Y avait-il des témoins ?
+So ein Pech!|Quelle malchance !
+Reg dich nicht auf, das kann jedem passieren.|Ne t'énerve pas, ça peut arriver à tout le monde.
+Kennst du die Frau? – Nein, die kenne ich nicht.|Tu connais la femme ? – Non, celle-là je ne la connais pas.
+Wie findest du den Mechaniker? – Den finde ich sehr gut.|Comment trouves-tu le mécanicien ? – Je le trouve très bon.
+Wer hat dir geholfen?|Qui t'a aidé ?
+Wen hast du angerufen? – Die Polizei.|Qui as-tu appelé ? – La police.
+Gott sei Dank ist nichts Schlimmes passiert.|Dieu merci, rien de grave ne s'est passé.
+Die Notrufnummer in Deutschland ist 110 für die Polizei.|Le numéro d'urgence de la police en Allemagne est le 110.""",
+dlg=("Auf der Polizeiwache", [
+ ("A", "Guten Tag. Was kann ich für Sie tun?", "Bonjour. Que puis-je faire pour vous ?"),
+ ("B", "Man hat mir heute Morgen meine Tasche gestohlen.", "On m'a volé mon sac ce matin."),
+ ("A", "Das tut mir leid. Wo ist das passiert?", "Je suis désolé. Où cela s'est-il passé ?"),
+ ("B", "Am Bahnhof. Ich habe ein Ticket gekauft, und plötzlich war die Tasche weg.", "À la gare. J'achetais un billet, et soudain le sac avait disparu."),
+ ("A", "Was war in der Tasche?", "Qu'y avait-il dans le sac ?"),
+ ("B", "Mein Geldbeutel, mein Handy und mein Reisepass. Der war das Wichtigste!", "Mon porte-monnaie, mon portable et mon passeport. C'était le plus important !"),
+ ("A", "Haben Sie Ihre Bankkarte schon sperren lassen?", "Avez-vous déjà fait bloquer votre carte bancaire ?"),
+ ("B", "Ja, das habe ich sofort gemacht.", "Oui, je l'ai fait tout de suite."),
+ ("A", "Gut. Dann füllen wir jetzt die Anzeige aus. Für den Pass gehen Sie danach zu Ihrer Botschaft.", "Bien. Alors remplissons maintenant la plainte. Pour le passeport, allez ensuite à votre ambassade.")]),
+exo="""Kennst du den Mann? – Ja, ___ kenne ich.|den;der;dem|0|der Mann, accusatif → den.
+Wo ist die Tasche? – ___ ist im Auto.|Die;Der;Den|0|die Tasche, nominatif → die.
+Hast du mit den Nachbarn gesprochen? – Ja, mit ___.|denen;den;dem|0|Datif pluriel du démonstratif → denen.
+___ hat das gemacht?|Wer;Wen;Wem|0|Sujet → wer.
+___ hast du angerufen?|Wen;Wer;Wem|0|anrufen + accusatif → wen.
+___ gehört das Fahrrad?|Wem;Wen;Wer|0|gehören + datif → wem.
+Man hat mir mein Handy ___.|gestohlen;gestehlt;stehlen|0|stehlen → gestohlen.
+Meine Waschmaschine ist ___.|kaputtgegangen;kaputtgegeht;kaputtgangen|0|kaputtgehen → ist kaputtgegangen.
+Wie sagt man « porter plainte » ?|eine Anzeige machen;eine Anzeige lesen;einen Schaden haben|0|eine Anzeige machen = porter plainte.
+Wie sagt man « Quelle malchance ! » ?|So ein Pech!;Viel Glück!;Keine Sorge!|0|das Pech = la malchance.""")
+
+A2L[22] = dict(
+obj=["Se déplacer en ville : bus, tram, métro, vélo", "Faire des démarches en ligne (billet, rendez-vous, inscription)", "Employer bis et seit(dem) dans le temps",
+     "Comprendre les annonces dans les transports"],
+voc="""der Bus|le bus|n|Der Bus Nummer 5 fährt zum Hauptbahnhof.|Le bus numéro 5 va à la gare centrale.
+die Straßenbahn|le tramway|n|Die Straßenbahn kommt alle zehn Minuten.|Le tram passe toutes les dix minutes.
+die U-Bahn|le métro|n|Mit der U-Bahn bist du in fünf Minuten da.|En métro, tu y es en cinq minutes.
+die S-Bahn|le RER (train de banlieue)|n|Die S-Bahn fährt zum Flughafen.|Le RER va à l'aéroport.
+die Linie|la ligne|n|Nehmen Sie die Linie 3 Richtung Zentrum.|Prenez la ligne 3 direction centre.
+die Haltestelle|l'arrêt|n|An der nächsten Haltestelle müssen wir aussteigen.|Au prochain arrêt, nous devons descendre.
+die Richtung|la direction|n|In welche Richtung fährt der Bus?|Dans quelle direction va le bus ?
+der Fahrplan|l'horaire|n|Der Fahrplan hängt an der Haltestelle.|L'horaire est affiché à l'arrêt.
+der Fahrschein|le titre de transport|n|Ohne Fahrschein muss man 60 Euro zahlen.|Sans titre de transport, il faut payer 60 euros.
+der Automat|le distributeur|n|Fahrscheine gibt es am Automaten.|Les billets sont au distributeur.
+die Monatskarte|l'abonnement mensuel|n|Mit der Monatskarte fahre ich günstiger.|Avec l'abonnement mensuel, je voyage moins cher.
+die Verspätung|le retard|n|Die Bahn hat wieder Verspätung.|Le train a encore du retard.
+die Durchsage|l'annonce (haut-parleur)|n|Hast du die Durchsage verstanden?|As-tu compris l'annonce ?
+der Stau|l'embouteillage|n|Wegen des Staus komme ich zu spät.|À cause de l'embouteillage, j'arrive en retard.
+der Verkehr|la circulation|n|Um acht Uhr ist viel Verkehr.|À huit heures, il y a beaucoup de circulation.
+der Radweg|la piste cyclable|n|In Münster gibt es viele Radwege.|À Münster, il y a beaucoup de pistes cyclables.
+der Fußgänger|le piéton|n|Fußgänger haben hier Vorrang.|Ici, les piétons ont la priorité.
+das Taxi|le taxi|n|Nach Mitternacht nehme ich ein Taxi.|Après minuit, je prends un taxi.
+der Führerschein|le permis de conduire|n|Ich mache gerade den Führerschein.|Je passe mon permis en ce moment.
+das Amt|l'administration, le service|n|Ich muss morgen zum Amt.|Je dois aller à l'administration demain.
+das Bürgeramt|la mairie (service des citoyens)|n|Im Bürgeramt melde ich meine Wohnung an.|Au service des citoyens, je déclare mon logement.
+die Anmeldung|l'inscription, la déclaration de domicile|n|Für die Anmeldung braucht man einen Termin.|Pour la déclaration de domicile, il faut un rendez-vous.
+das Konto|le compte (bancaire, en ligne)|n|Ich eröffne ein Konto bei der Bank.|J'ouvre un compte à la banque.
+das Benutzerkonto|le compte utilisateur|n|Erstellen Sie zuerst ein Benutzerkonto.|Créez d'abord un compte utilisateur.
+die E-Mail-Adresse|l'adresse e-mail|n|Geben Sie Ihre E-Mail-Adresse ein.|Saisissez votre adresse e-mail.
+der Link|le lien|n|Klicken Sie auf den Link in der E-Mail.|Cliquez sur le lien dans l'e-mail.
+die Bestätigung|la confirmation|n|Sie bekommen eine Bestätigung per E-Mail.|Vous recevez une confirmation par e-mail.
+einsteigen|monter (dans un véhicule)|v|Bitte schnell einsteigen!|Montez vite, s'il vous plaît !
+aussteigen|descendre (d'un véhicule)|v|Wo muss ich aussteigen?|Où dois-je descendre ?
+umsteigen|changer (de ligne)|v|Am Marktplatz steigen Sie in die Linie 7 um.|Place du marché, changez pour la ligne 7.
+entwerten|composter|v|Vergessen Sie nicht, den Fahrschein zu entwerten.|N'oubliez pas de composter le billet.
+anmelden|inscrire, déclarer|v|Ich muss mich beim Bürgeramt anmelden.|Je dois me déclarer au service des citoyens.
+sich registrieren|s'inscrire (en ligne)|v|Registrieren Sie sich auf der Website.|Inscrivez-vous sur le site.
+eingeben|saisir|v|Geben Sie Ihr Passwort ein.|Saisissez votre mot de passe.
+klicken|cliquer|v|Klick auf „Weiter“.|Clique sur « Suivant ».
+hochladen|télécharger (vers le serveur), envoyer|v|Laden Sie ein Foto hoch.|Envoyez une photo.
+ausdrucken|imprimer|v|Ich drucke das Ticket aus.|J'imprime le billet.
+bis|jusqu'à (ce que)|a|Warte hier, bis der Bus kommt.|Attends ici jusqu'à ce que le bus arrive.
+seit|depuis|a|Seit Montag fahre ich mit dem Rad.|Depuis lundi, je vais à vélo.
+seitdem|depuis que|a|Seitdem ich in Berlin wohne, fahre ich nur U-Bahn.|Depuis que j'habite à Berlin, je ne prends que le métro.
+pünktlich|à l'heure|a|Der Zug ist heute pünktlich.|Le train est à l'heure aujourd'hui.
+gültig|valable|a|Der Fahrschein ist zwei Stunden gültig.|Le titre de transport est valable deux heures.
+online|en ligne|a|Den Termin kann man nur online buchen.|On ne peut réserver le rendez-vous qu'en ligne.
+Nächster Halt: …|Prochain arrêt : …|x|Nächster Halt: Hauptbahnhof.|Prochain arrêt : gare centrale.
+Vorsicht an der Bahnsteigkante!|Attention à la bordure du quai !|x|Zug fährt ein. Vorsicht an der Bahnsteigkante!|Le train entre en gare. Attention à la bordure du quai !
+Wie komme ich zu …?|Comment aller à … ?|x|Wie komme ich zum Bürgeramt?|Comment aller au service des citoyens ?
+Fährt dieser Bus zu …?|Ce bus va-t-il à … ?|x|Fährt dieser Bus zum Flughafen?|Ce bus va-t-il à l'aéroport ?
+einen Termin buchen|réserver un rendez-vous|x|Ich habe online einen Termin gebucht.|J'ai réservé un rendez-vous en ligne.
+das Passwort vergessen|oublier le mot de passe|x|Ich habe mein Passwort vergessen.|J'ai oublié mon mot de passe.
+zu spät kommen|arriver en retard|x|Wegen der Bahn komme ich zu spät.|À cause du train, j'arrive en retard.""",
+gram=[
+ ("bis (jusqu'à ce que) et seit / seitdem (depuis que)",
+  "bis et seit(dem) peuvent être des conjonctions : le verbe va alors à la fin. bis = jusqu'à ce que (limite dans le futur) ; seit / seitdem = depuis que (point de départ dans le passé, l'action continue). "
+  "Comme prépositions : bis Freitag ; seit + datif (seit einem Jahr).",
+  [["Conjonction", "Exemple"], ["bis", "Ich warte, bis der Bus kommt."], ["seit(dem)", "Seitdem ich ein Fahrrad habe, fahre ich nicht mehr Bus."], ["Préposition bis", "Der Fahrschein ist bis 18 Uhr gültig."],
+   ["Préposition seit + Dat.", "Seit einem Monat wohne ich in Köln."]],
+  [("Bleib im Bus, bis ich dir Bescheid sage.", "Reste dans le bus jusqu'à ce que je te prévienne."), ("Seit ich in Deutschland bin, lerne ich jeden Tag neue Wörter.", "Depuis que je suis en Allemagne, j'apprends de nouveaux mots chaque jour.")]),
+ ("Les verbes séparables des transports et d'Internet",
+  "einsteigen, aussteigen, umsteigen, eingeben, hochladen, ausdrucken : au présent la particule va à la fin (Ich steige am Markt aus) ; au Perfekt, ge entre particule et verbe (ausgestiegen, eingegeben).",
+  [["Infinitif", "Présent", "Perfekt"], ["aussteigen", "Ich steige hier aus.", "Ich bin hier ausgestiegen."], ["eingeben", "Ich gebe den Code ein.", "Ich habe den Code eingegeben."], ["hochladen", "Ich lade das Foto hoch.", "Ich habe das Foto hochgeladen."]],
+  [("Zuerst geben Sie Ihre E-Mail-Adresse ein, dann laden Sie ein Foto hoch.", "D'abord, saisissez votre adresse e-mail, puis envoyez une photo.")]),
+],
+phr="""Entschuldigung, fährt dieser Bus zum Hauptbahnhof?|Excusez-moi, ce bus va-t-il à la gare centrale ?
+Nein, da müssen Sie die Linie 4 nehmen.|Non, il faut prendre la ligne 4.
+Wo muss ich aussteigen?|Où dois-je descendre ?
+Steigen Sie am Rathaus aus und dann in die U-Bahn um.|Descendez à la mairie, puis prenez le métro.
+Wie oft fährt die Straßenbahn?|À quelle fréquence passe le tram ?
+Alle zehn Minuten, abends alle zwanzig Minuten.|Toutes les dix minutes, le soir toutes les vingt minutes.
+Wo kann ich einen Fahrschein kaufen?|Où puis-je acheter un billet ?
+Am Automaten oder mit der App.|Au distributeur ou avec l'application.
+Der Fahrschein ist zwei Stunden gültig.|Le billet est valable deux heures.
+Ohne Fahrschein muss man 60 Euro Strafe zahlen.|Sans billet, il faut payer 60 euros d'amende.
+Die Bahn hat schon wieder Verspätung.|Le train a encore du retard.
+Wegen eines Staus komme ich zwanzig Minuten zu spät.|À cause d'un embouteillage, j'arrive avec vingt minutes de retard.
+Nächster Halt: Universität.|Prochain arrêt : université.
+Ich warte an der Haltestelle, bis du kommst.|J'attends à l'arrêt jusqu'à ce que tu arrives.
+Seitdem ich eine Monatskarte habe, fahre ich viel mehr.|Depuis que j'ai un abonnement mensuel, je me déplace beaucoup plus.
+In Deutschland fahren viele Leute mit dem Fahrrad zur Arbeit.|En Allemagne, beaucoup de gens vont au travail à vélo.
+Ich muss mich beim Bürgeramt anmelden.|Je dois me déclarer au service des citoyens.
+Den Termin kann man nur online buchen.|On ne peut réserver le rendez-vous qu'en ligne.
+Zuerst erstellen Sie ein Benutzerkonto.|D'abord, vous créez un compte utilisateur.
+Geben Sie Ihre E-Mail-Adresse und ein Passwort ein.|Saisissez votre adresse e-mail et un mot de passe.
+Klicken Sie auf den Link in der E-Mail.|Cliquez sur le lien dans l'e-mail.
+Laden Sie eine Kopie von Ihrem Pass hoch.|Envoyez une copie de votre passeport.
+Sie bekommen eine Bestätigung per E-Mail.|Vous recevez une confirmation par e-mail.
+Ich habe mein Passwort vergessen.|J'ai oublié mon mot de passe.
+Die Website funktioniert nicht, ich bekomme eine Fehlermeldung.|Le site ne fonctionne pas, j'ai un message d'erreur.
+Kannst du mir helfen? Ich verstehe das Formular nicht.|Tu peux m'aider ? Je ne comprends pas le formulaire.
+Ich drucke die Bestätigung aus und nehme sie mit.|J'imprime la confirmation et je l'emporte.
+In Yaoundé fahre ich meistens mit dem Taxi oder dem Motorrad.|À Yaoundé, je circule surtout en taxi ou en moto-taxi.
+Das Deutschlandticket gilt in allen Bussen und Bahnen im Nahverkehr.|Le Deutschlandticket est valable dans tous les bus et trains régionaux.
+Fahr vorsichtig, auf dem Radweg sind viele Leute!|Roule prudemment, il y a beaucoup de monde sur la piste cyclable !""",
+dlg=("Ein Termin beim Bürgeramt", [
+ ("A", "Ich muss mich beim Bürgeramt anmelden, aber ich finde keinen Termin.", "Je dois me déclarer au service des citoyens, mais je ne trouve pas de rendez-vous."),
+ ("B", "Den musst du online buchen. Hast du schon ein Benutzerkonto?", "Tu dois le réserver en ligne. Tu as déjà un compte utilisateur ?"),
+ ("A", "Nein. Was muss ich machen?", "Non. Que dois-je faire ?"),
+ ("B", "Zuerst gibst du deine E-Mail-Adresse ein. Dann klickst du auf den Link in der E-Mail.", "D'abord tu saisis ton adresse e-mail. Ensuite tu cliques sur le lien dans l'e-mail."),
+ ("A", "Okay … Jetzt sehe ich den Kalender. Der erste freie Termin ist erst in drei Wochen!", "D'accord… Maintenant je vois le calendrier. Le premier rendez-vous libre n'est que dans trois semaines !"),
+ ("B", "Das ist normal. Nimm ihn und schau jeden Morgen, bis ein früherer Termin frei wird.", "C'est normal. Prends-le et regarde chaque matin jusqu'à ce qu'un rendez-vous plus tôt se libère."),
+ ("A", "Gute Idee. Und wie komme ich zum Bürgeramt?", "Bonne idée. Et comment je vais au service des citoyens ?"),
+ ("B", "Mit der Linie 3 bis zum Rathaus. Dort steigst du aus, und das Amt ist gleich gegenüber.", "Avec la ligne 3 jusqu'à la mairie. Là, tu descends, et le service est juste en face.")]),
+exo="""Ich warte, ___ der Bus kommt.|bis;seit;wenn|0|Jusqu'à ce que → bis.
+___ ich in Berlin wohne, fahre ich U-Bahn.|Seitdem;Bis;Als|0|Depuis que → seitdem.
+Ich warte hier, bis du ___.|kommst;kommt;du kommst|0|bis (conjonction) → verbe à la fin.
+Wo muss ich ___?|aussteigen;steige aus;ausgestiegen|0|Infinitif à la fin après muss.
+Am Rathaus ___ Sie in die U-Bahn um.|steigen;umsteigen;stiegen|0|umsteigen est séparable : steigen … um.
+Ich habe mein Passwort ___.|eingegeben;eingegebt;geeingeben|0|eingeben → eingegeben.
+Ich habe das Foto ___.|hochgeladen;gehochladen;hochgeladet|0|hochladen → hochgeladen.
+Seit ___ Monat wohne ich in Köln.|einem;einen;ein|0|seit + datif → seit einem Monat.
+Wie sagt man « l'arrêt » ?|die Haltestelle;die Richtung;der Fahrplan|0|die Haltestelle = l'arrêt.
+Wie sagt man « valable » ?|gültig;pünktlich;online|0|gültig = valable.""")
+
+A2L[23] = dict(
+obj=["Parler de l'école et du système scolaire", "Présenter une formation professionnelle (Ausbildung) et le métier qui nous convient",
+     "Former des propositions relatives (der Mann, der … ; die Firma, die …)", "Parler de ses points forts"],
+voc="""die Schule|l'école|n|Die Schule beginnt um acht Uhr.|L'école commence à huit heures.
+der Schüler|l'élève|n|In der Klasse sind 25 Schüler.|Il y a 25 élèves dans la classe.
+die Klasse|la classe|n|In welcher Klasse bist du?|En quelle classe es-tu ?
+das Fach|la matière|n|Mein Lieblingsfach war Mathe.|Ma matière préférée était les maths.
+die Note|la note|n|In Deutschland ist eine 1 die beste Note.|En Allemagne, 1 est la meilleure note.
+das Zeugnis|le bulletin, le certificat|n|Für die Bewerbung brauche ich meine Zeugnisse.|Pour la candidature, j'ai besoin de mes bulletins.
+der Abschluss|le diplôme (de fin d'études)|n|Welchen Schulabschluss hast du?|Quel diplôme scolaire as-tu ?
+das Abitur|le baccalauréat (allemand)|n|Mit dem Abitur kann man studieren.|Avec l'Abitur, on peut faire des études.
+die Berufsschule|l'école professionnelle|n|Zwei Tage pro Woche gehe ich in die Berufsschule.|Deux jours par semaine, je vais à l'école professionnelle.
+der Ausbildungsbetrieb|l'entreprise formatrice|n|Mein Ausbildungsbetrieb ist ein Autohaus.|Mon entreprise formatrice est une concession automobile.
+der Ausbilder|le formateur, le maître d'apprentissage|n|Mein Ausbilder erklärt alles sehr geduldig.|Mon formateur explique tout avec beaucoup de patience.
+die Ausbildungsvergütung|la rémunération d'apprentissage|n|Die Ausbildungsvergütung steigt jedes Jahr.|La rémunération d'apprentissage augmente chaque année.
+das Praktikum|le stage|n|Ich habe ein Praktikum in einer Werkstatt gemacht.|J'ai fait un stage dans un atelier.
+das Studium|les études (universitaires)|n|Das Studium dauert mindestens drei Jahre.|Les études durent au moins trois ans.
+die Universität|l'université|n|Mein Bruder studiert an der Universität Yaoundé I.|Mon frère étudie à l'université de Yaoundé I.
+der Beruf|le métier|n|Welcher Beruf passt zu mir?|Quel métier me convient ?
+der Mechatroniker|le mécatronicien|n|Ein Mechatroniker repariert Maschinen und Elektronik.|Un mécatronicien répare des machines et de l'électronique.
+der Elektroniker|l'électronicien|n|Der Elektroniker installiert die Anlagen.|L'électronicien installe les installations.
+der Pfleger|l'aide-soignant, l'infirmier|n|Pfleger werden in Deutschland dringend gesucht.|On recherche d'urgence des soignants en Allemagne.
+die Stärke|le point fort|n|Was sind deine Stärken?|Quels sont tes points forts ?
+die Schwäche|le point faible|n|Meine Schwäche ist, dass ich ungeduldig bin.|Mon point faible, c'est que je suis impatient.
+das Interesse|l'intérêt|n|Ich habe großes Interesse an Technik.|J'ai un grand intérêt pour la technique.
+die Zukunft|l'avenir|n|In Zukunft möchte ich in Deutschland arbeiten.|À l'avenir, je voudrais travailler en Allemagne.
+das Ziel|le but, l'objectif|n|Mein Ziel ist eine Ausbildung bei Airbus.|Mon objectif est une formation chez Airbus.
+lernen|apprendre|v|In der Berufsschule lernen wir Theorie.|À l'école professionnelle, nous apprenons la théorie.
+studieren|faire des études|v|Sie studiert Informatik.|Elle étudie l'informatique.
+bestehen|réussir|v|Ich habe die Abschlussprüfung bestanden.|J'ai réussi l'examen final.
+wiederholen|redoubler ; répéter|v|Er musste die Klasse wiederholen.|Il a dû redoubler.
+sich bewerben|postuler|v|Ich bewerbe mich bei drei Firmen.|Je postule dans trois entreprises.
+sich vorstellen|se présenter|v|Darf ich mich kurz vorstellen?|Puis-je me présenter brièvement ?
+passen zu|convenir à|v|Dieser Beruf passt gut zu mir.|Ce métier me convient bien.
+sich entscheiden für|se décider pour|v|Ich habe mich für eine Ausbildung entschieden.|Je me suis décidé pour une formation.
+verdienen|gagner (argent)|v|Im ersten Jahr verdient man etwa 1000 Euro.|La première année, on gagne environ 1000 euros.
+fleißig|travailleur, assidu|a|Sie ist eine fleißige Schülerin.|C'est une élève travailleuse.
+geduldig|patient|a|Ein Pfleger muss sehr geduldig sein.|Un soignant doit être très patient.
+kreativ|créatif|a|Ich bin kreativ und arbeite gern mit den Händen.|Je suis créatif et j'aime travailler de mes mains.
+zuverlässig|fiable|a|Zuverlässige Azubis sind bei Firmen beliebt.|Les apprentis fiables sont appréciés des entreprises.
+technisch|technique|a|Ich habe technisches Verständnis.|J'ai l'esprit technique.
+praktisch|pratique|a|Die Ausbildung ist sehr praktisch.|La formation est très pratique.
+theoretisch|théorique|a|Das Studium ist eher theoretisch.|Les études sont plutôt théoriques.
+der|qui (relatif masculin)|a|Das ist der Ausbilder, der mir hilft.|C'est le formateur qui m'aide.
+die|qui (relatif féminin, pluriel)|a|Das ist die Firma, die Azubis sucht.|C'est l'entreprise qui cherche des apprentis.
+das|qui (relatif neutre)|a|Das ist das Praktikum, das mir gefallen hat.|C'est le stage qui m'a plu.
+duale Ausbildung|la formation en alternance|x|Die duale Ausbildung kombiniert Betrieb und Schule.|La formation en alternance combine entreprise et école.
+gute Noten haben|avoir de bonnes notes|x|In Mathe hatte ich immer gute Noten.|En maths, j'avais toujours de bonnes notes.
+Spaß machen|plaire, être amusant|x|Technik macht mir Spaß.|La technique me plaît.
+mit den Händen arbeiten|travailler de ses mains|x|Ich arbeite gern mit den Händen.|J'aime travailler de mes mains.
+im Team arbeiten|travailler en équipe|x|In der Werkstatt arbeiten wir im Team.|À l'atelier, nous travaillons en équipe.
+einen Beruf lernen|apprendre un métier|x|Ich möchte einen technischen Beruf lernen.|Je voudrais apprendre un métier technique.""",
+gram=[
+ ("Les propositions relatives",
+  "La relative précise un nom. Le pronom relatif a le GENRE du nom et le CAS de sa fonction dans la relative ; le verbe va À LA FIN. Les pronoms ressemblent à l'article défini (datif pluriel : denen).",
+  [["", "masculin", "neutre", "féminin", "pluriel"], ["Nominatif", "der", "das", "die", "die"], ["Accusatif", "den", "das", "die", "die"], ["Datif", "dem", "dem", "der", "denen"]],
+  [("Das ist der Ausbilder, der mir alles erklärt.", "C'est le formateur qui m'explique tout."), ("Das ist die Firma, die ich gut finde.", "C'est l'entreprise que je trouve bien."),
+   ("Das ist der Kollege, den ich jeden Tag sehe.", "C'est le collègue que je vois tous les jours."), ("Das sind die Azubis, mit denen ich arbeite.", "Ce sont les apprentis avec qui je travaille.")]),
+ ("Parler de ses points forts",
+  "Ich bin + adjectif (Ich bin zuverlässig). Ich kann gut + infinitif (Ich kann gut mit Computern umgehen). … macht mir Spaß. Ich interessiere mich für …",
+  [["Formule", "Exemple"], ["Ich bin …", "Ich bin pünktlich und fleißig."], ["Ich kann gut …", "Ich kann gut im Team arbeiten."], ["… macht mir Spaß.", "Elektronik macht mir Spaß."]],
+  [("Meine Stärken sind Geduld und technisches Verständnis.", "Mes points forts sont la patience et l'esprit technique.")]),
+],
+phr="""Welchen Schulabschluss hast du?|Quel diplôme scolaire as-tu ?
+Ich habe das Baccalauréat, das ist wie das Abitur.|J'ai le baccalauréat, c'est comme l'Abitur.
+Was war dein Lieblingsfach?|Quelle était ta matière préférée ?
+Mein Lieblingsfach war Physik.|Ma matière préférée était la physique.
+In Mathe hatte ich immer gute Noten.|En maths, j'avais toujours de bonnes notes.
+Ich habe mich für eine duale Ausbildung entschieden.|Je me suis décidé pour une formation en alternance.
+Die Ausbildung dauert dreieinhalb Jahre.|La formation dure trois ans et demi.
+Ich lerne im Betrieb und in der Berufsschule.|J'apprends en entreprise et à l'école professionnelle.
+Man verdient schon während der Ausbildung Geld.|On gagne déjà de l'argent pendant la formation.
+Ich möchte einen technischen Beruf lernen.|Je voudrais apprendre un métier technique.
+Mechatroniker ist ein Beruf, der Zukunft hat.|Mécatronicien est un métier qui a de l'avenir.
+Ich suche eine Firma, die Azubis aus dem Ausland nimmt.|Je cherche une entreprise qui prend des apprentis de l'étranger.
+Das ist der Ausbilder, der mir alles erklärt hat.|C'est le formateur qui m'a tout expliqué.
+Das Praktikum, das ich gemacht habe, war sehr interessant.|Le stage que j'ai fait était très intéressant.
+Was sind Ihre Stärken?|Quels sont vos points forts ?
+Ich bin zuverlässig und arbeite gern im Team.|Je suis fiable et j'aime travailler en équipe.
+Ich kann gut mit Computern umgehen.|Je sais bien me servir des ordinateurs.
+Technik macht mir Spaß.|La technique me plaît.
+Meine Schwäche ist, dass ich manchmal zu ungeduldig bin.|Mon point faible, c'est que je suis parfois trop impatient.
+Warum möchten Sie diesen Beruf lernen?|Pourquoi voulez-vous apprendre ce métier ?
+Weil ich mich schon immer für Elektronik interessiere.|Parce que je m'intéresse depuis toujours à l'électronique.
+Ich habe schon kleine Roboter gebaut.|J'ai déjà construit de petits robots.
+Mein Ziel ist eine Ausbildung bei einer großen Firma.|Mon objectif est une formation dans une grande entreprise.
+Für die Ausbildung brauche ich mindestens B1.|Pour la formation, il me faut au moins le niveau B1.
+In Kamerun gibt es die duale Ausbildung so nicht.|Au Cameroun, la formation en alternance n'existe pas sous cette forme.
+Er musste die Klasse wiederholen.|Il a dû redoubler.
+Ich habe die Abschlussprüfung mit gutem Ergebnis bestanden.|J'ai réussi l'examen final avec un bon résultat.
+Darf ich mich kurz vorstellen?|Puis-je me présenter brièvement ?
+Welcher Beruf passt zu dir?|Quel métier te convient ?
+In Zukunft möchte ich mein eigenes Unternehmen gründen.|À l'avenir, je voudrais créer ma propre entreprise.""",
+dlg=("Beratung bei der Berufsberatung", [
+ ("A", "Guten Tag! Sie interessieren sich für eine Ausbildung in Deutschland?", "Bonjour ! Vous vous intéressez à une formation en Allemagne ?"),
+ ("B", "Ja. Ich habe das Bac in Naturwissenschaften und ich arbeite gern mit Technik.", "Oui. J'ai le bac scientifique et j'aime travailler avec la technique."),
+ ("A", "Was sind Ihre Stärken?", "Quels sont vos points forts ?"),
+ ("B", "Ich bin geduldig und kann gut programmieren. Ich habe schon Websites gebaut.", "Je suis patient et je sais bien programmer. J'ai déjà créé des sites web."),
+ ("A", "Dann passt vielleicht Elektroniker oder Mechatroniker zu Ihnen. Das sind Berufe, die gesucht werden.", "Alors électronicien ou mécatronicien vous conviendrait peut-être. Ce sont des métiers recherchés."),
+ ("B", "Und wie lange dauert so eine Ausbildung?", "Et combien de temps dure une telle formation ?"),
+ ("A", "Dreieinhalb Jahre. Sie arbeiten im Betrieb und gehen in die Berufsschule.", "Trois ans et demi. Vous travaillez en entreprise et allez à l'école professionnelle."),
+ ("B", "Super. Ich lerne gerade für die B1-Prüfung, die ich im März mache.", "Super. Je révise en ce moment pour l'examen B1 que je passe en mars."),
+ ("A", "Sehr gut! Mit B1 können Sie sich dann bewerben.", "Très bien ! Avec le B1, vous pourrez alors postuler.")]),
+exo="""Das ist der Ausbilder, ___ mir hilft.|der;den;dem|0|Sujet de la relative, masculin → der.
+Das ist die Firma, ___ Azubis sucht.|die;der;den|0|Sujet, féminin → die.
+Das ist der Kollege, ___ ich jeden Tag sehe.|den;der;dem|0|Complément d'objet (accusatif), masculin → den.
+Das ist das Praktikum, ___ mir gefallen hat.|das;der;dem|0|Sujet, neutre → das.
+Das sind die Azubis, mit ___ ich arbeite.|denen;den;die|0|mit + datif pluriel → denen.
+Mechatroniker ist ein Beruf, der Zukunft ___.|hat;haben;hat er|0|Relative → verbe à la fin.
+Ich habe mich ___ eine Ausbildung entschieden.|für;über;auf|0|sich entscheiden für.
+Dieser Beruf passt gut ___ mir.|zu;für;mit|0|passen zu + datif.
+Wie sagt man « le bulletin, le certificat » ?|das Zeugnis;die Note;das Fach|0|das Zeugnis = le bulletin.
+Wie sagt man « la formation en alternance » ?|die duale Ausbildung;das Studium;das Praktikum|0|dual = entreprise + école.""")
+
+A2L[24] = dict(
+obj=["Dire au revoir et faire le bilan d'une période", "Raconter au Präteritum (récit écrit)", "Parler de ses souvenirs et de ses projets",
+     "Écrire un message d'adieu et de remerciement"],
+voc="""der Abschied|l'adieu|n|Der Abschied von meiner Familie war schwer.|L'adieu à ma famille a été difficile.
+die Abschiedsparty|la fête d'adieu|n|Am Freitag gibt es eine Abschiedsparty.|Vendredi, il y a une fête d'adieu.
+die Rückkehr|le retour|n|Nach meiner Rückkehr fange ich eine neue Arbeit an.|Après mon retour, je commence un nouveau travail.
+die Heimat|le pays natal|n|Ich vermisse meine Heimat.|Mon pays me manque.
+das Heimweh|le mal du pays|n|Am Anfang hatte ich oft Heimweh.|Au début, j'avais souvent le mal du pays.
+die Erinnerung|le souvenir|n|Ich habe viele schöne Erinnerungen an diese Zeit.|J'ai beaucoup de beaux souvenirs de cette période.
+das Erlebnis|l'expérience vécue|n|Das war ein tolles Erlebnis.|C'était une expérience formidable.
+die Erfahrung|l'expérience (acquise)|n|Ich habe viele Erfahrungen gesammelt.|J'ai acquis beaucoup d'expérience.
+der Abschnitt|l'étape, la période|n|Ein neuer Lebensabschnitt beginnt.|Une nouvelle étape de la vie commence.
+die Zukunft|l'avenir|n|Ich wünsche dir viel Glück für die Zukunft.|Je te souhaite bonne chance pour l'avenir.
+der Plan|le projet, le plan|n|Was sind deine Pläne?|Quels sont tes projets ?
+der Traum|le rêve|n|Mein Traum ist wahr geworden.|Mon rêve est devenu réalité.
+der Kontakt|le contact|n|Lass uns in Kontakt bleiben!|Restons en contact !
+das Andenken|le souvenir (objet)|n|Das ist ein kleines Andenken an mich.|C'est un petit souvenir de moi.
+der Flughafen|l'aéroport|n|Ich bringe dich zum Flughafen.|Je t'emmène à l'aéroport.
+der Koffer|la valise|n|Mein Koffer ist viel zu voll.|Ma valise est bien trop pleine.
+die Zeit|le temps, la période|n|Die Zeit ist so schnell vergangen.|Le temps est passé si vite.
+das Jahr|l'année|n|Das letzte Jahr war sehr intensiv.|L'année dernière a été très intense.
+die Freundschaft|l'amitié|n|Unsere Freundschaft bleibt.|Notre amitié reste.
+sich verabschieden|dire au revoir|v|Ich möchte mich von allen verabschieden.|Je voudrais dire au revoir à tout le monde.
+vermissen|regretter l'absence de, manquer|v|Ich werde dich vermissen.|Tu vas me manquer.
+zurückkehren|revenir, rentrer|v|Er kehrt nach Kamerun zurück.|Il rentre au Cameroun.
+zurückkommen|revenir|v|Wann kommst du zurück?|Quand reviens-tu ?
+sich bedanken|remercier|v|Ich möchte mich für alles bedanken.|Je voudrais vous remercier pour tout.
+verbringen|passer (du temps)|v|Wir haben eine schöne Zeit zusammen verbracht.|Nous avons passé un bon moment ensemble.
+erleben|vivre (une expérience)|v|Ich habe viel erlebt.|J'ai vécu beaucoup de choses.
+schaffen|réussir, y arriver|v|Du hast es geschafft!|Tu as réussi !
+weinen|pleurer|v|Beim Abschied haben alle geweint.|Lors des adieux, tout le monde a pleuré.
+umarmen|embrasser, serrer dans ses bras|v|Sie hat mich fest umarmt.|Elle m'a serré fort dans ses bras.
+schreiben|écrire|v|Schreib mir, wenn du angekommen bist!|Écris-moi quand tu seras arrivé !
+besuchen|rendre visite|v|Besuch mich bald in Hamburg!|Viens vite me voir à Hambourg !
+war|était (sein, Präteritum)|v|Das war eine schöne Zeit.|C'était une belle période.
+hatte|avait (haben, Präteritum)|v|Ich hatte viel Glück.|J'ai eu beaucoup de chance.
+ging|allait (gehen, Präteritum)|v|Jeden Morgen ging ich zur Schule.|Chaque matin, j'allais à l'école.
+kam|venait (kommen, Präteritum)|v|Im August kam ich in Deutschland an.|En août, je suis arrivé en Allemagne.
+fuhr|roulait, partait (fahren, Präteritum)|v|Er fuhr mit dem Zug nach Berlin.|Il est allé à Berlin en train.
+sah|voyait (sehen, Präteritum)|v|Zum ersten Mal sah ich Schnee.|Pour la première fois, j'ai vu de la neige.
+fand|trouvait (finden, Präteritum)|v|Ich fand die Leute sehr nett.|J'ai trouvé les gens très gentils.
+lernte … kennen|fit la connaissance de|v|Dort lernte ich meine besten Freunde kennen.|Là-bas, j'ai fait la connaissance de mes meilleurs amis.
+traurig|triste|a|Ich bin ein bisschen traurig.|Je suis un peu triste.
+dankbar|reconnaissant|a|Ich bin euch sehr dankbar.|Je vous suis très reconnaissant.
+stolz|fier|a|Meine Eltern sind stolz auf mich.|Mes parents sont fiers de moi.
+unvergesslich|inoubliable|a|Diese Zeit war unvergesslich.|Cette période était inoubliable.
+endlich|enfin|a|Endlich habe ich mein Visum!|Enfin, j'ai mon visa !
+Mach's gut!|Porte-toi bien !|x|Tschüss, mach's gut!|Salut, porte-toi bien !
+Bis bald!|À bientôt !|x|Bis bald in Deutschland!|À bientôt en Allemagne !
+Alles Gute!|Tous mes vœux !|x|Alles Gute für die Zukunft!|Tous mes vœux pour l'avenir !
+Viel Erfolg!|Bonne réussite !|x|Viel Erfolg bei der Ausbildung!|Bonne réussite pour ta formation !
+in Kontakt bleiben|rester en contact|x|Wir bleiben per WhatsApp in Kontakt.|Nous restons en contact par WhatsApp.
+Es fällt mir schwer.|C'est difficile pour moi.|x|Es fällt mir schwer, Tschüss zu sagen.|C'est difficile pour moi de dire au revoir.""",
+gram=[
+ ("Le Präteritum : le temps du récit écrit",
+  "À l'écrit (histoire, lettre, article), on raconte au Präteritum. Verbes réguliers : radical + -te (lernte, machte, wohnte). Verbes irréguliers : changement de voyelle, sans terminaison à ich/er (ging, kam, sah, fuhr, fand). "
+  "sein → war, haben → hatte.",
+  [["Infinitif", "ich / er", "wir / sie"], ["machen", "machte", "machten"], ["wohnen", "wohnte", "wohnten"], ["gehen", "ging", "gingen"], ["kommen", "kam", "kamen"], ["sehen", "sah", "sahen"],
+   ["fahren", "fuhr", "fuhren"], ["finden", "fand", "fanden"], ["sein", "war", "waren"], ["haben", "hatte", "hatten"]],
+  [("Im August kam ich in Hamburg an.", "En août, je suis arrivé à Hambourg."), ("Am Anfang verstand ich fast nichts.", "Au début, je ne comprenais presque rien."),
+   ("Dann fand ich eine Ausbildungsstelle und lernte viele Leute kennen.", "Puis j'ai trouvé une place d'apprentissage et j'ai fait la connaissance de beaucoup de gens.")]),
+ ("Dire au revoir et remercier",
+  "Ich möchte mich bei euch für … bedanken. Ich werde euch vermissen. Lasst uns in Kontakt bleiben. Alles Gute / Viel Erfolg für …",
+  [["Situation", "Phrase"], ["Remercier", "Vielen Dank für eure Hilfe!"], ["Exprimer un sentiment", "Es fällt mir schwer, Tschüss zu sagen."], ["Souhaiter", "Alles Gute für die Zukunft!"]],
+  [("Ich werde euch alle sehr vermissen.", "Vous allez tous beaucoup me manquer.")]),
+],
+phr="""Die Zeit ist so schnell vergangen!|Le temps est passé si vite !
+Ich möchte mich von euch allen verabschieden.|Je voudrais vous dire au revoir à tous.
+Vielen Dank für eure Hilfe und eure Geduld.|Merci beaucoup pour votre aide et votre patience.
+Ich werde euch sehr vermissen.|Vous allez beaucoup me manquer.
+Es fällt mir schwer, Tschüss zu sagen.|C'est difficile pour moi de dire au revoir.
+Lasst uns in Kontakt bleiben!|Restons en contact !
+Schreib mir, wenn du angekommen bist.|Écris-moi quand tu seras arrivé.
+Besuch mich bald in Deutschland!|Viens vite me voir en Allemagne !
+Alles Gute für die Zukunft!|Tous mes vœux pour l'avenir !
+Viel Erfolg bei deiner Ausbildung!|Bonne réussite pour ta formation !
+Mach's gut und pass auf dich auf!|Porte-toi bien et prends soin de toi !
+Das war eine unvergessliche Zeit.|C'était une période inoubliable.
+Ich habe hier viel gelernt und viel erlebt.|Ici, j'ai beaucoup appris et beaucoup vécu.
+Am Anfang hatte ich oft Heimweh.|Au début, j'avais souvent le mal du pays.
+Im ersten Winter sah ich zum ersten Mal Schnee.|Le premier hiver, j'ai vu de la neige pour la première fois.
+In der Berufsschule lernte ich meine besten Freunde kennen.|À l'école professionnelle, j'ai rencontré mes meilleurs amis.
+Meine Eltern sind sehr stolz auf mich.|Mes parents sont très fiers de moi.
+Ich bin euch sehr dankbar.|Je vous suis très reconnaissant.
+Hier ist ein kleines Andenken für dich.|Voici un petit souvenir pour toi.
+Ich bringe dich morgen zum Flughafen.|Je t'emmène à l'aéroport demain.
+Mein Traum ist wahr geworden.|Mon rêve est devenu réalité.
+Du hast es geschafft, herzlichen Glückwunsch!|Tu as réussi, félicitations !
+Ein neuer Lebensabschnitt beginnt.|Une nouvelle étape de la vie commence.
+Was sind deine Pläne für die Zukunft?|Quels sont tes projets pour l'avenir ?
+Nach der Ausbildung möchte ich als Techniker arbeiten.|Après la formation, je voudrais travailler comme technicien.
+Später möchte ich mein Wissen nach Kamerun bringen.|Plus tard, je voudrais apporter mon savoir au Cameroun.
+Beim Abschied haben alle geweint.|Lors des adieux, tout le monde a pleuré.
+Wir haben eine schöne Zeit zusammen verbracht.|Nous avons passé de bons moments ensemble.
+Ich komme bestimmt bald zurück.|Je reviendrai sûrement bientôt.
+Bis bald, und danke für alles!|À bientôt, et merci pour tout !""",
+dlg=("Der letzte Kurstag", [
+ ("A", "Heute ist unser letzter Kurstag. Ich kann es nicht glauben!", "Aujourd'hui, c'est notre dernier jour de cours. Je n'arrive pas à y croire !"),
+ ("B", "Ich auch nicht. Vor einem Jahr konnten wir nur „Hallo“ und „Danke“ sagen.", "Moi non plus. Il y a un an, nous ne savions dire que « Hallo » et « Danke »."),
+ ("A", "Und jetzt machen wir bald die B1-Prüfung. Wie sind deine Pläne?", "Et maintenant nous allons bientôt passer l'examen B1. Quels sont tes projets ?"),
+ ("B", "Wenn alles klappt, fliege ich im August nach Bremen und beginne meine Ausbildung.", "Si tout marche, je pars en août pour Brême et je commence ma formation."),
+ ("A", "Super! Ich bleibe noch hier und mache den B2-Kurs. Ich werde dich vermissen!", "Super ! Moi, je reste encore ici et je fais le cours B2. Tu vas me manquer !"),
+ ("B", "Ich dich auch. Aber wir bleiben in Kontakt, versprochen.", "Toi aussi. Mais nous restons en contact, promis."),
+ ("A", "Hier, ein kleines Andenken: ein Foto von unserer Klasse.", "Tiens, un petit souvenir : une photo de notre classe."),
+ ("B", "Oh, wie schön! Danke für alles. Mach's gut!", "Oh, que c'est beau ! Merci pour tout. Porte-toi bien !")]),
+exo="""Im August ___ ich in Deutschland an.|kam;komme;kommte|0|kommen → kam (Präteritum).
+Zum ersten Mal ___ ich Schnee.|sah;sehte;sehe|0|sehen → sah.
+Am Anfang ___ ich oft Heimweh.|hatte;habte;hat|0|haben → hatte.
+Das ___ eine schöne Zeit.|war;ist gewesen;wurde|0|sein → war.
+Wir ___ in einem kleinen Zimmer.|wohnten;wohnte;wohnen|0|wir → wohnten (régulier).
+Er ___ mit dem Zug nach Berlin.|fuhr;fahrte;fährt|0|fahren → fuhr.
+Ich möchte mich ___ euch bedanken.|bei;für;mit|0|sich bedanken bei (personne) für (chose).
+Ich werde dich ___.|vermissen;vermisst;vermisse|0|werden + infinitif à la fin.
+Wie sagt man « le mal du pays » ?|das Heimweh;die Heimat;der Abschied|0|das Heimweh = le mal du pays.
+Wie sagt man « Porte-toi bien ! » ?|Mach's gut!;Viel Erfolg!;Gute Besserung!|0|Mach's gut = porte-toi bien.""")
+
+# =====================================================================
+# === v5.9 : LEÇONS A2 — mots du quotidien en plus (pour parler vite) ===
+# =====================================================================
+A2L_MORE_VOC = {
+1: """der Schwager|le beau-frère|n|Mein Schwager wohnt in Bonn.|Mon beau-frère habite à Bonn.
+die Schwägerin|la belle-sœur|n|Meine Schwägerin ist Lehrerin.|Ma belle-sœur est enseignante.
+die Schwiegermutter|la belle-mère|n|Meine Schwiegermutter kocht sehr gut.|Ma belle-mère cuisine très bien.
+die Geschwister|les frères et sœurs|n|Ich habe vier Geschwister.|J'ai quatre frères et sœurs.
+der Zwilling|le jumeau|n|Mein Bruder und ich sind Zwillinge.|Mon frère et moi sommes jumeaux.
+ledig|célibataire|a|Mein Cousin ist noch ledig.|Mon cousin est encore célibataire.""",
+2: """der Umzugskarton|le carton de déménagement|n|Wir brauchen zwanzig Umzugskartons.|Nous avons besoin de vingt cartons.
+die Steckdose|la prise électrique|n|Die Steckdose ist hinter dem Sofa.|La prise est derrière le canapé.
+der Hausmeister|le concierge, le gardien|n|Der Hausmeister repariert die Heizung.|Le gardien répare le chauffage.
+die Nebenkosten|les charges|n|Die Nebenkosten sind 150 Euro.|Les charges sont de 150 euros.
+die Kaution|la caution|n|Die Kaution beträgt zwei Monatsmieten.|La caution s'élève à deux mois de loyer.
+aufräumen|ranger|v|Am Samstag räume ich die Wohnung auf.|Le samedi, je range l'appartement.""",
+3: """der Reiseführer|le guide de voyage|n|Im Reiseführer steht viel über Wien.|Le guide de voyage dit beaucoup de choses sur Vienne.
+die Landschaft|le paysage|n|Die Landschaft in Tirol ist wunderschön.|Le paysage du Tyrol est magnifique.
+die Grenze|la frontière|n|Wir fahren über die Grenze nach Österreich.|Nous passons la frontière vers l'Autriche.
+das Dorf|le village|n|Das Dorf liegt am Fuß der Berge.|Le village est au pied des montagnes.
+die Postkarte|la carte postale|n|Ich schicke dir eine Postkarte aus Zürich.|Je t'envoie une carte postale de Zurich.
+die Sonnencreme|la crème solaire|n|Vergiss die Sonnencreme nicht!|N'oublie pas la crème solaire !""",
+4: """das Sonderangebot|l'offre spéciale|n|Die Bananen sind heute im Sonderangebot.|Les bananes sont en promotion aujourd'hui.
+der Einkaufswagen|le chariot|n|Ich nehme einen Einkaufswagen.|Je prends un chariot.
+die Tüte|le sac (plastique, papier)|n|Brauchen Sie eine Tüte?|Avez-vous besoin d'un sac ?
+das Kilo|le kilo|n|Ein Kilo Tomaten, bitte.|Un kilo de tomates, s'il vous plaît.
+das Pfund|la livre (500 g)|n|Ich hätte gern ein Pfund Kaffee.|Je voudrais une livre de café.
+der Kassenbon|le ticket de caisse|n|Brauchen Sie den Kassenbon?|Avez-vous besoin du ticket de caisse ?""",
+5: """die Fußgängerampel|le feu pour piétons|n|Die Fußgängerampel ist grün.|Le feu pour piétons est vert.
+der Kreisverkehr|le rond-point|n|Am Kreisverkehr nehmen Sie die zweite Ausfahrt.|Au rond-point, prenez la deuxième sortie.
+die Hauptstraße|la rue principale|n|Die Hauptstraße ist immer voll.|La rue principale est toujours bondée.
+die Tourist-Information|l'office de tourisme|n|Die Tourist-Information ist am Bahnhof.|L'office de tourisme est à la gare.
+der Brunnen|la fontaine|n|Treffen wir uns am Brunnen!|Retrouvons-nous à la fontaine !
+links|à gauche|a|Das Museum ist links.|Le musée est à gauche.
+rechts|à droite|a|Biegen Sie rechts ab.|Tournez à droite.""",
+6: """der Luftballon|le ballon de baudruche|n|Die Kinder spielen mit Luftballons.|Les enfants jouent avec des ballons.
+das Kostüm|le déguisement|n|Zum Karneval trage ich ein Kostüm.|Pour le carnaval, je porte un déguisement.
+die Kirche|l'église|n|Zu Weihnachten gehen wir in die Kirche.|À Noël, nous allons à l'église.
+der Tannenbaum|le sapin|n|Der Tannenbaum steht im Wohnzimmer.|Le sapin est dans le salon.
+das Ramadanfest|la fête de fin du ramadan|n|Zum Ramadanfest besuchen wir die Nachbarn.|Pour la fin du ramadan, nous rendons visite aux voisins.
+der Nationalfeiertag|la fête nationale|n|Am 20. Mai ist in Kamerun Nationalfeiertag.|Le 20 mai, c'est la fête nationale au Cameroun.""",
+7: """der Schiedsrichter|l'arbitre|n|Der Schiedsrichter pfeift.|L'arbitre siffle.
+das Stadion|le stade|n|Das Stadion war voll.|Le stade était plein.
+der Fan|le supporter|n|Die Fans singen laut.|Les supporters chantent fort.
+das Unentschieden|le match nul|n|Das Spiel endet unentschieden.|Le match se termine sur un nul.
+die Sportschuhe|les chaussures de sport|n|Ich brauche neue Sportschuhe.|J'ai besoin de nouvelles chaussures de sport.
+das Handtuch|la serviette|n|Nimm ein Handtuch mit ins Training.|Prends une serviette pour l'entraînement.""",
+8: """die Salbe|la pommade|n|Die Salbe hilft gegen die Schmerzen.|La pommade aide contre la douleur.
+die Tropfen|les gouttes|n|Nehmen Sie zehn Tropfen am Abend.|Prenez dix gouttes le soir.
+das Pflaster|le pansement|n|Hast du ein Pflaster?|As-tu un pansement ?
+die Spritze|la piqûre|n|Der Arzt gibt mir eine Spritze.|Le médecin me fait une piqûre.
+die Allergie|l'allergie|n|Ich habe eine Allergie gegen Nüsse.|J'ai une allergie aux noix.
+die Impfung|le vaccin|n|Die Impfung gegen Gelbfieber ist Pflicht.|Le vaccin contre la fièvre jaune est obligatoire.""",
+9: """der Feierabend|la fin de la journée de travail|n|Um fünf habe ich Feierabend.|À cinq heures, j'ai fini ma journée.
+der Arbeitsplatz|le poste de travail|n|Mein Arbeitsplatz ist sehr modern.|Mon poste de travail est très moderne.
+die Arbeitskleidung|la tenue de travail|n|In der Werkstatt trägt man Arbeitskleidung.|À l'atelier, on porte une tenue de travail.
+der Helm|le casque|n|Auf der Baustelle muss man einen Helm tragen.|Sur le chantier, il faut porter un casque.
+die Baustelle|le chantier|n|Er arbeitet auf einer Baustelle.|Il travaille sur un chantier.
+die Probezeit|la période d'essai|n|Die Probezeit dauert vier Monate.|La période d'essai dure quatre mois.""",
+10: """die Kneipe|le bistrot|n|Nach der Arbeit gehen wir in die Kneipe.|Après le travail, nous allons au bistrot.
+der Imbiss|le snack, la petite restauration|n|Am Imbiss gibt es Currywurst.|Au snack, il y a de la currywurst.
+die Pommes|les frites|n|Eine Portion Pommes, bitte.|Une portion de frites, s'il vous plaît.
+die Portion|la portion|n|Die Portion ist sehr groß.|La portion est très grande.
+das Leitungswasser|l'eau du robinet|n|Kann ich ein Glas Leitungswasser bekommen?|Puis-je avoir un verre d'eau du robinet ?
+zum Mitnehmen|à emporter|x|Einen Kaffee zum Mitnehmen, bitte.|Un café à emporter, s'il vous plaît.""",
+11: """die Schachtel|la boîte|n|Die Schachtel ist leer.|La boîte est vide.
+das Geschenkpapier|le papier cadeau|n|Hast du noch Geschenkpapier?|As-tu encore du papier cadeau ?
+die Schleife|le nœud (ruban)|n|Mach eine rote Schleife um das Geschenk.|Fais un nœud rouge autour du cadeau.
+der Schal|l'écharpe|n|Der Schal ist warm und weich.|L'écharpe est chaude et douce.
+das Portemonnaie|le porte-monnaie|n|Ich schenke ihr ein Portemonnaie.|Je lui offre un porte-monnaie.
+die Powerbank|la batterie externe|n|Eine Powerbank ist ein praktisches Geschenk.|Une batterie externe est un cadeau pratique.""",
+12: """die Zwiebel|l'oignon|n|Schneide zwei Zwiebeln.|Coupe deux oignons.
+der Knoblauch|l'ail|n|Ich koche gern mit Knoblauch.|J'aime cuisiner avec de l'ail.
+der Pfeffer|le poivre|n|Ein bisschen Pfeffer, bitte.|Un peu de poivre, s'il vous plaît.
+die Erdnuss|l'arachide|n|Für die Soße brauchst du Erdnüsse.|Pour la sauce, il te faut des arachides.
+die Kochbanane|la banane plantain|n|Gebratene Kochbananen sind lecker.|Les plantains frits sont délicieux.
+das Mehl|la farine|n|Für Beignets braucht man Mehl.|Pour les beignets, il faut de la farine.""",
+13: """das Arbeitsblatt|la fiche d'exercices|n|Füllt bitte das Arbeitsblatt aus.|Remplissez la fiche d'exercices, s'il vous plaît.
+die Tafel|le tableau|n|Der Lehrer schreibt an die Tafel.|Le professeur écrit au tableau.
+das Heft|le cahier|n|Schreib die Wörter in dein Heft.|Écris les mots dans ton cahier.
+der Kugelschreiber|le stylo|n|Kann ich deinen Kugelschreiber benutzen?|Je peux utiliser ton stylo ?
+die Lösung|la solution|n|Die Lösungen stehen hinten im Buch.|Les solutions sont à la fin du livre.
+die Bedeutung|le sens, la signification|n|Ich kenne die Bedeutung nicht.|Je ne connais pas le sens.""",
+14: """die Postfiliale|le bureau de poste|n|Die Postfiliale ist im Supermarkt.|Le bureau de poste est dans le supermarché.
+die Abholung|le retrait|n|Die Abholung ist ab morgen möglich.|Le retrait est possible à partir de demain.
+die Hausnummer|le numéro de rue|n|Die Hausnummer fehlt auf dem Paket.|Le numéro de rue manque sur le colis.
+der Klebstreifen|le ruban adhésif|n|Ich brauche Klebstreifen für den Karton.|J'ai besoin de ruban adhésif pour le carton.
+die Waage|la balance|n|Legen Sie das Paket auf die Waage.|Posez le colis sur la balance.
+zurückschicken|renvoyer|v|Ich schicke die Schuhe zurück.|Je renvoie les chaussures.""",
+15: """die Folge|l'épisode|n|Die neue Folge kommt am Freitag.|Le nouvel épisode sort vendredi.
+der Kanal|la chaîne|n|Auf welchem Kanal läuft das Spiel?|Sur quelle chaîne passe le match ?
+die Fernbedienung|la télécommande|n|Wo ist die Fernbedienung?|Où est la télécommande ?
+die Untertitel|les sous-titres|n|Ich schaue Filme mit deutschen Untertiteln.|Je regarde des films avec des sous-titres allemands.
+die Lautstärke|le volume|n|Mach die Lautstärke leiser, bitte.|Baisse le volume, s'il te plaît.
+das Abonnement|l'abonnement|n|Das Abonnement kostet zehn Euro im Monat.|L'abonnement coûte dix euros par mois.""",
+16: """der Zimmerschlüssel|la clé de chambre|n|Ich habe meinen Zimmerschlüssel verloren.|J'ai perdu la clé de ma chambre.
+die Minibar|le minibar|n|Die Getränke aus der Minibar kosten extra.|Les boissons du minibar sont en supplément.
+das Kopfkissen|l'oreiller|n|Könnte ich ein zweites Kopfkissen haben?|Pourrais-je avoir un deuxième oreiller ?
+die Decke|la couverture|n|Mir ist kalt, ich brauche eine Decke.|J'ai froid, j'ai besoin d'une couverture.
+der Gast|le client (hôtel)|n|Das Hotel hat heute viele Gäste.|L'hôtel a beaucoup de clients aujourd'hui.
+der Notausgang|la sortie de secours|n|Der Notausgang ist am Ende des Flurs.|La sortie de secours est au bout du couloir.""",
+17: """die Autobahn|l'autoroute|n|Auf der Autobahn ist viel Verkehr.|Il y a beaucoup de circulation sur l'autoroute.
+die Raststätte|l'aire d'autoroute|n|An der Raststätte essen wir etwas.|À l'aire d'autoroute, nous mangeons quelque chose.
+der Fahrer|le conducteur|n|Der Fahrer ist sehr vorsichtig.|Le conducteur est très prudent.
+der Sitzplatz|la place assise|n|Ich habe einen Sitzplatz am Fenster.|J'ai une place assise côté fenêtre.
+der Anschluss|la correspondance|n|Ich habe meinen Anschluss verpasst.|J'ai raté ma correspondance.
+die Abfahrt|le départ|n|Die Abfahrt ist um 6.10 Uhr.|Le départ est à 6h10.""",
+18: """der Regenbogen|l'arc-en-ciel|n|Nach dem Regen sieht man einen Regenbogen.|Après la pluie, on voit un arc-en-ciel.
+der Donner|le tonnerre|n|Der Donner war sehr laut.|Le tonnerre était très fort.
+der Blitz|l'éclair|n|Der Blitz hat in einen Baum eingeschlagen.|La foudre est tombée sur un arbre.
+die Vorhersage|la prévision|n|Die Vorhersage für morgen ist gut.|Les prévisions pour demain sont bonnes.
+glatt|glissant|a|Die Straße ist glatt.|La route est glissante.
+trocken|sec|a|Im Dezember ist es in Yaoundé trocken.|En décembre, il fait sec à Yaoundé.""",
+19: """das Festival|le festival|n|Im Sommer gibt es viele Musikfestivals.|En été, il y a beaucoup de festivals de musique.
+die Bühne|la scène|n|Die Band steht schon auf der Bühne.|Le groupe est déjà sur scène.
+der Zirkus|le cirque|n|Die Kinder gehen gern in den Zirkus.|Les enfants aiment aller au cirque.
+die Pause|l'entracte|n|In der Pause trinken wir etwas.|À l'entracte, nous buvons quelque chose.
+die Garderobe|le vestiaire|n|Geben Sie Ihre Jacke an der Garderobe ab.|Déposez votre veste au vestiaire.
+der Ausgang|la sortie|n|Wir treffen uns am Ausgang.|On se retrouve à la sortie.""",
+20: """die Zeitungsseite|la page de journal|n|Auf der ersten Zeitungsseite steht eine wichtige Nachricht.|En première page du journal, il y a une nouvelle importante.
+das Bilderbuch|le livre d'images|n|Mein Neffe liebt Bilderbücher.|Mon neveu adore les livres d'images.
+die Hauptfigur|le personnage principal|n|Die Hauptfigur ist ein junger Arzt.|Le personnage principal est un jeune médecin.
+das Ende|la fin|n|Das Ende war eine Überraschung.|La fin était une surprise.
+der Titel|le titre|n|Wie ist der Titel des Buches?|Quel est le titre du livre ?
+das Lesezeichen|le marque-page|n|Ich habe mein Lesezeichen verloren.|J'ai perdu mon marque-page.""",
+21: """der Notruf|l'appel d'urgence|n|Der Notruf ist kostenlos.|L'appel d'urgence est gratuit.
+die Feuerwehr|les pompiers|n|Die Feuerwehr kam nach fünf Minuten.|Les pompiers sont arrivés au bout de cinq minutes.
+der Krankenwagen|l'ambulance|n|Der Krankenwagen bringt ihn ins Krankenhaus.|L'ambulance l'emmène à l'hôpital.
+das Feuer|le feu|n|In der Küche war ein kleines Feuer.|Il y a eu un petit feu dans la cuisine.
+der Wasserschaden|le dégât des eaux|n|Wir haben einen Wasserschaden im Bad.|Nous avons un dégât des eaux dans la salle de bains.
+die Rechnung|la facture|n|Die Rechnung schicke ich an die Versicherung.|J'envoie la facture à l'assurance.""",
+22: """der Bahnsteig|le quai|n|Der Zug steht am Bahnsteig 4.|Le train est au quai 4.
+die Endstation|le terminus|n|Bitte alle aussteigen, Endstation!|Tout le monde descend, terminus !
+der Kontrolleur|le contrôleur|n|Der Kontrolleur will meinen Fahrschein sehen.|Le contrôleur veut voir mon billet.
+die Strafe|l'amende|n|Ohne Ticket zahlt man eine Strafe.|Sans billet, on paie une amende.
+das Fahrradschloss|l'antivol de vélo|n|Vergiss das Fahrradschloss nicht!|N'oublie pas l'antivol !
+die Fehlermeldung|le message d'erreur|n|Ich bekomme immer eine Fehlermeldung.|J'ai toujours un message d'erreur.""",
+23: """die Hausaufgaben|les devoirs|n|Nach der Schule mache ich meine Hausaufgaben.|Après l'école, je fais mes devoirs.
+der Stundenplan|l'emploi du temps|n|Auf dem Stundenplan stehen sechs Stunden Mathe.|Il y a six heures de maths à l'emploi du temps.
+die Pause|la récréation|n|In der Pause spielen die Kinder auf dem Hof.|À la récréation, les enfants jouent dans la cour.
+das Gymnasium|le lycée (allemand)|n|Meine Cousine geht aufs Gymnasium.|Ma cousine va au lycée.
+die Prüfungsangst|le trac des examens|n|Gegen Prüfungsangst hilft gute Vorbereitung.|Contre le trac des examens, une bonne préparation aide.
+der Azubi|l'apprenti|n|Im Betrieb arbeiten sechs Azubis.|Six apprentis travaillent dans l'entreprise.""",
+24: """die Erinnerungsfotos|les photos souvenirs|n|Wir machen noch Erinnerungsfotos.|Nous prenons encore des photos souvenirs.
+das Wiedersehen|les retrouvailles|n|Ich freue mich auf das Wiedersehen.|J'ai hâte de nos retrouvailles.
+die Dankbarkeit|la reconnaissance|n|Ich möchte meine Dankbarkeit zeigen.|Je voudrais montrer ma reconnaissance.
+die Gewohnheit|l'habitude|n|Neue Gewohnheiten brauchen Zeit.|Les nouvelles habitudes prennent du temps.
+die Veränderung|le changement|n|Das ist eine große Veränderung für mich.|C'est un grand changement pour moi.
+vergehen|passer (temps)|v|Die Zeit vergeht so schnell.|Le temps passe si vite.""",
+}
+for _n, _v in A2L_MORE_VOC.items():
+    if _n in A2L:
+        A2L[_n]["voc"] = A2L[_n]["voc"].rstrip() + "\n" + _v.strip()
+
+# =====================================================================
 # === v5.8 : LEÇONS A2 — pages, cours audio, exercices ; mots ajoutés à NW ; grammaire et conseils d'examen pour Neferti ===
 # =====================================================================
 def _a2l_parse(n):
@@ -37824,8 +40608,7 @@ def a2_lecons():
     body = f"""{A2_CSS}{A2L_CSS}
     <div class="a2-hero" style="background:linear-gradient(135deg,#00A3E8,#2F8CBB 55%,#7B4BD6)"><h1>📚 Les leçons A2</h1>
       <p style="margin-top:6px;opacity:.95">Le programme complet du niveau A2 en 24 leçons, dans l'ordre : chaque leçon a son cours audio, son vocabulaire avec une phrase
-      d'exemple par mot, sa grammaire expliquée en français, un dialogue et des exercices corrigés. {nav} leçon{'s' if nav > 1 else ''} disponible{'s' if nav > 1 else ''} aujourd'hui ;
-      les suivantes arrivent par lots de quatre.</p>
+      d'exemple par mot, sa grammaire expliquée en français, un dialogue et des exercices corrigés. Toutes les leçons sont ouvertes : tu peux les faire dans l'ordre ou choisir un thème.</p>
       <p style="margin:8px 0 0">✅ {len(done & {str(x) for x in avail})} / {nav} terminée(s)</p></div>
     <div class="a2l-list">{cards}</div>"""
     return page(layout("Leçons A2", body, {"is_admin": session.get("is_admin")}))
@@ -38014,12 +40797,263 @@ NW_EXAM_TIPS = {
                   "Parle avec Neferti et le Sprechen-Training tous les jours : c'est la régularité qui fait l'aisance."]),
 }
 
+# =====================================================================
+# === v5.9 : les 24 leçons remplacent les anciens « Cours A2 », « Vocabulaire A2 » et « Dialogues A2 » ===
+# Les playlists, le quiz A2 et la page « À propos » utilisent maintenant le contenu des leçons.
+# =====================================================================
+def _a2l_rebuild_legacy():
+    plan = {p[0]: p for p in A2L_PLAN}
+    A2_COURS.clear()
+    A2_VOCAB.clear()
+    A2_DIALOGUES.clear()
+    seen_p, seen_v = set(), set()
+    for n in a2l_available():
+        d = A2L[n]
+        key = f"Leçon {n} · {plan[n][2]}"
+        A2_COURS[key] = [(de, fr) for de, fr in d["phr_l"] if not (de in seen_p or seen_p.add(de))]
+        A2_VOCAB[key] = [(v["de"], v["fr"]) for v in d["voc_l"] if not (v["de"].lower() in seen_v or seen_v.add(v["de"].lower()))]
+        t, lines = d["dlg"]
+        A2_DIALOGUES[f"Leçon {n} · {t}"] = [{"spk": s, "de": de, "fr": fr} for s, de, fr in lines]
+
+_a2l_rebuild_legacy()
+A2L_VOC_EX = {}
+for _n in a2l_available():
+    for _v in A2L[_n]["voc_l"]:
+        A2L_VOC_EX.setdefault(_v["de"], (_v["xd"], _v["xf"]))
+
+_a2_items_v58 = _a2_items
+def _a2_items(kind):
+    """Playlists A2 : le mot puis sa phrase d'exemple (FR puis DE), pour apprendre à faire des phrases tout de suite."""
+    if kind == "a2vocab":
+        data = {}
+        for k, v in A2_VOCAB.items():
+            data[k] = []
+            for de, fr in v:
+                xd, xf = A2L_VOC_EX.get(de, ("", ""))
+                data[k].append({"fr": fr + (f". {xf}" if xf else ""), "de": de + (f". {xd}" if xd else "")})
+        return data, list(A2_VOCAB)
+    return _a2_items_v58(kind)
+
+def _a2l_old_page():
+    """Anciennes pages « Cours A2 », « Vocabulaire A2 », « Dialogues A2 » : remplacées par les leçons."""
+    return redirect(url_for("a2_lecons"))
+
+for _ep in ("a2_cours", "a2_vocabulaire", "a2_dialogues"):
+    if _ep in app.view_functions:
+        app.view_functions[_ep] = login_required(_a2l_old_page)
+
+# Neferti explique aussi la grammaire des leçons 5 à 24
+A2L_GRAM_KEYS += [
+    (r"\b(adjectif apres (le |l')?article|der alte|declinaison faible)", 5, 0), (r"\b(indiquer le chemin|demander le chemin|wie komme ich)", 5, 1),
+    (r"\b(prepositions? de temps|im am um|von bis|ab wann)", 6, 0), (r"\b(inviter|refuser une invitation|accepter une invitation)", 6, 1),
+    (r"\b(sollte|konnte|konjunktiv|subjonctif|conseil)\b", 7, 0), (r"\b(weil|deshalb|parce que|c'est pourquoi)\b", 8, 0), (r"\b(wehtun|j'ai mal|tut weh)\b", 8, 1),
+    (r"\b(adjectif sans article|guter|gutes|nullartikel)\b", 9, 0), (r"\b(telephoner|au telephone)\b", 9, 1),
+    (r"\b(dass)\b", 10, 0), (r"\b(commander|ich hatte gern)\b", 10, 1),
+    (r"\b(reflechi|reflexiv|sich freuen|mich dich sich)\b", 11, 0), (r"\b(dieser|welcher)\b", 11, 1),
+    (r"\b(als ou wenn|wenn ou als)\b", 13, 0), (r"\b(wenn)\b", 12, 0), (r"\b(frequence|immer oft manchmal|selten|nie)\b", 12, 1), (r"\b(als)\b", 13, 0), (r"\b(konnte|musste|wollte|durfte|modaux au passe|verbes? de modalite au passe)\b", 20, 0),
+    (r"\b(passif|passiv|wird gemacht|werden \+ participe)\b", 14, 0), (r"\b(werden)\b", 14, 1),
+    (r"\b(verbes? a preposition|warten auf|denken an)\b", 15, 0), (r"\b(worauf|darauf|woran|daran|daruber|woruber|da-|wo-)\b", 15, 1),
+    (r"\b(question indirecte|ob|indirekte frage)\b", 16, 0),
+    (r"\b(wohin|ans meer|am meer|in die berge|nach ou in)\b", 17, 0), (r"\b(comparatif|superlatif|komparativ|plus que|als)\b", 17, 1),
+    (r"\b(es regnet|impersonnel|meteo)\b", 18, 0), (r"\b(gewohnen|s'habituer)\b", 18, 1),
+    (r"\b(ins ou im|im kino|ins kino)\b", 19, 0), (r"\b(proposer une sortie)\b", 19, 1),
+    (r"\b(demonstratif|der die das pronom|wer wen wem|wen|wem)\b", 21, 0),
+    (r"\b(bis|seit|seitdem|depuis que|jusqu'a ce que)\b", 22, 0), (r"\b(separable|trennbar|einsteigen|aussteigen)\b", 22, 1),
+    (r"\b(relative|relatif|relativsatz|pronom relatif)\b", 23, 0), (r"\b(points? forts?|starken)\b", 23, 1),
+    (r"\b(preterit|praeteritum|prateritum|ging|kam|sah|recit)\b", 24, 0), (r"\b(dire au revoir|adieu|abschied)\b", 24, 1),
+]
+
+from flask import has_request_context
+# =====================================================================
+# === v5.9 : NEFERTI COACH D'EXAMEN — explique Sprechen, Schreiben, Lesen, Hören à tous les niveaux (A1, A2, B1) ===
+# « schreiben A2 » → structure + exemple + un exercice ; l'élève écrit sa réponse → Neferti la corrige, dit les erreurs et comment faire.
+# =====================================================================
+NW_FORMATS = {
+ ("A1", "schreiben"): "Goethe A1 Schreiben (20 min) : Teil 1 = remplir un formulaire (5 informations). Teil 2 = un court message d'environ 30 mots qui répond à 3 points (à un ami ou formel).",
+ ("A2", "schreiben"): "Goethe A2 Schreiben (30 min) : Teil 1 = un SMS/message à un ami, 20 à 30 mots, 3 points. Teil 2 = un e-mail plus formel (à un professeur, une entreprise…), 30 à 40 mots, 3 points.",
+ ("B1", "schreiben"): "Goethe B1 Schreiben (60 min) : Teil 1 = e-mail personnel à un ami, environ 80 mots, 3 points. Teil 2 = ton avis sur un forum, environ 80 mots. Teil 3 = message formel court, environ 40 mots.",
+ ("A1", "sprechen"): "Goethe A1 Sprechen (15 min, en groupe) : Teil 1 = se présenter (nom, âge, pays, langues, métier, hobbys). Teil 2 = poser et répondre à des questions avec des cartes-mots. Teil 3 = demander quelque chose avec des cartes-images (« Kann ich bitte … ? »).",
+ ("A2", "sprechen"): "Goethe A2 Sprechen (15 min, à deux) : Teil 1 = 4 questions/réponses avec des cartes. Teil 2 = parler environ une minute d'un thème (4 points). Teil 3 = organiser quelque chose ensemble avec deux agendas.",
+ ("B1", "sprechen"): "Goethe B1 Sprechen (15 min, à deux) : Teil 1 = planifier quelque chose ensemble. Teil 2 = présenter un thème avec 5 diapositives (introduction, expérience, situation dans ton pays, avantages/inconvénients, conclusion). Teil 3 = réagir à la présentation de l'autre et répondre aux questions.",
+ ("A1", "lesen"): "Goethe A1 Lesen (25 min) : Teil 1 = deux courts messages, vrai/faux. Teil 2 = choisir entre deux annonces/sites. Teil 3 = panneaux et affiches, vrai/faux.",
+ ("A2", "lesen"): "Goethe A2 Lesen (30 min) : Teil 1 = article de journal (QCM). Teil 2 = plan d'un magasin ou d'un bâtiment (QCM). Teil 3 = e-mail (QCM). Teil 4 = associer des personnes à des annonces (avec « x » si aucune ne convient).",
+ ("B1", "lesen"): "Goethe B1 Lesen (65 min) : Teil 1 = blog (vrai/faux). Teil 2 = deux articles (QCM). Teil 3 = associer des personnes à des annonces. Teil 4 = opinions de lecteurs (pour/contre). Teil 5 = règlement ou mode d'emploi (QCM).",
+ ("A1", "horen"): "Goethe A1 Hören (20 min) : Teil 1 = petites conversations (QCM avec images). Teil 2 = annonces (vrai/faux). Teil 3 = messages au téléphone (QCM). On entend les textes deux fois (sauf certains du Teil 2).",
+ ("A2", "horen"): "Goethe A2 Hören (30 min) : Teil 1 = 5 courts textes de la radio ou au téléphone (QCM). Teil 2 = une conversation, associer 5 éléments à des images/réponses. Teil 3 = 5 petites conversations (QCM avec images). Teil 4 = une interview (Ja/Nein).",
+ ("B1", "horen"): "Goethe B1 Hören (40 min) : Teil 1 = 5 courts textes (vrai/faux + QCM). Teil 2 = une présentation ou visite guidée (QCM). Teil 3 = une conversation entre amis (vrai/faux). Teil 4 = une discussion à la radio (qui dit quoi).",
+}
+
+NW_STRUCT = {
+ "A1": [("Anrede (salutation)", "Liebe Anna, / Lieber Paul, (ami) — Sehr geehrte Damen und Herren, (formel)"),
+        ("Point 1", "une phrase complète : Ich komme am Samstag nicht."), ("Point 2", "une phrase : Ich bin krank."), ("Point 3", "une question ou une proposition : Hast du am Sonntag Zeit?"),
+        ("Gruß (formule finale)", "Viele Grüße (ami) — Mit freundlichen Grüßen (formel)"), ("Name", "ton prénom (et ton nom si formel)")],
+ "A2": [("Anrede", "Liebe Sarah, / Hallo Jonas, — Sehr geehrte Frau Weber,"), ("Point 1 + raison", "Ich kann leider nicht kommen, weil ich arbeiten muss."),
+        ("Point 2 avec un détail", "Mein Bus hatte Verspätung, deshalb …"), ("Point 3 = question/proposition", "Können wir uns am Freitag treffen?"),
+        ("Gruß", "Liebe Grüße / Mit freundlichen Grüßen"), ("Name", "ton prénom")],
+ "B1": [("Anrede", "Liebe Lisa, — Sehr geehrte Damen und Herren,"), ("Einleitung", "Vielen Dank für deine E-Mail. / ich schreibe Ihnen, weil …"),
+        ("Point 1 développé (2–3 phrases)", "Ich habe mich sehr gefreut, dass … Letzte Woche habe ich …"), ("Point 2 développé + avis", "Meiner Meinung nach … Einerseits …, andererseits …"),
+        ("Point 3 développé + proposition", "Was hältst du davon, wenn wir …?"), ("Schluss", "Ich freue mich auf deine Antwort. / Für Ihre Hilfe bedanke ich mich im Voraus."),
+        ("Gruß + Name", "Viele Grüße, Davy — Mit freundlichen Grüßen, Davy Kamga")],
+}
+
+NW_B1_TASKS = [
+ ("Ihre Freundin Clara hat Sie nach Ihrem neuen Deutschkurs gefragt. Schreiben Sie ihr (ca. 80 Wörter).", ["Wie ist der Kurs?", "Was ist schwer, was gefällt Ihnen?", "Schlagen Sie ein gemeinsames Lernen vor."],
+  [("kurs", "unterricht", "lehrer"), ("schwer", "schwierig", "gefällt", "leicht", "spaß"), ("zusammen", "gemeinsam", "treffen", "lernen", "vorschlag")], False,
+  "Liebe Clara, vielen Dank für deine E-Mail! Mein neuer Deutschkurs ist wirklich gut. Wir sind zwölf Leute aus acht Ländern und unsere Lehrerin erklärt alles sehr klar. "
+  "Am schwierigsten finde ich die Grammatik, besonders die Präpositionen. Aber die Gespräche im Kurs machen mir viel Spaß, weil ich jeden Tag mutiger spreche. "
+  "Was hältst du davon, wenn wir am Samstag zusammen lernen? Wir könnten uns in der Bibliothek treffen und danach einen Kaffee trinken. Ich freue mich auf deine Antwort! Viele Grüße, Davy"),
+ ("Im Online-Forum einer Zeitschrift lesen Sie: „Handys sollten in der Schule verboten sein.“ Schreiben Sie Ihre Meinung (ca. 80 Wörter).", ["Ihre Meinung", "Ein Argument dafür und eins dagegen", "Ein Beispiel aus Ihrem Land"],
+  [("meinung", "finde", "denke", "glaube"), ("einerseits", "andererseits", "vorteil", "nachteil", "aber"), ("in meinem land", "bei uns", "kamerun", "zum beispiel")], False,
+  "Ich finde, dass Handys in der Schule nicht ganz verboten sein sollten. Einerseits stören Handys im Unterricht, weil viele Schüler Nachrichten schreiben. Andererseits kann man mit dem Handy schnell etwas "
+  "nachschlagen oder mit einer App Vokabeln lernen. Bei uns in Kamerun dürfen die Schüler das Handy oft nur in der Pause benutzen, und das funktioniert gut. Meiner Meinung nach brauchen wir klare Regeln, kein Verbot."),
+ ("Sie können nicht zum Termin mit Ihrem Ausbildungsbetrieb kommen. Schreiben Sie Frau Krüger (ca. 40 Wörter).", ["Entschuldigung", "Grund", "Neuer Termin"],
+  [("entschuldig", "leider", "tut mir leid"), ("weil", "krank", "termin", "zug", "visum"), ("termin", "nächste woche", "am", "uhr", "möglich")], True,
+  "Sehr geehrte Frau Krüger, leider kann ich am Donnerstag nicht zu unserem Termin kommen, weil ich zur Botschaft muss. Das tut mir sehr leid. Wäre ein neuer Termin am Montag um 10 Uhr möglich? Mit freundlichen Grüßen, Davy Kamga"),
+ ("Ihr Freund Jonas möchte nach Kamerun reisen und fragt Sie um Rat. Schreiben Sie ihm (ca. 80 Wörter).", ["Beste Reisezeit", "Was er sehen sollte", "Angebot: Sie helfen ihm"],
+  [("zeit", "monat", "trocken", "regen", "dezember", "januar"), ("sehen", "besuchen", "strand", "berg", "markt", "stadt"), ("helfen", "zeige", "kann dir", "abholen")], False,
+  "Lieber Jonas, toll, dass du nach Kamerun reisen möchtest! Die beste Reisezeit ist von Dezember bis Februar, weil es dann trocken ist. Du solltest unbedingt Kribi am Meer und den Mount Cameroon sehen. "
+  "In Yaoundé gibt es außerdem schöne Märkte. Wenn du kommst, kann ich dich vom Flughafen abholen und dir meine Stadt zeigen. Schreib mir bald, wann du fliegen willst! Viele Grüße, Davy"),
+ ("Im Forum „Leben in Deutschland“ fragt jemand: „Ist eine Ausbildung besser als ein Studium?“ Schreiben Sie Ihre Meinung (ca. 80 Wörter).", ["Ihre Meinung", "Vorteile einer Ausbildung", "Ihre eigenen Pläne"],
+  [("meinung", "finde", "denke"), ("geld", "praxis", "betrieb", "arbeit", "vorteil"), ("ich möchte", "plan", "mein ziel", "ich werde")], False,
+  "Meiner Meinung nach ist eine Ausbildung für viele junge Leute eine sehr gute Wahl. Man lernt in der Praxis, arbeitet im Betrieb mit und verdient schon vom ersten Monat an Geld. "
+  "Ein Studium ist theoretischer und dauert oft länger. Ich selbst möchte eine Ausbildung als Mechatroniker machen, weil ich gern mit Technik arbeite. Danach kann ich mich immer noch weiterbilden."),
+ ("Sie haben im Internet einen Kurs gebucht, aber die Rechnung ist falsch. Schreiben Sie an die Sprachschule (ca. 40 Wörter).", ["Problem", "Was ist falsch?", "Bitte um eine neue Rechnung"],
+  [("problem", "leider", "rechnung"), ("falsch", "zu hoch", "euro", "statt"), ("neue rechnung", "bitte", "korrigieren", "schicken")], True,
+  "Sehr geehrte Damen und Herren, ich habe den Kurs B1 gebucht, aber leider ist die Rechnung falsch. Sie haben 350 Euro statt 300 Euro berechnet. Können Sie mir bitte eine neue Rechnung schicken? Mit freundlichen Grüßen, Davy Kamga"),
+]
+
+def _nw_task_pick(lvl):
+    if lvl == "A1":
+        bank = [("A1", i) for i in range(len(GX_S2))]
+    elif lvl == "B1":
+        bank = [("B1", i) for i in range(len(NW_B1_TASKS))]
+    else:
+        bank = [("A2S1", i) for i in range(len(A2_S1))] + [("A2S2", i) for i in range(len(A2_S2))]
+    return random.choice(bank)
+
+def _nw_task_get(src, i):
+    """(situation, points, mots-clés, formel, modèle, nombre de mots visé)"""
+    if src == "A1":
+        sit, pts, kws, model = GX_S2[i]
+        return sit, list(pts), list(kws), sit.lower().find("herr") >= 0 or "damen" in model.lower() or "sehr geehrte" in model.lower(), model, (25, 45)
+    if src == "B1":
+        sit, pts, kws, formal, model = NW_B1_TASKS[i]
+        return sit, pts, kws, formal, model, ((35, 60) if formal else (70, 110))
+    bank = A2_S1 if src == "A2S1" else A2_S2
+    sit, pts, kws, formal, model = bank[i]
+    return sit, list(pts), list(kws), formal, model, ((20, 40) if src == "A2S1" else (30, 50))
+
+def nw_coach_start(lvl):
+    lvl = lvl if lvl in ("A1", "A2", "B1") else "A2"
+    src, i = _nw_task_pick(lvl)
+    sit, pts, _kws, formal, model, (wmin, wmax) = _nw_task_get(src, i)
+    if has_request_context():
+        session["nw_task"] = {"src": src, "i": i, "lvl": lvl, "try": 0}
+    struct = "\n".join(f"  {k + 1}. {a} : {b}" for k, (a, b) in enumerate(NW_STRUCT[lvl]))
+    text = (f"✍️ Schreiben {lvl}\n{NW_FORMATS[(lvl, 'schreiben')]}\n\n📐 La structure qui marche :\n{struct}\n\n"
+            f"💡 Règles d'or : un paragraphe (ou une phrase au moins) par point ; « weil » envoie le verbe à la fin ; tous les noms ont une majuscule ; "
+            f"{'vouvoiement (Sie) et formules formelles' if formal else 'tutoiement (du) et formules amicales'}.\n\n"
+            f"📝 À TOI : {sit}\n" + "\n".join(f"  • {p}" for p in pts) +
+            f"\n\nÉcris ta réponse ici ({wmin}–{wmax} mots) et envoie-la : je la corrige, je te montre tes erreurs et un modèle.")
+    say = [_nw_seg(f"Schreiben {lvl}. Je t'explique la structure et je te donne un exercice."), _nw_seg(sit[:285], "de")]
+    return {"intent": "coach", "q": lvl, "text": text, "say": say, "items": [], "action": None}
+
+def nw_coach_grade(text, st):
+    sit, pts, kws, formal, model, (wmin, wmax) = _nw_task_get(st["src"], st["i"])
+    low = text.lower()
+    words = len(re.findall(r"[A-Za-zÄÖÜäöüß]+", text))
+    score, fb = 0, []
+    got = []
+    for k, kw in enumerate(kws):
+        ok_ = any(w in low for w in kw)
+        got.append(ok_)
+        if not ok_:
+            fb.append(f"❌ Point {k + 1} manquant : « {pts[k]} ». Écris au moins une phrase complète pour ce point (mots attendus par exemple : {', '.join(kw[:3])}).")
+    score += int(45 * sum(got) / max(1, len(kws)))
+    first = text.strip().split("\n")[0].lower()
+    if formal:
+        if re.search(r"sehr geehrte", low):
+            score += 8
+        else:
+            fb.append("❌ Salutation : c'est un message formel → commence par « Sehr geehrte Frau … , » / « Sehr geehrter Herr … , » ou « Sehr geehrte Damen und Herren, ».")
+        if re.search(r"mit freundlichen gr", low):
+            score += 7
+        else:
+            fb.append("❌ Formule finale formelle manquante → termine par « Mit freundlichen Grüßen » puis ton prénom et ton nom.")
+        if re.search(r"\b(du|dich|dir|dein|deine)\b", low):
+            fb.append("⚠️ Message formel : n'utilise pas « du / dich / dein » → « Sie / Ihnen / Ihr ».")
+            score -= 5
+    else:
+        if re.search(r"^(liebe|lieber|hallo|hi|hey)\b", first.strip()):
+            score += 8
+        else:
+            fb.append("❌ Salutation : à un ami, commence par « Liebe Anna, » / « Lieber Paul, » ou « Hallo Jonas, ».")
+        if re.search(r"(viele|liebe|herzliche) gr|bis bald|bis dann|tschüss", low):
+            score += 7
+        else:
+            fb.append("❌ Formule finale manquante → « Viele Grüße » ou « Liebe Grüße » puis ton prénom.")
+    if words < wmin:
+        fb.append(f"📏 Trop court : {words} mots, il en faut {wmin} à {wmax}. Ajoute un détail ou une raison à chaque point.")
+        score += int(15 * words / wmin)
+    elif words > wmax * 1.6:
+        fb.append(f"📏 Trop long : {words} mots (visé : {wmin}–{wmax}). À l'examen, un texte trop long fait plus d'erreurs.")
+        score += 8
+    else:
+        score += 15
+    if re.search(r"\b(weil|denn|deshalb|aber|und|dann|außerdem|trotzdem|dass)\b", low):
+        score += 10
+    else:
+        fb.append("🔗 Relie tes phrases : und, aber, weil, denn, deshalb. Ça montre ton niveau.")
+    issues = []
+    try:
+        issues = a2_check(text, 6)
+    except Exception:
+        issues = []
+    for it in issues[:5]:
+        m = it.get("msg") if isinstance(it, dict) else str(it)
+        bad = it.get("bad") if isinstance(it, dict) else ""
+        fix = it.get("fix") if isinstance(it, dict) else ""
+        fb.append("✏️ " + str(m) + (f" (« {bad} » → « {fix} »)" if bad and fix else ""))
+    score += max(0, 15 - 4 * len(issues))
+    score = max(0, min(100, score))
+    if has_request_context():
+        st["try"] = st.get("try", 0) + 1
+        session["nw_task"] = st
+    verdict = "🎉 Très bien !" if score >= 80 else ("👍 Pas mal !" if score >= 60 else "💪 Continue, on va y arriver !")
+    text_out = (f"{verdict} Ta note : {score}/100.\n\n" + ("\n".join(fb) if fb else "✅ Tous les points sont traités, la forme est bonne. Bravo !") +
+                f"\n\n📗 Exemple de bonne réponse :\n{model}\n\nTu peux corriger ton texte et me le renvoyer, ou dire « nouvel exercice ».")
+    say = [_nw_seg(f"Ta note : {score} sur 100. {verdict}"), _nw_seg((fb[0] if fb else "Tous les points sont traités. Bravo !")[:285])]
+    return {"intent": "coach_grade", "q": "", "text": text_out, "say": say, "items": [], "action": None, "score": score}
+
+def nw_module_help(mod, lvl):
+    """Format de l'épreuve (selon le niveau) + conseils."""
+    mods = [mod] if mod in ("schreiben", "horen", "lesen", "sprechen") else ["horen", "lesen", "schreiben", "sprechen"]
+    lvls = [lvl] if lvl in ("A1", "A2", "B1") else ["A2"]
+    parts = []
+    for m_ in mods:
+        title, tips = NW_EXAM_TIPS[m_]
+        fmt = " ".join(NW_FORMATS[(l_, m_)] for l_ in lvls)
+        if lvls != ["A2"]:
+            tips = [tp for tp in tips if not tp.startswith("Teil")] or tips   # les conseils « Teil … » décrivent le format A2
+        parts.append(f"{title}\n{fmt}\n" + "\n".join(f"  {k + 1}) {tp}" for k, tp in enumerate(tips if len(mods) == 1 else tips[:3])))
+    extra = "\n\n👉 Dis « schreiben A1 », « schreiben A2 » ou « schreiben B1 » : je te montre la structure, je te donne un exercice et je corrige ta réponse." if "schreiben" in mods else ""
+    return "\n\n".join(parts) + extra
+
 # ---------------------------------------------------------
 # LANCEMENT
 # ---------------------------------------------------------
+_INIT_LOCK = None
+try:                                                # v5.9 : avec gunicorn -w 4, les workers initialisent la base l'un après l'autre
+    import fcntl
+    _INIT_LOCK = open(os.path.join(os.path.dirname(os.path.abspath(DB_PATH)), ".natho-init.lock"), "w")
+    fcntl.flock(_INIT_LOCK, fcntl.LOCK_EX)
+except Exception:
+    _INIT_LOCK = None
 with app.app_context():
     try:
         init_db()
+    except sqlite3.IntegrityError as _e:            # un autre worker a déjà créé le compte administrateur
+        print("Démarrage : base déjà initialisée par un autre worker (", _e, ")")
     except sqlite3.OperationalError as _e:          # v5.6 : disque plein → on libère de la place et on réessaie au lieu de planter
         print("Démarrage : base indisponible (", _e, ") → nettoyage du disque puis nouvel essai")
         disk_guard(emergency=True)
@@ -38027,6 +41061,13 @@ with app.app_context():
             init_db()
         except Exception as _e2:
             print("Démarrage : la base reste indisponible :", _e2)
+
+if _INIT_LOCK is not None:
+    try:
+        fcntl.flock(_INIT_LOCK, fcntl.LOCK_UN)
+        _INIT_LOCK.close()
+    except Exception:
+        pass
 
 if __name__ == "__main__":
     app.run(debug=os.environ.get("NATHO_DEBUG") == "1", host="0.0.0.0", port=int(os.environ.get("PORT", "5000")))
