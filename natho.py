@@ -25418,6 +25418,11 @@ PA_REDEMITTEL = [
 
 # Sources officielles affichées sur la page
 PA_SOURCES = [
+ ("Ausbildungsplatzsuche — Agence fédérale pour l'emploi", "https://www.arbeitsagentur.de/ausbildungsplatzsuche"),
+ ("JOBSUCHE (offres d'Ausbildung) — Agence fédérale pour l'emploi", "https://www.arbeitsagentur.de/jobsuche/"),
+ ("IHK-Lehrstellenbörse (industrie et commerce)", "https://www.ihk-lehrstellenboerse.de"),
+ ("Lehrstellen-Radar (chambres des métiers, artisanat)", "https://www.lehrstellen-radar.de"),
+ ("Make it in Germany — offres et guide officiels", "https://www.make-it-in-germany.com/en/working-in-germany/job-listings"),
  ("BERUFENET — fiches métiers officielles", "https://www.arbeitsagentur.de/berufenet"),
  ("BIBB — liste officielle des 324 métiers reconnus", "https://www.bibb.de/verzeichnis-ausbildungsberufe"),
  ("Make it in Germany — visa pour une formation professionnelle", "https://www.make-it-in-germany.com/de/visum-aufenthalt/arten/berufsausbildung"),
@@ -25553,11 +25558,12 @@ def _pa_links(beruf, region=""):
     from urllib.parse import quote
     t = _pa_term(beruf)
     wo = f"&wo={quote(region)}" if region else ""
-    # v5.9 : les liens vers les sites d'annonces sont cachés ; l'élève passe par NATHO pour postuler
-    _ = wo
-    return [("🔔 Mes alertes Ausbildung NATHO", "/projet-allemagne#annonces", "Les vraies places publiées pour ce métier arrivent dans ta cloche 🔔, avec leur date."),
-            ("📩 Postuler avec NATHO", wa_link(f"Bonjour NATHO 👋 Je cherche une Ausbildung « {t} »{(' en ' + region) if region else ''}. Pouvez-vous m'aider à postuler ?"),
-             "Écris-nous sur WhatsApp : on t'aide à trouver la place et à préparer ta candidature."),
+    base = "https://www.arbeitsagentur.de/jobsuche/suche?angebotsart=4"
+    return [("🔎 Offres d'Ausbildung (Agence fédérale)", f"{base}&was={quote(t)}{wo}", "Toutes les places publiées pour ce métier, en direct."),
+            ("🌍 Offres ouvertes à l'international", f"{base}&was={quote(t + ' Ausland')}{wo}", "Annonces qui mentionnent l'étranger (Ausland)."),
+            ("🛂 Offres qui parlent de visa", f"{base}&was={quote(t + ' Visum')}{wo}", "Entreprises habituées aux candidats étrangers."),
+            ("🏭 IHK-Lehrstellenbörse", "https://www.ihk-lehrstellenboerse.de", "Places des entreprises de l'industrie et du commerce."),
+            ("🔨 Lehrstellen-Radar (artisanat)", "https://www.lehrstellen-radar.de", "Places des entreprises artisanales (chambres des métiers)."),
             ("📘 Fiche métier officielle (BERUFENET)", "https://www.arbeitsagentur.de/berufenet", f"Cherche « {t} » : contenu, durée, salaire de formation.")]
 
 def _pa_eur(v):
@@ -25879,10 +25885,10 @@ def projet_allemagne():
         if dom != last:
             rows += f'<h3 style="margin:16px 0 4px" class="pa-dom">{h(dom)}</h3>'
             last = dom
-        jl = wa_link(f"Bonjour NATHO 👋 Je m'intéresse à l'Ausbildung « {b} » ({fr}). Pouvez-vous m'aider à trouver une place et à postuler ?")
+        jl = f"https://www.arbeitsagentur.de/jobsuche/suche?angebotsart=4&was={urllib.parse.quote_plus(_pa_term(b))}"
         rows += (f'<div class="pa-beruf" data-q="{h((b + " " + fr + " " + dom).lower(), quote=True)}"><div><b>{h(b)}</b><span>{h(fr)} · {h(dur)} ans · {h(ch)}</span>'
                  f'<span style="color:#1E8449;font-weight:600">💶 {h(_pa_pay_short(b))}</span></div>'
-                 f'<div class="acts"><a class="btn ghost" href="{h(jl, quote=True)}" target="_blank" rel="noopener noreferrer">📩 Postuler avec NATHO</a></div></div>')
+                 f'<div class="acts"><a class="btn ghost" href="{h(jl, quote=True)}" target="_blank" rel="noopener noreferrer">Offres ↗</a></div></div>')
     # 4. checklist
     check_html, n_tot = "", 0
     for grp, items in PA_CHECK:
@@ -25928,7 +25934,7 @@ def projet_allemagne():
         <div><label for="pa_aberuf">Métier</label><input id="pa_aberuf" name="beruf" maxlength="120" value="{h(_pa_term(beruf) if beruf else '', quote=True)}"></div>
         <div><label for="pa_ort">Ville</label><input id="pa_ort" name="ort" maxlength="80"></div>
         <div><label for="pa_frist">Date limite</label><input id="pa_frist" type="date" name="frist"></div>
-        <div><label for="pa_link">Lien de l'offre (facultatif)</label><input id="pa_link" name="link" maxlength="400" placeholder="https://…"></div>
+        <div><label for="pa_link">Lien de l'offre (site officiel)</label><input id="pa_link" name="link" maxlength="400" placeholder="https://www.arbeitsagentur.de/jobsuche/jobdetail/…"></div>
         <div><label for="pa_notes">Notes</label><input id="pa_notes" name="notes" maxlength="300" placeholder="B1 exigé, candidature en ligne uniquement…"></div>
       </div><button class="btn ok" type="submit" style="margin-top:10px">Ajouter</button></form></details>"""
     # 7. boîte à outils B1/B2
@@ -26139,9 +26145,10 @@ def pa_pflege():
     from urllib.parse import quote
     base = "https://www.arbeitsagentur.de/jobsuche/suche?angebotsart=4"
     wo = f"&wo={quote(region)}" if region else ""
-    _ = (base, wo)   # v5.9 : liens des sites d'annonces cachés ; l'élève passe par NATHO
-    searches = [("🔔 Mes alertes Ausbildung (places en soins infirmiers)", "/projet-allemagne#annonces"),
-                ("📩 Postuler avec NATHO (WhatsApp)", wa_link("Bonjour NATHO 👋 Je cherche une Ausbildung Pflegefachfrau / Pflegefachmann. Pouvez-vous m'aider à postuler ?"))]
+    searches = [("🔎 Toutes les places Pflegefachfrau / Pflegefachmann", f"{base}&was={quote('Pflegefachmann')}{wo}"),
+                ("👵 Places en maison de retraite (Altenpflege)", f"{base}&was={quote('Pflegefachfrau Altenpflege')}{wo}"),
+                ("🏠 Places « Seniorenzentrum / Pflegeheim »", f"{base}&was={quote('Pflegefachfrau Pflegeheim')}{wo}"),
+                ("🌍 Annonces ouvertes à l'étranger", f"{base}&was={quote('Pflegefachfrau Ausland')}{wo}")]
     srch = "".join(f'<a class="btn ghost" style="display:block;margin:6px 0;text-align:left" href="{h(u, quote=True)}" target="_blank" rel="noopener noreferrer">{t} ↗</a>' for t, u in searches)
     pay = PA_PAY.get(PFL_BERUF, [])
     pay_rows = "".join(f"<tr><td>{i + 1}{'re' if i == 0 else 'e'} année</td><td><b>{_pa_eur(v)}</b> brut / mois</td></tr>" for i, v in enumerate(pay[0][1])) if pay else ""
@@ -31480,6 +31487,7 @@ html[data-theme="dark"] .aus-demo { background: #4A3F00; color: #FFF3B0; }
 .aus-box h3 { margin: 0 0 4px; } .aus-item { background: var(--input-bg); border-radius: 12px; padding: 10px 12px; margin: 8px 0; cursor: pointer; }
 .aus-item b { display: block; } .aus-item small { color: var(--muted); }
 .aus-fact { display: flex; gap: 8px; padding: 7px 0; border-bottom: 1px solid var(--border-light); font-size: 15px; } .aus-fact span:first-child { flex: none; width: 26px; }
+.aus-more.aus-wa { background: #25D366 !important; color: #fff !important; }
 .aus-more { display: block; width: 100%; text-align: center; background: #FFD400 !important; color: #111 !important; font-weight: 900 !important; border: 0; border-radius: 12px;
   padding: 13px; margin-top: 14px; text-decoration: none; font-size: 16px; }
 .aus-pick { max-height: 260px; overflow-y: auto; border: 1px solid var(--border-light); border-radius: 12px; padding: 6px 10px; margin: 8px 0; }
@@ -31570,7 +31578,7 @@ def _aus_card_html(p, href=None):
 AUS_JS = r"""
 (function () {
   if (window.__ausStarted) return; window.__ausStarted = true;
-  var DATA = { items: [], prefs: [], loaded: false, demo: false, demo_fr: '' }, lastN = 0, BERUFE = __BERUFE__;
+  var DATA = { items: [], prefs: [], loaded: false, demo: false, demo_fr: '' }, lastN = 0, BERUFE = __BERUFE__, WA = '__WA__';
   /* ---- son de la cloche : petit « ding-dong » de notification, créé par le navigateur (aucun fichier son) ---- */
   var AC = null, pendingRing = 0;
   function playDing() {
@@ -31640,9 +31648,10 @@ AUS_JS = r"""
       fact('🚀', 'Début : <b>' + esc(p.debut || 'non précisé dans l\'annonce') + '</b>') +
       fact('👥', 'Places : <b>' + (p.places ? esc(p.places) : 'non précisé dans l\'annonce') + '</b>') +
       fact('🗣️', 'Niveau d\'allemand demandé : <b>' + esc(p.niveau || 'non précisé dans l\'annonce') + '</b>') +
-      '<p style="font-size:13px;color:var(--muted);margin:10px 0 0">Annonce réelle publiée sur le site officiel de l\'Agence fédérale pour l\'emploi. Regarde bien sa date de publication : certaines annonces ont plusieurs mois mais sont encore en ligne.</p>' +
-      '<a class="aus-more" href="/projet-allemagne#annonces">📌 En savoir plus et postuler : Mon projet Allemagne</a>');
-    o.el.querySelector('.aus-more').addEventListener('click', function (e) { e.preventDefault(); o.close(); go('/projet-allemagne#annonces'); });
+      '<p style="font-size:13px;color:var(--muted);margin:10px 0 0">Annonce réelle publiée par un établissement allemand. Regarde bien sa date de publication : certaines annonces ont plusieurs mois mais sont encore en ligne.</p>' +
+      '<a class="aus-more aus-wa" target="_blank" rel="noopener noreferrer" style="background:#25D366;color:#fff" href="https://wa.me/' + WA + '?text=' + encodeURIComponent(
+        'Bonjour NATHO 👋 Je veux postuler à cette Ausbildung vue dans la cloche 🔔 : « ' + (p.titel || p.fr) + ' » chez ' + p.employeur + ' à ' + (p.ville || p.region || 'Allemagne') +
+        ' (publiée le ' + p.publie + ', code NATHO ' + String(p.id).slice(0, 8) + '). Pouvez-vous m\'aider ?') + '">📩 Postuler avec NATHO</a>');
   }
   function render() {
     var tr = document.getElementById('aus-track'); if (!tr || !DATA.loaded) return;
@@ -31699,7 +31708,7 @@ AUS_JS = r"""
     });
   }
   function panel() {
-    var o = overlay('<h3>🔔 Ausbildungen pour toi</h3><p style="margin:0 0 6px;color:var(--muted);font-size:14px">Vraies annonces, les plus récentes en premier, avec leur date exacte de publication et de mise à jour. S\'il y en a peu sur 30 jours, des annonces plus anciennes (moins d\'un an) encore en ligne sont ajoutées : leur date te le dit. Pour postuler, touche « 📩 Postuler avec NATHO ».</p>' +
+    var o = overlay('<h3>🔔 Ausbildungen pour toi</h3><p style="margin:0 0 6px;color:var(--muted);font-size:14px">Vraies annonces, les plus récentes en premier, avec leur date exacte de publication et de mise à jour. S\'il y en a peu sur 30 jours, des annonces plus anciennes (moins d\'un an) encore en ligne sont ajoutées : leur date te le dit. Touche une annonce pour tout voir, puis « 📩 Postuler avec NATHO ».</p>' +
       '<div class="aus-pbody"><p class="aus-item" style="cursor:default">⏳ Chargement des annonces…</p></div>');
     if (DATA.loaded) fill(o);                        // affichage immédiat avec ce qu'on a déjà
     badge(0);
@@ -31743,7 +31752,7 @@ def aus_global_js():
             groups.append(cur)
             last = dom
         cur[1].append([b, f"<b>{h(fr)}</b> <small>({h(b)})</small>"])
-    return f"<script>{AUS_JS.replace('__BERUFE__', _json_for_script(groups))}</script>"
+    return f"<script>{AUS_JS.replace('__BERUFE__', _json_for_script(groups)).replace('__WA__', re.sub(r'[^0-9]', '', WA_NUMBER))}</script>"
 
 def aus_admin_card():
     db = get_db()
@@ -31912,21 +31921,21 @@ def aus_pa_section():
     items = []
     for r in rows:
         p = _aus_public(r)
-        notes = (f"niveau {p['niveau']} · " if p["niveau"] else "") + (f"publiée le {p['publie']}" if p["publie"] else "")
-        wa_msg = (f"Bonjour NATHO 👋 Je veux postuler à cette Ausbildung vue dans mes alertes : « {p['titel']} » chez {p['employeur']} à {p['ville'] or 'Allemagne'} "
-                  f"(publiée le {p['publie']}, code NATHO {p['id'][:8]}). Pouvez-vous m'aider ?")
+        notes = f"Réf. {r['refnr']}" + (f" · niveau {p['niveau']}" if p["niveau"] else "") + (f" · publiée le {p['publie']}" if p["publie"] else "")
         items.append(f"""<div class="aus-pa-it">
           <div><span class="aus-tag{'' if p['nouveau'] else ' old'}">{h('NOUVEAU · ' + p['ago'] if p['nouveau'] else p['badge'] + ' · ' + p['ago'])}</span></div>
           <b>{p['icone']} {h(p['fr'] or p['titel'])}</b>
           <div class="aus-pa-m">{h(p['titel'])}<br>🏢 {h(p['employeur'])} · 📍 {h(p['ville'] or p['region'] or 'Allemagne')}{(' (' + h(p['region']) + ')') if p['region'] and p['ville'] else ''}<br>
             📅 Publiée le <b>{h(p['publie'])}</b>{(' · 🔄 mise à jour le <b>' + h(p['maj']) + '</b>') if p['maj'] else ''}{(' · 🚀 début ' + h(p['debut'])) if p['debut'] else ''}
-            {(' · 🗣️ niveau ' + h(p['niveau'])) if p['niveau'] else ''}{(' · 👥 ' + str(int(p['places'])) + ' place(s)') if p['places'] else ''}</div>
+            {(' · 🗣️ niveau ' + h(p['niveau'])) if p['niveau'] else ''}{(' · 👥 ' + str(int(p['places'])) + ' place(s)') if p['places'] else ''}<br>
+            🔢 Numéro de référence : <code class="aus-ref">{h(r['refnr'])}</code></div>
           <div class="aus-pa-b">
-            <a class="btn" href="{h(wa_link(wa_msg), quote=True)}" target="_blank" rel="noopener noreferrer" style="background:#25D366;color:#fff">📩 Postuler avec NATHO</a>
+            <a class="btn" href="{h(aus_official_url(r['refnr']), quote=True)}" target="_blank" rel="noopener noreferrer">🌐 Ouvrir l'annonce officielle</a>
+            <button class="btn ghost aus-copy" type="button" data-ref="{h(r['refnr'], quote=True)}">📋 Copier la référence</button>
             <form method="post" action="/projet-allemagne/candidature" style="margin:0;display:inline">
               <input type="hidden" name="csrf_token" value="{h(csrf_token(), quote=True)}">
               <input type="hidden" name="firma" value="{h(r['arbeitgeber'] or 'Entreprise', quote=True)}"><input type="hidden" name="beruf" value="{h(r['beruf'], quote=True)}">
-              <input type="hidden" name="ort" value="{h(r['ort'], quote=True)}"><input type="hidden" name="link" value="">
+              <input type="hidden" name="ort" value="{h(r['ort'], quote=True)}"><input type="hidden" name="link" value="{h(aus_official_url(r['refnr']), quote=True)}">
               <input type="hidden" name="notes" value="{h(notes, quote=True)}">
               <button class="btn ghost" type="submit">➕ Suivre cette candidature</button></form></div></div>""")
     empty = '<p style="color:var(--muted)">Les annonces arrivent : la recherche se fait toutes les heures. Reviens dans un moment.</p>'
@@ -34002,7 +34011,11 @@ def nw_intent(text):
         return ("thanks", "")
     if re.search(r"\b(qui es-tu|qui es tu|tu es qui|que sais-tu faire|que peux-tu faire|aide|aide-moi|aide moi|help|comment (ca|ça) marche|who are you|what can you do)\b", t):
         return ("help", "")
-    lv = re.search(r"\b(a1|a2|b1)\b", t)
+    lv = re.search(r"\b(a1|a2|b1|b2)\b", t)
+    if re.search(r"\b(ausbildung|apprentissage|formation (professionnelle|en allemagne|en alternance)|azubi)\b", t) and \
+            re.search(r"\b(trouver|chercher|cherche|postuler|obtenir|decrocher|etapes?|demarches?|comment (faire|avoir|partir|commencer)|find|get|apply)\b", t) and \
+            not re.match(r"(comment (on |est-ce qu'on )?(dit|ecrit|epelle)|que veut dire|traduis|traduire|wie sagt man|was heisst)", t):
+        return ("ausbildung", "")
     if re.search(r"\b(nouvel|nouveau|autre|encore un) (exercice|exo|sujet)\b|\bnew (exercise|task)\b", t) and has_request_context() and session.get("nw_task"):
         return ("coach", session["nw_task"].get("lvl", "A2"))
     if re.search(r"\b(schreiben|ecrit|writing)\b", t) and (lv or re.search(r"\b(exercice|exo|entrain\w*|pratiquer|exercise|practice|corrige)\b", t)) \
@@ -34013,7 +34026,7 @@ def nw_intent(text):
         mod = ("schreiben" if re.search(r"schreiben|ecrit|ecrire", t) else "horen" if re.search(r"horen|hoeren|ecoute", t) else
                "lesen" if re.search(r"lesen|lecture", t) else "sprechen" if re.search(r"sprechen|oral|parler", t) else "all")
         return ("tips", mod + ("|" + lv.group(1).upper() if lv else ""))
-    if re.fullmatch(r"(le |un |l')?(horen|hoeren|hören|lesen|sprechen)( (du |de l'|d')?examen)?( goethe)?( niveau)? (a1|a2|b1)", t):
+    if re.fullmatch(r"(le |un |l')?(horen|hoeren|hören|lesen|sprechen)( (du |de l'|d')?examen)?( goethe)?( niveau)? (a1|a2|b1|b2)", t):
         m_ = re.search(r"horen|hoeren|hören|lesen|sprechen", t).group(0)
         return ("tips", {"hoeren": "horen", "hören": "horen"}.get(m_, m_) + "|" + lv.group(1).upper())
     if re.search(r"\b(explique|expliquer|explication|c'est quoi|comment on utilise|comment utiliser|comment on emploie|regle|grammaire|quand (est-ce qu'on|on) (met|utilise))\b", t):
@@ -34056,7 +34069,7 @@ def _nw_word_answer(e, direction, asked):
     say += [_nw_seg("Par exemple :"), _nw_seg(e["xd"], "de"), _nw_seg(e["xf"])]
     return text, say
 
-def nw_answer(text, prev=None):
+def nw_answer(text, prev=None, voice=False):
     """Répond à une demande : texte écrit, phrases à dire (FR/DE), fiches de mots et éventuelle action de lecture."""
     st_ = session.get("nw_task") if has_request_context() else None
     if isinstance(st_, dict) and len(re.findall(r"[A-Za-zÄÖÜäöüß]+", str(text))) >= 5 and nw_intent(text)[0] == "any":
@@ -34067,6 +34080,8 @@ def nw_answer(text, prev=None):
     intent, x = nw_intent(text)
     if intent == "coach":
         return nw_coach_start(x)
+    if intent == "ausbildung":
+        return nw_ausbildung_help()
     out = {"intent": intent, "q": x, "text": "", "say": [], "items": [], "action": None}
     if intent in ("play", "resume", "stop", "next", "prev", "bookmark"):
         out["action"] = {"do": intent, "mode": x or "all"}
@@ -34089,7 +34104,7 @@ def nw_answer(text, prev=None):
     elif intent == "notfine":
         out["text"] = "Oh, je suis désolée. 💛 Prends soin de toi. On peut apprendre doucement : choisis un mot, ou dis « lecture auto » et écoute tranquillement."
     elif intent == "thanks":
-        out["text"] = "Avec plaisir ! Gern geschehen ! 😊"
+        out["text"] = "Avec grand plaisir ! Gern geschehen ! 😊 C'est un bonheur de travailler avec un(e) élève aussi motivé(e) que toi."
     elif intent == "help":
         out["text"] = ("Je suis Neferti, ton dictionnaire qui parle et ta coach d'examen. Dis « schreiben A2 » (ou A1, B1) : je t'explique la structure, je te donne un exercice et je corrige ta réponse. "
                        "Dis « sprechen B1 », « lesen A1 », « hören A2 » : je t'explique l'épreuve et comment la réussir. Tu peux aussi me demander : « comment on dit manger ? », « que veut dire Brot ? », "
@@ -34097,7 +34112,7 @@ def nw_answer(text, prev=None):
                        "les autres (même écran éteint), « stop » pour arrêter, et « reprends » pour continuer là où tu t'es arrêté.")
     if intent == "tips":
         mod_, _, lvl_ = x.partition("|")
-        out["text"] = nw_module_help(mod_, lvl_ or "")
+        out["text"] = "Avec plaisir ! 😊 Tu as raison de bien préparer l'examen.\n\n" + nw_module_help(mod_, lvl_ or "")
         if not lvl_:
             out["text"] = "(Exemple au niveau A2 — dis par exemple « sprechen B1 » pour un autre niveau.)\n\n" + out["text"]
         out["say"] = [_nw_seg(p.replace("\n", " ")[:285]) for p in out["text"].split("\n\n") if p.strip()][:4]
@@ -34122,9 +34137,16 @@ def nw_answer(text, prev=None):
         res = nw_search(x, "both")
     if not res:
         sug = nw_search(x[:max(3, len(x) - 2)], "both", 5) if len(x) >= 4 else []
-        out["text"] = (f"Je n'ai pas encore « {x} » dans ma mémoire. Vérifie l'orthographe, ou essaie un mot plus simple."
-                       + (" Tu voulais peut-être dire : " + ", ".join(f"« {r[2]['de']} »" for r in sug[:4]) + " ?" if sug else ""))
-        out["say"] = [_nw_seg(f"Je n'ai pas encore {x} dans ma mémoire. Vérifie l'orthographe, ou essaie un mot plus simple.")]
+        if voice:      # v5.9 : au micro, Neferti a peut-être mal entendu : elle le dit poliment et demande d'écrire
+            msg = (f"Pardonne-moi 🙏, je n'ai pas bien compris « {x} ». Avec le micro, j'entends parfois mal certains mots. "
+                   "Peux-tu me l'écrire au clavier, s'il te plaît ? Merci pour ta patience, tu fais un super travail ! 💛")
+            spoken = "Pardonne-moi, je n'ai pas bien compris. Avec le micro, j'entends parfois mal certains mots. Peux-tu me l'écrire au clavier, s'il te plaît ? Merci pour ta patience !"
+        else:
+            msg = (f"Merci pour ta question 🙏 Je ne trouve pas encore « {x} » dans ma mémoire. Peux-tu vérifier l'orthographe ou me l'écrire autrement, s'il te plaît ? "
+                   "Tu progresses très bien, continue ! 💛")
+            spoken = f"Merci pour ta question. Je ne trouve pas encore {x} dans ma mémoire. Peux-tu vérifier l'orthographe ou me l'écrire autrement, s'il te plaît ?"
+        out["text"] = msg + (" Tu voulais peut-être dire : " + ", ".join(f"« {r[2]['de']} »" for r in sug[:4]) + " ?" if sug else "")
+        out["say"] = [_nw_seg(spoken)]
         out["items"] = [nw_public(r[2]) for r in sug[:4]]
         return out
     score, sd, e = res[0]
@@ -34145,6 +34167,9 @@ def nw_answer(text, prev=None):
         direction = "fr2de" if sd == "fr" else "de2fr"
         asked = x if direction == "fr2de" else e["de"]
         out["text"], out["say"] = _nw_word_answer(e, direction, asked)
+        _pr = nw_praise()                     # v5.9 : Neferti encourage toujours l'élève
+        out["text"] += " " + _pr
+        out["say"] = out["say"] + [_nw_seg(re.sub(r"[^\w\s,!'’-]", "", _pr).strip())]
         if intent == "conj" and e["k"] == "v":
             out["text"] += " (Pour la conjugaison complète, regarde l'exemple et la partie Grammaire de NATHO.)"
     out["items"] = [nw_public(r[2]) for r in res[:8]]
@@ -34198,12 +34223,16 @@ def nw_api_hello():
     uid = session["user_id"]
     row = db.execute("SELECT day FROM nw_greet WHERE user_id=?", (uid,)).fetchone()
     if row and row[0] == day:
-        return jsonify({"greet": False})
+        # v5.9 : déjà salué aujourd'hui → à chaque retour, Neferti dit l'invitation à voix haute, d'abord en allemand puis en français
+        de_ = "Was möchtest du suchen? Sprich mit mir oder schreib mir ein Wort auf Deutsch oder auf Französisch."
+        fr_ = "Que veux-tu chercher ? Parle-moi ou écris un mot en français ou en allemand."
+        return jsonify({"greet": False, "text": "🇩🇪 " + de_ + "\n🇫🇷 " + fr_.replace("Parle-moi", "Parle-moi 🎤"),
+                        "say": [_nw_seg(de_, "de"), _nw_seg(fr_, "fr")]})
     db.execute("INSERT INTO nw_greet(user_id, day) VALUES(?,?) ON CONFLICT(user_id) DO UPDATE SET day=excluded.day", (uid, day))
     db.commit()
     name = _nw_first_name(uid)
     hi = "Guten Abend" if hour >= 18 or hour < 5 else ("Guten Morgen" if hour < 11 else "Guten Tag")
-    core = f"{hi}{' ' + name if name else ''}! Wie geht es dir heute? Wobei kann ich dir helfen?"
+    core = f"{hi}{' ' + name if name else ''}! Wie schön, dich zu sehen! Wie geht es dir heute? Wobei kann ich dir helfen?"
     end = "Ich höre dir auf Deutsch, Französisch und Englisch zu."
     text = core + " 😊 " + end
     say = [_nw_seg(core, "de"), _nw_seg(end, "de")]
@@ -34216,7 +34245,7 @@ def nw_api_ask():
     q = str(d.get("q") or "")[:1500]
     if not _rate_ok("nwask", str(session["user_id"]), 240, 600):
         return jsonify({"text": "Doucement 🙂 attends quelques secondes avant ta prochaine question.", "say": [], "items": [], "action": None})
-    return jsonify(nw_answer(q))
+    return jsonify(nw_answer(q, voice=bool(d.get("v"))))
 
 @app.route("/nw/api/search")
 @login_required
@@ -34512,10 +34541,10 @@ NW_JS = r"""
     if (d.action) doAction(d.action);
   }
   var busy = false;
-  function ask(q) {
+  function ask(q, viaMic) {
     q = (q || '').trim(); if (!q || busy) return;
     bubble('me', esc(q)); busy = true;
-    post('/nw/api/ask', { q: q }).then(function (d) { busy = false; showAnswer(d); })
+    post('/nw/api/ask', { q: q, v: viaMic ? 1 : 0 }).then(function (d) { busy = false; showAnswer(d); })
       .catch(function () { busy = false; bubble('ne', '📶 Je n\'arrive pas à joindre le serveur. Vérifie ta connexion et réessaie.'); });
   }
   /* ---------- lecture automatique (lecteur NATHO : continue écran éteint) ---------- */
@@ -34615,7 +34644,7 @@ NW_JS = r"""
     if (!window.NathoMic) { btn.onclick = function () { ask(inp.value); inp.value = ''; }; return; }
     bar = NathoMic.bar({ button: btn, input: inp, recBox: document.getElementById('nw-rec'), timeEl: document.getElementById('nw-time'),
       liveEl: document.getElementById('nw-live'), cancelEl: document.getElementById('nw-cancel'), lang: lang,
-      onSend: function (t) { ask(t); },
+      onSend: function (t) { ask(t, true); },
       onMsg: function (k) { if (k === 'nosr' || k === 'fatal') bubble('ne', '⚠️ Le micro ne marche pas ici. Autorise le micro ou écris ta question.'); if (k === 'stt') bubble('ne', '📶 Je n\'ai pas pu entendre ta voix. Réessaie, ou écris.'); } });
   }
   makeBar();
@@ -34623,7 +34652,7 @@ NW_JS = r"""
   /* ---------- salutation : une seule fois par jour ---------- */
   var now = new Date(), day = now.getFullYear() + '-' + ('0' + (now.getMonth() + 1)).slice(-2) + '-' + ('0' + now.getDate()).slice(-2);
   post('/nw/api/hello', { day: day, hour: now.getHours() }).then(function (d) {
-    if (d && d.greet) {
+    if (d && d.text) {
       var b = bubble('ne', esc(d.text));
       say(d.say).then(function (ok) {
         if (ok === false && voiceOn.checked) {
@@ -40883,6 +40912,47 @@ NW_FORMATS = {
  ("B1", "horen"): "Goethe B1 Hören (40 min) : Teil 1 = 5 courts textes (vrai/faux + QCM). Teil 2 = une présentation ou visite guidée (QCM). Teil 3 = une conversation entre amis (vrai/faux). Teil 4 = une discussion à la radio (qui dit quoi).",
 }
 
+NW_FORMATS.update({
+ ("B2", "schreiben"): "Goethe B2 Schreiben (75 min) : Teil 1 = donner ton avis dans un forum, environ 150 mots, 4 points (dont un point libre) : introduction, arguments, exemple, conclusion. Teil 2 = un message formel (à un supérieur, une entreprise), environ 100 mots, 4 points, avec un ton poli et précis.",
+ ("B2", "sprechen"): "Goethe B2 Sprechen (15 min, à deux) : Teil 1 = un exposé d'environ 4 minutes sur un thème choisi (présenter, comparer les points de vue, ton avis argumenté, conclusion), puis tu réponds aux questions. Teil 2 = une discussion d'environ 5 minutes avec ton partenaire sur une question de société : tu argumentes, tu réagis à ses arguments et vous cherchez une position commune.",
+ ("B2", "lesen"): "Goethe B2 Lesen (65 min, 5 Teile) : textes d'opinions à associer, article dont il faut replacer des phrases, texte long avec questions à choix multiples, avis de lecteurs (qui pense quoi), règlement ou texte pratique dont il faut associer les titres.",
+ ("B2", "horen"): "Goethe B2 Hören (environ 40 min, 4 Teile) : courts textes de la radio ou du quotidien, une interview, une discussion à plusieurs (qui dit quoi), un exposé ou une conférence. Le niveau B2 demande de comprendre les opinions et les détails, pas seulement le sujet.",
+})
+
+NW_B2_TASKS = [
+ ("Im Forum einer Zeitschrift wird diskutiert: „Sollten junge Menschen nach der Schule zuerst im Ausland arbeiten?“ Schreiben Sie Ihre Meinung (ca. 150 Wörter).",
+  ["Ihre Meinung", "Vorteile und Nachteile", "Ein Beispiel aus Ihrer Erfahrung", "Ein Ratschlag für junge Leute"],
+  [("meinung", "ich finde", "ich bin der ansicht", "meines erachtens", "ich denke"), ("vorteil", "nachteil", "einerseits", "andererseits"),
+   ("zum beispiel", "beispielsweise", "ich selbst", "erfahrung"), ("empfehle", "rate", "sollten", "ratschlag", "tipp")], False,
+  "Meiner Meinung nach ist es eine sehr gute Idee, nach der Schule einige Zeit im Ausland zu arbeiten. Einerseits lernt man eine neue Sprache viel schneller, "
+  "weil man sie jeden Tag braucht. Außerdem wird man selbstständiger und lernt, Probleme allein zu lösen. Andererseits kann es schwierig sein, weit weg von der Familie zu leben, "
+  "und manche Abschlüsse werden im Ausland nicht sofort anerkannt. Ich selbst bereite gerade eine Ausbildung in Deutschland vor. Am Anfang hatte ich Angst, aber das Deutschlernen "
+  "hat mir schon jetzt viel Selbstvertrauen gegeben. Deshalb würde ich jungen Leuten empfehlen, sich gut vorzubereiten: Sie sollten die Sprache früh lernen, sich über das Land "
+  "informieren und Kontakte zu Menschen knüpfen, die schon dort leben. Wer gut vorbereitet ist, kann im Ausland enorm viel gewinnen."),
+ ("Sie haben an einem Seminar Ihrer Firma teilgenommen, aber die Organisation war schlecht. Schreiben Sie an die Personalabteilung (ca. 100 Wörter).",
+  ["Grund für Ihr Schreiben", "Was war problematisch?", "Welche Folgen hatte das?", "Ihr Vorschlag für das nächste Mal"],
+  [("schreibe", "teilgenommen", "seminar"), ("leider", "problem", "nicht", "zu spät", "fehlte"), ("deshalb", "dadurch", "folge", "verpasst", "konnte"),
+   ("vorschlag", "schlage vor", "wäre", "künftig", "nächste mal")], True,
+  "Sehr geehrte Damen und Herren, ich schreibe Ihnen, weil ich letzte Woche am Seminar „Kundenkommunikation“ teilgenommen habe. Leider war die Organisation nicht zufriedenstellend: "
+  "Der Raum war viel zu klein und die Unterlagen fehlten. Dadurch konnten wir die praktischen Übungen kaum durchführen. Ich schlage vor, dass künftig ein größerer Raum reserviert "
+  "und die Unterlagen vorab per E-Mail verschickt werden. Für Ihre Rückmeldung wäre ich Ihnen dankbar. Mit freundlichen Grüßen, Davy Kamga"),
+ ("Im Online-Forum „Arbeit der Zukunft“ lesen Sie: „Homeoffice macht die Menschen einsam.“ Schreiben Sie Ihre Meinung (ca. 150 Wörter).",
+  ["Ihre Meinung", "Gründe dafür und dagegen", "Situation in Ihrem Heimatland", "Ihre Lösung"],
+  [("meinung", "ich finde", "meines erachtens", "ich bin überzeugt"), ("weil", "da ", "dagegen", "jedoch", "allerdings"),
+   ("in meinem land", "in kamerun", "bei uns", "heimatland"), ("lösung", "sollte", "könnte", "wäre", "vorschlag")], False,
+  "Ich bin überzeugt, dass Homeoffice nicht automatisch einsam macht, aber man muss es richtig organisieren. Viele Menschen sparen Zeit, weil sie nicht pendeln müssen, und "
+  "können konzentrierter arbeiten. Allerdings fehlen die spontanen Gespräche mit Kollegen, und manche Mitarbeiter fühlen sich nach einigen Monaten tatsächlich isoliert. "
+  "In Kamerun ist Homeoffice noch selten, weil die Internetverbindung nicht überall stabil ist; die meisten arbeiten im Büro oder auf dem Markt. Meiner Meinung nach wäre eine "
+  "Mischung die beste Lösung: zwei oder drei Tage zu Hause und die übrigen Tage im Büro. So bleibt der Kontakt im Team erhalten, und trotzdem profitiert man von der Flexibilität."),
+ ("Ihr Vorgesetzter, Herr Wagner, möchte, dass Sie am Samstag arbeiten. Sie können nicht. Schreiben Sie ihm (ca. 100 Wörter).",
+  ["Verständnis zeigen", "Grund, warum Sie nicht können", "Alternative anbieten", "Um Rückmeldung bitten"],
+  [("verstehe", "verständnis", "natürlich", "weiß"), ("leider", "weil", "da ich", "termin", "prüfung"), ("stattdessen", "alternative", "könnte", "bereit", "anbieten"),
+   ("rückmeldung", "antwort", "bescheid", "melden")], True,
+  "Sehr geehrter Herr Wagner, ich verstehe sehr gut, dass wir wegen des großen Auftrags am Samstag Unterstützung brauchen. Leider kann ich an diesem Tag nicht arbeiten, "
+  "da ich meine B2-Prüfung schreibe, für die ich mich schon vor Monaten angemeldet habe. Als Alternative könnte ich am Freitag zwei Stunden länger bleiben oder am Montag früher "
+  "anfangen. Ich bitte Sie um eine kurze Rückmeldung, welche Lösung für Sie besser passt. Vielen Dank für Ihr Verständnis. Mit freundlichen Grüßen, Davy Kamga"),
+]
+
 NW_STRUCT = {
  "A1": [("Anrede (salutation)", "Liebe Anna, / Lieber Paul, (ami) — Sehr geehrte Damen und Herren, (formel)"),
         ("Point 1", "une phrase complète : Ich komme am Samstag nicht."), ("Point 2", "une phrase : Ich bin krank."), ("Point 3", "une question ou une proposition : Hast du am Sonntag Zeit?"),
@@ -40894,6 +40964,13 @@ NW_STRUCT = {
         ("Point 1 développé (2–3 phrases)", "Ich habe mich sehr gefreut, dass … Letzte Woche habe ich …"), ("Point 2 développé + avis", "Meiner Meinung nach … Einerseits …, andererseits …"),
         ("Point 3 développé + proposition", "Was hältst du davon, wenn wir …?"), ("Schluss", "Ich freue mich auf deine Antwort. / Für Ihre Hilfe bedanke ich mich im Voraus."),
         ("Gruß + Name", "Viele Grüße, Davy — Mit freundlichen Grüßen, Davy Kamga")],
+ "B2": [("Einleitung (introduction)", "In letzter Zeit wird immer häufiger darüber diskutiert, ob … / Ich wende mich an Sie, weil …"),
+        ("Point 1 : ta position claire", "Meines Erachtens … / Ich bin der Ansicht, dass …"),
+        ("Point 2 : arguments pour ET contre", "Einerseits …, andererseits … / Dafür spricht, dass … Dagegen spricht allerdings …"),
+        ("Point 3 : exemple concret", "Ein gutes Beispiel dafür ist … / Ich selbst habe erlebt, dass …"),
+        ("Point 4 : solution ou conseil", "Daher würde ich vorschlagen, … / Es wäre sinnvoll, …"),
+        ("Schluss (conclusion)", "Zusammenfassend lässt sich sagen, dass … / Für eine Rückmeldung wäre ich Ihnen dankbar."),
+        ("Gruß (si message)", "Mit freundlichen Grüßen, Davy Kamga")],
 }
 
 NW_B1_TASKS = [
@@ -40927,6 +41004,8 @@ def _nw_task_pick(lvl):
         bank = [("A1", i) for i in range(len(GX_S2))]
     elif lvl == "B1":
         bank = [("B1", i) for i in range(len(NW_B1_TASKS))]
+    elif lvl == "B2":
+        bank = [("B2", i) for i in range(len(NW_B2_TASKS))]
     else:
         bank = [("A2S1", i) for i in range(len(A2_S1))] + [("A2S2", i) for i in range(len(A2_S2))]
     return random.choice(bank)
@@ -40939,18 +41018,21 @@ def _nw_task_get(src, i):
     if src == "B1":
         sit, pts, kws, formal, model = NW_B1_TASKS[i]
         return sit, pts, kws, formal, model, ((35, 60) if formal else (70, 110))
+    if src == "B2":
+        sit, pts, kws, formal, model = NW_B2_TASKS[i]
+        return sit, pts, kws, formal, model, ((90, 130) if formal else (140, 190))
     bank = A2_S1 if src == "A2S1" else A2_S2
     sit, pts, kws, formal, model = bank[i]
     return sit, list(pts), list(kws), formal, model, ((20, 40) if src == "A2S1" else (30, 50))
 
 def nw_coach_start(lvl):
-    lvl = lvl if lvl in ("A1", "A2", "B1") else "A2"
+    lvl = lvl if lvl in ("A1", "A2", "B1", "B2") else "A2"
     src, i = _nw_task_pick(lvl)
     sit, pts, _kws, formal, model, (wmin, wmax) = _nw_task_get(src, i)
     if has_request_context():
         session["nw_task"] = {"src": src, "i": i, "lvl": lvl, "try": 0}
     struct = "\n".join(f"  {k + 1}. {a} : {b}" for k, (a, b) in enumerate(NW_STRUCT[lvl]))
-    text = (f"✍️ Schreiben {lvl}\n{NW_FORMATS[(lvl, 'schreiben')]}\n\n📐 La structure qui marche :\n{struct}\n\n"
+    text = (f"✍️ Schreiben {lvl} — excellent choix, tu as raison de t'entraîner ! 🌟\n{NW_FORMATS[(lvl, 'schreiben')]}\n\n📐 La structure qui marche :\n{struct}\n\n"
             f"💡 Règles d'or : un paragraphe (ou une phrase au moins) par point ; « weil » envoie le verbe à la fin ; tous les noms ont une majuscule ; "
             f"{'vouvoiement (Sie) et formules formelles' if formal else 'tutoiement (du) et formules amicales'}.\n\n"
             f"📝 À TOI : {sit}\n" + "\n".join(f"  • {p}" for p in pts) +
@@ -40971,7 +41053,11 @@ def nw_coach_grade(text, st):
             fb.append(f"❌ Point {k + 1} manquant : « {pts[k]} ». Écris au moins une phrase complète pour ce point (mots attendus par exemple : {', '.join(kw[:3])}).")
     score += int(45 * sum(got) / max(1, len(kws)))
     first = text.strip().split("\n")[0].lower()
-    if formal:
+    if "forum" in sit.lower():               # avis dans un forum : pas de salutation ni de formule finale
+        score += 15
+        if words >= wmin and not re.search(r"\b(meinung|finde|denke|ansicht|erachtens|überzeugt|glaube)\b", low):
+            fb.append("💬 Forum : annonce clairement ton avis dès le début (« Meiner Meinung nach … », « Ich bin der Ansicht, dass … »).")
+    elif formal:
         if re.search(r"sehr geehrte", low):
             score += 8
         else:
@@ -41019,7 +41105,8 @@ def nw_coach_grade(text, st):
     if has_request_context():
         st["try"] = st.get("try", 0) + 1
         session["nw_task"] = st
-    verdict = "🎉 Très bien !" if score >= 80 else ("👍 Pas mal !" if score >= 60 else "💪 Continue, on va y arriver !")
+    verdict = ("🎉 Bravo, c'est excellent ! Tu as un vrai talent !" if score >= 80 else ("👍 Très bon travail, tu progresses vraiment bien !" if score >= 60
+               else "💪 Merci pour ton effort, c'est courageux d'écrire ! On corrige ensemble et la prochaine sera bien meilleure."))
     text_out = (f"{verdict} Ta note : {score}/100.\n\n" + ("\n".join(fb) if fb else "✅ Tous les points sont traités, la forme est bonne. Bravo !") +
                 f"\n\n📗 Exemple de bonne réponse :\n{model}\n\nTu peux corriger ton texte et me le renvoyer, ou dire « nouvel exercice ».")
     say = [_nw_seg(f"Ta note : {score} sur 100. {verdict}"), _nw_seg((fb[0] if fb else "Tous les points sont traités. Bravo !")[:285])]
@@ -41028,7 +41115,7 @@ def nw_coach_grade(text, st):
 def nw_module_help(mod, lvl):
     """Format de l'épreuve (selon le niveau) + conseils."""
     mods = [mod] if mod in ("schreiben", "horen", "lesen", "sprechen") else ["horen", "lesen", "schreiben", "sprechen"]
-    lvls = [lvl] if lvl in ("A1", "A2", "B1") else ["A2"]
+    lvls = [lvl] if lvl in ("A1", "A2", "B1", "B2") else ["A2"]
     parts = []
     for m_ in mods:
         title, tips = NW_EXAM_TIPS[m_]
@@ -41036,8 +41123,43 @@ def nw_module_help(mod, lvl):
         if lvls != ["A2"]:
             tips = [tp for tp in tips if not tp.startswith("Teil")] or tips   # les conseils « Teil … » décrivent le format A2
         parts.append(f"{title}\n{fmt}\n" + "\n".join(f"  {k + 1}) {tp}" for k, tp in enumerate(tips if len(mods) == 1 else tips[:3])))
-    extra = "\n\n👉 Dis « schreiben A1 », « schreiben A2 » ou « schreiben B1 » : je te montre la structure, je te donne un exercice et je corrige ta réponse." if "schreiben" in mods else ""
+    extra = "\n\n👉 Dis « schreiben A1 », « schreiben A2 », « schreiben B1 » ou « schreiben B2 » : je te montre la structure, je te donne un exercice et je corrige ta réponse." if "schreiben" in mods else ""
     return "\n\n".join(parts) + extra
+
+
+# ---------------- v5.9 : Neferti guide pour trouver une Ausbildung (sans aucun lien) ----------------
+NW_AUSB_GUIDE = [
+ "1️⃣ Choisis ton métier : regarde ce que tu aimes (technique, soins, cuisine, logistique…) et les métiers où l'Allemagne cherche beaucoup d'apprentis "
+ "(mécatronique, électronique, soins infirmiers, hôtellerie, métiers du bâtiment). Dans NATHO, la page Ausbildung t'explique 12 métiers.",
+ "2️⃣ Monte ton niveau d'allemand : la plupart des entreprises demandent au moins le B1, souvent le B2 pour les soins. Un certificat reconnu (Goethe, telc, ÖSD) "
+ "rassure beaucoup les employeurs. Entraîne-toi chaque jour avec les leçons et les examens blancs NATHO.",
+ "3️⃣ Prépare tes documents : ton diplôme (le bac) et tes bulletins traduits en allemand par un traducteur assermenté, un CV allemand sous forme de tableau (tabellarischer Lebenslauf), "
+ "une lettre de motivation (Anschreiben) adaptée à CHAQUE entreprise, et ton certificat de langue.",
+ "4️⃣ Cherche les places : les offres sont publiées par l'Agence fédérale pour l'emploi (sa bourse aux emplois, filtre « Ausbildung »), par les chambres de commerce et d'artisanat, "
+ "et sur le site carrière des entreprises. Dans NATHO, active la cloche 🔔 : elle t'envoie les vraies annonces de tes métiers, et tu peux toucher « 📩 Postuler avec NATHO » pour qu'on t'aide.",
+ "5️⃣ Postule tôt : les Ausbildungen commencent en général en août ou en septembre, et les grandes entreprises recrutent 9 à 12 mois avant. "
+ "Envoie plusieurs candidatures (10, 20 ou plus) : c'est normal en Allemagne.",
+ "6️⃣ L'entretien : souvent en vidéo pour les candidats de l'étranger. Prépare ta présentation, pourquoi ce métier, pourquoi cette entreprise, tes points forts. "
+ "Neferti A2 et la page « Entretien d'embauche » t'entraînent à répondre à voix haute.",
+ "7️⃣ Le contrat puis le visa : avec le contrat d'Ausbildung signé, tu demandes un visa pour formation professionnelle à l'ambassade d'Allemagne. "
+ "On te demande en général le contrat, la preuve de ton niveau d'allemand, un passeport valide, une assurance maladie et la preuve que tu peux vivre en Allemagne "
+ "(si ta rémunération d'apprenti ne suffit pas, il faut souvent un compte bloqué). Les règles peuvent changer : vérifie toujours auprès de l'ambassade.",
+ "8️⃣ À l'arrivée : tu déclares ton domicile à la mairie (Anmeldung), tu ouvres un compte bancaire, tu t'inscris à une caisse d'assurance maladie, "
+ "et tu commences à alterner entreprise et école professionnelle (Berufsschule). Tu es payé(e) dès le premier mois !",
+]
+
+def nw_ausbildung_help():
+    text = ("Quelle belle ambition ! 🌟 Une Ausbildung en Allemagne, c'est un vrai tremplin et je suis fière de t'aider. Voici comment faire, étape par étape :\n\n"
+            + "\n\n".join(NW_AUSB_GUIDE)
+            + "\n\n💛 Avec ton sérieux, tu vas y arriver. Dis-moi « schreiben B1 » pour t'entraîner à écrire une lettre, ou demande-moi un mot dont tu as besoin pour ta candidature.")
+    say = [_nw_seg("Quelle belle ambition ! Voici comment trouver une Ausbildung, étape par étape.")] + [_nw_seg(re.sub(r"^\S+\s", "", p)[:285]) for p in NW_AUSB_GUIDE[:3]]
+    return {"intent": "ausbildung", "q": "", "text": text, "say": say, "items": [], "action": None}
+
+NW_PRAISE = ["Excellente question ! 🌟", "Bravo, tu poses les bonnes questions ! 👏", "Tu progresses vraiment bien ! 💪", "Super, continue comme ça ! 😊",
+             "J'adore ta curiosité ! 💛", "Tu es sur la bonne voie ! 🚀"]
+
+def nw_praise():
+    return random.choice(NW_PRAISE)
 
 # ---------------------------------------------------------
 # LANCEMENT
