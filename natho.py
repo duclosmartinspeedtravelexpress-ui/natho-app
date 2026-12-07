@@ -25200,11 +25200,13 @@ def projet_allemagne():
       <p style="margin-top:8px;opacity:.95">Prépare toi-même ta candidature à une Ausbildung : ton métier, les offres officielles publiées par les entreprises
       allemandes, tes documents, ton calendrier, le suivi de tes candidatures et les phrases B1/B2 pour écrire, téléphoner et passer l'entretien.</p>
       <a class="btn no-print" href="/projet-allemagne/guide" style="margin-top:14px;background:#FFCE00;color:#0B2545;font-weight:800;border:0">❓ Comment ça marche ? Le guide pas à pas</a>
-      <div class="pa-nav no-print"><a href="#projet">1 · Mon projet</a><a href="#offres">2 · Offres officielles</a><a href="#metiers">3 · Métiers</a>
+      <a class="btn no-print" href="/projet-allemagne/postuler" style="margin-top:14px;background:#fff;color:#0B2545;font-weight:800;border:0">🔰 Chercher et postuler sur le site officiel</a>
+      <div class="pa-nav no-print"><a href="#annonces" style="background:#FFD400;color:#111">🔔 Mes annonces</a><a href="#projet">1 · Mon projet</a><a href="#offres">2 · Offres officielles</a><a href="#metiers">3 · Métiers</a>
         <a href="#docs">4 · Documents</a><a href="#calendrier">5 · Calendrier</a><a href="#suivi">6 · Candidatures</a><a href="#outils">7 · B1/B2</a><a href="#regles">8 · Règles</a>
         <a href="/projet-allemagne/pflege" style="background:#0E7C66">🩺 Soins (Pflege)</a></div>
     </div>
     {pfl_highlight_card()}
+    {aus_pa_section()}
     <div class="card pa-sec" id="projet"><h2><span class="pa-num">1</span> Mon projet</h2>{profil}{exam}</div>
     <div class="card pa-sec" id="offres"><h2><span class="pa-num">2</span> Les offres officielles pour mon métier</h2>
       <p style="color:var(--muted);font-size:14px;margin-top:0">Ces boutons ouvrent la recherche <b>en direct</b> sur les sites officiels allemands, là où les entreprises
@@ -27659,6 +27661,7 @@ def pa_guide():
       <h1>❓ Comment ça marche ?</h1>
       <p style="margin-top:8px;opacity:.95">Le guide pas à pas de « Mon projet Allemagne » : rechercher une Ausbildung, lire une annonce, contacter une entreprise
       ou une école, suivre tes candidatures et préparer ton départ. Touche une partie pour y aller.</p>
+      <a class="btn no-print" href="/projet-allemagne/postuler" style="margin-top:12px;background:#FFD400;color:#111;font-weight:900;border:0">🔰 Mode d'emploi détaillé : chercher et postuler sur le site officiel</a>
       <div class="pag-toc no-print">{toc}</div>
     </div>
     {secs}
@@ -30231,15 +30234,21 @@ def disk_clean():
 # =====================================================================
 # === v5.6 : ALERTES « NOUVELLE AUSBILDUNG » (vraies annonces de l'Agence fédérale pour l'emploi) ===
 # - Le serveur interroge toutes les heures l'interface publique de la Jobsuche (rest.arbeitsagentur.de, angebotsart=4 = Ausbildung,
-#   annonces publiées depuis 1 jour) pour les formations choisies par les élèves.
-# - Une annonce reste affichée 24 h. Résumé seulement (métier, établissement, ville, date, début, places et niveau si l'annonce les donne) :
-#   AUCUN lien vers le site officiel — « En savoir plus / postuler » mène à « Mon projet Allemagne » (à venir).
+#   annonces publiées depuis 30 jours) pour les formations choisies par les élèves.
+# - Les annonces restent 30 jours, avec leur date exacte de publication et de mise à jour ; « NOUVEAU » = publiée depuis moins de 48 h.
+#   Élève sans formation choisie : annonces de soins infirmiers (la plus demandée) + invitation à configurer ses alertes.
+# - Résumé seulement dans la cloche et sur l'accueil : AUCUN lien vers le site officiel. Le lien officiel, le numéro de référence et
+#   le mode d'emploi pas à pas pour postuler sont dans « Mon projet Allemagne » (page privée ; « À venir » pour les autres).
 # - Cloche jaune dans la barre du haut (elle bouge quand une annonce arrive) + défilé en bas des pages d'accueil + notification téléphone (1 fois / 12 h max).
 # =====================================================================
 AUS_API = "https://rest.arbeitsagentur.de/jobboerse/jobsuche-service"
 AUS_KEY = "jobboerse-jobsuche"            # identifiant public documenté (projet bundesAPI)
 AUS_EVERY_S = 3600                        # une recherche par heure (tous processus confondus)
-AUS_SHOW_S = 24 * 3600                    # une annonce reste 24 h
+AUS_SHOW_S = 24 * 3600                    # « nouvelle » = arrivée depuis moins de 24 h (compteur admin)
+AUS_KEEP_DAYS = 30                        # annonces gardées et affichées 30 jours (avec leur date exacte)
+AUS_NEW_H = 48                            # badge « NOUVEAU » : publiée depuis moins de 48 h
+AUS_VER = "2"                             # v5.6b : recherche sur 30 jours → une recherche complète est relancée après la mise à jour
+AUS_DEMO = "Pflegefachmann/Pflegefachfrau"   # élève sans alerte : soins infirmiers, la formation la plus demandée
 AUS_MAX_BERUFE = 25                       # métiers interrogés par passage
 AUS_ALL = "*"                             # « je ne sais pas encore » = les formations les plus demandées
 AUS_POPULAR = ["Pflegefachmann/Pflegefachfrau", "Mechatroniker/-in", "Elektroniker/-in für Betriebstechnik", "Elektroniker/-in – Energie- und Gebäudetechnik",
@@ -30275,6 +30284,11 @@ def _aus_tables(db):
                 db.commit()
             except Exception:
                 db.rollback()
+        try:                                     # v5.6b : date exacte de mise à jour de l'annonce
+            db.execute("ALTER TABLE aus_offers ADD COLUMN modified TEXT NOT NULL DEFAULT ''")
+            db.commit()
+        except Exception:
+            db.rollback()
         _AUS["ok"] = True
 
 def aus_get_prefs(db, uid):
@@ -30329,7 +30343,8 @@ def _aus_parse_list(data):
             continue
         out.append({"refnr": str(ref)[:80], "titel": str(titel)[:200], "arbeitgeber": str(it.get("arbeitgeber") or "")[:160],
                     "ort": str(ao.get("ort") or "")[:80], "plz": str(ao.get("plz") or "")[:10], "region": str(ao.get("region") or "")[:60],
-                    "eintritt": str(it.get("eintrittsdatum") or "")[:10], "published": str(it.get("aktuelleVeroeffentlichungsdatum") or it.get("veroeffentlichungsdatum") or "")[:10]})
+                    "eintritt": str(it.get("eintrittsdatum") or "")[:10], "published": str(it.get("aktuelleVeroeffentlichungsdatum") or it.get("veroeffentlichungsdatum") or "")[:10],
+                    "modified": str(it.get("modifikationsTimestamp") or it.get("aenderungsdatum") or "")[:19]})
     return out
 
 def aus_level_from_text(txt):
@@ -30359,7 +30374,8 @@ def aus_fetch_once(conn=None, force=False):
         now = time.time()
         row = c.execute("SELECT v FROM app_meta WHERE k='aus_fetch_last'").fetchone()
         last = float(row[0]) if row and row[0] else 0.0
-        if not force and now - last < AUS_EVERY_S:
+        verrow = c.execute("SELECT v FROM app_meta WHERE k='aus_ver'").fetchone()
+        if not force and now - last < AUS_EVERY_S and (verrow and verrow[0] == AUS_VER):
             return "pas encore l'heure"
         if row:
             cur = c.execute("UPDATE app_meta SET v=? WHERE k='aus_fetch_last' AND v=?", (str(now), row[0]))
@@ -30368,6 +30384,8 @@ def aus_fetch_once(conn=None, force=False):
         c.commit()
         if cur.rowcount != 1:
             return "déjà faite par un autre processus"
+        c.execute("INSERT INTO app_meta(k, v) VALUES('aus_ver', ?) ON CONFLICT(k) DO UPDATE SET v=excluded.v", (AUS_VER,))
+        c.commit()
         from urllib.parse import quote
         chosen = [r[0] for r in c.execute("SELECT beruf, COUNT(*) n FROM aus_prefs WHERE beruf != ? GROUP BY beruf ORDER BY n DESC", (AUS_ALL,)).fetchall()]
         berufe = []
@@ -30378,24 +30396,29 @@ def aus_fetch_once(conn=None, force=False):
         new, errors = [], 0
         for b in berufe:
             try:
-                q = f"jobs?angebotsart=4&was={quote(_pa_term(b))}&veroeffentlichtseit=1&size=50&page=1&pav=false"
+                q = f"jobs?angebotsart=4&was={quote(_pa_term(b))}&veroeffentlichtseit={AUS_KEEP_DAYS}&size=50&page=1&pav=false"
                 try:
                     data = _aus_http_json(f"{AUS_API}/pc/v4/{q}")
                 except Exception:                  # version 4 retirée un jour → version 6 (même interface)
                     data = _aus_http_json(f"{AUS_API}/pc/v6/{q}")
                 for it in _aus_parse_list(data):
-                    cur = c.execute("""INSERT OR IGNORE INTO aus_offers(refnr, beruf, titel, arbeitgeber, ort, plz, region, eintritt, published, first_seen)
-                                       VALUES(?,?,?,?,?,?,?,?,?,?)""", (it["refnr"], b, it["titel"], it["arbeitgeber"], it["ort"], it["plz"], it["region"],
-                                                                        it["eintritt"], it["published"], now))
-                    if cur.rowcount == 1:
-                        new.append((it["refnr"], b))
+                    known = c.execute("SELECT 1 FROM aus_offers WHERE refnr=?", (it["refnr"],)).fetchone()
+                    if known:                    # déjà connue : on garde sa date d'arrivée, on met à jour ses dates officielles
+                        c.execute("UPDATE aus_offers SET published=?, modified=?, eintritt=?, titel=? WHERE refnr=?",
+                                  (it["published"], it["modified"], it["eintritt"], it["titel"], it["refnr"]))
+                        continue
+                    c.execute("""INSERT OR IGNORE INTO aus_offers(refnr, beruf, titel, arbeitgeber, ort, plz, region, eintritt, published, modified, first_seen)
+                                 VALUES(?,?,?,?,?,?,?,?,?,?,?)""", (it["refnr"], b, it["titel"], it["arbeitgeber"], it["ort"], it["plz"], it["region"],
+                                                                  it["eintritt"], it["published"], it["modified"], now))
+                    new.append((it["refnr"], b, it["published"]))
                 c.commit()
             except Exception as e:
                 errors += 1
                 _AUS["status"] = f"erreur pour « {b} » : {str(e)[:120]}"
             time.sleep(0.8)
-        # détails (niveau d'allemand, nombre de places) pour 40 nouvelles annonces au plus
-        for ref, _b in new[:40]:
+        # détails (niveau d'allemand, nombre de places) : 60 annonces par passe, les plus récentes d'abord
+        todo = [r[0] for r in c.execute("SELECT refnr FROM aus_offers WHERE details=0 ORDER BY published DESC, first_seen DESC LIMIT 60").fetchall()]
+        for ref in todo:
             try:
                 d = _aus_http_json(f"{AUS_API}/pc/v4/jobdetails/{base64.b64encode(ref.encode()).decode()}")
                 txt = " ".join(str(d.get(k) or "") for k in ("stellenangebotsBeschreibung", "stellenbeschreibung", "stellenangebotsTitel"))
@@ -30404,13 +30427,14 @@ def aus_fetch_once(conn=None, force=False):
             except Exception:
                 c.execute("UPDATE aus_offers SET details=1 WHERE refnr=?", (ref,))
                 c.commit()
-            time.sleep(0.5)
-        c.execute("DELETE FROM aus_offers WHERE first_seen < ?", (now - 2 * AUS_SHOW_S,))
+            time.sleep(0.3)
+        cut = (datetime.now() - timedelta(days=AUS_KEEP_DAYS)).strftime("%Y-%m-%d")
+        c.execute("DELETE FROM aus_offers WHERE (published != '' AND published < ?) OR first_seen < ?", (cut, now - (AUS_KEEP_DAYS + 5) * 86400))
         c.commit()
-        _aus_notify(c, now, [b for _r, b in new])
-        n24 = c.execute("SELECT COUNT(*) FROM aus_offers WHERE first_seen >= ?", (now - AUS_SHOW_S,)).fetchone()[0]
+        _aus_notify(c, now, [b for _r, b, _p in new])
+        n24 = c.execute("SELECT COUNT(*) FROM aus_offers").fetchone()[0]
         status = (f"{datetime.now().strftime('%d.%m.%Y %H:%M')} : {len(berufe)} métiers vérifiés, {len(new)} nouvelle{'s' if len(new) > 1 else ''} "
-                  f"annonce{'s' if len(new) > 1 else ''}, {n24} affichée{'s' if n24 > 1 else ''} (24 h)")
+                  f"annonce{'s' if len(new) > 1 else ''}, {n24} affichée{'s' if n24 > 1 else ''} (30 jours)")
         if errors:
             status += f" · {errors} erreur(s) : {_AUS['status']}"
         c.execute("INSERT INTO app_meta(k, v) VALUES('aus_status', ?) ON CONFLICT(k) DO UPDATE SET v=excluded.v", (status,))
@@ -30422,7 +30446,8 @@ def aus_fetch_once(conn=None, force=False):
             c.close()
 
 def _aus_notify(c, now, new_berufe):
-    """Notification téléphone (si l'élève l'a activée) : au plus une toutes les 12 heures, pour SES formations."""
+    """Notification téléphone (si l'élève l'a activée) : au plus une toutes les 12 heures, pour SES formations.
+    Élève qui n'a encore rien choisi : UNE seule notification (soins infirmiers) qui l'invite à configurer ses alertes."""
     if not new_berufe or not _push_ok():
         return
     newset = set(new_berufe)
@@ -30432,22 +30457,32 @@ def _aus_notify(c, now, new_berufe):
     last = {r[0]: r[1] for r in c.execute("SELECT user_id, ts FROM aus_push").fetchall()}
     subs = {r[0] for r in c.execute("SELECT DISTINCT user_id FROM push_subs").fetchall()}
     names = aus_berufe()
-    for uid, p in prefs.items():
-        if uid not in subs or now - last.get(uid, 0) < 12 * 3600:
+    def send(uid, payload):
+        try:
+            _push_send(c, uid, payload)
+            c.execute("INSERT INTO aus_push(user_id, ts) VALUES(?,?) ON CONFLICT(user_id) DO UPDATE SET ts=excluded.ts", (uid, now))
+            c.commit()
+        except Exception as e:
+            print("Alertes Ausbildung : notification impossible :", str(e)[:120])
+    for uid in subs:
+        p = prefs.get(uid)
+        if not p:                                # rien choisi : une seule fois, soins infirmiers
+            if uid in last or AUS_DEMO not in newset:
+                continue
+            send(uid, {"title": "🔔 Places d'Ausbildung en soins infirmiers",
+                       "body": "De vraies annonces publiées en Allemagne t'attendent dans NATHO. Choisis aussi TES formations pour être averti(e).",
+                       "url": "/dashboard#aus-zone", "tag": "aus-alertes", "vib": [200, 100, 200], "sticky": False})
+            continue
+        if now - last.get(uid, 0) < 12 * 3600:
             continue
         mine = [b for b in _aus_wanted(p) if b in newset]
         if not mine:
             continue
         n = sum(1 for b in new_berufe if b in mine)
         lab = names.get(mine[0], ("",))[0] or mine[0]
-        try:
-            _push_send(c, uid, {"title": f"🔔 {n} nouvelle{'s' if n > 1 else ''} Ausbildung{'s' if n > 1 else ''} en Allemagne",
-                                "body": f"{lab}{' et d’autres formations' if len(mine) > 1 else ''} : publiée{'s' if n > 1 else ''} aujourd'hui. Touche pour voir.",
-                                "url": "/dashboard#aus-zone", "tag": "aus-alertes", "vib": [200, 100, 200], "sticky": False})
-            c.execute("INSERT INTO aus_push(user_id, ts) VALUES(?,?) ON CONFLICT(user_id) DO UPDATE SET ts=excluded.ts", (uid, now))
-            c.commit()
-        except Exception as e:
-            print("Alertes Ausbildung : notification impossible :", str(e)[:120])
+        send(uid, {"title": f"🔔 {n} annonce{'s' if n > 1 else ''} d'Ausbildung pour toi",
+                   "body": f"{lab}{' et d’autres formations' if len(mine) > 1 else ''} : de vraies places en Allemagne. Touche pour voir les dates et les détails.",
+                   "url": "/dashboard#aus-zone", "tag": "aus-alertes", "vib": [200, 100, 200], "sticky": False})
 
 def _aus_loop():
     time.sleep(45)
@@ -30468,27 +30503,53 @@ if os.environ.get("NATHO_AUS_ALERTS", "on").lower() != "off":
 
 # ---------------- lecture pour l'élève ----------------
 def _aus_rows(db, prefs=None, limit=30):
+    """Annonces des 30 derniers jours, les plus récemment publiées d'abord.
+    prefs=None : toutes ; prefs=[] (rien choisi) : soins infirmiers, la formation la plus demandée."""
     _aus_tables(db)
-    now = time.time()
-    rows = [dict(r) for r in db.execute("SELECT * FROM aus_offers WHERE first_seen >= ? ORDER BY first_seen DESC, published DESC LIMIT 400", (now - AUS_SHOW_S,)).fetchall()]
+    cut = (datetime.now() - timedelta(days=AUS_KEEP_DAYS)).strftime("%Y-%m-%d")
+    rows = [dict(r) for r in db.execute(
+        "SELECT * FROM aus_offers WHERE (published = '' OR published >= ?) ORDER BY published DESC, modified DESC, first_seen DESC LIMIT 2000", (cut,)).fetchall()]
     if prefs is not None:
-        want = set(_aus_wanted(prefs))
+        want = set(_aus_wanted(prefs)) if prefs else {AUS_DEMO}
         rows = [r for r in rows if r["beruf"] in want]
     return rows[:limit]
+
+def _aus_de_date(s):
+    try:
+        return datetime.strptime(str(s)[:10], "%Y-%m-%d").strftime("%d.%m.%Y")
+    except Exception:
+        return ""
+
+def _aus_de_stamp(s):
+    """« 2026-12-05T14:20:33 » → « 05.12.2026 à 14:20 » (heure d'Allemagne, telle que publiée)."""
+    s = str(s or "")
+    try:
+        d = datetime.strptime(s[:16].replace(" ", "T"), "%Y-%m-%dT%H:%M")
+        return d.strftime("%d.%m.%Y à %H:%M")
+    except Exception:
+        return _aus_de_date(s)
+
+def _aus_pid(refnr):
+    """Identifiant public de l'annonce (jamais le numéro officiel en dehors de « Mon projet Allemagne »)."""
+    return hashlib.sha1(("aus:" + str(refnr)).encode()).hexdigest()[:14]
 
 def _aus_public(r):
     names = aus_berufe()
     fr = names.get(r["beruf"], ("", ""))[0]
-    ago = max(0, int((time.time() - r["first_seen"]) // 3600))
-    def de_date(s):
-        try:
-            return datetime.strptime(s[:10], "%Y-%m-%d").strftime("%d.%m.%Y")
-        except Exception:
-            return ""
+    now = time.time()
+    ago = max(0, int((now - r["first_seen"]) // 3600))
+    try:
+        pub_age_h = (datetime.now() - datetime.strptime(r["published"][:10], "%Y-%m-%d")).total_seconds() / 3600
+    except Exception:
+        pub_age_h = ago                         # date absente : on compte depuis l'arrivée dans NATHO
+    days = int(pub_age_h // 24)
     clean = lambda s: re.sub(r"(https?://\S+|www\.\S+|\S+@\S+)", "", s or "").strip()      # jamais de lien ni d'e-mail
-    return {"id": r["refnr"], "beruf": r["beruf"], "fr": fr, "titel": clean(r["titel"]), "employeur": clean(r["arbeitgeber"]) or "Établissement non précisé",
-            "ville": r["ort"], "region": r["region"], "publie": de_date(r["published"]) or "aujourd'hui", "debut": de_date(r["eintritt"]),
-            "niveau": r["level"] or "", "places": r["places"], "ago": "il y a moins d'1 h" if ago < 1 else f"il y a {ago} h",
+    return {"id": _aus_pid(r["refnr"]), "beruf": r["beruf"], "fr": fr, "titel": clean(r["titel"]), "employeur": clean(r["arbeitgeber"]) or "Établissement non précisé",
+            "ville": r["ort"], "region": r["region"], "publie": _aus_de_date(r["published"]) or "date non précisée", "maj": _aus_de_stamp(r.get("modified")),
+            "debut": _aus_de_date(r["eintritt"]), "niveau": r["level"] or "", "places": r["places"],
+            "nouveau": pub_age_h < AUS_NEW_H,
+            "ago": ("publiée aujourd'hui" if days < 1 else ("publiée hier" if days < 2 else f"publiée il y a {days} jours")),
+            "badge": ("NOUVEAU" if pub_age_h < AUS_NEW_H else f"📅 {_aus_de_date(r['published']) or 'récente'}"),
             "icone": "🩺" if r["beruf"].startswith("Pflege") else ("⚙️" if "echatron" in r["beruf"] or "mechanik" in r["beruf"] else
                      ("⚡" if "Elektron" in r["beruf"] else ("💻" if "Fachinformatik" in r["beruf"] else ("🥖" if "Bäcker" in r["beruf"] else
                       ("🍳" if "Koch" in r["beruf"] else "🎓")))))}
@@ -30502,11 +30563,12 @@ def aus_api_list():
     rows = _aus_rows(db, prefs, 40)
     seen = db.execute("SELECT ts FROM aus_seen WHERE user_id=?", (uid,)).fetchone()
     seen_ts = seen[0] if seen else 0
-    unseen = sum(1 for r in rows if r["first_seen"] > seen_ts)
+    fresh = [r["first_seen"] for r in rows if r["first_seen"] > seen_ts]
     if request.args.get("vu") == "1":
         db.execute("INSERT INTO aus_seen(user_id, ts) VALUES(?,?) ON CONFLICT(user_id) DO UPDATE SET ts=excluded.ts", (uid, time.time()))
         db.commit()
-    return jsonify({"items": [_aus_public(r) for r in rows], "new": unseen, "prefs": prefs})
+    return jsonify({"items": [_aus_public(r) for r in rows], "new": len(fresh), "latest": max(fresh) if fresh else 0,
+                    "prefs": prefs, "demo": not prefs, "demo_fr": aus_berufe().get(AUS_DEMO, ("soins infirmiers",))[0]})
 
 @app.route("/api/ausbildung/choix", methods=["POST"])
 @login_required
@@ -30539,6 +30601,10 @@ AUS_CSS = """<style>
   border-top: 5px solid #FFD400; cursor: pointer; text-align: left; border-left: 0; border-right: 0; border-bottom: 0; color: var(--ink); font-family: inherit; }
 .aus-card .t { font-weight: 800; font-size: 15px; line-height: 1.3; margin: 4px 0; } .aus-card .m { font-size: 13px; color: var(--muted); line-height: 1.45; }
 .aus-card .new { display: inline-block; background: #E10600; color: #fff; font-weight: 900; font-size: 11px; padding: 2px 8px; border-radius: 99px; }
+.aus-card .new.old, .aus-tag.old { background: #0B2545; }
+.aus-tag { display: inline-block; background: #E10600; color: #fff; font-weight: 900; font-size: 11px; padding: 2px 8px; border-radius: 99px; }
+.aus-demo { background: #FFF6BF; color: #3D3000; border-radius: 12px; padding: 10px 12px; margin: 6px 0 4px; font-size: 14px; line-height: 1.5; }
+html[data-theme="dark"] .aus-demo { background: #4A3F00; color: #FFF3B0; }
 .aus-ov { position: fixed; top: 0; right: 0; bottom: 0; left: 0; background: rgba(0,0,0,.55); z-index: 10060; display: flex; align-items: flex-end; justify-content: center; }
 .aus-box { background: var(--card-bg, #fff); color: var(--ink, #10324a); width: 100%; max-width: 560px; border-radius: 22px 22px 0 0; padding: 18px 16px calc(18px + env(safe-area-inset-bottom));
   max-height: 90vh; overflow-y: auto; animation: ausUp .3s ease-out both; }
@@ -30606,10 +30672,10 @@ def aus_ticker():
         rows = []
     visitor = "user_id" not in session
     cards = "".join(_aus_card_html(_aus_public(r), url_for("register") if visitor else None) for r in rows)
-    empty = '<p class="sub" style="margin:0">Pas de nouvelle annonce ces dernières 24 heures : reviens bientôt, la recherche se fait toutes les heures.</p>'
+    empty = '<p class="sub" style="margin:0">Les annonces arrivent : la recherche se fait toutes les heures. Reviens dans un moment.</p>'
     return f"""{AUS_CSS}<div class="aus-zone" id="aus-zone">
-      <h2>🆕 Nouvelles Ausbildungen publiées en Allemagne</h2>
-      <p class="sub">Annonces des dernières 24 heures, publiées par des établissements allemands sur le site de l'Agence fédérale pour l'emploi.{" Tes formations d'abord." if "user_id" in session else ""}</p>
+      <h2>🆕 Places d'Ausbildung publiées en Allemagne</h2>
+      <p class="sub">Vraies annonces des 30 derniers jours, publiées par des établissements allemands sur le site de l'Agence fédérale pour l'emploi, avec leur date exacte.{" Tes formations d'abord." if "user_id" in session else ""}</p>
       <div class="aus-track" id="aus-track">{cards or empty}</div></div>
       <script>window.NATHO_AUS_PUBLIC = {_json_for_script([_aus_public(r) for r in rows])};
       (function(){{                                 /* les annonces défilent toutes seules (pause quand l'élève touche) */
@@ -30627,7 +30693,7 @@ def aus_ticker():
 
 def _aus_card_html(p, href=None):
     places = f" · {p['places']} place{'s' if p['places'] > 1 else ''}" if p.get("places") else ""
-    inner = (f'<span class="new">NOUVEAU · {h(p["ago"])}</span>'
+    inner = (f'<span class="new{"" if p["nouveau"] else " old"}">{h(p["badge"] if not p["nouveau"] else "NOUVEAU · " + p["ago"])}</span>'
              f'<div class="t">{p["icone"]} {h(p["fr"] or p["titel"])}</div><div class="m">🏢 {h(p["employeur"])}<br>📍 {h(p["ville"] or p["region"] or "Allemagne")}'
              f'{(" · début " + h(p["debut"])) if p["debut"] else ""}{h(places)}</div>')
     if href:                                   # visiteur : la carte invite à créer un compte
@@ -30637,12 +30703,48 @@ def _aus_card_html(p, href=None):
 AUS_JS = r"""
 (function () {
   if (window.__ausStarted) return; window.__ausStarted = true;
-  var DATA = { items: [], prefs: [], loaded: false }, lastN = 0, BERUFE = __BERUFE__;
+  var DATA = { items: [], prefs: [], loaded: false, demo: false, demo_fr: '' }, lastN = 0, BERUFE = __BERUFE__;
+  /* ---- son de la cloche : petit « ding-dong » de notification, créé par le navigateur (aucun fichier son) ---- */
+  var AC = null, pendingRing = 0;
+  function playDing() {
+    try {
+      var C = window.AudioContext || window.webkitAudioContext; if (!C) return false;
+      AC = AC || new C();
+      if (AC.state === 'suspended') { AC.resume(); }
+      if (AC.state !== 'running') return false;
+      var t = AC.currentTime + 0.02;
+      [[1046.5, 0, 0.16], [1568, 0.12, 0.32]].forEach(function (n) {
+        var o = AC.createOscillator(), g = AC.createGain();
+        o.type = 'sine'; o.frequency.setValueAtTime(n[0], t + n[1]);
+        g.gain.setValueAtTime(0.0001, t + n[1]);
+        g.gain.exponentialRampToValueAtTime(0.32, t + n[1] + 0.015);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + n[1] + n[2]);
+        o.connect(g); g.connect(AC.destination); o.start(t + n[1]); o.stop(t + n[1] + n[2] + 0.05);
+      });
+      try { if (navigator.vibrate) navigator.vibrate([70, 50, 70]); } catch (x) {}
+      return true;
+    } catch (e) { return false; }
+  }
+  function unlockAndRing() {
+    ['pointerdown', 'touchstart', 'keydown'].forEach(function (ev) { document.removeEventListener(ev, unlockAndRing, true); });
+    if (!pendingRing) return;
+    try { var C = window.AudioContext || window.webkitAudioContext; if (C) { AC = AC || new C(); AC.resume().then(function () { if (pendingRing) { pendingRing = 0; playDing(); } }); } } catch (e) {}
+  }
+  function ring(latest) {
+    var done = 0; try { done = +localStorage.getItem('natho_aus_rung') || 0; } catch (e) {}
+    if (!latest || latest <= done) return;                 // déjà sonné pour ces annonces
+    try { localStorage.setItem('natho_aus_rung', String(latest)); } catch (e) {}
+    var bell = document.getElementById('aus-bell');
+    if (bell) { bell.classList.remove('ring'); void bell.offsetWidth; bell.classList.add('ring'); }
+    if (playDing()) return;
+    pendingRing = 1;                                        // le navigateur exige un premier geste : on sonne au premier toucher
+    ['pointerdown', 'touchstart', 'keydown'].forEach(function (ev) { document.addEventListener(ev, unlockAndRing, true); });
+  }
   function esc(s) { var d = document.createElement('div'); d.textContent = s == null ? '' : String(s); return d.innerHTML; }
   function go(u) { if (window.nathoGo) window.nathoGo(u); else location.href = u; }
   function card(p) {
     var places = p.places ? ' · ' + p.places + ' place' + (p.places > 1 ? 's' : '') : '';
-    return '<button type="button" class="aus-card" data-aus="' + esc(p.id) + '"><span class="new">NOUVEAU · ' + esc(p.ago) + '</span>' +
+    return '<button type="button" class="aus-card" data-aus="' + esc(p.id) + '"><span class="new' + (p.nouveau ? '' : ' old') + '">' + esc(p.nouveau ? 'NOUVEAU · ' + p.ago : p.badge) + '</span>' +
       '<div class="t">' + p.icone + ' ' + esc(p.fr || p.titel) + '</div><div class="m">🏢 ' + esc(p.employeur) + '<br>📍 ' + esc(p.ville || p.region || 'Allemagne') +
       (p.debut ? ' · début ' + esc(p.debut) : '') + esc(places) + '</div></button>';
   }
@@ -30663,17 +30765,17 @@ AUS_JS = r"""
     return { el: ov, close: close };
   }
   function detail(p) {
-    var o = overlay('<span class="new" style="background:#E10600;color:#fff;font-weight:900;font-size:11px;padding:2px 8px;border-radius:99px">NOUVEAU · ' + esc(p.ago) + '</span>' +
+    var o = overlay('<span class="aus-tag' + (p.nouveau ? '' : ' old') + '">' + esc(p.nouveau ? 'NOUVEAU · ' + p.ago : p.badge + ' · ' + p.ago) + '</span>' +
       '<h3 style="margin:8px 0 2px">' + p.icone + ' ' + esc(p.fr || p.titel) + '</h3><p style="margin:0 0 8px;color:var(--muted);font-size:14px">' + esc(p.titel) + '</p>' +
       fact('🏢', 'Ausbildung proposée par <b>' + esc(p.employeur) + '</b>') +
-      fact('📅', 'Publiée le <b>' + esc(p.publie) + '</b>') +
+      fact('📅', 'Publiée le <b>' + esc(p.publie) + '</b>' + (p.maj ? '<br><small>🔄 Mise à jour le <b>' + esc(p.maj) + '</b> (heure d\'Allemagne)</small>' : '')) +
       fact('📍', 'Lieu : <b>' + esc(p.ville || 'non précisé') + '</b>' + (p.region ? ' (' + esc(p.region) + ')' : '')) +
       fact('🚀', 'Début : <b>' + esc(p.debut || 'non précisé dans l\'annonce') + '</b>') +
       fact('👥', 'Places : <b>' + (p.places ? esc(p.places) : 'non précisé dans l\'annonce') + '</b>') +
       fact('🗣️', 'Niveau d\'allemand demandé : <b>' + esc(p.niveau || 'non précisé dans l\'annonce') + '</b>') +
-      '<p style="font-size:13px;color:var(--muted);margin:10px 0 0">Annonce réelle publiée sur le site officiel de l\'Agence fédérale pour l\'emploi. Elle disparaît de NATHO après 24 heures.</p>' +
-      '<a class="aus-more" href="/projet-allemagne">📌 En savoir plus et postuler : Mon projet Allemagne</a>');
-    o.el.querySelector('.aus-more').addEventListener('click', function (e) { e.preventDefault(); o.close(); go('/projet-allemagne'); });
+      '<p style="font-size:13px;color:var(--muted);margin:10px 0 0">Annonce réelle publiée sur le site officiel de l\'Agence fédérale pour l\'emploi. NATHO la garde 30 jours après sa publication.</p>' +
+      '<a class="aus-more" href="/projet-allemagne#annonces">📌 En savoir plus et postuler : Mon projet Allemagne</a>');
+    o.el.querySelector('.aus-more').addEventListener('click', function (e) { e.preventDefault(); o.close(); go('/projet-allemagne#annonces'); });
   }
   function render() {
     var tr = document.getElementById('aus-track'); if (!tr || !DATA.loaded) return;
@@ -30692,8 +30794,9 @@ AUS_JS = r"""
     return fetch('/api/ausbildung/nouvelles' + (markSeen ? '?vu=1' : ''), { credentials: 'same-origin', cache: 'no-store' }).then(function (r) {
       var ct = r.headers.get('content-type') || ''; return ct.indexOf('json') >= 0 ? r.json() : null;
     }).then(function (d) {
-      if (!d) return; DATA.items = d.items || []; DATA.prefs = d.prefs || []; DATA.loaded = true;
+      if (!d) return; DATA.items = d.items || []; DATA.prefs = d.prefs || []; DATA.loaded = true; DATA.demo = !!d.demo; DATA.demo_fr = d.demo_fr || '';
       badge(markSeen ? 0 : (d.new || 0)); render();
+      if (!markSeen && d.new) ring(d.latest);
     }).catch(function () {});
   }
   function picker(sel) {
@@ -30713,9 +30816,12 @@ AUS_JS = r"""
       return;
     }
     var items = DATA.items;
-    body.innerHTML = (items.length ? items.map(function (p) {
-        return '<div class="aus-item" data-aus="' + esc(p.id) + '"><b>' + p.icone + ' ' + esc(p.fr || p.titel) + '</b><small>🏢 ' + esc(p.employeur) + ' · 📍 ' + esc(p.ville || p.region || 'Allemagne') + ' · ' + esc(p.ago) + '</small></div>';
-      }).join('') : '<p class="aus-item" style="cursor:default">' + (DATA.prefs.length ? 'Pas de nouvelle annonce pour tes formations depuis 24 heures. La recherche se fait toutes les heures : reviens bientôt.' : 'Tu n\'as pas encore choisi de formations : coche celles qui t\'intéressent ci-dessous.') + '</p>') +
+    var demo = DATA.demo ? '<div class="aus-demo">👋 Tu n\'as pas encore choisi tes formations. Voici les annonces en <b>' + esc(DATA.demo_fr || 'soins infirmiers') +
+      '</b>, la formation la plus demandée.<br>⬇️ <b>Configure tes alertes</b> plus bas : coche les Ausbildungen qui t\'intéressent et tu recevras les leurs.</div>' : '';
+    body.innerHTML = demo + (items.length ? items.map(function (p) {
+        return '<div class="aus-item" data-aus="' + esc(p.id) + '"><b>' + p.icone + ' ' + esc(p.fr || p.titel) + (p.nouveau ? ' <span class="aus-tag">NOUVEAU</span>' : '') + '</b><small>🏢 ' + esc(p.employeur) + ' · 📍 ' + esc(p.ville || p.region || 'Allemagne') +
+          '<br>📅 Publiée le ' + esc(p.publie) + (p.maj ? ' · 🔄 mise à jour le ' + esc(p.maj) : '') + '</small></div>';
+      }).join('') : '<p class="aus-item" style="cursor:default">Les annonces de tes formations arrivent : la recherche se fait toutes les heures. Reviens bientôt.</p>') +
       '<details' + (DATA.prefs.length ? '' : ' open') + ' style="margin-top:10px"><summary style="cursor:pointer;font-weight:800">⚙️ Choisir mes formations (' + DATA.prefs.length + ')</summary>' + picker(DATA.prefs) +
       '<button type="button" class="btn aus-save" style="width:100%">Enregistrer mes alertes</button></details>';
     var pq = body.querySelector('.aus-pq');
@@ -30726,7 +30832,7 @@ AUS_JS = r"""
     });
   }
   function panel() {
-    var o = overlay('<h3>🔔 Nouvelles Ausbildungen pour toi</h3><p style="margin:0 0 6px;color:var(--muted);font-size:14px">Annonces publiées ces dernières 24 heures pour les formations que tu as choisies.</p>' +
+    var o = overlay('<h3>🔔 Ausbildungen pour toi</h3><p style="margin:0 0 6px;color:var(--muted);font-size:14px">Vraies annonces des 30 derniers jours, les plus récentes en premier, avec leur date exacte de publication et de mise à jour.</p>' +
       '<div class="aus-pbody"><p class="aus-item" style="cursor:default">⏳ Chargement des annonces…</p></div>');
     if (DATA.loaded) fill(o);                        // affichage immédiat avec ce qu'on a déjà
     badge(0);
@@ -30748,7 +30854,7 @@ AUS_JS = r"""
   }
   document.addEventListener('click', function (e) {
     if (!e.target.closest) return;
-    if (e.target.closest('#aus-bell')) { e.preventDefault(); if (!document.querySelector('.aus-ov')) panel(); return; }
+    if (e.target.closest('#aus-bell')) { e.preventDefault(); pendingRing = 0; if (!document.querySelector('.aus-ov')) panel(); return; }
     var c = e.target.closest('.aus-card[data-aus]'); if (c) { var p = find(c.getAttribute('data-aus')); if (p) detail(p); }
   });
   document.addEventListener('natho:nav', function () { setTimeout(function () { render(); badge(lastN); }, 50); });
@@ -30777,13 +30883,14 @@ def aus_admin_card():
     _aus_tables(db)
     st = (db.execute("SELECT v FROM app_meta WHERE k='aus_status'").fetchone() or ["pas encore de recherche"])[0]
     n24 = db.execute("SELECT COUNT(*) FROM aus_offers WHERE first_seen >= ?", (time.time() - AUS_SHOW_S,)).fetchone()[0]
+    ntot = db.execute("SELECT COUNT(*) FROM aus_offers").fetchone()[0]
     nusers = db.execute("SELECT COUNT(DISTINCT user_id) FROM aus_prefs").fetchone()[0]
     top = db.execute("SELECT beruf, COUNT(*) n FROM aus_prefs GROUP BY beruf ORDER BY n DESC LIMIT 6").fetchall()
     names = aus_berufe()
     tops = ", ".join(f"{(names.get(r[0], (r[0],))[0] if r[0] != AUS_ALL else 'toutes les populaires')} ({r[1]})" for r in top) or "—"
     return f"""<div class="card" style="border-left:5px solid #FFD400">
       <h2 style="margin-top:0">🔔 Alertes Ausbildung</h2>
-      <p style="margin:0 0 6px"><b>{n24}</b> annonces affichées (24 h) · <b>{nusers}</b> élèves avec des alertes · les plus suivies : {h(tops)}</p>
+      <p style="margin:0 0 6px"><b>{ntot}</b> annonces affichées (30 jours, dont <b>{n24}</b> arrivées ces dernières 24 h) · <b>{nusers}</b> élèves avec des alertes · les plus suivies : {h(tops)}</p>
       <p style="color:var(--muted);font-size:13px;margin:0 0 8px">Dernière recherche : {h(st)}. Recherche automatique toutes les heures sur l'interface publique de la Jobsuche de l'Agence fédérale pour l'emploi.</p>
       <form method="post" action="{url_for('aus_admin_run')}" style="margin:0"><button class="btn ghost" type="submit">🔄 Lancer une recherche maintenant</button></form></div>"""
 
@@ -30804,6 +30911,231 @@ def aus_admin_run():
         threading.Thread(target=work, daemon=True).start()
         flash("Recherche lancée (1 à 2 minutes). Recharge la page ensuite pour voir le résultat.", "success")
     return redirect(url_for("admin"))
+
+# ---------------- « Mon projet Allemagne » (page privée) : mes annonces, avec le lien officiel ----------------
+def aus_official_url(refnr):
+    return "https://www.arbeitsagentur.de/jobsuche/jobdetail/" + urllib.parse.quote(str(refnr), safe="-")
+
+def aus_pa_section():
+    """Section « 🔔 Mes annonces Ausbildung » de Mon projet Allemagne : les annonces des alertes, avec le numéro de référence officiel,
+    le bouton vers l'annonce officielle, l'ajout au suivi des candidatures et le mode d'emploi pas à pas."""
+    db = get_db()
+    prefs = aus_get_prefs(db, session["user_id"])
+    rows = _aus_rows(db, prefs, 30)
+    names = aus_berufe()
+    demo = "" if prefs else (f'<div class="aus-demo">👋 Tu n\'as pas encore choisi tes formations : voici les annonces en <b>{h(names.get(AUS_DEMO, ("soins infirmiers",))[0])}</b>, '
+                             f'la plus demandée. <a href="/compte#aus-card"><b>Configure tes alertes</b></a> pour recevoir celles de TES formations.</div>')
+    items = []
+    for r in rows:
+        p = _aus_public(r)
+        notes = f"Réf. {r['refnr']}" + (f" · niveau {p['niveau']}" if p["niveau"] else "") + (f" · publiée le {p['publie']}" if p["publie"] else "")
+        items.append(f"""<div class="aus-pa-it">
+          <div><span class="aus-tag{'' if p['nouveau'] else ' old'}">{h('NOUVEAU · ' + p['ago'] if p['nouveau'] else p['badge'] + ' · ' + p['ago'])}</span></div>
+          <b>{p['icone']} {h(p['fr'] or p['titel'])}</b>
+          <div class="aus-pa-m">{h(p['titel'])}<br>🏢 {h(p['employeur'])} · 📍 {h(p['ville'] or p['region'] or 'Allemagne')}{(' (' + h(p['region']) + ')') if p['region'] and p['ville'] else ''}<br>
+            📅 Publiée le <b>{h(p['publie'])}</b>{(' · 🔄 mise à jour le <b>' + h(p['maj']) + '</b>') if p['maj'] else ''}{(' · 🚀 début ' + h(p['debut'])) if p['debut'] else ''}
+            {(' · 🗣️ niveau ' + h(p['niveau'])) if p['niveau'] else ''}{(' · 👥 ' + str(int(p['places'])) + ' place(s)') if p['places'] else ''}<br>
+            🔢 Numéro de référence : <code class="aus-ref">{h(r['refnr'])}</code></div>
+          <div class="aus-pa-b">
+            <a class="btn" href="{h(aus_official_url(r['refnr']), quote=True)}" target="_blank" rel="noopener noreferrer">🌐 Ouvrir l'annonce officielle</a>
+            <button class="btn ghost aus-copy" type="button" data-ref="{h(r['refnr'], quote=True)}">📋 Copier la référence</button>
+            <form method="post" action="/projet-allemagne/candidature" style="margin:0;display:inline">
+              <input type="hidden" name="csrf_token" value="{h(csrf_token(), quote=True)}">
+              <input type="hidden" name="firma" value="{h(r['arbeitgeber'] or 'Entreprise', quote=True)}"><input type="hidden" name="beruf" value="{h(r['beruf'], quote=True)}">
+              <input type="hidden" name="ort" value="{h(r['ort'], quote=True)}"><input type="hidden" name="link" value="{h(aus_official_url(r['refnr']), quote=True)}">
+              <input type="hidden" name="notes" value="{h(notes, quote=True)}">
+              <button class="btn ghost" type="submit">➕ Suivre cette candidature</button></form></div></div>""")
+    empty = '<p style="color:var(--muted)">Les annonces arrivent : la recherche se fait toutes les heures. Reviens dans un moment.</p>'
+    return f"""{AUS_CSS}<style>
+.aus-pa-it {{ background: var(--input-bg); border-radius: 14px; padding: 12px 14px; margin: 10px 0; border-left: 5px solid #FFD400; }}
+.aus-pa-it > b {{ display: block; margin: 6px 0 2px; font-size: 16px; }} .aus-pa-m {{ font-size: 14px; color: var(--muted); line-height: 1.6; }}
+.aus-pa-m b {{ color: var(--ink); }} .aus-ref {{ background: var(--card-bg); padding: 1px 6px; border-radius: 6px; font-size: 13px; user-select: all; }}
+.aus-pa-b {{ display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }} .aus-pa-b .btn {{ font-size: 13px; padding: 8px 12px; margin: 0; }}
+.aus-pa-list {{ max-height: 640px; overflow-y: auto; }}
+</style>
+    <div class="card pa-sec" id="annonces" style="border-top:5px solid #FFD400"><h2>🔔 Mes annonces Ausbildung</h2>
+      <p style="color:var(--muted);font-size:14px;margin-top:0">Les vraies annonces reçues par tes alertes (30 derniers jours), avec la date exacte de publication et de mise à jour,
+      le <b>numéro de référence officiel</b> et le bouton vers l'annonce. Avant de postuler, lis le mode d'emploi : il t'explique tout, étape par étape.</p>
+      <a class="btn" href="/projet-allemagne/postuler" style="background:#FFD400;color:#111;font-weight:900;border:0;margin:0 0 8px">🔰 Mode d'emploi : chercher et postuler sur le site officiel</a>
+      {demo}<div class="aus-pa-list">{"".join(items) or empty}</div>
+      <script>(function(){{document.querySelectorAll('.aus-copy').forEach(function(b){{b.addEventListener('click',function(){{var r=b.getAttribute('data-ref');
+        function ok(){{b.textContent='✅ Copiée : ' + r;}}
+        function sel(){{var c=b.closest('.aus-pa-it').querySelector('.aus-ref');try{{var g=document.createRange();g.selectNodeContents(c);var w=window.getSelection();w.removeAllRanges();w.addRange(g);}}catch(e){{}}
+          b.textContent='👆 Numéro sélectionné : appuie longuement pour copier';}}
+        if(navigator.clipboard&&navigator.clipboard.writeText){{navigator.clipboard.writeText(r).then(ok,sel);}}else{{sel();}}}});}});}})();</script>
+    </div>"""
+
+# =====================================================================
+# === v5.6b : MON PROJET ALLEMAGNE — « Mode d'emploi : chercher et postuler sur le site officiel » ===
+# Pour un vrai débutant : ouvrir une annonce reçue dans NATHO, chercher soi-même, lire l'annonce, préparer le dossier,
+# envoyer la candidature (e-mail ou formulaire de l'entreprise), puis le suivi. Même accès que la page privée (« À venir » sinon).
+# =====================================================================
+AUG_CSS = """<style>
+.aug-screen { border: 2px solid #1E6F99; border-radius: 14px; overflow: hidden; margin: 10px 0; background: #fff; color: #10324a; font-size: 14px; max-width: 520px; }
+.aug-screen .bar { background: #1E6F99; color: #fff; padding: 6px 10px; font-size: 12px; font-weight: 700; }
+.aug-screen .in { padding: 10px; display: grid; gap: 8px; }
+.aug-field { border: 1.5px solid #9FB7C9; border-radius: 8px; padding: 7px 10px; position: relative; background: #fff; }
+.aug-field small { display: block; color: #5B7A90; font-size: 11px; }
+.aug-hl { outline: 3px solid #FFD400; outline-offset: 2px; }
+.aug-num { position: absolute; top: -10px; right: -10px; width: 22px; height: 22px; border-radius: 50%; background: #E10600; color: #fff; font-size: 12px; font-weight: 900;
+  display: flex; align-items: center; justify-content: center; }
+.aug-go { background: #0B2545; color: #fff; border-radius: 8px; padding: 9px; text-align: center; font-weight: 800; position: relative; }
+.aug-tab { width: 100%; border-collapse: collapse; font-size: 14px; margin: 6px 0; }
+.aug-tab td { border-bottom: 1px solid var(--border-light); padding: 7px 6px; vertical-align: top; line-height: 1.45; }
+.aug-tab td:first-child { font-weight: 800; color: #1E6F99; white-space: nowrap; width: 38%; }
+.aug-mail { background: var(--input-bg); border-radius: 12px; padding: 12px; font-size: 14px; line-height: 1.65; white-space: pre-wrap; font-family: inherit; margin: 6px 0; }
+.aug-check li { margin: 4px 0; }
+html[data-theme="dark"] .aug-screen { background: #0f2233; color: #e8eef9; } html[data-theme="dark"] .aug-field { background: #0f2233; }
+@media (max-width: 520px) { .aug-tab td:first-child { white-space: normal; } }
+</style>"""
+
+AUG_MAIL = """Betreff: Bewerbung um einen Ausbildungsplatz als Pflegefachmann ab 01.09.2027 – Referenznummer 10000-1234567890-S
+
+Sehr geehrte Damen und Herren,
+
+mit großem Interesse habe ich Ihre Anzeige in der Jobbörse der Bundesagentur für Arbeit gelesen (Referenznummer 10000-1234567890-S).
+Hiermit bewerbe ich mich um einen Ausbildungsplatz als Pflegefachmann ab September 2027.
+
+Im Anhang finden Sie meine vollständigen Bewerbungsunterlagen (Anschreiben, Lebenslauf, Zeugnisse und Sprachzertifikat B1) in einer PDF-Datei.
+
+Über eine Einladung zu einem Vorstellungsgespräch – gern auch per Video – würde ich mich sehr freuen.
+
+Mit freundlichen Grüßen
+Vorname Nachname
+Telefon / WhatsApp: +237 6 XX XX XX XX"""
+
+AUG_MAIL_FR = """Objet : Candidature pour une place d'Ausbildung comme infirmier à partir du 01.09.2027 – numéro de référence …
+
+Madame, Monsieur,
+j'ai lu avec beaucoup d'intérêt votre annonce sur le site de l'Agence fédérale pour l'emploi (numéro de référence …).
+Je pose ma candidature pour une place d'Ausbildung comme infirmier à partir de septembre 2027.
+Vous trouverez en pièce jointe mon dossier complet (lettre de motivation, CV, diplômes et certificat de langue B1) dans un seul fichier PDF.
+Je serais très heureux d'être invité à un entretien, volontiers aussi par vidéo.
+Salutations distinguées, Prénom Nom, téléphone / WhatsApp."""
+
+@app.route("/projet-allemagne/postuler")
+@login_required
+def aus_guide_page():
+    if not _pa_has_access(session["user_id"]):
+        return page(layout("Mon projet Allemagne", _pa_soon_page(), {"is_admin": session.get("is_admin")}))
+    S = _pag_step
+    screen_search = """<div class="aug-screen"><div class="bar">🌐 Site officiel · Jobsuche (Agence fédérale pour l'emploi)</div><div class="in">
+      <div class="aug-field aug-hl"><small>Was suchen Sie? (Que cherchez-vous ?)</small>Ausbildung/Duales Studium ▾<span class="aug-num">1</span></div>
+      <div class="aug-field aug-hl"><small>Champ de recherche : le métier, ou le numéro de référence</small>Pflegefachmann<span class="aug-num">2</span></div>
+      <div class="aug-field"><small>Wo? (Où ?) — laisse vide pour toute l'Allemagne</small>&nbsp;<span class="aug-num">3</span></div>
+      <div class="aug-go aug-hl">Stellen finden (trouver les offres)<span class="aug-num">4</span></div></div></div>"""
+    words = "".join(f"<tr><td>{a}</td><td>{b}</td></tr>" for a, b in (
+        ("Ausbildung zum / zur …", "formation pour devenir … (le métier)"),
+        ("(m/w/d)", "homme / femme / divers : l'annonce est ouverte à tous"),
+        ("Arbeitgeber / Unternehmen", "l'employeur, l'entreprise qui te forme"),
+        ("Ausbildungsbeginn / Beginn / Eintrittsdatum", "date de début de la formation"),
+        ("Bewerbungsfrist / Bewerbungsschluss", "date limite pour postuler"),
+        ("Ausbildungsdauer", "durée de la formation (souvent 3 ans)"),
+        ("Ausbildungsvergütung", "salaire de formation (par mois, brut)"),
+        ("Arbeitsort", "lieu de travail (ville)"),
+        ("Vollzeit / Teilzeit", "temps plein / temps partiel"),
+        ("Das bringst du mit / Anforderungen / Voraussetzungen", "ce qu'on exige de toi"),
+        ("Deutschkenntnisse (B1 / B2)", "niveau d'allemand exigé"),
+        ("Schulabschluss", "diplôme scolaire exigé (ton bac + traduction)"),
+        ("Das bieten wir / Wir bieten", "ce que l'entreprise t'offre (salaire, logement, aide au visa…)"),
+        ("Bewerbungsunterlagen", "les documents à envoyer"),
+        ("Ansprechpartner·in / Kontakt", "la personne à contacter (nom, e-mail, téléphone)"),
+        ("Bewerbung per E-Mail / online", "postuler par e-mail / par formulaire en ligne"),
+        ("Referenznummer / Kennziffer", "numéro de l'annonce : à écrire dans ta candidature"),
+        ("Bewerbungen aus dem Ausland willkommen", "candidatures de l'étranger bienvenues : très bon signe")))
+    form_words = "".join(f"<tr><td>{a}</td><td>{b}</td></tr>" for a, b in (
+        ("Vorname / Nachname", "prénom / nom"), ("Geburtsdatum", "date de naissance (JJ.MM.AAAA)"), ("Staatsangehörigkeit", "nationalité (kamerunisch = camerounaise)"),
+        ("Anschrift / Straße / PLZ / Ort / Land", "adresse / rue / code postal / ville / pays"), ("Telefonnummer", "téléphone avec l'indicatif (+237…)"),
+        ("Lebenslauf hochladen", "téléverser ton CV"), ("Anschreiben", "lettre de motivation"), ("Anlagen / Dokumente hochladen", "ajouter les pièces jointes"),
+        ("Datenschutz akzeptieren", "accepter la protection des données (case à cocher obligatoire)"), ("Absenden / Bewerbung senden", "envoyer la candidature")))
+    sections = [
+        ("avant", "0 · Avant de commencer (5 minutes)", "".join([
+            S(1, "Un téléphone ou un ordinateur avec Chrome", "<p>Le site officiel marche dans n'importe quel navigateur. Chrome peut <b>traduire la page</b> en français : "
+              "menu <b>⋮</b> en haut à droite → <b>« Traduire… »</b>. Garde quand même les mots allemands importants (tableau plus bas).</p>"),
+            S(2, "Une adresse e-mail sérieuse", "<p>Exemple : <b>prenom.nom@gmail.com</b>. Évite les adresses du genre « bebe_d'amour237 » : l'entreprise lit ton adresse en premier.</p>"),
+            S(3, "Ton dossier en PDF", "<p>Prépare-le avant de chercher (étape 5). Ainsi, dès qu'une annonce te plaît, tu postules le jour même : les places partent vite.</p>"),
+            S(4, "Patience et méthode", "<p>Il est normal d'envoyer <b>20 à 50 candidatures</b> avant d'obtenir des réponses. Note chaque envoi dans « 6 · Candidatures ».</p>")])),
+        ("recue", "1 · Tu as reçu une annonce dans NATHO : l'ouvrir", "".join([
+            S(1, "Ouvre la cloche 🔔 ou « Mes annonces »", "<p>Dans <a href='/projet-allemagne#annonces'><b>🔔 Mes annonces Ausbildung</b></a>, chaque annonce a sa date exacte, "
+              "le nom de l'établissement, la ville et un <b>numéro de référence</b> (exemple : <code>10000-1234567890-S</code>).</p>"),
+            S(2, "Touche « 🌐 Ouvrir l'annonce officielle »", "<p>L'annonce complète s'ouvre sur le site officiel de l'Agence fédérale pour l'emploi. C'est là que tu trouves "
+              "<b>comment postuler</b> et <b>à qui écrire</b>.</p>"),
+            S(3, "Si l'annonce ne s'ouvre pas", "<p>Touche « 📋 Copier la référence », ouvre la recherche officielle (bouton dans « 2 · Offres officielles »), "
+              "<b>colle le numéro dans le champ de recherche</b> puis touche <b>Stellen finden</b> : l'annonce s'affiche directement.</p>"
+              "<div class='pag-tip'>💡 Si le site dit que l'annonce n'existe plus, c'est que l'entreprise l'a retirée (place pourvue). Passe à la suivante.</div>"),
+            S(4, "Garde-la dans ton suivi", "<p>Touche « ➕ Suivre cette candidature » : l'entreprise, le métier, la ville, le lien et la référence s'ajoutent tout seuls dans « 6 · Candidatures ».</p>")])),
+        ("chercher", "2 · Chercher toi-même une Ausbildung sur le site officiel", "".join([
+            S(1, "Ouvre la recherche", "<p>Dans <a href='/projet-allemagne#offres'><b>2 · Offres officielles</b></a>, touche « 🔎 Offres d'Ausbildung (Agence fédérale) ». "
+              "Le site officiel s'ouvre, déjà réglé sur les places d'Ausbildung.</p>"),
+            S(2, "Remplis les 4 cases (voir l'image)", screen_search +
+              "<p>① <b>Was suchen Sie?</b> : choisis <b>Ausbildung/Duales Studium</b>. ② Tape le <b>nom allemand du métier</b> (ex. : <i>Pflegefachmann</i>, "
+              "<i>Mechatroniker</i>, <i>Bäcker</i>). ③ <b>Wo?</b> : laisse vide pour toute l'Allemagne, ou tape une ville. ④ Touche <b>Stellen finden</b>.</p>"),
+            S(3, "Lis la liste", "<p>Chaque ligne montre le titre de l'annonce, l'entreprise et la ville. Fais défiler, puis touche une annonce pour l'ouvrir. "
+              "Le site propose aussi des filtres (par exemple la ville ou la date de publication) pour affiner la liste.</p>"),
+            S(4, "Astuce : chercher les entreprises qui acceptent l'étranger", "<p>Ajoute un mot dans la recherche, par exemple <b>Ausland</b> (étranger), <b>international</b> ou <b>Visum</b> (visa). "
+              "Ces annonces disent souvent que les candidats d'Afrique sont bienvenus.</p>")])),
+        ("lire", "3 · Lire une annonce sans rien rater", "<p>Les annonces sont en allemand. Voici les mots qui reviennent toujours :</p>"
+              f"<table class='aug-tab'>{words}</table>"
+              "<div class='pag-tip'>💡 Lis surtout 3 choses : la <b>date limite</b>, le <b>niveau d'allemand</b> demandé et la partie qui explique <b>comment postuler</b>.</div>"),
+        ("verifier", "4 · Vérifier que l'annonce est pour toi", "<ul class='aug-check'>"
+              "<li>✅ <b>Niveau d'allemand</b> : si l'annonce demande B1 ou B2 et que tu prépares l'examen, postule quand même et écris la date de ton examen.</li>"
+              "<li>✅ <b>Diplôme</b> : la loi n'exige pas de diplôme précis pour une Ausbildung, c'est l'entreprise qui décide. Ton baccalauréat, traduit par un traducteur assermenté, suffit en général.</li>"
+              "<li>✅ <b>Date de début</b> : elle doit te laisser le temps de faire le visa (compte au moins 3 à 6 mois).</li>"
+              "<li>✅ <b>Date limite</b> : si elle est passée, n'envoie rien.</li>"
+              "<li>⚠️ Si l'annonce exige un permis de conduire allemand ou une expérience que tu n'as pas, passe à la suivante.</li></ul>"),
+        ("dossier", "5 · Préparer ton dossier (une seule fois)", "".join([
+            S(1, "Les documents", "<p>Dans l'ordre : <b>Anschreiben</b> (lettre de motivation), <b>Lebenslauf</b> (CV), <b>Zeugnisse</b> (bac et relevés de notes + traductions), "
+              "<b>Sprachzertifikat</b> (certificat d'allemand), éventuellement attestations de stage.</p>"),
+            S(2, "Un seul PDF", "<p>Mets tout dans <b>un seul fichier PDF</b> de moins de 5 Mo, nommé par exemple <code>Bewerbung_Nom_Prenom_Pflegefachmann.pdf</code>. "
+              "Sur téléphone, une application gratuite de scan transforme les papiers en PDF propres.</p>"),
+            S(3, "CV et lettre avec NATHO", "<p>Utilise « 📝 Générer mon CV et ma lettre » dans <a href='/projet-allemagne#outils'><b>7 · B1/B2</b></a>, "
+              "puis change dans la lettre le <b>nom de l'entreprise</b>, le <b>métier</b> et la <b>référence</b> pour chaque annonce.</p>")])),
+        ("envoyer", "6 · Envoyer ta candidature, pas à pas", "".join([
+            S(1, "Trouve comment l'entreprise veut recevoir les candidatures", "<p>Dans l'annonce, cherche la partie <b>Bewerbung</b> / <b>So bewirbst du dich</b> / <b>Kontakt</b>. "
+              "Il y a en général l'un de ces 2 cas :</p><ul><li>📧 <b>Par e-mail</b> : une adresse e-mail est donnée → cas A.</li>"
+              "<li>🖥️ <b>Par le site de l'entreprise</b> : un bouton ou un lien t'envoie vers un formulaire → cas B. "
+              "Parfois l'annonce entière est sur le site de l'entreprise : c'est normal.</li></ul>"),
+            S("A", "Cas A : par e-mail", "<p>Nouveau message → <b>À :</b> l'adresse de l'annonce → <b>Objet :</b> comme dans le modèle → colle le texte → "
+              "<b>joins ton PDF</b> (trombone 📎) → relis → <b>Envoyer</b>. Si l'annonce donne le nom d'une personne, commence par "
+              "« Sehr geehrte Frau Müller, » ou « Sehr geehrter Herr Müller, ».</p>"
+              f"<p><b>🇩🇪 Modèle à copier (remplace le métier, la date et la référence) :</b></p><div class='aug-mail'>{h(AUG_MAIL)}</div>"
+              f"<details><summary style='cursor:pointer'>🇫🇷 Traduction</summary><div class='aug-mail'>{h(AUG_MAIL_FR)}</div></details>"),
+            S("B", "Cas B : par le formulaire en ligne de l'entreprise", "<p>Touche le bouton de candidature. Souvent, il faut <b>créer un compte</b> (e-mail + mot de passe) "
+              "puis remplir un formulaire. Les mots du formulaire :</p>"
+              f"<table class='aug-tab'>{form_words}</table>"
+              "<p>Téléverse ton PDF, coche la case de protection des données, puis touche <b>Absenden</b>. Tu reçois en général un e-mail de confirmation "
+              "(<b>Eingangsbestätigung</b>) : garde-le.</p>"),
+            S(4, "Note-la tout de suite", "<p>Dans « 6 · Candidatures », mets le statut sur <b>Envoyée</b> avec la date. Sans réponse après <b>2 à 3 semaines</b>, envoie le message "
+              "de relance de « 7 · B1/B2 ».</p>")])),
+        ("apres", "7 · Après l'envoi", "".join([
+            S(1, "Les réponses possibles", "<p><b>Einladung</b> = invitation (test en ligne ou entretien, souvent par vidéo) 🎉 · <b>Absage</b> = refus (normal, continue) · "
+              "<b>Zusage</b> = accord · <b>Ausbildungsvertrag</b> = contrat de formation.</p>"),
+            S(2, "Préparer l'entretien", "<p>Entraîne-toi avec Neferti (mode entretien d'embauche) et les phrases de « 7 · B1/B2 ».</p>"),
+            S(3, "Avec le contrat signé : le visa", "<p>Le contrat d'Ausbildung signé ouvre la demande de visa. « 5 · Calendrier » te dit quoi faire chaque mois.</p>")])),
+        ("pieges", "8 · Les pièges à éviter", "<div class='pag-tip pag-warn'>⚖️ <b>Une place d'Ausbildung ne s'achète jamais.</b> La loi allemande (§ 296a SGB III) "
+              "interdit de faire payer un candidat pour lui trouver une place. Si quelqu'un te demande de l'argent pour une place, un « contrat garanti » ou un visa, c'est une arnaque.</div>"
+              "<ul class='aug-check'><li>❌ N'envoie jamais l'original de ton passeport ou de tes diplômes : seulement des copies.</li>"
+              "<li>❌ Méfie-toi des messages WhatsApp « recrutement Allemagne » qui ne viennent pas d'une entreprise réelle.</li>"
+              "<li>✅ Une vraie annonce a un nom d'entreprise, une adresse en Allemagne et un numéro de référence.</li></ul>"),
+        ("resume", "✅ Le résumé en 10 étapes", "<ol class='aug-check'><li>Dossier PDF prêt.</li><li>Alerte reçue dans NATHO (cloche 🔔).</li>"
+              "<li>« 🌐 Ouvrir l'annonce officielle ».</li><li>Lire date limite, niveau d'allemand, comment postuler.</li><li>Adapter la lettre (entreprise, métier, référence).</li>"
+              "<li>Envoyer par e-mail ou par le formulaire.</li><li>Garder la confirmation.</li><li>Noter dans « 6 · Candidatures ».</li>"
+              "<li>Relancer après 2 à 3 semaines.</li><li>Préparer l'entretien avec Neferti.</li></ol>"),
+    ]
+    toc = "".join(f'<a href="#u-{k}">{t}</a>' for k, t, _x in sections)
+    secs = "".join(f'<div class="card pag-sec" id="u-{k}"><h2>{t}</h2>{x}</div>' for k, t, x in sections)
+    body = f"""{PA_CSS}{PAG_CSS}{AUG_CSS}
+    <div class="pa-hero">
+      <h1>🔰 Chercher et postuler sur le site officiel</h1>
+      <p style="margin-top:8px;opacity:.95">Le mode d'emploi complet, même si tu n'as jamais postulé de ta vie : ouvrir une annonce reçue dans NATHO,
+      chercher toi-même, lire l'annonce, préparer ton dossier et envoyer ta candidature, étape par étape.</p>
+      <div class="pag-toc no-print">{toc}</div>
+    </div>
+    {secs}
+    <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin:6px 0 0" class="no-print">
+      <a class="btn ok" href="/projet-allemagne#annonces">🔔 Mes annonces Ausbildung</a><a class="btn ghost" href="/projet-allemagne">🇩🇪 Mon projet Allemagne</a>
+      <button class="btn ghost" type="button" onclick="window.print()">🖨️ Imprimer</button></div>"""
+    return page(layout("Postuler sur le site officiel — Mon projet Allemagne", body, {"is_admin": session.get("is_admin")}))
 
 # =====================================================================
 # === v5.6 : RÉVEIL FIABLE — les notifications ne se perdent plus ===
