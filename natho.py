@@ -6535,7 +6535,7 @@ def layout(title, body, user=None):
     lang_btn = (f'<button type="button" class="lang-toggle" onclick="NathoI18n.toggle()" translate="no" '
                 f'title="{"Auf Französisch anzeigen" if site_de else "Afficher le site en allemand"}">'
                 f'{"🇫🇷<small>FR</small>" if site_de else "🇩🇪<small>DE</small>"}</button>')
-    home_url = (url_for("a2_hub") if _display_level() == "A2" else url_for("dashboard")) if user else url_for("index")
+    home_url = url_for("dashboard") if user else url_for("index")
     mobile_btn = '<button class="mobile-menu-btn" onclick="openMobileMenu()" title="Menu">☰</button>' if show_sidebar else ''
 
     mobile_drawer = ""
@@ -6546,9 +6546,6 @@ def layout(title, body, user=None):
             <h3>Menu</h3>
             <div class="drawer-tools"><a class="drawer-prof" href="/profil">👤 Mon profil</a><button type="button" class="dnd-btn">🔔 Ne pas déranger</button>{theme_btn}{lang_btn}</div>
             {drawer_links}
-            <h3 style="margin-top:18px;">Bientôt</h3>
-            <div class="level"><strong>B1</strong> <span class="tag">Bientôt</span><span style="font-size:11px;display:block;margin-top:4px;">Intermédiaire</span></div>
-            <div class="level"><strong>B2</strong> <span class="tag">Bientôt</span><span style="font-size:11px;display:block;margin-top:4px;">Avancé</span></div>
         </div>
         """
 
@@ -6639,7 +6636,7 @@ def layout(title, body, user=None):
 <audio id="natho-audio" preload="auto" playsinline></audio>
 
 <footer>
-    © NATHO — Plateforme d'apprentissage de l'allemand A1 · A2 · v5.9<br>
+    © NATHO — Plateforme d'apprentissage de l'allemand A1 · A2 · B1 · B2 · v5.9<br>
     <a href="/politique">Politique de confidentialité</a> |
     <a href="/cgu">Conditions d'utilisation</a> |
     <a href="/mentions">Mentions légales</a>
@@ -7167,7 +7164,7 @@ def _login_v55():             # remplacée par login() (module comptes v5.6)
             session["user_name"] = row["name"]
             session["is_admin"] = bool(row["is_admin"])
             flash(f"Bienvenue {row['name']} !","success")
-            return redirect(url_for("admin") if row["is_admin"] else (url_for("a2_hub") if _user_niveau(row["id"]) == "A2" else url_for("dashboard")))
+            return redirect(url_for("admin") if row["is_admin"] else url_for("dashboard"))
 
         _login_fail(db, k_ip, k_id)
         flash("Email ou mot de passe incorrect.","danger")
@@ -19900,7 +19897,7 @@ def _user_niveau(uid):
         db = get_db()
         _niveau_col(db)
         r = db.execute("SELECT niveau FROM users WHERE id=?", (uid,)).fetchone()
-        return r["niveau"] if r and r["niveau"] in ("A1", "A2") else "A1"
+        return r["niveau"] if r and r["niveau"] in ("A1", "A2", "B1", "B2") else "A1"
     except Exception:
         return "A1"
 
@@ -19908,14 +19905,9 @@ def _user_niveau(uid):
 @login_required
 def niveau_set():
     niv = request.form.get("niveau", "A1")
-    if niv not in ("A1", "A2"):
+    if niv not in ("A1", "A2", "B1", "B2"):
         niv = "A1"
-    db = get_db()
-    _niveau_col(db)
-    db.execute("UPDATE users SET niveau=? WHERE id=?", (niv, session["user_id"]))
-    db.commit()
-    flash("Niveau A2 activé : bienvenue dans ton espace A2 ! 🚀" if niv == "A2" else "Niveau A1 activé.", "success")
-    return redirect(url_for("a2_hub") if niv == "A2" else url_for("dashboard"))
+    return redirect(url_for("niveau_go", lvl=niv))
 
 def _niveau_switch_html(niv):
     """Deux gros boutons A1 / A2 : chaque niveau a son espace, ses menus et ses données."""
@@ -20089,6 +20081,20 @@ def _a2_nouns():
     _A2_NOUNS.setdefault("_", "_")
     return _A2_NOUNS
 
+_A2_VERBSET = set()
+_A2_ARTS = {"der", "die", "das", "den", "dem", "des", "ein", "eine", "einen", "einem", "einer", "mein", "meine", "meinen", "meinem", "dein", "deine", "seine", "ihre", "unsere", "keine", "kein"}
+
+def _a2_verbset():
+    if not _A2_VERBSET:
+        try:
+            for _t, lst in VERBES_500:
+                for v in lst:
+                    _A2_VERBSET.add(str(v[0]).lower().split()[-1])
+        except Exception:
+            pass
+        _A2_VERBSET.add("_")
+    return _A2_VERBSET
+
 def a2_check(text, max_items=8):
     """Analyse un texte allemand. Renvoie une liste de remarques :
     {"kind", "msg" (explication en français), "bad" (morceau fautif), "fix" (proposition)}."""
@@ -20196,6 +20202,10 @@ def a2_check(text, max_items=8):
             if w.endswith("en") and re.search(r"\b(kann|kannst|können|könnt|muss|musst|müssen|will|willst|wollen|möchte|möchtest|möchten|darf|dürfen|soll|sollen|werde|wirst|wird|werden|zu|lassen|gehe|gehen)\b",
                                               " ".join(toks[:j]).lower()):
                 continue                                       # « kann ich heute nicht joggen » : infinitif, pas le nom « das Joggen »
+            if (w + "n") in _a2_verbset() and not (j and toks[j - 1].lower() in _A2_ARTS):
+                continue                                       # v5.9 : « ich liebe », « weil ich Technik liebe » = verbe, pas le nom
+            if j and toks[j - 1].lower() in ('ich', 'du', 'er', 'sie', 'es', 'wir', 'ihr', 'man'):
+                continue                                       # v5.9 : après un pronom sujet, c'est un verbe (« ich liebe »)
             if w.islower() and w in nouns and n_caps < 3:
                 add("maj", "En allemand, tous les NOMS prennent une majuscule.", w, nouns[w])
                 n_caps += 1
@@ -25217,7 +25227,7 @@ def parcours():
     for lvl in ("A1", "A2"):
         if len(d["chart"][lvl]) >= 2:
             charts += f'<p style="margin:8px 0 2px"><b>Modellprüfungen {lvl}</b> <span class="lb-fr">(Entwicklung der Ergebnisse in %)</span></p><div class="lb-chart">{_svg_chart(d["chart"][lvl])}</div>'
-    cur = "A2 (in Vorbereitung)" if niv == "A2" else "A1"
+    cur = niv if niv == "A1" else f"{niv} (in Vorbereitung)"
     body = f"""{PARCOURS_CSS}{A2_CSS}
     <div class="a2-hero no-print"><h1>📄 Mon parcours — Lernbericht</h1>
       <p style="margin-top:6px;opacity:.95">Ton rapport d'apprentissage en allemand, généré à partir de ton activité réelle dans NATHO. Tu peux l'imprimer ou
@@ -27653,7 +27663,7 @@ def np_online(db, me, now=None):
     out = []
     for r in rows:
         n = ((r["name"] or "").strip().split(" ")[0] or "Élève")[:20]
-        out.append({"uid": r["user_id"], "name": n, "level": r["level"] if r["level"] in ("A1", "A2") else "A1",
+        out.append({"uid": r["user_id"], "name": n, "level": r["level"] if r["level"] in ("A1", "A2", "B1", "B2") else "A1",
                     "busy": r["user_id"] in busy, "photo": _np_photo_url(r["user_id"], vers.get(r["user_id"]))})
     return out
 
@@ -27971,7 +27981,7 @@ def qd_search():
             continue
         first = ((r["name"] or "").strip().split(" ")[0] or "")[:20]
         if first and _qd_fold(first).startswith(q):
-            found.append((r["id"], first, r["niveau"] if r["niveau"] in ("A1", "A2") else "A1"))
+            found.append((r["id"], first, r["niveau"] if r["niveau"] in ("A1", "A2", "B1", "B2") else "A1"))
     busy = _np_busy_uids(db, now)
     # en ligne d'abord, puis même niveau, puis ordre alphabétique
     found.sort(key=lambda x: (x[0] not in pres, x[2] != lvl, _qd_fold(x[1]), x[0]))
@@ -29362,7 +29372,7 @@ def login():
             if pwd_leaked(pwd, timeout=2.0):       # v5.6 : explique l'alerte de Chrome « mot de passe compromis »
                 flash("⚠️ Ton mot de passe est apparu dans une fuite de données sur Internet (pas chez NATHO) : c'est pour ça que Chrome peut "
                       "afficher une alerte. Change-le dans « Mon compte » pour être tranquille.", "warning")
-            return redirect(url_for("admin") if row["is_admin"] else (url_for("a2_hub") if _user_niveau(row["id"]) == "A2" else url_for("dashboard")))
+            return redirect(url_for("admin") if row["is_admin"] else url_for("dashboard"))
         _login_fail(db, k_ip, k_id)
         flash("Identifiant ou mot de passe incorrect.", "danger")
     pre = h((request.args.get("id") or "")[:40], quote=True)
@@ -29663,7 +29673,7 @@ def install_banner():
     <div class="nb-inst" id="nb-inst" role="region" aria-label="Installer l'application NATHO" data-apk="{h(url_for('telecharger_app'), quote=True) if _apk_available() else ''}">
       <img src="/icon-192.png" alt="" width="56" height="56">
       <div class="nb-t"><b>Installe l'app NATHO</b><small>Gratuite · s'ouvre comme une vraie application, en plein écran, depuis ton écran d'accueil.</small>
-        <span class="nb-stars">🇩🇪 Allemand A1 · A2</span> <small style="display:inline">· Android et iPhone</small></div>
+        <span class="nb-stars">🇩🇪 Allemand A1 · A2 · B1 · B2</span> <small style="display:inline">· Android et iPhone</small></div>
       <button type="button" class="nb-go" id="nb-go">📲 Installer</button>
       <button type="button" class="nb-x" id="nb-x" aria-label="Plus tard">✕</button>
     </div>
@@ -34887,7 +34897,7 @@ def _rs_users(db, uids):
             ks = r.keys()
             nm = ((r["pseudo"] if "pseudo" in ks else "") or r["name"] or "Nathonien").strip()[:40]
             out[r["id"]] = {"uid": r["id"], "name": nm, "first": nm.split(" ")[0][:20],
-                            "level": (r["niveau"] if "niveau" in ks and r["niveau"] in ("A1", "A2") else "A1"),
+                            "level": (r["niveau"] if "niveau" in ks and r["niveau"] in ("A1", "A2", "B1", "B2") else "A1"),
                             "country": (r["country"] if "country" in ks and r["country"] else "") or "", "admin": bool(r["is_admin"])}
     vers = _np_photo_versions(list(out))
     for u, d in out.items():
@@ -37514,13 +37524,15 @@ def _display_level():
 @app.route("/niveau/<lvl>")
 @login_required
 def niveau_go(lvl):
-    if lvl not in ("A1", "A2"):
+    # v5.9 : le niveau choisi est retenu (profil, menu) ; on ouvre l'espace de ce niveau
+    if lvl not in ("A1", "A2", "B1", "B2"):
         lvl = "A1"
     db = get_db()
     _niveau_col(db)
     db.execute("UPDATE users SET niveau=? WHERE id=?", (lvl, session["user_id"]))
     db.commit()
-    return redirect(url_for("a2_hub") if lvl == "A2" else url_for("dashboard"))
+    flash(f"🎓 Niveau {lvl} choisi : c'est maintenant ton niveau. Tu peux le changer quand tu veux depuis l'accueil.", "success")
+    return redirect({"A1": "/dashboard?vue=cours", "A2": "/a2", "B1": "/b1", "B2": "/b2"}[lvl])
 
 LVL_NAV_CSS = """<style>
 .lvl-acc { margin: 4px 0 10px; }
@@ -43192,12 +43204,8 @@ def _gx_save(module, pct, detail):
 _display_level_v58 = _display_level
 
 def _display_level():
-    p = request.path or "/"
-    if p == "/b1" or p.startswith("/b1/"):
-        return "B1"
-    if p == "/b2" or p.startswith("/b2/"):
-        return "B2"
-    return _display_level_v58()
+    """v5.9 : le menu ouvre toujours le niveau choisi par l'élève (enregistré), quelle que soit la page."""
+    return _user_niveau(session.get("user_id")) if session.get("user_id") else _display_level_v58()
 
 def _bx_menu_links(lvl):
     l = lvl.lower()
@@ -43228,15 +43236,6 @@ def _level_menu(admin_link, desktop=False):
         base = base.replace(' name="natho-lvl" open>', ' name="natho-lvl">')
     return base.replace("</div>\n    <div class=\"lvl-common\">", acc + "</div>\n    <div class=\"lvl-common\">", 1)
 
-_niveau_go_v58 = app.view_functions["niveau_go"]
-
-@login_required
-def _niveau_go_v59(lvl):
-    if lvl in ("B1", "B2"):
-        return redirect("/" + lvl.lower())
-    return _niveau_go_v58(lvl)
-
-app.view_functions["niveau_go"] = _niveau_go_v59
 
 # ---------- objectif d'examen (Prépa express) ----------
 def _bx_tables(db):
@@ -43636,6 +43635,109 @@ def nw_answer(text, prev=None, voice=False):
         if len(re.findall(r"[A-Za-zÄÖÜäöüß]+", t)) >= 3 and nw_intent(t)[0] in ("any", "hello", "thanks"):
             return nw_conv_turn(t, st)
     return _nw_answer_v59(text, prev, voice=voice)
+
+# =====================================================================
+# === v5.9 : PAGE PRINCIPALE allégée — le choix du niveau (A1 · A2 · B1 · B2) + Neferti + les alertes Ausbildung tout en bas ===
+# Les contenus de chaque niveau sont dans le menu de ce niveau. A1 : « Cours A1 » = l'ancienne liste des phrases.
+# =====================================================================
+LVL_INFO = [("A1", "Débutant", "#4AA5D0"), ("A2", "Élémentaire", "#7B4BD6"), ("B1", "Seuil", "#0E7C66"), ("B2", "Avancé", "#8E44AD")]
+
+_niveau_switch_html_v58 = _niveau_switch_html
+
+def _niveau_switch_html(niv):
+    """Quatre gros boutons A1 · A2 · B1 · B2 : le niveau choisi est retenu."""
+    out = ""
+    for n_, sub, col in LVL_INFO:
+        on = n_ == niv
+        out += (f'<a href="{url_for("niveau_go", lvl=n_)}" class="lvl4{" on" if on else ""}" style="--c:{col}">'
+                f'<b>{n_}</b><small>{sub}{" · ✓ mon niveau" if on else ""}</small></a>')
+    return LVL4_CSS + f'<div class="lvl4-row">{out}</div>'
+
+LVL4_CSS = """<style>
+.lvl4-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.lvl4 { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 12px 4px; border-radius: 14px;
+  border: 2px solid var(--c); color: var(--c) !important; text-decoration: none !important; background: transparent; min-height: 74px; text-align: center; }
+.lvl4 b { font-size: 24px; font-weight: 900; line-height: 1; } .lvl4 small { font-size: 11px; font-weight: 700; }
+.lvl4.on { background: var(--c); color: #fff !important; box-shadow: 0 6px 16px rgba(0,0,0,.18); }
+.a2-hero .lvl4, .niv-light .lvl4 { background: rgba(255,255,255,.94); }
+.a2-hero .lvl4.on, .niv-light .lvl4.on { background: var(--c); border-color: #fff; }
+@media (max-width: 380px) { .lvl4 b { font-size: 20px; } .lvl4 small { font-size: 10px; } }
+</style>"""
+
+def _a1_menu_links_v59():
+    return [("a1_cours" if ep == "dashboard" else ep, ("Cours A1 📚" if ep == "dashboard" else lab)) for ep, lab in _a1_menu_links_v58()]
+
+_a1_menu_links_v58 = _a1_menu_links
+_a1_menu_links = _a1_menu_links_v59
+
+@app.route("/a1/cours")
+@login_required
+def a1_cours():
+    return redirect("/dashboard?vue=cours")
+
+_dashboard_full = app.view_functions["dashboard"]
+
+@login_required
+def _dashboard_v59():
+    if request.args.get("vue") == "cours" or request.args.get("cat"):
+        return _dashboard_full()
+    niv = _user_niveau(session["user_id"])
+    intro_btn = say_btn("▶ Lire la phrase", "pair", "Prêt ? Allons-y !", "Bereit? Los geht's!", css="primary")
+    lvl_url = {"A1": "/dashboard?vue=cours", "A2": "/a2", "B1": "/b1", "B2": "/b2"}[niv]
+    body = f"""
+    {rs_stories_bar()}
+    <div class="player">
+      <div class="fr">Mode audio · apprends en écoutant</div>
+      <div class="de">Bereit? Los geht's! 🎧</div>
+      <div class="ctrl">{intro_btn}</div>
+    </div>
+    <div class="card" style="padding:14px 16px">
+      <h2 style="margin:0 0 4px">🎓 Mon niveau : {niv}</h2>
+      <p style="color:var(--muted);font-size:14px;margin:0 0 10px">Choisis ton niveau : NATHO le retient, l'affiche sur ton profil et ouvre son menu.</p>
+      {_niveau_switch_html(niv)}
+      <a class="btn" href="{lvl_url}" style="margin-top:12px;display:inline-block">▶ Continuer en {niv}</a>
+    </div>
+    <div class="card" style="display:flex;justify-content:space-between;align-items:center;gap:10px;border-left:5px solid #FF6FA5;">
+      <div>
+        <h3 style="margin:0;display:flex;align-items:center">{_nef_lab("")}Neferti — ta coach</h3>
+        <p style="color:var(--muted);font-size:14px;margin:4px 0 0 0;">Parle ou écris-lui en allemand, en français ou en anglais. Elle répond, corrige et t'entraîne.</p>
+      </div>
+      <a href="/nw" class="btn" style="background:#FF6FA5;">Ouvrir</a>
+    </div>
+    {HOME59_CSS}<div class="aus-mini" style="margin-top:34px">{aus_ticker()}</div>{natho_marquee()}{install_banner()}{wa_float()}
+    """
+    return page(layout("Accueil", body, {"is_admin": session.get("is_admin")}))
+
+app.view_functions["dashboard"] = _dashboard_v59
+
+# ---------- lecteur en bas : la page garde de la place pour lui, le bouton WhatsApp remonte au-dessus ----------
+HOME59_CSS = """<style>
+.aus-mini .aus-zone { padding: 10px 12px; } .aus-mini .aus-zone h2 { font-size: 14px; margin: 0 0 6px; }
+.aus-mini .aus-zone > .sub { display: none; }
+body.gp-on .container { padding-bottom: 150px; }
+body.gp-on .wa-float { bottom: calc(150px + env(safe-area-inset-bottom)) !important; }
+</style>"""
+HOME59_JS = r"""<script>(function(){
+  if (window.__home59) return; window.__home59 = true;
+  function sync(){ var p = document.getElementById('global-player'); document.body.classList.toggle('gp-on', !!p && p.style.display !== 'none' && p.style.display !== ''); }
+  function start(){ var p = document.getElementById('global-player'); if (!p) return; sync();
+    try { new MutationObserver(sync).observe(p, { attributes: true, attributeFilter: ['style'] }); } catch (e) {} }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
+})();</script>"""
+
+_np_global_v59 = _np_global
+
+def _np_global():
+    s = _np_global_v59()
+    return s + HOME59_CSS + HOME59_JS if s else s
+
+_a2_dash_card_v58 = _a2_dash_card
+
+def _a2_dash_card(niv):
+    """v5.9 : en haut des « Cours A1 » : rappel du niveau choisi (le choix se fait sur l'accueil)."""
+    return (f'<div class="card" style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:12px 16px;">'
+            f'<div><b style="font-size:17px">📚 Cours A1 — Débutant</b><div style="color:var(--muted);font-size:13px">Mon niveau : <b>{h(niv)}</b>. Pour changer de niveau, reviens à l\'accueil.</div></div>'
+            f'<a class="btn" href="{url_for("dashboard")}">🎓 Changer de niveau</a></div>')
 
 # ---------------------------------------------------------
 # LANCEMENT
