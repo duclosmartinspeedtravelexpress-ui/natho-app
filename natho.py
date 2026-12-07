@@ -26456,7 +26456,7 @@ def _qz_build(level):
             for _s, de, fr in lines:
                 if 4 <= len(de.split()) <= 9:
                     sentences.append((fr, de, "dialogues"))
-    else:
+    elif level == "A2":
         for theme, lst in A2_VOCAB.items():
             for de, fr in lst:
                 pairs.append((fr, de, theme))
@@ -26470,6 +26470,8 @@ def _qz_build(level):
             for l in lines:
                 if 4 <= len(l["de"].split()) <= 10:
                     sentences.append((l["fr"], l["de"], "dialogues"))
+    else:                                           # v5.9 : B1 et B2 (banque originale NATHO de ce niveau)
+        pairs, sentences, verbs, _bgram, _babout = qzb_data(level)
     # dédoublonnage
     seen, P = set(), []
     for fr, de, grp in pairs:
@@ -26574,8 +26576,27 @@ def _qz_build(level):
                         if chips != list(ex[1]):
                             break
                     add(qid, "order", "ordre", "Grammaire : remets dans l'ordre", "", chips, target, f"{target}. {ex[2]}")
+    # --- grammaire B1 / B2 (v5.9) : les choix sont mélangés ---
+    if level in ("B1", "B2"):
+        for j, ex in enumerate(_bgram):
+            qid = f"{L}-gr-{j}-{zlib.crc32(str(ex[1]).encode()):x}"
+            r = rng_for(qid)
+            if ex[0] == "qcm":
+                opts = list(ex[2])
+                r.shuffle(opts)
+                add(qid, "qcm", "gram", "Grammaire : choisis la bonne réponse", ex[1], opts, ex[2][ex[3]], ex[4])
+            elif ex[0] == "gap":
+                add(qid, "write", "trou", "Grammaire : complète", ex[1], None, [_qz_norm(a) for a in ex[2]], f"Réponse : {ex[2][0]}. {ex[3]}")
+            elif ex[0] == "order":
+                target = " ".join(ex[1])
+                chips = list(ex[1])
+                for _ in range(6):
+                    r.shuffle(chips)
+                    if chips != list(ex[1]):
+                        break
+                add(qid, "order", "ordre", "Grammaire : remets dans l'ordre", "", chips, target, f"{target}. {ex[2]}")
     # --- questions orales « parle de toi » ---
-    for k, (de, fr, kws) in enumerate(QZ_ABOUT):
+    for k, (de, fr, kws) in enumerate(_babout if level in ("B1", "B2") else QZ_ABOUT):
         add(f"{L}-ab-{k}", "speak", "about", "Réponds à l'oral (2 ou 3 phrases) :", f"{de}  —  {fr}", None, {"kws": list(kws)},
             "Réponds en phrases complètes : sujet + verbe + complément. Exemple : « Ich heiße …, ich komme aus … »", "", de)
     return Q
@@ -26600,6 +26621,9 @@ def _qz_pick(level, uid_list):
         by.setdefault(q["typ"], []).append(q["id"])
     plan = [("fr2de", 9), ("de2fr", 8), ("gram", 4), ("article", 5), ("aux", 3), ("phrase", 6), ("ecrire", 4), ("trou", 2), ("ordre", 4),
             ("satz", 2), ("sagen", 2), ("about", 1)]
+    if level in ("B1", "B2"):      # v5.9 : plus de grammaire et de phrases à ces niveaux
+        plan = [("fr2de", 7), ("de2fr", 7), ("gram", 9), ("article", 3), ("aux", 2), ("phrase", 7), ("ecrire", 3), ("trou", 3), ("ordre", 5),
+                ("satz", 2), ("sagen", 1), ("about", 1)]
     chosen = []
     for typ, n in plan:
         ids = by.get(typ, [])
@@ -26770,7 +26794,7 @@ def _qz_is_player(gid, uid):
     return get_db().execute("SELECT 1 FROM qz_players WHERE game_id=? AND user_id=?", (gid, uid)).fetchone() is not None
 
 def _qz_base(level):
-    return "/quiz" if level == "A1" else "/a2/quiz"
+    return {"A1": "/quiz", "A2": "/a2/quiz", "B1": "/b1/quiz", "B2": "/b2/quiz"}.get(level, "/quiz")
 
 # ---------------- Pages ----------------
 QZ_CSS = """<style>
@@ -26859,7 +26883,7 @@ def _qz_hub(level):
         <button class="btn" type="button" id="qd-push-on" style="display:none">Activer les notifications</button></div>
       {defis or '<p style="color:var(--muted);margin:0">Aucun défi pour l&#39;instant. Cherche un Nathonien ci-dessus et lance-lui un défi !</p>'}</div>
     <div class="card" style="margin-top:12px"><h2 style="margin-top:0">🕘 Mes dernières parties</h2>{rows or '<p style="color:var(--muted)">Aucune partie pour l&#39;instant.</p>'}
-      <a href="{"/progress" if level == "A1" else "/a2/progres"}" style="font-size:14px">📈 Tous mes résultats du quiz dans Progrès</a></div>
+      <a href="{ {"A1": "/progress", "A2": "/a2/progres"}.get(level, "/" + level.lower() + "#quiz") }" style="font-size:14px">📈 Tous mes résultats du quiz dans Progrès</a></div>
     {NP_CSS}{QD_CSS}<div id="qz-inv-box"></div>
     <script>
     (function(){{
@@ -26985,7 +27009,7 @@ def quiz_solo_a2():
 @login_required
 def quiz_hall():
     uid = session["user_id"]
-    lvl = request.args.get("lvl") if request.args.get("lvl") in ("A1", "A2") else "A1"
+    lvl = request.args.get("lvl") if request.args.get("lvl") in ("A1", "A2", "B1", "B2") else "A1"
     db = get_db()
     # v5.6 : tous les Nathoniens connectés à l'app (n'importe quelle page), même niveau en premier, puis par prénom
     online = np_online(db, uid)
@@ -27008,7 +27032,7 @@ def quiz_visible():
 def quiz_invite():
     uid = session["user_id"]
     d = request.get_json(silent=True) or {}
-    lvl = d.get("lvl") if d.get("lvl") in ("A1", "A2") else "A1"
+    lvl = d.get("lvl") if d.get("lvl") in ("A1", "A2", "B1", "B2") else "A1"
     try:
         to = int(d.get("to"))
     except Exception:
@@ -27192,7 +27216,7 @@ def _qz_play_page(level, gid):
           (d.refused && d.refused.length ? '<p style="color:var(--muted)">✖ Pas disponible : ' + d.refused.map(esc).join(', ') + '</p>' : '') +
           (d.host ? '<div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:12px">' +
             '<button class="btn ok" id="qz-go"' + (d.players.length < 2 ? ' disabled' : '') + '>▶ Commencer la partie</button>' +
-            '<button class="btn ghost" id="qz-bot">🤖 Jouer contre Neferti</button><a class="btn ghost" href="' + (d.level === 'A1' ? '/quiz' : '/a2/quiz') + '">➕ Inviter d\\'autres élèves</a></div>'
+            '<button class="btn ghost" id="qz-bot">🤖 Jouer contre Neferti</button><a class="btn ghost" href="' + ({{A1: '/quiz', A2: '/a2/quiz', B1: '/b1/quiz', B2: '/b2/quiz'}}[d.level] || '/quiz') + '">➕ Inviter d\\'autres élèves</a></div>'
             : '<p>En attente du lancement par l\\'hôte…</p>') + '</div>';
         var go = document.getElementById('qz-go'), bot = document.getElementById('qz-bot');
         if (go) go.onclick = function(){{ post('/quiz/api/start/' + GID, {{}}).then(function(r){{ if (r.error) alert(r.error); }}); }};
@@ -27966,7 +27990,7 @@ def qd_search():
     if not _rate_ok("qd_search", uid, 90, 60):
         return jsonify({"res": [], "error": "Trop de recherches, attends un peu."})
     q = _qd_fold(request.args.get("q", ""))[:20]
-    lvl = request.args.get("lvl") if request.args.get("lvl") in ("A1", "A2") else "A1"
+    lvl = request.args.get("lvl") if request.args.get("lvl") in ("A1", "A2", "B1", "B2") else "A1"
     if not q:
         return jsonify({"res": []})
     db = get_db()
@@ -28000,7 +28024,7 @@ def qd_search():
 def qd_send():
     uid = session["user_id"]
     d = request.get_json(silent=True) or {}
-    lvl = d.get("lvl") if d.get("lvl") in ("A1", "A2") else "A1"
+    lvl = d.get("lvl") if d.get("lvl") in ("A1", "A2", "B1", "B2") else "A1"
     try:
         to = int(d.get("to"))
     except Exception:
@@ -29714,6 +29738,10 @@ _SV_LOCK = threading.Lock()
 
 SV_SECTIONS = [
     # (clé, libellé, niveau, préfixes d'adresse) — l'ordre compte : le plus précis d'abord
+    ("b1_quiz", "Quiz B1", "B1", ("/b1/quiz",)),
+    ("b2_quiz", "Quiz B2", "B2", ("/b2/quiz",)),
+    ("b1_home", "Espace B1 (examens blancs, trainings)", "B1", ("/b1",)),
+    ("b2_home", "Espace B2 (examens blancs, trainings)", "B2", ("/b2",)),
     ("a2_vocab", "Verbes A2", "A2", ("/a2/verbes",)),
     ("a2_play", "Playlists A2", "A2", ("/a2/playlists",)),
     ("a2_gram", "Grammatik A2", "A2", ("/a2/grammatik",)),
@@ -30201,7 +30229,7 @@ def _sv_tab_rub(db, users, today):
         heat += f'<div class="h" style="text-align:left">{jours[wd]}</div>' + "".join(
             f'<div title="{jours[wd]} {hh} h : {_sv_min(grid.get((wd, hh), 0))}" style="background:rgba(30,111,153,{0.06 + 0.94 * grid.get((wd, hh), 0) / mx:.2f})"></div>' for hh in range(24))
     return f"""<div class="card"><h2 style="margin-top:0">Temps passé par rubrique (30 jours)</h2>{_sv_hbars([(SV_LABEL.get(k, k), v) for k, v in items])}</div>
-    <div class="card"><h2 style="margin-top:0">A1, A2 ou commun</h2>{_sv_hbars(sorted(lvl.items(), key=lambda x: -x[1]))}</div>
+    <div class="card"><h2 style="margin-top:0">Par niveau (A1 · A2 · B1 · B2) ou commun</h2>{_sv_hbars(sorted(lvl.items(), key=lambda x: -x[1]))}</div>
     <div class="card"><h2 style="margin-top:0">Détail</h2><div style="overflow-x:auto"><table class="sv-t"><thead><tr><th>Rubrique</th><th>Niveau</th><th>Temps 30 j</th><th>Élèves</th><th>Par élève</th></tr></thead>
       <tbody>{rows or '<tr><td colspan="5">Pas encore de données.</td></tr>'}</tbody></table></div></div>
     <div class="card"><h2 style="margin-top:0">Heures de pointe (30 jours, heure du Cameroun)</h2><div style="overflow-x:auto"><div class="sv-heat">{heat}</div></div>
@@ -43212,7 +43240,7 @@ def _bx_menu_links(lvl):
     return [(f"/{l}", f"Accueil {lvl} 🚀"), (f"/{l}/examen/goethe", "Examens blancs type Goethe 🎯"), (f"/{l}/examen/telc", "Examens blancs type telc 🎯"),
             (f"/{l}/examen/osd", "Examens blancs type ÖSD 🎯"), (f"/{l}/examen/ecl", "Examens blancs type ECL 🎯"),
             (f"/{l}/training/schreiben", "Training Schreiben ✍️"), (f"/{l}/training/sprechen", "Training Sprechen 🗣️"),
-            (f"/{l}/training/lesen", "Training Lesen 📖"), (f"/{l}/training/horen", "Training Hören 🎧"), (f"/{l}/prepa", "Prépa express ⏱️"),
+            (f"/{l}/training/lesen", "Training Lesen 📖"), (f"/{l}/training/horen", "Training Hören 🎧"), (f"/{l}/quiz", f"Quiz intelligent {lvl} 🎮"), (f"/{l}/prepa", "Prépa express ⏱️"),
             (f"/nw?q=gesprächspartner%20{l}", _nef_lab(f"Neferti partenaire {lvl}")), (f"/nw?q=interview%20ausbildung", "Entretien Ausbildung avec Neferti 💼"),
             (f"/{l}#bientot", f"Cours et vocabulaire {lvl} (bientôt)")]
 
@@ -43372,6 +43400,7 @@ def _bx_hub(lvl):
       <p>Parle avec Neferti comme avec un(e) partenaire d'examen ou un recruteur allemand : elle te répond, corrige tes phrases avec gentillesse et te pose la question suivante.</p>
       <a class="btn ok" href="/nw?q=gesprächspartner%20{l}">🗣️ Conversation {lvl}</a> <a class="btn" href="/nw?q=interview%20ausbildung">💼 Entretien d'Ausbildung</a>
       <a class="btn ghost" href="/nw?q=schreiben%20{l}">✍️ Schreiben {lvl} corrigé</a></div>
+    <div id="quiz">{_qz_progress_card(uid, lvl)}</div>
     {_bx_results_card(uid, lvl)}
     <div class="card" id="bientot" style="border:2px dashed var(--border-light)"><h2 style="margin-top:0">📚 Cours et 📖 vocabulaire {lvl} — bientôt</h2>
       <p>Les cours et le vocabulaire {lvl} sont en préparation : ils arriveront leçon par leçon, comme pour l'A2. En attendant, entraîne-toi avec les examens blancs et Neferti.</p></div>
@@ -43635,6 +43664,912 @@ def nw_answer(text, prev=None, voice=False):
         if len(re.findall(r"[A-Za-zÄÖÜäöüß]+", t)) >= 3 and nw_intent(t)[0] in ("any", "hello", "thanks"):
             return nw_conv_turn(t, st)
     return _nw_answer_v59(text, prev, voice=voice)
+
+# =====================================================================
+# === v5.9 : QUIZ INTELLIGENT B1 et B2 — banque de questions originale NATHO (vocabulaire, phrases, verbes, grammaire, oral) ===
+# Format compact : vocabulaire « allemand|français » par thème ; phrases « allemand|français » ; verbes « infinitif|français|Perfekt (er …) » ;
+# grammaire : « qcm|énoncé|choix1;choix2;choix3|n° juste|explication », « gap|phrase avec ___|réponse1;réponse2|explication »,
+# « order|mots dans l'ordre (séparés par des espaces)|explication ».
+# =====================================================================
+QZB_VOCAB_TXT = {
+"B1": {
+"Travail": """die Bewerbung|la candidature
+der Lebenslauf|le CV
+das Vorstellungsgespräch|l'entretien d'embauche
+die Stelle|le poste
+die Stellenanzeige|l'offre d'emploi
+der Arbeitgeber|l'employeur
+der Arbeitnehmer|le salarié
+das Gehalt|le salaire
+die Überstunde|l'heure supplémentaire
+die Kündigung|le licenciement, la démission
+der Vertrag|le contrat
+die Probezeit|la période d'essai
+die Abteilung|le service (département)
+die Besprechung|la réunion
+die Erfahrung|l'expérience
+die Fähigkeit|la capacité, la compétence
+die Verantwortung|la responsabilité
+der Betrieb|l'entreprise, l'établissement
+die Schicht|le poste (travail en équipes)
+der Feierabend|la fin de la journée de travail
+die Arbeitszeit|le temps de travail
+die Weiterbildung|la formation continue
+der Urlaubsantrag|la demande de congé
+die Aufgabe|la tâche
+der Kunde|le client""",
+"Ausbildung": """die Ausbildung|la formation professionnelle
+der Auszubildende|l'apprenti
+die Berufsschule|l'école professionnelle
+das Praktikum|le stage
+das Zeugnis|le bulletin, le certificat
+die Prüfung|l'examen
+der Abschluss|le diplôme de fin d'études
+die Voraussetzung|la condition préalable
+das Anschreiben|la lettre de motivation
+die Ausbildungsvergütung|la rémunération de l'apprenti
+der Ausbilder|le formateur
+die Fachkraft|le professionnel qualifié
+das Handwerk|l'artisanat
+die Kenntnis|la connaissance
+die Note|la note
+das Fach|la matière
+der Lehrer|l'enseignant
+die Leistung|la performance, le résultat""",
+"Santé": """die Gesundheit|la santé
+die Krankheit|la maladie
+die Krankenversicherung|l'assurance maladie
+das Rezept|l'ordonnance
+die Apotheke|la pharmacie
+die Untersuchung|l'examen médical
+die Verletzung|la blessure
+der Schmerz|la douleur
+das Fieber|la fièvre
+die Erkältung|le rhume
+die Ernährung|l'alimentation
+die Behandlung|le traitement
+der Notfall|l'urgence
+die Krankmeldung|l'arrêt maladie
+der Facharzt|le médecin spécialiste
+das Krankenhaus|l'hôpital
+die Tablette|le comprimé
+die Sprechstunde|les heures de consultation""",
+"Logement": """die Miete|le loyer
+der Vermieter|le propriétaire (bailleur)
+der Mieter|le locataire
+die Nebenkosten|les charges
+die Kaution|la caution
+der Mietvertrag|le bail
+die Nachbarschaft|le voisinage
+der Umzug|le déménagement
+die Wohngemeinschaft|la colocation
+die Heizung|le chauffage
+der Hausmeister|le gardien d'immeuble
+die Hausordnung|le règlement de l'immeuble
+der Aufzug|l'ascenseur
+der Keller|la cave
+die Möbel|les meubles
+der Schlüssel|la clé
+die Reparatur|la réparation""",
+"Environnement": """die Umwelt|l'environnement
+der Klimawandel|le changement climatique
+der Müll|les déchets
+die Mülltrennung|le tri des déchets
+die Energie|l'énergie
+der Strom|l'électricité (le courant)
+die Luftverschmutzung|la pollution de l'air
+der Verkehr|la circulation
+die Natur|la nature
+der Abfall|les ordures
+die Verpackung|l'emballage
+die Solaranlage|l'installation solaire
+der Umweltschutz|la protection de l'environnement
+die Hitze|la chaleur
+die Überschwemmung|l'inondation
+der Wald|la forêt""",
+"Médias": """die Nachricht|le message, la nouvelle
+die Zeitung|le journal
+die Werbung|la publicité
+das Netzwerk|le réseau
+die Datei|le fichier
+das Passwort|le mot de passe
+der Bildschirm|l'écran
+die Anwendung|l'application
+die Sendung|l'émission
+der Zuschauer|le spectateur
+die Zeitschrift|le magazine
+der Beitrag|la contribution, la publication
+die Sicherheit|la sécurité
+der Datenschutz|la protection des données
+das Gerät|l'appareil
+der Akku|la batterie
+die Verbindung|la connexion""",
+"Voyage": """die Verspätung|le retard
+der Anschluss|la correspondance
+die Fahrkarte|le billet
+der Bahnsteig|le quai
+die Durchsage|l'annonce (au haut-parleur)
+die Unterkunft|l'hébergement
+die Reservierung|la réservation
+das Gepäck|les bagages
+der Flughafen|l'aéroport
+die Grenze|la frontière
+der Ausweis|la carte d'identité
+die Umleitung|la déviation
+der Stau|l'embouteillage
+die Sehenswürdigkeit|le site touristique
+die Rundfahrt|le circuit, le tour
+die Abfahrt|le départ
+die Ankunft|l'arrivée""",
+"Société": """die Beziehung|la relation
+die Freundschaft|l'amitié
+die Hochzeit|le mariage (la fête)
+die Erziehung|l'éducation (des enfants)
+die Gesellschaft|la société
+die Gleichberechtigung|l'égalité des droits
+das Vorurteil|le préjugé
+die Integration|l'intégration
+der Verein|l'association, le club
+das Ehrenamt|le bénévolat
+die Heimat|le pays natal
+die Gewohnheit|l'habitude
+der Streit|la dispute
+das Vertrauen|la confiance
+die Generation|la génération
+die Meinung|l'opinion
+der Vorteil|l'avantage
+der Nachteil|l'inconvénient""",
+"Administration": """die Behörde|l'administration
+das Amt|le bureau administratif
+der Antrag|la demande officielle
+das Formular|le formulaire
+die Anmeldung|l'inscription, la déclaration
+das Visum|le visa
+die Unterschrift|la signature
+die Gebühr|les frais
+die Frist|le délai
+die Bescheinigung|l'attestation
+das Konto|le compte bancaire
+die Überweisung|le virement
+die Steuer|l'impôt
+die Versicherung|l'assurance
+die Rechnung|la facture
+die Quittung|le reçu""",
+"Adjectifs": """zuverlässig|fiable
+pünktlich|ponctuel
+selbstständig|autonome
+flexibel|flexible
+geduldig|patient
+ehrlich|honnête
+neugierig|curieux
+erschöpft|épuisé
+zufrieden|satisfait
+enttäuscht|déçu
+überrascht|surpris
+nachhaltig|durable
+umweltfreundlich|écologique
+notwendig|nécessaire
+wahrscheinlich|probablement
+unbedingt|absolument
+rechtzeitig|à temps
+gleichzeitig|en même temps
+befristet|à durée déterminée
+unbefristet|à durée indéterminée
+anstrengend|fatigant
+abwechslungsreich|varié
+gefährlich|dangereux
+kostenlos|gratuit
+höflich|poli
+freiwillig|volontaire""",
+"Connecteurs": """obwohl|bien que
+trotzdem|quand même, malgré tout
+deshalb|c'est pourquoi
+während|pendant que
+nachdem|après que
+bevor|avant que
+damit|afin que
+falls|au cas où
+sobald|dès que
+seitdem|depuis que
+außerdem|en outre
+jedoch|cependant
+sondern|mais (au contraire)
+stattdessen|à la place""",
+},
+"B2": {
+"Économie": """die Wirtschaft|l'économie
+das Unternehmen|l'entreprise
+der Umsatz|le chiffre d'affaires
+der Gewinn|le bénéfice
+der Verlust|la perte
+die Nachfrage|la demande
+das Angebot|l'offre
+der Wettbewerb|la concurrence
+die Konkurrenz|les concurrents
+die Arbeitslosigkeit|le chômage
+die Inflation|l'inflation
+der Haushalt|le budget, le ménage
+die Investition|l'investissement
+der Aufschwung|la reprise économique
+die Lieferkette|la chaîne d'approvisionnement
+der Verbraucher|le consommateur
+der Mittelstand|les PME
+die Gründung|la création (d'entreprise)""",
+"Monde du travail": """die Digitalisierung|la numérisation
+die Fachkräfte|la main-d'œuvre qualifiée
+der Fachkräftemangel|la pénurie de main-d'œuvre qualifiée
+die Arbeitsbedingungen|les conditions de travail
+die Gewerkschaft|le syndicat
+der Tarifvertrag|la convention collective
+die Vereinbarkeit|la conciliation
+das Homeoffice|le télétravail
+die Teilzeit|le temps partiel
+die Vollzeit|le temps plein
+die Beförderung|la promotion
+die Führungskraft|le cadre dirigeant
+die Belastung|la charge, le stress
+die Arbeitsmarktlage|la situation du marché du travail
+der Berufseinstieg|l'entrée dans la vie active
+die Qualifikation|la qualification
+die Kompetenz|la compétence
+die Anerkennung|la reconnaissance""",
+"Science": """die Forschung|la recherche
+die Wissenschaft|la science
+die Untersuchung|l'étude, l'enquête
+das Ergebnis|le résultat
+die Studie|l'étude
+die Entwicklung|le développement
+die Erfindung|l'invention
+der Fortschritt|le progrès
+die Erkenntnis|la connaissance, la découverte
+die Hypothese|l'hypothèse
+der Versuch|l'expérience, la tentative
+die Methode|la méthode
+die Umfrage|le sondage
+die Statistik|la statistique
+die Künstliche Intelligenz|l'intelligence artificielle
+die Technologie|la technologie
+der Datensatz|le jeu de données""",
+"Politique": """die Politik|la politique
+die Regierung|le gouvernement
+das Gesetz|la loi
+die Wahl|l'élection
+die Partei|le parti
+die Demokratie|la démocratie
+die Verfassung|la constitution
+das Recht|le droit
+die Pflicht|le devoir
+die Bürgerinitiative|l'initiative citoyenne
+die Maßnahme|la mesure
+die Debatte|le débat
+der Kompromiss|le compromis
+die Verwaltung|l'administration
+die Zuwanderung|l'immigration
+die Vielfalt|la diversité
+die Chancengleichheit|l'égalité des chances""",
+"Climat": """der Klimaschutz|la protection du climat
+die Erderwärmung|le réchauffement de la planète
+die Emission|l'émission (de gaz)
+der Ausstoß|le rejet (de CO₂)
+die Ressource|la ressource
+der Verbrauch|la consommation
+die Nachhaltigkeit|la durabilité
+die Energiewende|la transition énergétique
+die Windkraft|l'énergie éolienne
+der Rohstoff|la matière première
+die Artenvielfalt|la biodiversité
+die Dürre|la sécheresse
+das Unwetter|l'intempérie
+der Treibhauseffekt|l'effet de serre
+die Wiederverwertung|le recyclage""",
+"Éducation": """die Bildung|l'éducation, la formation
+das Bildungssystem|le système éducatif
+die Hochschule|l'établissement supérieur
+das Studium|les études
+der Studiengang|la filière d'études
+die Vorlesung|le cours magistral
+die Hausarbeit|le mémoire, le devoir
+die Abschlussarbeit|le mémoire de fin d'études
+das Stipendium|la bourse
+die Chance|la chance, l'opportunité
+die Lernmotivation|la motivation à apprendre
+das Lernziel|l'objectif d'apprentissage
+die Herausforderung|le défi
+der Bildungsweg|le parcours scolaire
+die Berufserfahrung|l'expérience professionnelle""",
+"Santé et société": """das Gesundheitswesen|le système de santé
+die Vorsorge|la prévention
+die Pflege|les soins
+die Lebenserwartung|l'espérance de vie
+die Belastbarkeit|la résistance au stress
+die Sucht|la dépendance
+die Bewegung|l'activité physique
+das Wohlbefinden|le bien-être
+die Psyche|le psychisme
+der Stress|le stress
+die Überforderung|le surmenage
+die Einsamkeit|la solitude
+die Lebensqualität|la qualité de vie
+der Alltag|le quotidien
+die Freizeitgestaltung|l'organisation des loisirs""",
+"Droit et médias": """der Vertragspartner|le cocontractant
+die Klausel|la clause
+die Haftung|la responsabilité (juridique)
+der Anspruch|le droit (à quelque chose)
+die Beschwerde|la réclamation
+die Kündigungsfrist|le délai de préavis
+der Datenschutz|la protection des données
+die Glaubwürdigkeit|la crédibilité
+die Falschmeldung|la fausse information
+die Quelle|la source
+die Berichterstattung|la couverture médiatique
+die Meinungsfreiheit|la liberté d'expression
+die Öffentlichkeit|le public, l'opinion publique
+der Einfluss|l'influence
+die Medienkompetenz|l'éducation aux médias""",
+"Adjectifs": """umstritten|controversé
+nachvollziehbar|compréhensible
+ausschlaggebend|déterminant
+vielfältig|varié, diversifié
+erheblich|considérable
+zunehmend|de plus en plus
+vorhanden|disponible, existant
+überzeugend|convaincant
+eindeutig|clair, sans ambiguïté
+fragwürdig|douteux
+zuverlässig|fiable
+verantwortungsvoll|responsable
+selbstbewusst|sûr de soi
+anspruchsvoll|exigeant
+gerecht|juste
+bedeutend|important, significatif
+dringend|urgent
+langfristig|à long terme
+kurzfristig|à court terme
+zweifellos|sans aucun doute
+gewissermaßen|en quelque sorte
+weitgehend|largement
+ehrgeizig|ambitieux""",
+"Connecteurs": """indem|en (faisant)
+sodass|de sorte que
+wohingegen|tandis que
+zumal|d'autant plus que
+sofern|pour autant que
+infolgedessen|par conséquent
+dennoch|néanmoins
+folglich|par conséquent
+allerdings|toutefois
+hingegen|en revanche
+somit|ainsi
+demnach|d'après cela
+zudem|de plus
+schließlich|finalement, après tout
+nämlich|en effet
+ohnehin|de toute façon""",
+"Expressions": """zur Verfügung stellen|mettre à disposition
+in Frage kommen|entrer en ligne de compte
+Bescheid geben|informer, prévenir
+Rücksicht nehmen|tenir compte, ménager
+Einfluss nehmen|exercer une influence
+Kritik üben|critiquer
+eine Entscheidung treffen|prendre une décision
+in Kauf nehmen|accepter (un inconvénient)
+zum Ausdruck bringen|exprimer
+in Anspruch nehmen|avoir recours à
+Abschied nehmen|faire ses adieux
+eine Rolle spielen|jouer un rôle
+Stellung nehmen|prendre position
+Maßnahmen ergreifen|prendre des mesures""",
+},
+}
+
+QZB_SENT_TXT = {
+"B1": """Ich bewerbe mich um eine Stelle als Mechatroniker.|Je postule à un poste de mécatronicien.
+Leider kann ich morgen nicht zum Termin kommen.|Malheureusement, je ne peux pas venir au rendez-vous demain.
+Könnten Sie mir bitte weitere Informationen schicken?|Pourriez-vous m'envoyer d'autres informations, s'il vous plaît ?
+Ich hätte gern einen Termin beim Facharzt.|J'aimerais un rendez-vous chez le spécialiste.
+Obwohl es regnet, gehen wir spazieren.|Bien qu'il pleuve, nous allons nous promener.
+Ich lerne Deutsch, weil ich in Deutschland arbeiten möchte.|J'apprends l'allemand parce que je veux travailler en Allemagne.
+Wenn ich mehr Zeit hätte, würde ich reisen.|Si j'avais plus de temps, je voyagerais.
+Der Zug hat zwanzig Minuten Verspätung.|Le train a vingt minutes de retard.
+Das Paket wurde gestern geliefert.|Le colis a été livré hier.
+Die Wohnung wird nächste Woche renoviert.|L'appartement sera rénové la semaine prochaine.
+Das ist der Kollege, der mir geholfen hat.|C'est le collègue qui m'a aidé.
+Ich freue mich auf das Vorstellungsgespräch.|Je me réjouis de l'entretien d'embauche.
+Ich habe mich über den Lärm beschwert.|Je me suis plaint du bruit.
+Es ist wichtig, pünktlich zu sein.|Il est important d'être ponctuel.
+Ich spare Geld, um ein Auto zu kaufen.|J'économise de l'argent pour acheter une voiture.
+Nachdem ich gegessen hatte, ging ich ins Bett.|Après avoir mangé, je suis allé me coucher.
+Ich weiß nicht, ob er heute kommt.|Je ne sais pas s'il vient aujourd'hui.
+Kannst du mir sagen, wann der Kurs beginnt?|Peux-tu me dire quand le cours commence ?
+Je mehr ich übe, desto besser spreche ich.|Plus je m'entraîne, mieux je parle.
+Wegen des Streiks fahren heute keine Busse.|À cause de la grève, il n'y a pas de bus aujourd'hui.
+Trotz der Kälte sind wir gewandert.|Malgré le froid, nous avons fait de la randonnée.
+Während der Arbeit darf man nicht telefonieren.|Pendant le travail, on n'a pas le droit de téléphoner.
+Ich lasse mein Auto reparieren.|Je fais réparer ma voiture.
+Ich interessiere mich für Technik und Computer.|Je m'intéresse à la technique et aux ordinateurs.
+Ich habe keine Lust, heute auszugehen.|Je n'ai pas envie de sortir aujourd'hui.
+Meiner Meinung nach ist das eine gute Idee.|À mon avis, c'est une bonne idée.
+Ich bin damit nicht einverstanden.|Je ne suis pas d'accord avec ça.
+Da hast du völlig recht.|Là, tu as tout à fait raison.
+Ich schlage vor, dass wir uns am Freitag treffen.|Je propose que nous nous retrouvions vendredi.
+Wie wäre es mit einem Treffen am Montag?|Que dirais-tu d'une rencontre lundi ?
+Die Miete beträgt achthundert Euro warm.|Le loyer s'élève à huit cents euros charges comprises.
+Im Winter steigen die Heizkosten.|En hiver, les frais de chauffage augmentent.
+Wir müssen den Müll richtig trennen.|Nous devons bien trier les déchets.
+Man sollte öfter mit dem Fahrrad fahren.|On devrait prendre le vélo plus souvent.
+Der Arzt hat mir Tabletten verschrieben.|Le médecin m'a prescrit des comprimés.
+Ich habe mich beim Sport verletzt.|Je me suis blessé en faisant du sport.
+Ich muss mich noch beim Bürgeramt anmelden.|Je dois encore m'inscrire à la mairie.
+Bitte füllen Sie dieses Formular aus.|Veuillez remplir ce formulaire.
+Die Frist endet am dreißigsten Juni.|Le délai se termine le trente juin.
+Ich habe das Geld schon überwiesen.|J'ai déjà viré l'argent.
+In meiner Heimat feiert man anders.|Dans mon pays, on fait la fête autrement.
+Ich engagiere mich ehrenamtlich in einem Verein.|Je m'engage bénévolement dans une association.
+Früher habe ich auf dem Land gewohnt.|Avant, j'habitais à la campagne.
+Als ich klein war, spielte ich oft Fußball.|Quand j'étais petit, je jouais souvent au football.
+Ich bin seit drei Jahren in der Ausbildung.|Je suis en formation depuis trois ans.
+Die Prüfung war schwieriger als erwartet.|L'examen était plus difficile que prévu.
+Ich habe die Prüfung zum Glück bestanden.|Heureusement, j'ai réussi l'examen.
+Kannst du mir bitte einen Gefallen tun?|Peux-tu me rendre un service, s'il te plaît ?
+Ich rufe an, weil ich eine Frage habe.|J'appelle parce que j'ai une question.
+Würden Sie mich bitte zurückrufen?|Pourriez-vous me rappeler, s'il vous plaît ?
+Ich muss den Termin leider verschieben.|Je dois malheureusement reporter le rendez-vous.
+Die Veranstaltung fällt wegen Regen aus.|L'événement est annulé à cause de la pluie.
+Hast du schon von der Nachricht gehört?|As-tu déjà entendu la nouvelle ?
+Ich benutze das Handy vor allem für die Arbeit.|J'utilise mon portable surtout pour le travail.
+Man sollte sein Passwort regelmäßig ändern.|On devrait changer régulièrement son mot de passe.
+Das Internet ist heute sehr langsam.|Internet est très lent aujourd'hui.
+Ich würde lieber in einer großen Stadt wohnen.|Je préférerais habiter dans une grande ville.
+Sie arbeitet als Krankenschwester im Schichtdienst.|Elle travaille comme infirmière en équipes.
+Er hat seine Stelle letzten Monat gekündigt.|Il a démissionné de son poste le mois dernier.
+Die Probezeit dauert sechs Monate.|La période d'essai dure six mois.
+Ich verdiene in der Ausbildung nicht viel.|Je ne gagne pas beaucoup pendant la formation.
+Wir haben einen unbefristeten Vertrag bekommen.|Nous avons obtenu un contrat à durée indéterminée.
+Am Wochenende erhole ich mich im Garten.|Le week-end, je me repose dans le jardin.
+Ich habe mich für den Kurs angemeldet.|Je me suis inscrit au cours.
+Es lohnt sich, früh aufzustehen.|Ça vaut la peine de se lever tôt.
+Er tut so, als ob er nichts wüsste.|Il fait comme s'il ne savait rien.
+Ich gehe nicht ins Kino, sondern ins Theater.|Je ne vais pas au cinéma, mais au théâtre.
+Entweder wir fahren mit dem Zug oder mit dem Bus.|Soit nous prenons le train, soit le bus.
+Sowohl mein Bruder als auch meine Schwester studieren.|Mon frère aussi bien que ma sœur font des études.
+Das Buch, das du mir empfohlen hast, ist toll.|Le livre que tu m'as recommandé est génial.
+Die Stadt, in der ich wohne, ist sehr grün.|La ville où j'habite est très verte.
+Ich warte schon seit einer Stunde auf dich.|Je t'attends depuis déjà une heure.
+Wir haben uns lange nicht gesehen.|Nous ne nous sommes pas vus depuis longtemps.
+Ich kümmere mich um die Kinder.|Je m'occupe des enfants.
+Denk bitte daran, die Tür abzuschließen.|Pense bien à fermer la porte à clé.
+Ich habe vergessen, dich anzurufen.|J'ai oublié de t'appeler.
+Er hat versprochen, morgen zu helfen.|Il a promis d'aider demain.
+Sie hat angefangen, Spanisch zu lernen.|Elle a commencé à apprendre l'espagnol.
+Ohne Fleiß erreicht man nichts.|Sans effort, on n'arrive à rien.
+Ich bin überzeugt, dass es klappen wird.|Je suis convaincu que ça va marcher.
+Was hältst du von dieser Idee?|Que penses-tu de cette idée ?
+Ich bin der Ansicht, dass Bildung wichtig ist.|Je suis d'avis que l'éducation est importante.
+Einerseits ist es teuer, andererseits praktisch.|D'un côté c'est cher, de l'autre pratique.
+Zum Schluss möchte ich mich bedanken.|Pour finir, je voudrais remercier.
+Vielen Dank im Voraus für Ihre Antwort.|Merci d'avance pour votre réponse.
+Ich freue mich, von Ihnen zu hören.|Je serais ravi d'avoir de vos nouvelles.
+Mit freundlichen Grüßen|Cordialement (formule de fin de lettre)
+Sehr geehrte Damen und Herren,|Madame, Monsieur, (début de lettre formelle)
+Ich schreibe Ihnen wegen Ihrer Anzeige.|Je vous écris au sujet de votre annonce.
+Leider muss ich mich beschweren.|Malheureusement, je dois me plaindre.
+Die Heizung funktioniert seit Tagen nicht.|Le chauffage ne fonctionne pas depuis des jours.
+Ich bitte Sie, das Problem schnell zu lösen.|Je vous prie de résoudre rapidement le problème.
+Könnten wir das Thema morgen besprechen?|Pourrions-nous discuter du sujet demain ?
+Der Zug nach Berlin fährt von Gleis drei ab.|Le train pour Berlin part de la voie trois.
+Wegen Bauarbeiten gibt es eine Umleitung.|À cause de travaux, il y a une déviation.
+Wir haben ein Zimmer mit Frühstück reserviert.|Nous avons réservé une chambre avec petit-déjeuner.
+Ich habe meinen Ausweis zu Hause vergessen.|J'ai oublié ma carte d'identité à la maison.
+Seitdem ich in Deutschland bin, koche ich mehr.|Depuis que je suis en Allemagne, je cuisine plus.
+Sobald ich Zeit habe, rufe ich dich an.|Dès que j'ai le temps, je t'appelle.
+Falls du Hilfe brauchst, sag Bescheid.|Au cas où tu aurais besoin d'aide, dis-le.
+Bevor du gehst, mach bitte das Licht aus.|Avant de partir, éteins la lumière, s'il te plaît.
+Ich bin so müde, dass ich sofort schlafe.|Je suis si fatigué que je m'endors tout de suite.""",
+"B2": """Die Arbeitslosigkeit ist im letzten Jahr deutlich gesunken.|Le chômage a nettement baissé l'année dernière.
+Laut einer Studie arbeiten immer mehr Menschen im Homeoffice.|Selon une étude, de plus en plus de gens télétravaillent.
+Der Bericht muss bis Freitag fertiggestellt werden.|Le rapport doit être terminé d'ici vendredi.
+Das Problem lässt sich leicht lösen.|Le problème peut se résoudre facilement.
+Die Regeln sind unbedingt einzuhalten.|Les règles doivent impérativement être respectées.
+Er sagte, er habe keine Zeit gehabt.|Il a dit qu'il n'avait pas eu le temps.
+Die Ministerin erklärte, die Maßnahme sei notwendig.|La ministre a déclaré que la mesure était nécessaire.
+Hätte ich das gewusst, wäre ich gekommen.|Si j'avais su, je serais venu.
+Du hättest mich früher informieren sollen.|Tu aurais dû m'informer plus tôt.
+Er spricht, als wäre er der Chef.|Il parle comme s'il était le chef.
+Die steigenden Preise belasten viele Familien.|La hausse des prix pèse sur beaucoup de familles.
+Der im Jahr 2020 gegründete Verein hilft Migranten.|L'association fondée en 2020 aide les migrants.
+Aufgrund der hohen Nachfrage sind die Tickets ausverkauft.|En raison de la forte demande, les billets sont épuisés.
+Angesichts der Lage müssen wir schnell handeln.|Vu la situation, nous devons agir vite.
+Infolge des Sturms fielen viele Züge aus.|À la suite de la tempête, beaucoup de trains ont été annulés.
+Man lernt eine Sprache am besten, indem man sie spricht.|On apprend le mieux une langue en la parlant.
+Es regnete stark, sodass das Spiel abgesagt wurde.|Il pleuvait fort, de sorte que le match a été annulé.
+Je früher man anfängt, desto leichter ist es.|Plus on commence tôt, plus c'est facile.
+Sofern nichts dazwischenkommt, beginnen wir im März.|Pour autant que rien n'intervienne, nous commençons en mars.
+Wir fahren morgen, es sei denn, es schneit.|Nous partons demain, à moins qu'il ne neige.
+Er dürfte inzwischen angekommen sein.|Il devrait être arrivé entre-temps.
+Sie soll sehr erfolgreich sein.|On dit qu'elle a beaucoup de succès.
+Bis nächstes Jahr werde ich die Ausbildung abgeschlossen haben.|D'ici l'année prochaine, j'aurai terminé ma formation.
+Die Digitalisierung verändert die Arbeitswelt grundlegend.|La numérisation change le monde du travail en profondeur.
+Viele Unternehmen leiden unter dem Fachkräftemangel.|Beaucoup d'entreprises souffrent de la pénurie de main-d'œuvre.
+Es ist umstritten, ob diese Maßnahme wirkt.|Il est controversé de savoir si cette mesure fonctionne.
+Ich möchte zu diesem Thema Stellung nehmen.|Je voudrais prendre position sur ce sujet.
+Diese Entscheidung wurde nach langer Debatte getroffen.|Cette décision a été prise après un long débat.
+Wir müssen die Nachteile in Kauf nehmen.|Nous devons accepter les inconvénients.
+Das Unternehmen stellt den Mitarbeitern Laptops zur Verfügung.|L'entreprise met des ordinateurs portables à disposition des employés.
+Bitte geben Sie mir bis Montag Bescheid.|Merci de me prévenir d'ici lundi.
+Im Gegensatz zu früher wird heute mehr recycelt.|Contrairement à autrefois, on recycle davantage aujourd'hui.
+Einerseits spart man Zeit, andererseits fehlt der Kontakt.|D'un côté on gagne du temps, de l'autre le contact manque.
+Zusammenfassend lässt sich sagen, dass beide Seiten recht haben.|En résumé, on peut dire que les deux parties ont raison.
+Ich vertrete die Auffassung, dass Bildung kostenlos sein sollte.|Je défends l'idée que l'éducation devrait être gratuite.
+Es ist nicht von der Hand zu weisen, dass es Risiken gibt.|On ne peut pas nier qu'il existe des risques.
+Daraus ergibt sich, dass wir mehr investieren müssen.|Il en résulte que nous devons investir davantage.
+Die Grafik zeigt die Entwicklung der Mieten.|Le graphique montre l'évolution des loyers.
+Der Anteil erneuerbarer Energien hat sich verdoppelt.|La part des énergies renouvelables a doublé.
+Die Zahl der Studierenden ist leicht gestiegen.|Le nombre d'étudiants a légèrement augmenté.
+Ich hätte gern gewusst, warum das so lange dauert.|J'aurais aimé savoir pourquoi cela dure si longtemps.
+Trotz aller Bemühungen wurde das Ziel nicht erreicht.|Malgré tous les efforts, l'objectif n'a pas été atteint.
+Während die einen profitieren, verlieren die anderen.|Tandis que les uns profitent, les autres perdent.
+Wohingegen Städte wachsen, schrumpfen viele Dörfer.|Tandis que les villes grandissent, beaucoup de villages rétrécissent.
+Zumal das Wetter schlecht war, blieben wir zu Hause.|D'autant que le temps était mauvais, nous sommes restés à la maison.
+Ich bin auf Ihre Antwort angewiesen.|Je dépends de votre réponse.
+Die Firma ist auf erneuerbare Energien spezialisiert.|L'entreprise est spécialisée dans les énergies renouvelables.
+Wir haben uns auf einen Kompromiss geeinigt.|Nous nous sommes mis d'accord sur un compromis.
+Das hängt von den Umständen ab.|Cela dépend des circonstances.
+Die Kosten belaufen sich auf etwa tausend Euro.|Les coûts s'élèvent à environ mille euros.
+Ich bitte um Verständnis für die Verzögerung.|Je vous prie de comprendre le retard.
+Hiermit kündige ich meinen Vertrag fristgerecht.|Par la présente, je résilie mon contrat dans les délais.
+Ich beziehe mich auf unser Telefonat vom Montag.|Je me réfère à notre conversation téléphonique de lundi.
+Für Rückfragen stehe ich Ihnen gern zur Verfügung.|Je reste à votre disposition pour toute question.
+Leider entspricht die Ware nicht der Beschreibung.|Malheureusement, la marchandise ne correspond pas à la description.
+Ich erwarte eine Erstattung des vollen Betrags.|J'attends le remboursement du montant total.
+Die Glaubwürdigkeit der Medien hat gelitten.|La crédibilité des médias a souffert.
+Falschmeldungen verbreiten sich im Netz sehr schnell.|Les fausses informations se propagent très vite sur Internet.
+Man sollte Quellen immer kritisch prüfen.|On devrait toujours vérifier les sources de façon critique.
+Künstliche Intelligenz wird viele Berufe verändern.|L'intelligence artificielle va changer beaucoup de métiers.
+Die Ergebnisse der Studie sind eindeutig.|Les résultats de l'étude sont clairs.
+Diese These lässt sich kaum beweisen.|Cette thèse est difficile à prouver.
+Der Klimawandel stellt uns vor große Herausforderungen.|Le changement climatique nous pose de grands défis.
+Wir müssen den Ausstoß von CO₂ drastisch senken.|Nous devons réduire drastiquement les rejets de CO₂.
+Die Energiewende kostet viel, lohnt sich aber.|La transition énergétique coûte cher mais en vaut la peine.
+Ein Tempolimit würde die Emissionen senken.|Une limitation de vitesse réduirait les émissions.
+Vielen fällt es schwer, Beruf und Familie zu vereinbaren.|Beaucoup ont du mal à concilier travail et famille.
+Die Lebenserwartung ist in den letzten Jahrzehnten gestiegen.|L'espérance de vie a augmenté ces dernières décennies.
+Ständige Erreichbarkeit führt oft zu Stress.|Être joignable en permanence mène souvent au stress.
+Wer viel arbeitet, braucht auch Erholung.|Qui travaille beaucoup a aussi besoin de repos.
+Es kommt darauf an, wie man es betrachtet.|Ça dépend de la façon dont on le voit.
+Das spielt für mich eine große Rolle.|Cela joue un grand rôle pour moi.
+Ich habe lange überlegt, bevor ich mich entschieden habe.|J'ai longtemps réfléchi avant de me décider.
+Nicht nur die Kosten, sondern auch die Qualität zählt.|Pas seulement le coût, mais aussi la qualité compte.
+Weder der Chef noch die Kollegen wussten Bescheid.|Ni le chef ni les collègues n'étaient au courant.
+Je länger ich darüber nachdenke, desto unsicherer werde ich.|Plus j'y réfléchis, moins je suis sûr.
+Statt zu klagen, sollten wir handeln.|Au lieu de nous plaindre, nous devrions agir.
+Ohne es zu merken, hatte er den Zug verpasst.|Sans s'en rendre compte, il avait raté le train.
+Die Bewerbungsunterlagen sind vollständig einzureichen.|Le dossier de candidature doit être remis complet.
+Für diese Stelle ist Berufserfahrung erforderlich.|Pour ce poste, une expérience professionnelle est requise.
+Ich verfüge über gute Kenntnisse in der Elektronik.|Je dispose de bonnes connaissances en électronique.
+Ich bin belastbar und arbeite gern im Team.|Je résiste bien au stress et j'aime travailler en équipe.
+Meine Stärken liegen in der Problemlösung.|Mes points forts résident dans la résolution de problèmes.
+Ich habe mich bewusst für diesen Beruf entschieden.|J'ai délibérément choisi ce métier.
+Ich würde mich über eine Einladung sehr freuen.|Je serais très heureux de recevoir une invitation.
+Die Verhandlungen wurden ohne Ergebnis abgebrochen.|Les négociations ont été interrompues sans résultat.
+Die Gewerkschaft fordert höhere Löhne.|Le syndicat réclame des salaires plus élevés.
+Das Gesetz tritt im nächsten Jahr in Kraft.|La loi entre en vigueur l'année prochaine.
+Die Regierung hat neue Maßnahmen ergriffen.|Le gouvernement a pris de nouvelles mesures.
+Vielfalt bereichert unsere Gesellschaft.|La diversité enrichit notre société.
+Es wäre sinnvoll, mehr in Bildung zu investieren.|Il serait judicieux d'investir davantage dans l'éducation.
+Meines Erachtens überwiegen die Vorteile.|À mon sens, les avantages l'emportent.
+Dem kann ich nur teilweise zustimmen.|Je ne peux être que partiellement d'accord.
+Das Argument ist zwar nachvollziehbar, überzeugt mich aber nicht.|L'argument est certes compréhensible, mais ne me convainc pas.
+Abschließend möchte ich betonen, dass Respekt wichtig ist.|Pour conclure, je voudrais souligner que le respect est important.""",
+}
+
+QZB_VERBS_TXT = {
+"B1": """sich bewerben|postuler|hat sich beworben
+kündigen|démissionner, résilier|hat gekündigt
+verdienen|gagner (de l'argent)|hat verdient
+sich beschweren|se plaindre|hat sich beschwert
+vereinbaren|convenir de|hat vereinbart
+verschieben|reporter|hat verschoben
+absagen|annuler|hat abgesagt
+umziehen|déménager|ist umgezogen
+einziehen|emménager|ist eingezogen
+aufwachsen|grandir (enfant)|ist aufgewachsen
+gelingen|réussir (à quelqu'un)|ist gelungen
+passieren|se passer|ist passiert
+entstehen|naître, se former|ist entstanden
+verschwinden|disparaître|ist verschwunden
+wachsen|grandir, pousser|ist gewachsen
+sinken|baisser|ist gesunken
+steigen|monter, augmenter|ist gestiegen
+gelten|être valable|hat gegolten
+sich entscheiden|se décider|hat sich entschieden
+sich erholen|se reposer|hat sich erholt
+überzeugen|convaincre|hat überzeugt
+vergleichen|comparer|hat verglichen
+behandeln|traiter, soigner|hat behandelt
+beantragen|faire une demande officielle|hat beantragt
+erledigen|régler, accomplir|hat erledigt
+teilnehmen|participer|hat teilgenommen
+sich verletzen|se blesser|hat sich verletzt
+erreichen|atteindre, joindre|hat erreicht
+verlassen|quitter|hat verlassen
+ausfallen|être annulé|ist ausgefallen
+abfahren|partir (véhicule)|ist abgefahren
+sich kümmern|s'occuper (de)|hat sich gekümmert
+unterstützen|soutenir|hat unterstützt
+erfahren|apprendre (une nouvelle)|hat erfahren
+gewinnen|gagner (un match)|hat gewonnen
+verlieren|perdre|hat verloren
+begegnen|rencontrer par hasard|ist begegnet
+folgen|suivre|ist gefolgt""",
+"B2": """sich auseinandersetzen|se pencher sur, débattre|hat sich auseinandergesetzt
+beitragen|contribuer|hat beigetragen
+bewältigen|surmonter, venir à bout de|hat bewältigt
+fördern|promouvoir, encourager|hat gefördert
+verhindern|empêcher|hat verhindert
+berücksichtigen|prendre en compte|hat berücksichtigt
+gewährleisten|garantir|hat gewährleistet
+beeinflussen|influencer|hat beeinflusst
+verzichten|renoncer|hat verzichtet
+sich einsetzen|s'engager (pour)|hat sich eingesetzt
+überwiegen|l'emporter, prédominer|hat überwogen
+schwanken|varier, fluctuer|hat geschwankt
+zurückgehen|diminuer, reculer|ist zurückgegangen
+ansteigen|augmenter|ist angestiegen
+schrumpfen|rétrécir, diminuer|ist geschrumpft
+gelingen|réussir|ist gelungen
+scheitern|échouer|ist gescheitert
+entgehen|échapper|ist entgangen
+geraten|se retrouver (dans une situation)|ist geraten
+vorkommen|arriver, se produire|ist vorgekommen
+eintreten|entrer, survenir|ist eingetreten
+widersprechen|contredire|hat widersprochen
+befürworten|être favorable à|hat befürwortet
+ablehnen|refuser, rejeter|hat abgelehnt
+erläutern|expliquer en détail|hat erläutert
+hervorheben|souligner|hat hervorgehoben
+belegen|prouver, attester|hat belegt
+verdeutlichen|clarifier|hat verdeutlicht
+nachweisen|prouver, démontrer|hat nachgewiesen
+umsetzen|mettre en œuvre|hat umgesetzt
+erwerben|acquérir|hat erworben
+bewirken|provoquer, entraîner|hat bewirkt
+beheben|réparer, corriger|hat behoben
+erfordern|exiger, nécessiter|hat erfordert
+verfügen|disposer (de)|hat verfügt
+sich bewähren|faire ses preuves|hat sich bewährt""",
+}
+
+QZB_GRAM_TXT = {
+"B1": """qcm|Wenn ich reich ___, würde ich ein Haus kaufen.|wäre;bin;war|0|Konjunktiv II de sein : « wäre ». Pour un souhait irréel : wenn + Konjunktiv II.
+qcm|Ich ___ gern mehr Zeit für meine Familie.|hätte;habe;hatte|0|Souhait irréel : Konjunktiv II de haben → « hätte ».
+qcm|___ Sie mir bitte helfen?|Könnten;Können;Konnten|0|Demande polie : Konjunktiv II « Könnten Sie … ? ».
+qcm|An deiner Stelle ___ ich zum Arzt gehen.|würde;werde;wurde|0|Conseil : « An deiner Stelle würde ich … » (Konjunktiv II).
+qcm|Das Auto ___ gerade repariert.|wird;ist;hat|0|Passif présent : werden + participe II → « wird repariert ».
+qcm|Das Haus ___ 1990 gebaut.|wurde;wird;ist|0|Passif au Präteritum : « wurde » + participe II.
+qcm|Der Brief ist schon ___ worden.|geschrieben;schreiben;geschreibt|0|Passif au Perfekt : ist + participe II + worden.
+qcm|Hier ___ nicht geraucht werden.|darf;dürfen;durfte|0|Passif avec verbe de modalité : darf + participe II + werden.
+qcm|Das ist die Frau, ___ ich gestern gesehen habe.|die;der;den|0|Pronom relatif à l'accusatif féminin : « die ».
+qcm|Der Mann, ___ ich geholfen habe, ist mein Nachbar.|dem;den;der|0|helfen + datif : pronom relatif masculin au datif « dem ».
+qcm|Das Kind, ___ Ball rot ist, heißt Tom.|dessen;deren;dem|0|Génitif du pronom relatif (neutre/masculin) : « dessen ».
+qcm|Die Stadt, in ___ ich wohne, ist klein.|der;die;dem|0|in + datif (où ?) : pronom relatif féminin au datif « der ».
+qcm|Die Leute, ___ dort arbeiten, sind nett.|die;denen;deren|0|Pluriel nominatif : « die ».
+qcm|Ich danke den Kollegen, mit ___ ich arbeite.|denen;die;deren|0|mit + datif pluriel : pronom relatif « denen ».
+qcm|___ es kalt war, ging er ohne Jacke raus.|Obwohl;Weil;Damit|0|Opposition avec subordonnée : « obwohl » (bien que).
+qcm|Es war kalt. ___ ging er ohne Jacke raus.|Trotzdem;Obwohl;Weil|0|« trotzdem » est un adverbe : il occupe la position 1, puis le verbe.
+qcm|Ich lerne viel, ___ ich die Prüfung bestehe.|damit;um;obwohl|0|But avec une subordonnée (verbe à la fin) : « damit ». « um » demande « zu + infinitif ».
+qcm|Ich gehe zur Bank, ___ Geld abzuheben.|um;damit;weil|0|But avec le même sujet : um … zu + infinitif.
+qcm|___ ich nach Hause kam, war es schon dunkel.|Als;Wenn;Wann|0|Événement unique dans le passé : « als ».
+qcm|___ ich in Berlin bin, besuche ich meine Tante.|Wenn;Als;Wann|0|Action répétée ou au présent : « wenn ».
+qcm|Nachdem er gegessen ___, ging er spazieren.|hatte;hat;habe|0|nachdem + Plusquamperfekt (hatte + participe II) quand la principale est au passé.
+qcm|Ich weiß nicht, ___ er morgen kommt.|ob;dass;wenn|0|Question indirecte fermée (oui/non) : « ob ».
+qcm|Weißt du, ___ der Zug abfährt?|wann;als;ob|0|Question indirecte avec mot interrogatif : « wann ».
+qcm|Wegen ___ Regens bleiben wir zu Hause.|des;dem;den|0|wegen + génitif : « des Regens ».
+qcm|Trotz ___ Kälte gehen wir spazieren.|der;die;den|0|trotz + génitif féminin : « der Kälte ».
+qcm|Während ___ Urlaubs habe ich viel gelesen.|des;dem;der|0|während + génitif masculin : « des Urlaubs ».
+qcm|Ich freue mich ___ das Wochenende.|auf;über;an|0|sich freuen auf = se réjouir d'une chose à venir.
+qcm|Ich habe mich sehr ___ dein Geschenk gefreut.|über;auf;für|0|sich freuen über = se réjouir d'une chose présente ou passée.
+qcm|Sie interessiert sich ___ Politik.|für;an;auf|0|sich interessieren für + accusatif.
+qcm|Er denkt oft ___ seine Familie.|an;über;auf|0|denken an + accusatif.
+qcm|Wir warten ___ den Bus.|auf;für;an|0|warten auf + accusatif.
+qcm|Ich habe keine Lust, heute ___.|auszugehen;ausgehen;zu ausgehen|0|Infinitif avec zu : pour un verbe à particule, zu se place entre la particule et le verbe → auszugehen.
+qcm|Es ist wichtig, regelmäßig ___.|zu üben;üben;geübt|0|Après « Es ist wichtig, … » : infinitif avec zu.
+qcm|Je mehr du liest, ___ mehr Wörter kennst du.|desto;so;als|0|Comparaison progressive : je … desto.
+qcm|Ich habe einen ___ Wagen gekauft.|neuen;neue;neuer|0|Accusatif masculin après « einen » : terminaison -en.
+qcm|Mit dem ___ Fahrrad fahre ich zur Arbeit.|alten;alte;altes|0|Après article défini au datif : terminaison -en.
+qcm|Das ist ein ___ Buch.|interessantes;interessante;interessanten|0|Nominatif neutre après « ein » : terminaison -es.
+qcm|Ich spreche mit dem ___.|Kollegen;Kollege;Kollegens|0|n-Deklination : der Kollege → dem Kollegen.
+qcm|Kennst du den ___?|Studenten;Student;Studente|0|n-Deklination : der Student → den Studenten.
+qcm|Ich ___ mir die Haare schneiden.|lasse;mache;habe|0|lassen + infinitif = faire faire : « Ich lasse mir die Haare schneiden. »
+qcm|Morgen ___ es wahrscheinlich regnen.|wird;würde;wurde|0|Futur I : werden + infinitif, pour une supposition sur l'avenir.
+qcm|Früher ___ ich oft ins Kino.|ging;gehe;gegangen|0|Präteritum de gehen : ging.
+qcm|Als Kind ___ er in Hamburg.|wohnte;wohnt;gewohnt|0|Präteritum régulier : wohnte.
+qcm|Wir ___ gestern lange im Park.|waren;sind;wären|0|Präteritum de sein : waren.
+qcm|Sie ___ das Problem nicht lösen.|konnte;kann;könnte|0|Passé simple (Präteritum) de können : konnte.
+qcm|Er tut so, als ob er krank ___.|wäre;ist;war|0|als ob + Konjunktiv II : « als ob er krank wäre ».
+qcm|Ich gehe nicht ins Kino, ___ ins Theater.|sondern;aber;oder|0|Après une négation, pour corriger : « sondern ».
+qcm|___ der Arbeit kann ich nicht telefonieren.|Während;Wegen;Seit|0|Pendant (durée) : während + génitif.
+qcm|Ich wohne ___ drei Jahren in Köln.|seit;vor;für|0|Durée qui continue jusqu'à maintenant : seit + datif.
+qcm|Er hat ___ zwei Jahren Deutsch gelernt.|vor;seit;in|0|Moment dans le passé : vor + datif.
+gap|Wenn ich Zeit ___, käme ich mit. (haben)|hätte|Konjunktiv II de haben : hätte.
+gap|Das Fenster wird jeden Tag ___. (öffnen)|geöffnet|Passif : werden + participe II → geöffnet.
+gap|Der Mann, ___ dort steht, ist mein Chef.|der|Pronom relatif nominatif masculin : der.
+gap|Ich weiß nicht, ___ sie heute kommt.|ob|Question indirecte oui/non : ob.
+gap|Ich spare, ___ ein Auto zu kaufen.|um|But avec le même sujet : um … zu.
+gap|Ich interessiere mich ___ Technik.|für|sich interessieren für.
+gap|Ich warte schon lange ___ deine Antwort.|auf|warten auf + accusatif.
+gap|___ des schlechten Wetters fahren wir nicht.|wegen;Wegen|wegen + génitif.
+gap|Er hat vergessen, die Tür ___. (abschließen)|abzuschließen|Verbe à particule : zu entre particule et verbe.
+gap|Je älter man wird, ___ ruhiger wird man.|desto;umso|je … desto (ou umso).
+order|Ich würde gern in Deutschland arbeiten|Konjunktiv II : würde en position 2, infinitif à la fin.
+order|Das Haus wurde letztes Jahr renoviert|Passif au Präteritum : wurde en position 2, participe à la fin.
+order|Ich weiß nicht ob er kommt|Subordonnée avec ob : le verbe conjugué va à la fin.
+order|Obwohl es regnet gehen wir spazieren|Subordonnée en premier : la principale commence par le verbe.
+order|Ich lerne Deutsch um in Deutschland zu arbeiten|um … zu : zu + infinitif à la fin.
+order|Er hat versprochen mir zu helfen|Infinitif avec zu à la fin de la phrase.
+order|Das ist der Film den ich gesehen habe|Relative : le verbe conjugué va à la fin.
+order|Trotzdem ist er zur Arbeit gegangen|Adverbe trotzdem en position 1, puis le verbe.
+order|Wenn ich Zeit hätte würde ich kommen|Subordonnée irréelle en premier, puis würde.
+order|Ich lasse mein Fahrrad reparieren|lassen + infinitif à la fin.""",
+"B2": """qcm|Er sagte, er ___ keine Zeit.|habe;hat;hätte gehabt|0|Discours indirect : Konjunktiv I « er habe ».
+qcm|Die Ministerin betonte, das Projekt ___ wichtig.|sei;ist;wäre gewesen|0|Discours indirect : Konjunktiv I de sein → « sei ».
+qcm|Sie behaupten, sie ___ nichts davon gewusst.|hätten;haben;habe|0|À la 3e personne du pluriel, le Konjunktiv I (haben) = indicatif : on prend le Konjunktiv II « hätten ».
+qcm|Der Sprecher erklärte, man ___ das Problem bald lösen.|werde;wird;würde gelöst|0|Discours indirect au futur : Konjunktiv I « werde » + infinitif.
+qcm|Wenn ich das gewusst ___, wäre ich gekommen.|hätte;habe;würde|0|Irréel du passé : hätte + participe II.
+qcm|Du ___ mich anrufen sollen!|hättest;hast;würdest|0|Reproche au passé : hätte + infinitif + sollen (double infinitif).
+qcm|Er tut so, als ___ er alles wüsste.|ob;wenn;dass|0|Comparaison irréelle : « als ob » + Konjunktiv II.
+qcm|Sie sieht aus, als ___ sie krank.|wäre;ist;sei gewesen|0|« als » + Konjunktiv II avec inversion : « als wäre sie krank ».
+qcm|Der Antrag muss bis Freitag ___ werden.|eingereicht;einreichen;einzureichen|0|Passif avec modal : muss + participe II + werden.
+qcm|Das Problem ___ sich leicht lösen.|lässt;wird;ist|0|Substitut du passif : sich lassen + infinitif.
+qcm|Die Aufgabe ist bis morgen ___.|zu erledigen;erledigt werden;erledigen|0|Substitut du passif : sein + zu + infinitif (= doit être fait).
+qcm|Dieser Fehler ist leicht ___.|vermeidbar;vermieden;vermeiden|0|Substitut du passif : adjectif en -bar (= peut être évité).
+qcm|Die ___ Preise belasten die Familien.|steigenden;gestiegene;steigende|0|Participe I comme adjectif, nominatif pluriel avec article : -en.
+qcm|Der im Jahr 2020 ___ Verein hilft Migranten.|gegründete;gründende;gegründeten|0|Attribut participe II, nominatif masculin après der : -e.
+qcm|Die von der Firma ___ Produkte sind teuer.|hergestellten;herstellenden;hergestellte|0|Participe II attribut, nominatif pluriel après die : -en.
+qcm|___ der hohen Kosten wurde das Projekt gestoppt.|Aufgrund;Trotz;Statt|0|Cause (soutenu) : aufgrund + génitif.
+qcm|___ der Lage müssen wir handeln.|Angesichts;Anstatt;Außer|0|Vu, compte tenu de : angesichts + génitif.
+qcm|___ des Unfalls war die Straße gesperrt.|Infolge;Bezüglich;Innerhalb|0|Conséquence : infolge + génitif.
+qcm|___ Ihrer Anfrage teilen wir Ihnen mit …|Bezüglich;Wegen der;Trotz|0|Au sujet de (lettre formelle) : bezüglich + génitif.
+qcm|___ einer Woche müssen Sie antworten.|Innerhalb;Während;Seit|0|Délai : innerhalb + génitif.
+qcm|Man lernt am besten, ___ man viel spricht.|indem;sodass;damit|0|Moyen (en faisant) : indem.
+qcm|Es regnete, ___ das Spiel abgesagt wurde.|sodass;indem;obwohl|0|Conséquence : sodass.
+qcm|Er ist sparsam, ___ sein Bruder viel Geld ausgibt.|wohingegen;sodass;indem|0|Opposition entre deux faits : wohingegen.
+qcm|Wir kommen, ___ es nicht regnet.|sofern;obgleich;zumal|0|Condition (pour autant que) : sofern.
+qcm|Ich bleibe zu Hause, ___ ich krank bin.|zumal;sofern;wohingegen|0|Raison supplémentaire (d'autant que) : zumal.
+qcm|Wir fahren morgen, es sei ___, es schneit.|denn;dass;wenn|0|« es sei denn » = à moins que.
+qcm|___ der Chef ___ die Kollegen wussten es.|Weder … noch;Entweder … noch;Sowohl … oder|0|Double négation : weder … noch.
+qcm|___ teuer, ___ praktisch ist das Gerät.|Zwar … aber;Weder … als;Je … oder|0|Concession : zwar …, aber …
+qcm|Je länger ich warte, ___ nervöser werde ich.|desto;als;so|0|je + comparatif …, desto + comparatif.
+qcm|Er ___ inzwischen angekommen sein.|dürfte;darf;durfte|0|Supposition probable : Konjunktiv II de dürfen « dürfte ».
+qcm|Sie ___ sehr reich sein, sagt man.|soll;sollte;muss|0|« sollen » subjectif = on dit que.
+qcm|Er ___ krank sein, er sieht blass aus.|muss;soll;darf|0|« müssen » subjectif = forte probabilité (il doit être…).
+qcm|Bis Juni ___ ich meine Ausbildung abgeschlossen haben.|werde;würde;wurde|0|Futur II : werden + participe II + haben/sein.
+qcm|Er ___ den Zug wohl verpasst haben.|wird;würde;hat|0|Futur II de supposition sur le passé : wird … verpasst haben.
+qcm|Wir müssen eine Entscheidung ___.|treffen;machen;tun|0|Nomen-Verb-Verbindung : eine Entscheidung treffen.
+qcm|Die Firma stellt uns Laptops zur ___.|Verfügung;Hilfe;Benutzung|0|zur Verfügung stellen = mettre à disposition.
+qcm|Bitte nehmen Sie ___ auf die Nachbarn.|Rücksicht;Bescheid;Kritik|0|Rücksicht nehmen auf = tenir compte de, ménager.
+qcm|Er hat zu diesem Thema ___ genommen.|Stellung;Abschied;Einfluss|0|Stellung nehmen zu = prendre position sur.
+qcm|Diese Frage spielt eine wichtige ___.|Rolle;Sache;Bedeutung|0|eine Rolle spielen = jouer un rôle.
+qcm|Die ___ des Projekts dauerte zwei Jahre.|Durchführung;Durchführen;Durchgeführt|0|Nominalisation : durchführen → die Durchführung.
+qcm|Nach ___ des Vertrags beginnt die Arbeit.|Unterzeichnung;unterzeichnen;unterzeichnet|0|Style nominal : nach der Unterzeichnung = après avoir signé.
+qcm|Ich bin ___ angewiesen, dass du hilfst.|darauf;dafür;davon|0|angewiesen sein auf → darauf, … dass.
+qcm|Es hängt ___ ab, ob wir Zeit haben.|davon;darauf;daran|0|abhängen von → davon, … ob.
+qcm|Er hat sich ___ beschwert, dass es zu laut ist.|darüber;daran;dafür|0|sich beschweren über → darüber, … dass.
+qcm|Wir haben uns ___ einen Kompromiss geeinigt.|auf;über;für|0|sich einigen auf + accusatif.
+qcm|Sie setzt sich ___ Umweltschutz ein.|für;um;an|0|sich einsetzen für + accusatif.
+qcm|Er verzichtet ___ Fleisch.|auf;an;von|0|verzichten auf + accusatif.
+qcm|Das trägt ___ Erfolg bei.|zum;für den;an den|0|beitragen zu + datif → zum Erfolg.
+qcm|Ich habe mich ___ dem Thema auseinandergesetzt.|mit;über;an|0|sich auseinandersetzen mit + datif.
+gap|Er sagte, er ___ müde. (sein)|sei|Discours indirect : Konjunktiv I de sein → sei.
+gap|Hätte ich Zeit gehabt, ___ ich gekommen. (sein)|wäre|Irréel du passé avec verbe de mouvement : wäre gekommen.
+gap|Das Problem lässt sich leicht ___. (lösen)|lösen|sich lassen + infinitif.
+gap|Die Regeln sind unbedingt ___ beachten.|zu|sein + zu + infinitif.
+gap|Man spart Energie, ___ man das Licht ausschaltet.|indem|Moyen : indem.
+gap|Wir müssen Maßnahmen ___. (prendre)|ergreifen|Maßnahmen ergreifen.
+gap|Die ___ Kinder spielen im Garten. (lachen → participe I)|lachenden|Participe I + terminaison -en (pluriel après die).
+gap|___ der Verspätung entschuldigen wir uns. (en raison de)|aufgrund;wegen|aufgrund / wegen + génitif.
+gap|Er tut so, als ___ er der Chef.|wäre|als + Konjunktiv II avec inversion.
+gap|Weder ich ___ mein Bruder haben Zeit.|noch|weder … noch.
+order|Er sagte er habe keine Zeit gehabt|Discours indirect : Konjunktiv I au passé (habe … gehabt).
+order|Das Formular muss vollständig ausgefüllt werden|Passif avec modal : muss … ausgefüllt werden.
+order|Hätte ich das gewusst wäre ich gekommen|Irréel du passé sans wenn : le verbe en tête.
+order|Der Antrag ist bis Freitag einzureichen|sein + zu + infinitif (verbe à particule : einzureichen).
+order|Man lernt am besten indem man übt|indem : verbe à la fin de la subordonnée.
+order|Je mehr man liest desto besser schreibt man|je … desto : inversion après desto.
+order|Die Firma stellt uns Laptops zur Verfügung|Nomen-Verb-Verbindung : zur Verfügung en fin de phrase.
+order|Das lässt sich nicht leicht beweisen|Substitut du passif avec sich lassen.
+order|Es hängt davon ab ob wir Zeit haben|Corrélat davon + subordonnée avec ob.
+order|Sie dürfte inzwischen angekommen sein|Supposition : dürfte + participe II + sein.""",
+}
+
+QZB_ABOUT = {
+"B1": [
+ ("Erzähl mir von deinen beruflichen Plänen.", "Parle-moi de tes projets professionnels.", ("möchte", "ausbildung", "beruf", "arbeiten", "weil", "später", "deutschland", "werden")),
+ ("Warum hast du dich für diesen Beruf entschieden?", "Pourquoi as-tu choisi ce métier ?", ("weil", "interessiere", "technik", "spaß", "gern", "entschieden", "beruf", "mich")),
+ ("Was sind deine Stärken und Schwächen?", "Quelles sont tes forces et tes faiblesses ?", ("stärke", "schwäche", "bin", "zuverlässig", "pünktlich", "geduldig", "manchmal", "team")),
+ ("Beschreib bitte deine Heimatstadt.", "Décris ta ville natale, s'il te plaît.", ("stadt", "gibt", "leben", "menschen", "groß", "markt", "wohne", "schön")),
+ ("Was machst du, um gesund zu bleiben?", "Que fais-tu pour rester en bonne santé ?", ("sport", "esse", "gesund", "schlafe", "obst", "gemüse", "trinke", "bewegung")),
+ ("Was hältst du von sozialen Medien?", "Que penses-tu des réseaux sociaux ?", ("meinung", "finde", "vorteil", "nachteil", "einerseits", "andererseits", "nutze", "handy")),
+ ("Wie schützt du die Umwelt im Alltag?", "Comment protèges-tu l'environnement au quotidien ?", ("müll", "trenne", "fahrrad", "strom", "spare", "plastik", "wasser", "umwelt")),
+ ("Erzähl von einer schönen Reise.", "Raconte un beau voyage.", ("war", "bin", "gefahren", "gesehen", "habe", "reise", "letztes", "schön")),
+ ("Wie stellst du dir dein Leben in fünf Jahren vor?", "Comment imagines-tu ta vie dans cinq ans ?", ("werde", "möchte", "hoffe", "arbeiten", "familie", "deutschland", "jahren", "würde")),
+ ("Was würdest du tun, wenn du im Lotto gewinnen würdest?", "Que ferais-tu si tu gagnais au loto ?", ("würde", "kaufen", "helfen", "familie", "reisen", "haus", "geld", "hätte")),
+ ("Welche Probleme gibt es in deiner Wohnung oder Stadt?", "Quels problèmes y a-t-il dans ton logement ou ta ville ?", ("problem", "laut", "verkehr", "miete", "teuer", "heizung", "funktioniert", "leider")),
+ ("Wie verbringst du normalerweise dein Wochenende?", "Comment passes-tu normalement ton week-end ?", ("wochenende", "samstag", "sonntag", "freunde", "erhole", "meistens", "gehe", "treffe")),
+],
+"B2": [
+ ("Welche Vor- und Nachteile hat das Homeoffice?", "Quels sont les avantages et inconvénients du télétravail ?", ("vorteil", "nachteil", "einerseits", "andererseits", "zeit", "kontakt", "kollegen", "flexibel")),
+ ("Wie wird künstliche Intelligenz unsere Arbeitswelt verändern?", "Comment l'IA va-t-elle changer le monde du travail ?", ("intelligenz", "berufe", "verändern", "arbeit", "meiner", "meinung", "zukunft", "wird")),
+ ("Sollte das Studium in allen Ländern kostenlos sein?", "Les études devraient-elles être gratuites dans tous les pays ?", ("bildung", "kostenlos", "sollte", "chancengleichheit", "meines", "erachtens", "staat", "familien")),
+ ("Was kann jeder Einzelne gegen den Klimawandel tun?", "Que peut faire chacun contre le changement climatique ?", ("klimawandel", "energie", "verzichten", "fahrrad", "konsum", "beitragen", "jeder", "umwelt")),
+ ("Wie glaubwürdig sind die Medien heute?", "Les médias sont-ils crédibles aujourd'hui ?", ("medien", "quellen", "falschmeldungen", "prüfen", "glaubwürdig", "internet", "kritisch", "informationen")),
+ ("Was macht eine gute Führungskraft aus?", "Qu'est-ce qui fait un bon dirigeant ?", ("führungskraft", "verantwortung", "team", "zuhören", "entscheidungen", "vertrauen", "motivieren", "kommunikation")),
+ ("Wie kann man Beruf und Familie besser vereinbaren?", "Comment mieux concilier travail et famille ?", ("vereinbaren", "teilzeit", "homeoffice", "kinder", "betreuung", "arbeitszeit", "flexibel", "familie")),
+ ("Welche Rolle spielt Migration für den Arbeitsmarkt?", "Quel rôle joue la migration pour le marché du travail ?", ("fachkräfte", "fachkräftemangel", "integration", "arbeitsmarkt", "sprache", "anerkennung", "wirtschaft", "rolle")),
+ ("Beschreiben Sie eine schwierige Situation und wie Sie sie bewältigt haben.", "Décrivez une situation difficile et comment vous l'avez surmontée.", ("situation", "problem", "gelöst", "bewältigt", "habe", "gelernt", "schließlich", "zunächst")),
+ ("Warum sollten wir Sie für die Ausbildung auswählen?", "Pourquoi devrions-nous vous choisir pour la formation ?", ("motiviert", "zuverlässig", "kenntnisse", "erfahrung", "team", "lernen", "stärken", "ausbildung")),
+ ("Ist das Leben in der Stadt besser als auf dem Land?", "La vie en ville est-elle meilleure qu'à la campagne ?", ("stadt", "land", "während", "wohingegen", "ruhe", "angebot", "mieten", "natur")),
+ ("Wie wichtig ist lebenslanges Lernen?", "Quelle est l'importance de l'apprentissage tout au long de la vie ?", ("lernen", "weiterbildung", "beruf", "wichtig", "technologie", "verändert", "ständig", "kompetenzen")),
+],
+}
+
+def _qzb_lines(txt):
+    return [l.split("|") for l in txt.strip().splitlines() if l.strip() and "|" in l]
+
+def qzb_data(level):
+    """Retourne (paires (fr, de, thème), phrases (fr, de, groupe), verbes (inf, fr, Perfekt, '', ''), exercices de grammaire, questions orales)."""
+    pairs, sentences, verbs, gram = [], [], [], []
+    for theme, txt in QZB_VOCAB_TXT[level].items():
+        for de, fr in _qzb_lines(txt):
+            pairs.append((fr.strip(), de.strip(), theme))
+    for k, (de, fr) in enumerate(_qzb_lines(QZB_SENT_TXT[level])):
+        sentences.append((fr.strip(), de.strip(), f"s{k // 25}"))
+    for inf, fr, pf in _qzb_lines(QZB_VERBS_TXT[level]):
+        verbs.append((inf.strip(), fr.strip(), pf.strip(), "", ""))
+        pairs.append((fr.strip(), inf.strip(), "verbes"))
+    for parts in _qzb_lines(QZB_GRAM_TXT[level]):
+        kind = parts[0]
+        if kind == "qcm":
+            gram.append(("qcm", parts[1], tuple(parts[2].split(";")), int(parts[3]), parts[4]))
+        elif kind == "gap":
+            gram.append(("gap", parts[1], parts[2].split(";"), parts[3]))
+        elif kind == "order":
+            gram.append(("order", parts[1].split(), parts[2]))
+    return pairs, sentences, verbs, gram, QZB_ABOUT[level]
+
+# =====================================================================
+# === v5.9 : QUIZ INTELLIGENT B1 et B2 — mêmes fonctions que le quiz A1 / A2 (contre Neferti, en ligne, défis 24 h, correction) ===
+# Questions de niveau B1 ou B2 (banque originale NATHO : vocabulaire, phrases, verbes, grammaire, oral), jamais la même deux fois dans une partie.
+# =====================================================================
+@app.route("/<any(b1,b2):lv>/quiz")
+@login_required
+def quiz_bx(lv):
+    return _qz_hub(lv.upper())
+
+@app.route("/<any(b1,b2):lv>/quiz/solo", methods=["POST"])
+@login_required
+def quiz_solo_bx(lv):
+    return _qz_solo(lv.upper())
+
+@app.route("/<any(b1,b2):lv>/quiz/partie/<gid>")
+@login_required
+def quiz_play_bx(lv, gid):
+    return _qz_play_page(lv.upper(), gid)
+
+@app.route("/<any(b1,b2):lv>/quiz/resultat/<gid>")
+@login_required
+def quiz_result_bx(lv, gid):
+    return _qz_result(lv.upper(), gid)
+
+@app.route("/<any(b1,b2):lv>/quiz/defi/<int:did>")
+@login_required
+def qd_page_bx(lv, did):
+    return _qd_page(lv.upper(), did)
+
+@app.route("/<any(b1,b2):lv>/quiz/defi/<int:did>/<action>", methods=["POST"])
+@login_required
+def qd_action_bx(lv, did, action):
+    return _qd_action(lv.upper(), did, action) if action in ("jouer", "ignorer") else ("", 404)
 
 # =====================================================================
 # === v5.9 : PAGE PRINCIPALE allégée — le choix du niveau (A1 · A2 · B1 · B2) + Neferti + les alertes Ausbildung tout en bas ===
