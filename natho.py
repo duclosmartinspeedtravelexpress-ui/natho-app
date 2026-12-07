@@ -6098,7 +6098,10 @@ AUDIO_JS = r"""
 
   async function go(url, opts, push) {
     try {
-      var res = await fetch(url, opts || { credentials: 'same-origin', cache: 'no-cache' });
+      opts = opts || { credentials: 'same-origin', cache: 'no-cache' };
+      var hd = {}; try { if (opts.headers) Object.keys(opts.headers).forEach(function (k) { hd[k] = opts.headers[k]; }); } catch (e) {}
+      hd['X-Natho-Nav'] = '1'; opts.headers = hd;
+      var res = await fetch(url, opts);
       var ct = res.headers.get('content-type') || '';
       if (ct.indexOf('text/html') < 0) { window.location.href = url; return; }
       var html = await res.text();
@@ -6592,7 +6595,7 @@ def layout(title, body, user=None):
 <div class="container">
   {flashes}
   {body}
-</div>
+</div><!--natho-ce-->
 
 <div id="cookie-banner">
     <div>🍪 Nous utilisons des cookies pour améliorer votre expérience sur NATHO. En continuant, vous acceptez notre <a href="/politique" style="color:#87CEEB">Politique de confidentialité</a>.</div>
@@ -15102,11 +15105,11 @@ def hoeren_pruefung():
         u = url_for("tts_hoer", mode="x", teil=teil, i=i) + "?tr=0"
         return (f'<div class="hz-play-wrap" style="display:flex;align-items:center;gap:10px;margin:6px 0;">'
                 f'<button type="button" class="btn ok hz-play hz-once" data-src="{u}">▶ {label}</button><span class="hz-state"></span></div>')
-    html1 = "".join(f'<div class="gx-q"><h4>{k + 1}. {h(GX_H1[i][1])}</h4>{play_btn(1, i, "Text hören (2×)")}{_gx_abc(f"h1_{k}", GX_H1[i][2:5])}</div>'
+    html1 = "".join(f'<div class="gx-q"><h4>{k + 1}. {h(GX_H1[i][1])}</h4>{play_btn(1, i, "Text hören (2×)")}{_a1_abc_pic(f"h1_{k}", GX_H1[i][2:5])}</div>'
                     for k, i in enumerate(st["t1"]))
-    html2 = "".join(f'<div class="gx-q"><h4>{k + 7}. {h(GX_H2[i][1])}</h4>{play_btn(2, i, "Durchsage hören (1×)")}{_gx_rf(f"h2_{k}")}</div>'
+    html2 = "".join(f'<div class="gx-q"><h4>{_a1_qpic(GX_H2[i][1])}{k + 7}. {h(GX_H2[i][1])}</h4>{play_btn(2, i, "Durchsage hören (1×)")}{_gx_rf(f"h2_{k}")}</div>'
                     for k, i in enumerate(st["t2"]))
-    html3 = "".join(f'<div class="gx-q"><h4>{k + 11}. {h(GX_H3[i][1])}</h4>{play_btn(3, i, "Nachricht hören (2×)")}{_gx_abc(f"h3_{k}", GX_H3[i][2:5])}</div>'
+    html3 = "".join(f'<div class="gx-q"><h4>{k + 11}. {h(GX_H3[i][1])}</h4>{play_btn(3, i, "Nachricht hören (2×)")}{_a1_abc_pic(f"h3_{k}", GX_H3[i][2:5])}</div>'
                     for k, i in enumerate(st["t3"]))
     body = f"""{GX_CSS}{HOER_CSS}
     {_gx_head("Hören — Prüfungsmodus", "Wie in der echten Prüfung: Lesen Sie zuerst die Aufgabe. Jeder Text startet nur einmal. Teil 1 und Teil 3 hören Sie zweimal, Teil 2 nur einmal.")}
@@ -17170,7 +17173,7 @@ NATHO_MIC_JS = r"""<script>
     }
     function make(){
       rec = new SR();
-      rec.lang = opt.lang || 'de-DE';
+      rec.lang = ({'auto-de': 'de-DE', 'auto-fr': 'fr-FR'})[opt.lang] || opt.lang || 'de-DE';
       rec.continuous = true;
       rec.interimResults = true;
       rec.maxAlternatives = 1;
@@ -17346,6 +17349,7 @@ NATHO_MIC_JS = r"""<script>
         input.value = t;
         icon();
         if (err === 'stt') { if (o.onMsg) o.onMsg('sttfail'); return; }
+        if (send && t.trim() && o.review) { input.value = t.trim(); icon(); if (o.onMsg) o.onMsg('review'); return; }
         if (send && t.trim()) { o.onSend(t.trim()); input.value = ''; icon(); }
         else if (o.onMsg) o.onMsg(send ? (err === 'short' ? 'short' : 'empty') : 'kept');
       });
@@ -19273,11 +19277,11 @@ def goethe_horen():
           "t3": _gx_pick("horen", "t3", len(GX_H3), 5)}
     st = _gx_begin("horen", st)
     play = lambda txt: say_btn("▶ Text hören", "de", "", txt, css="btn ok")
-    html1 = "".join(f'<div class="gx-q"><h4>{k + 1}. {h(GX_H1[i][1])}</h4>{play(GX_H1[i][0])}{_gx_abc(f"h1_{k}", GX_H1[i][2:5])}</div>'
+    html1 = "".join(f'<div class="gx-q"><h4>{k + 1}. {h(GX_H1[i][1])}</h4>{play(GX_H1[i][0])}{_a1_abc_pic(f"h1_{k}", GX_H1[i][2:5])}</div>'
                     for k, i in enumerate(st["t1"]))
-    html2 = "".join(f'<div class="gx-q"><h4>{k + 7}. {h(GX_H2[i][1])}</h4>{play(GX_H2[i][0])}{_gx_rf(f"h2_{k}")}</div>'
+    html2 = "".join(f'<div class="gx-q"><h4>{_a1_qpic(GX_H2[i][1])}{k + 7}. {h(GX_H2[i][1])}</h4>{play(GX_H2[i][0])}{_gx_rf(f"h2_{k}")}</div>'
                     for k, i in enumerate(st["t2"]))
-    html3 = "".join(f'<div class="gx-q"><h4>{k + 11}. {h(GX_H3[i][1])}</h4>{play(GX_H3[i][0])}{_gx_abc(f"h3_{k}", GX_H3[i][2:5])}</div>'
+    html3 = "".join(f'<div class="gx-q"><h4>{k + 11}. {h(GX_H3[i][1])}</h4>{play(GX_H3[i][0])}{_a1_abc_pic(f"h3_{k}", GX_H3[i][2:5])}</div>'
                     for k, i in enumerate(st["t3"]))
     body = f"""{GX_CSS}
     {_gx_head("Hören", "Modul Hören · 3 Teile · 15 Aufgaben · 20 Minuten. Lesen Sie zuerst die Aufgabe, dann hören Sie den Text.")}
@@ -23976,6 +23980,10 @@ A2_PICS = [
     ("party", "🎉"), ("oma", "👵"), ("bewerbung", "📝"), ("fußball", "⚽"), ("geburtstag", "🎂"), ("wohnort", "📍"), ("beruf", "👷"), ("hobby", "🎨"),
     ("sprache", "🗣️"), ("familie", "👨‍👩‍👧"), ("lieblingsessen", "🍲"), ("wochenende", "🗓️"), ("urlaub", "🏝️"), ("musik", "🎵"), ("wohnung", "🏠"),
     ("arbeitsweg", "🚏"), ("frühstück", "🥐"), ("fernsehen", "📺"), ("freunde", "👫"), ("kochen", "👩‍🍳"), ("lernen", "✏️"), ("wetter", "🌤️"), ("zukunft", "🔮"),
+    ("minuten", "⏱️"), ("stunde", "⏰"), ("wochen", "📅"), ("woche", "📅"), ("tage", "📆"), ("monat", "🗓️"), ("jahr", "🗓️"), ("prozent", "📊"),
+    ("polizei", "🚓"), ("taxi", "🚕"), ("e-mail", "📧"), ("brief", "✉️"), ("telefon", "☎️"), ("anruf", "☎️"), ("geld", "💰"), ("kostenlos", "🆓"), ("gratis", "🆓"),
+    ("nichts", "🆓"), ("kinder", "🧒"), ("eltern", "👪"), ("stadt", "🏙️"), ("internet", "🌐"), ("website", "🌐"), ("app", "📲"), ("computer", "💻"),
+    ("regen", "🌧️"), ("winter", "❄️"), ("sommer", "☀️"), ("lehrer", "🧑‍🏫"), ("chef", "🧑‍💼"), ("firma", "🏢"), ("gast", "🙋"), ("freund", "👫"),
     ("grau", "⬜"), ("grün", "🟩"), ("schwarz", "⬛"), ("weiß", "⬜"), ("blau", "🟦"), ("rot", "🟥"),
 ]
 _A2_DAYS = {"montag": "Mo", "dienstag": "Di", "mittwoch": "Mi", "donnerstag": "Do", "freitag": "Fr", "samstag": "Sa", "sonntag": "So"}
@@ -24021,6 +24029,18 @@ def _a2_abc_pic(name, opts):
     return '<div class="a2-abc">' + "".join(
         f'<label><input type="radio" name="{name}" value="{l}" required><span class="pic">{a2_pic(o)}</span><span><b>{l})</b> {h(o)}</span></label>'
         for l, o in zip("abc", opts)) + "</div>"
+
+
+def _a1_abc_pic(name, opts):
+    """v5.9 : Hören A1 — une image par réponse quand c'est possible (comme les dessins de l'examen)."""
+    opts = list(opts)
+    if sum(1 for o in opts if a2_pic(o) != "🖼️") >= 2:
+        return A2_PIC_CSS + _a2_abc_pic(name, opts)
+    return _gx_abc(name, opts)
+
+def _a1_qpic(text):
+    p = a2_pic(text, 2)
+    return "" if p == "🖼️" else f"<span style='font-size:24px;margin-right:6px'>{p}</span>"
 
 # ---- v5.6 : GOETHE-ZERTIFIKAT A2 — pages d'examen (même moteur que l'A1 : chrono, « Andere Prüfung », note sur 100) ----
 GX_LIMITS.update({"a2horen": 30, "a2lesen": 30, "a2schreiben": 30, "a2sprechen": 15})
@@ -34340,7 +34360,7 @@ def nw_page():
         </div>
         <button type="button" class="nm-btn" id="nw-mic" aria-label="Parler à Neferti">🎤</button>
       </div>
-      <div class="nm-hint">🎤 <b>Maintiens</b> pour parler, <b>relâche</b> pour envoyer · ou écris puis touche <b>➤</b>.</div>
+      <div class="nm-hint" id="nw-hint">🎤 <b>Maintiens</b> pour parler, <b>relâche</b> : ta phrase s'écrit toute seule, tu la corriges si besoin, puis tu touches <b>➤</b>. Ou écris directement.</div>
     </div>
     <div class="card nw-play" id="nw-play">
       <h2 style="margin-top:0">🎧 Lecture automatique</h2>
@@ -34419,6 +34439,7 @@ NW_CSS = """<style>
 @media (max-width: 480px) { .nw-hero { flex-direction: column; text-align: center; padding: 14px; } .nw-face { width: 74px; height: 74px; } .nw-hero h1 { font-size: 21px; } } .nw-hero p { margin: 0; opacity: .95; line-height: 1.5; font-size: 14.5px; }
 .nw-tag { background: #FFD400; color: #111; border-radius: 8px; padding: 1px 8px; font-size: 15px; vertical-align: middle; }
 .nw-chat { max-height: 460px; min-height: 90px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; padding: 4px 2px 8px; }
+.nm-hint.on { color: #1E9E52; font-weight: 700; }
 .nw-b { white-space: pre-line; max-width: 92%; padding: 10px 13px; border-radius: 16px; line-height: 1.5; font-size: 15px; word-wrap: break-word; }
 .nw-b.me { align-self: flex-end; background: #2F8CBB; color: #fff; border-bottom-right-radius: 4px; }
 .nw-b.ne { align-self: flex-start; background: var(--input-bg); border-bottom-left-radius: 4px; }
@@ -34642,10 +34663,19 @@ NW_JS = r"""
     if (bar && bar.cancel) { try { bar.cancel(); } catch (e) {} }
     var clone = btn.cloneNode(true); btn.parentNode.replaceChild(clone, btn); btn = clone;
     if (!window.NathoMic) { btn.onclick = function () { ask(inp.value); inp.value = ''; }; return; }
+    // v5.9 : le micro écoute en allemand ET en français (ou en anglais) ; la phrase entendue s'écrit dans le champ, l'élève corrige puis envoie
+    var micText = '';
     bar = NathoMic.bar({ button: btn, input: inp, recBox: document.getElementById('nw-rec'), timeEl: document.getElementById('nw-time'),
-      liveEl: document.getElementById('nw-live'), cancelEl: document.getElementById('nw-cancel'), lang: lang,
-      onSend: function (t) { ask(t, true); },
-      onMsg: function (k) { if (k === 'nosr' || k === 'fatal') bubble('ne', '⚠️ Le micro ne marche pas ici. Autorise le micro ou écris ta question.'); if (k === 'stt') bubble('ne', '📶 Je n\'ai pas pu entendre ta voix. Réessaie, ou écris.'); } });
+      liveEl: document.getElementById('nw-live'), cancelEl: document.getElementById('nw-cancel'), lang: ({ 'de-DE': 'auto-de', 'fr-FR': 'auto-fr' })[lang] || lang, review: true,
+      onSend: function (t) { ask(t, !!micText && t === micText); micText = ''; },
+      onMsg: function (k) {
+        var hint = document.getElementById('nw-hint');
+        if (k === 'review') { micText = inp.value; if (hint) { hint.innerHTML = '✏️ <b>Voilà ce que j\'ai entendu.</b> Corrige si besoin, puis touche <b>➤</b> pour envoyer.'; hint.classList.add('on'); } try { inp.focus(); inp.setSelectionRange(inp.value.length, inp.value.length); } catch (e) {} return; }
+        if (hint) hint.classList.remove('on');
+        if (k === 'nosr' || k === 'fatal') bubble('ne', '⚠️ Le micro ne marche pas ici. Autorise le micro ou écris ta question.');
+        if (k === 'stt') bubble('ne', '📶 Je n\'ai pas pu entendre ta voix. Réessaie, ou écris.');
+        if (k === 'empty' || k === 'short') bubble('ne', '🙏 Je n\'ai rien entendu de clair. Parle un peu plus près du téléphone, ou écris ta question : je t\'attends avec plaisir !');
+      } });
   }
   makeBar();
   inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); var v = inp.value; inp.value = ''; inp.dispatchEvent(new Event('input')); ask(v); } });
@@ -34674,7 +34704,7 @@ NW_JS = r"""
 # === v5.7 : RÉSEAU NATHO — profils, amis, messages entre amis, statuts photo 24 h ===
 # - Chaque Nathonien a un profil (photo cliquable en grand, bio, niveau, pays).
 # - Demandes d'amitié ; on ne peut s'écrire qu'entre amis. La messagerie s'ouvre depuis le profil.
-# - Statuts : photos uniquement, 10 par jour au plus, effacés au bout de 24 h. Les amis voient un rond rouge.
+# - Statuts : photos uniquement, 20 par jour au plus, effacés au bout de 24 h. Les amis voient un rond rouge.
 #   Réactions avec les visages de Neferti ; répondre à un statut envoie un message à son auteur.
 # - Neferti (filtre automatique) bloque les mots de violence, de sexe et les insultes (messages, bio, légendes) ;
 #   les photos de statut sont vérifiées sur le téléphone par un modèle de détection d'images sensibles, et chacun peut signaler.
@@ -34682,7 +34712,7 @@ NW_JS = r"""
 # - Ce n'est pas un site de rencontre : c'est un réseau pour apprendre, partager et s'entraider entre Nathoniens du monde entier.
 # =====================================================================
 RS_STATUS_S = 24 * 3600            # un statut vit 24 h
-RS_STATUS_DAY = 10                 # au plus 10 statuts par jour
+RS_STATUS_DAY = 20                 # v5.9 : au plus 20 statuts par jour
 RS_STATUS_PX = 1080                # côté le plus long d'une photo de statut
 RS_STATUS_MAX = 420 * 1024
 RS_MSG_MAX = 1000
@@ -41160,6 +41190,2452 @@ NW_PRAISE = ["Excellente question ! 🌟", "Bravo, tu poses les bonnes questions
 
 def nw_praise():
     return random.choice(NW_PRAISE)
+
+# =====================================================================
+# === v5.9 : lecteur plein écran · Neferti propose de reprendre là où on s'était arrêté · micro bilingue · pages plus légères ===
+# =====================================================================
+import gzip as _gzip
+
+# ---------- 1. Micro : Neferti écoute en allemand ET en français, et garde la phrase la plus probable ----------
+_STT_FR_CUES = {"comment", "que", "quoi", "veut", "dire", "dit", "est", "c'est", "je", "tu", "le", "la", "les", "un", "une", "des", "en", "allemand",
+                "français", "pourquoi", "bonjour", "merci", "s'il", "plaît", "explique", "traduis", "aide", "moi", "mot", "et", "ou", "pour"}
+_STT_DE_CUES = {"wie", "was", "der", "die", "das", "ist", "ich", "du", "sie", "heißt", "sagt", "man", "bedeutet", "und", "nicht", "ein", "eine", "mit",
+                "auf", "für", "deutsch", "bitte", "danke", "hallo", "guten", "morgen", "habe", "bin", "kann", "möchte", "wir", "es"}
+
+def _stt_google_conf(flac, lang):
+    """Comme _stt_google, mais rend aussi la confiance de Google (0 à 1)."""
+    errs = []
+    for base in ("https://www.google.com", "http://www.google.com"):
+        url = f"{base}/speech-api/v2/recognize?client=chromium&lang={lang}&key={_STT_KEY}&pFilter=0&output=json"
+        req = urllib.request.Request(url, data=flac, method="POST", headers={
+            "Content-Type": "audio/x-flac; rate=16000",
+            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36"})
+        try:
+            with urllib.request.urlopen(req, timeout=20) as resp:
+                raw = resp.read().decode("utf-8", "replace")
+        except Exception as e:
+            errs.append(str(e)[:120])
+            continue
+        for line in raw.splitlines():
+            line = line.strip()
+            if not line:
+                continue
+            try:
+                j = json.loads(line)
+            except Exception:
+                continue
+            for res in j.get("result") or []:
+                alts = res.get("alternative") or []
+                if alts:
+                    best = max(alts, key=lambda a: a.get("confidence", 0))
+                    return (best.get("transcript") or "").strip(), float(best.get("confidence", 0.55) or 0.55)
+        return "", 0.0
+    raise RuntimeError(" | ".join(errs))
+
+def stt_pick(cands, prefer):
+    """cands = {'de-DE': (texte, confiance), 'fr-FR': (…)} → la transcription la plus vraisemblable."""
+    best, best_s = "", -1.0
+    for lang, (txt, conf) in cands.items():
+        if not txt:
+            continue
+        words = re.findall(r"[a-zàâäçéèêëîïôöûüùß']+", txt.lower())
+        cues = _STT_FR_CUES if lang.startswith("fr") else _STT_DE_CUES
+        hit = sum(1 for w in words if w in cues) / max(1, len(words))
+        s = conf + 0.6 * hit + (0.05 if lang.startswith(prefer) else 0)
+        if s > best_s:
+            best, best_s = txt, s
+    return best
+
+_stt_v58 = app.view_functions["stt"]
+
+@login_required
+def _stt_v59():
+    lang = request.args.get("lang", "de-DE")
+    if lang not in ("auto-de", "auto-fr"):
+        return _stt_v58()
+    if request.headers.get("X-Natho-Stt") != "1":
+        return jsonify({"error": "forbidden"}), 403
+    if not _rate_ok("stt", session["user_id"], 40, 60):
+        return jsonify({"error": "Doucement : attends quelques secondes."}), 429
+    raw = request.get_data(cache=False)[: 16000 * 2 * 65]
+    if len(raw) < 16000 * 2 * 0.3:
+        return jsonify({"text": ""})
+    flac = _flac_encode(raw)
+    out, errs = {}, []
+
+    def one(lg):
+        try:
+            out[lg] = _stt_google_conf(flac, lg)
+        except Exception as e:
+            errs.append(str(e)[:200])
+    ths = [threading.Thread(target=one, args=(lg,), daemon=True) for lg in ("de-DE", "fr-FR")]
+    for t in ths:
+        t.start()
+    for t in ths:
+        t.join(22)
+    if not out:
+        _STT_STATE["err"] = (errs or ["?"])[0]
+        return jsonify({"error": "stt"}), 502
+    _STT_STATE["ok"] += 1
+    _STT_STATE["last"] = time.time()
+    text = stt_pick(out, "de" if lang == "auto-de" else "fr")
+    if text:
+        text = text[:1].upper() + text[1:]
+    return jsonify({"text": text[:500]})
+
+app.view_functions["stt"] = _stt_v59
+
+# ---------- 2. Pages plus légères : compression gzip + styles en double retirés ----------
+_GZ_TYPES = ("text/html", "application/json", "text/css", "application/javascript", "text/javascript", "image/svg+xml", "text/plain")
+_STYLE_RX = re.compile(r"<style>(.*?)</style>", re.S)
+
+def _dedupe_styles(html):
+    seen = set()
+
+    def rep(m):
+        k = hash(m.group(1))
+        if k in seen:
+            return ""
+        seen.add(k)
+        return m.group(0)
+    return _STYLE_RX.sub(rep, html)
+
+_BLOCK_RX = re.compile(r"<(script|style)\b[^>]*>.*?</\1>", re.S)
+
+def _nav_light(html):
+    """Navigation interne : la page déjà ouverte garde ses styles et scripts globaux ; on n'envoie que le contenu."""
+    i, j = html.find("</head>"), html.find("<!--natho-ce-->")
+    if i < 0 or j < 0 or j < i:
+        return html
+    head = _BLOCK_RX.sub("", html[:i])
+    tail = _BLOCK_RX.sub(lambda m: m.group(0) if m.group(0).startswith("<script>window.NATHO_CSRF = ") else "", html[j:])
+    return head + html[i:j] + tail
+
+@app.after_request
+def _natho_light(resp):
+    try:
+        if resp.direct_passthrough or resp.status_code != 200 or resp.headers.get("Content-Encoding"):
+            return resp
+        ct = (resp.mimetype or "")
+        if ct not in _GZ_TYPES:
+            return resp
+        data = resp.get_data()
+        if ct == "text/html" and request.headers.get("X-Natho-Nav") == "1":
+            try:
+                data = _nav_light(data.decode("utf-8")).encode("utf-8")
+                resp.set_data(data)
+            except Exception:
+                pass
+            vary = resp.headers.get("Vary", "")
+            resp.headers["Vary"] = (vary + ", " if vary else "") + "X-Natho-Nav"
+        elif ct == "text/html" and len(data) > 20000:
+            try:
+                new = _dedupe_styles(data.decode("utf-8")).encode("utf-8")
+                data = new
+                resp.set_data(data)
+            except Exception:
+                pass
+        if len(data) < 1400 or "gzip" not in (request.headers.get("Accept-Encoding") or "").lower():
+            return resp
+        resp.set_data(_gzip.compress(data, 5))
+        resp.headers["Content-Encoding"] = "gzip"
+        resp.headers["Content-Length"] = str(len(resp.get_data()))
+        vary = resp.headers.get("Vary", "")
+        if "accept-encoding" not in vary.lower():
+            resp.headers["Vary"] = (vary + ", " if vary else "") + "Accept-Encoding"
+    except Exception as e:
+        print("Compression impossible :", str(e)[:160])
+    return resp
+
+# ---------- 3. Lecteur plein écran + Neferti « on reprend ? » ----------
+UI59_CSS = """<style>
+#global-player .gp-grip { display: block; width: 46px; height: 5px; border-radius: 3px; background: rgba(255,255,255,.5); margin: -4px auto 2px; cursor: pointer; flex-shrink: 0; }
+#global-player .gp-big { display: none; }
+#global-player.gp-full { top: 0; bottom: 0; height: 100%; justify-content: flex-start; gap: 14px; z-index: 10040; overflow-y: auto;
+  padding: calc(14px + env(safe-area-inset-top)) 18px calc(18px + env(safe-area-inset-bottom));
+  background: radial-gradient(120% 70% at 50% 0%, #2a6f97 0%, #16364a 45%, #0d1f2b 100%); animation: gpUp .28s ease-out; }
+@keyframes gpUp { from { transform: translateY(40%); opacity: .4; } to { transform: none; opacity: 1; } }
+#global-player.gp-full .gp-big { display: flex; flex-direction: column; flex: 1; justify-content: center; gap: 18px; text-align: center; order: 1; min-height: 0; }
+#global-player.gp-full .gp-top { order: 3; justify-content: center; }
+#global-player.gp-full .gp-top .info { display: none; }
+#global-player.gp-full .gp-seekrow { order: 2; }
+#global-player.gp-full .gp-btn { padding: 14px 18px; font-size: 20px; border-radius: 14px; }
+#global-player.gp-full .gp-lbl { display: none; }
+.gp-big .gp-bt { font-size: 15px; color: #9fd3ee; font-weight: 700; letter-spacing: .3px; }
+.gp-big .gp-bde { font-size: clamp(26px, 7vw, 40px); font-weight: 900; line-height: 1.25; color: #fff; word-break: break-word; }
+.gp-big .gp-bfr { font-size: clamp(18px, 4.6vw, 26px); line-height: 1.35; color: #cfe9f7; word-break: break-word; }
+.gp-big .gp-bn { font-size: 14px; color: #87CEEB; }
+.gp-big .gp-close { align-self: center; background: rgba(255,255,255,.14); color: #fff; border: 0; border-radius: 99px; padding: 8px 18px; font-weight: 800; cursor: pointer; }
+body.gp-lock { overflow: hidden; }
+.nef-resume { position: fixed; left: 50%; bottom: calc(96px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 10030; width: min(460px, calc(100% - 20px));
+  background: #fff; color: #10202c; border-radius: 20px; box-shadow: 0 18px 50px rgba(0,0,0,.35); padding: 14px; animation: gpUp .3s ease-out; }
+body.dark .nef-resume, html.dark .nef-resume { background: #13232f; color: #eef6fb; }
+.nef-resume .nr-h { display: flex; gap: 10px; align-items: center; }
+.nef-resume .nr-face { width: 50px; height: 50px; flex-shrink: 0; border-radius: 50%; overflow: hidden; background: #e9f5fb; }
+.nef-resume .nr-face svg { width: 100%; height: 100%; }
+.nef-resume p { margin: 0; font-size: 14px; line-height: 1.45; }
+.nef-resume .nr-de { font-weight: 800; }
+.nef-resume .nr-fr { color: #4a6576; margin-top: 4px; }
+.nef-resume .nr-act { display: flex; gap: 6px; margin-top: 10px; flex-wrap: wrap; align-items: center; }
+.nef-resume .nr-act button { border: 0; border-radius: 12px; padding: 10px 12px; font-weight: 800; cursor: pointer; font-size: 14px; }
+.nef-resume .nr-yes { background: #1E9E52; color: #fff; } .nef-resume .nr-no { background: #E8EEF2; color: #10202c; }
+.nef-resume .nr-mic { background: #2F8CBB; color: #fff; } .nef-resume .nr-mic.rec { background: #E74C3C; animation: nrp 1s infinite; }
+@keyframes nrp { 50% { box-shadow: 0 0 0 8px rgba(231,76,60,.25); } }
+.nef-resume .nr-x { margin-left: auto; background: transparent !important; color: #8aa0ad !important; }
+.nef-resume form { display: flex; gap: 6px; margin-top: 8px; } .nef-resume input { margin: 0; flex: 1; }
+.nef-resume .nr-st { font-size: 12px; color: #6b8594; margin-top: 6px; min-height: 16px; }
+</style>"""
+
+UI59_JS = r"""<script>(function () {
+  if (window.__ui59) return; window.__ui59 = true;
+  function $(id) { return document.getElementById(id); }
+  /* ---------- lecteur : toucher ou glisser vers le haut = plein écran ; glisser vers le bas = retour en bas ---------- */
+  function setup() {
+    var p = $('global-player'); if (!p || p.__full) return; p.__full = true;
+    var grip = document.createElement('div'); grip.className = 'gp-grip'; grip.title = 'Agrandir'; p.insertBefore(grip, p.firstChild);
+    var big = document.createElement('div'); big.className = 'gp-big';
+    big.innerHTML = '<button type="button" class="gp-close">⌄ Réduire</button><div class="gp-bt"></div><div class="gp-bde"></div><div class="gp-bfr"></div><div class="gp-bn"></div>';
+    p.insertBefore(big, grip.nextSibling);
+    function sync() {
+      var t = ($('gp-text') || {}).textContent || '', c = ($('gp-count') || {}).textContent || '';
+      var parts = t.split('  —  ');
+      big.querySelector('.gp-bde').textContent = parts[0] || t;
+      big.querySelector('.gp-bfr').textContent = parts.slice(1).join(' — ');
+      var m = c.split(' · ');
+      big.querySelector('.gp-bt').textContent = m.length > 1 ? m.slice(0, -1).join(' · ') : '';
+      big.querySelector('.gp-bn').textContent = m[m.length - 1] || '';
+    }
+    try { var mo = new MutationObserver(sync); ['gp-text', 'gp-count'].forEach(function (id) { if ($(id)) mo.observe($(id), { childList: true, characterData: true, subtree: true }); }); } catch (e) {}
+    function open() { if (p.style.display === 'none') return; sync(); p.classList.add('gp-full'); document.body.classList.add('gp-lock'); }
+    function close() { p.classList.remove('gp-full'); document.body.classList.remove('gp-lock'); }
+    window.NathoPlayerFull = { open: open, close: close };
+    grip.addEventListener('click', function () { p.classList.contains('gp-full') ? close() : open(); });
+    big.querySelector('.gp-close').addEventListener('click', close);
+    var info = p.querySelector('.info'); if (info) { info.style.cursor = 'pointer'; info.addEventListener('click', open); }
+    var y0 = null, onBtn = false;
+    p.addEventListener('touchstart', function (e) { onBtn = !!e.target.closest('button,input'); y0 = onBtn ? null : e.touches[0].clientY; }, { passive: true });
+    p.addEventListener('touchend', function (e) {
+      if (y0 === null) return; var dy = e.changedTouches[0].clientY - y0; y0 = null;
+      if (dy < -30) open(); else if (dy > 45 && p.classList.contains('gp-full')) close();
+    }, { passive: true });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') close(); });
+    try { new MutationObserver(function () { if (p.style.display === 'none') close(); }).observe(p, { attributes: true, attributeFilter: ['style'] }); } catch (e) {}
+  }
+  /* ---------- Neferti : « tu travaillais sur … veux-tu reprendre ? » ---------- */
+  var FACE = window.NW_FACE_SVG || '';
+  function esc(s) { return String(s || '').replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function state() {
+    try {
+      var items = JSON.parse(localStorage.getItem('natho_pl_items') || '[]'), i = parseInt(localStorage.getItem('natho_pl_idx') || '0', 10) || 0;
+      var t = parseInt(localStorage.getItem('natho_pl_time') || '0', 10);
+      if (!items.length || i >= items.length || !t || Date.now() - t > 86400000) return null;
+      var sec = 0; for (var k = 0; k < i; k++) { var it = items[k]; sec += 0.6 + (it.fr || '').length * 0.07 + 1.2 + 0.6 + (it.de || '').length * 0.085 / 0.85 + 2.5; }
+      return { items: items, i: i, t: t, title: localStorage.getItem('natho_pl_title') || '', item: items[i], min: Math.max(1, Math.round(sec / 60)) };
+    } catch (e) { return null; }
+  }
+  var cur = null;
+  function playSeq(segs) {
+    var k = 0;
+    return new Promise(function (res) {
+      function next() {
+        if (k >= segs.length) return res(true);
+        var a = new Audio('/tts?lang=' + segs[k].l + '&text=' + encodeURIComponent(segs[k].t)); k++;
+        cur = a; a.onended = next; a.onerror = next;
+        var pr = a.play(); if (pr && pr.catch) pr.catch(function () { res(false); });
+      }
+      next();
+    });
+  }
+  function ask() {
+    if ((window.__nathoQuiet && window.__nathoQuiet()) || document.querySelector('.nef-resume')) return;
+    var p = $('global-player'); if (!p || !window.NathoAudio) return;
+    var st = NathoAudio.state && NathoAudio.state(); if (st && st.n && !st.paused) return;     // une lecture est déjà en cours
+    var s = state(); if (!s) return;
+    try { if (sessionStorage.getItem('nef_resume_asked') === String(s.t)) return; sessionStorage.setItem('nef_resume_asked', String(s.t)); } catch (e) {}
+    var word = (s.item.de || '').split(/[.!?]/)[0].slice(0, 60), title = s.title || 'ta playlist';
+    var de = 'Du hast vor Kurzem an „' + title + '“ gearbeitet und warst bei „' + word + '“, ungefähr bei Minute ' + s.min + '. Soll ich dich dorthin zurückbringen? Antworte mit Ja oder Nein.';
+    var fr = 'Tu travaillais récemment sur « ' + title + ' » et tu étais au mot « ' + word + ' », vers la minute ' + s.min + '. Veux-tu que je te ramène à ce niveau ? Réponds oui ou non.';
+    var box = document.createElement('div'); box.className = 'nef-resume'; box.setAttribute('role', 'dialog');
+    box.innerHTML = '<div class="nr-h"><div class="nr-face">' + FACE + '</div><div><p class="nr-de">🇩🇪 ' + esc(de) + '</p><p class="nr-fr">🇫🇷 ' + esc(fr) + '</p></div></div>' +
+      '<div class="nr-act"><button type="button" class="nr-yes">✅ Ja / Oui</button><button type="button" class="nr-no">↩️ Nein / Non</button>' +
+      '<button type="button" class="nr-mic">🎤 Répondre</button><button type="button" class="nr-x" aria-label="Fermer">✕</button></div>' +
+      '<form><input type="text" maxlength="40" placeholder="… ou écris : ja, nein, oui, non" autocomplete="off"><button type="submit" class="nr-mic">➤</button></form><div class="nr-st"></div>';
+    document.body.appendChild(box);
+    var stEl = box.querySelector('.nr-st');
+    function done() { try { if (cur) cur.pause(); } catch (e) {} box.remove(); }
+    function yes() { done(); try { NathoAudio.unlock(); } catch (e) {} NathoAudio.resume(); }
+    function no() { done(); try { NathoAudio.unlock(); } catch (e) {} NathoAudio.startPlaylist(s.items, s.title, 0); }
+    function decide(txt) {
+      var t = (txt || '').toLowerCase();
+      if (/\b(ja|jaa|oui|ouais|yes|si|ok|okay|d'accord|genau|gerne|bitte)\b/.test(t)) return yes();
+      if (/\b(nein|non|no|nee|nö|pas)\b/.test(t)) return no();
+      stEl.textContent = '🙏 Pardon, je n\'ai pas bien compris. Dis « ja / oui » ou « nein / non », ou touche un bouton.';
+    }
+    box.querySelector('.nr-yes').onclick = yes;
+    box.querySelector('.nr-no').onclick = no;
+    box.querySelector('.nr-x').onclick = done;
+    box.querySelector('form').onsubmit = function (e) { e.preventDefault(); try { NathoAudio.unlock(); } catch (x) {} decide(this.querySelector('input').value); };
+    var mic = box.querySelector('.nr-act .nr-mic'), rec = null;
+    mic.onclick = function () {
+      if (!window.NathoMic || !NathoMic.supported) { stEl.textContent = 'Le micro n\'est pas disponible ici : touche un bouton ou écris ta réponse.'; return; }
+      try { if (cur) cur.pause(); } catch (e) {}
+      if (rec) { mic.classList.remove('rec'); mic.textContent = '⏳'; try { NathoAudio.unlock(); } catch (e) {} var r = rec; rec = null;
+        r.stop(function (t) { mic.textContent = '🎤 Répondre'; if (!t) { stEl.textContent = 'Je n\'ai rien entendu : réessaie ou touche un bouton.'; return; } stEl.textContent = '« ' + t + ' »'; decide(t); }); return; }
+      rec = NathoMic.make({ lang: 'auto-de', onEnd: function (t) { if (rec) { rec = null; mic.classList.remove('rec'); mic.textContent = '🎤 Répondre'; if (t) decide(t); } } });
+      if (!rec.start()) { rec = null; return; }
+      mic.classList.add('rec'); mic.textContent = '⏹ Fini'; stEl.textContent = '🎙️ Je t\'écoute… dis « ja » ou « nein », puis touche « Fini ».';
+    };
+    playSeq([{ t: de.slice(0, 290), l: 'de' }, { t: fr.slice(0, 290), l: 'fr' }]).then(function (ok) {
+      if (ok === false) {
+        var b = document.createElement('button'); b.type = 'button'; b.className = 'nr-mic'; b.textContent = '🔊 Écouter Neferti';
+        b.onclick = function () { b.remove(); playSeq([{ t: de.slice(0, 290), l: 'de' }, { t: fr.slice(0, 290), l: 'fr' }]); };
+        box.querySelector('.nr-act').insertBefore(b, box.querySelector('.nr-x'));
+      }
+    });
+  }
+  function boot() { setup(); setTimeout(ask, 900); }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
+})();</script>"""
+
+_np_global_v58 = _np_global
+
+def _np_global():
+    s = _np_global_v58()
+    if not s:
+        return s
+    return s + UI59_CSS + f"<script>window.NW_FACE_SVG = {_json_for_script(NW_FACE_SVG)};</script>" + UI59_JS
+
+# =====================================================================
+# === v5.9 : B1 / B2 — banque de contenus ORIGINAUX NATHO pour les examens blancs (aucun sujet officiel recopié) ===
+# Chaque « cadre » (frame) est un petit texte réaliste avec des éléments variables : chaque variante donne un sujet différent.
+# =====================================================================
+BX_NAMES_F = ["Anna", "Lena", "Sophie", "Miriam", "Julia", "Clara", "Aminata", "Fatou", "Grace", "Nadia", "Laura", "Sarah", "Emine", "Olga", "Marie", "Ines",
+              "Chantal", "Yasmin", "Katrin", "Helen"]
+BX_NAMES_M = ["Jonas", "Lukas", "Paul", "Felix", "David", "Samuel", "Ibrahim", "Moussa", "Kevin", "Tobias", "Marco", "Ali", "Daniel", "Patrick", "Erik",
+              "Stefan", "Junior", "Thomas", "Simon", "Arthur"]
+BX_LAST = ["Becker", "Wagner", "Schulz", "Hoffmann", "Keller", "Brandt", "Lehmann", "Krüger", "Nguema", "Mbarga", "Diallo", "Fotso", "Weber", "Wolf",
+           "Neumann", "Kraus", "Vogel", "Haas", "Engel", "Roth"]
+BX_CITIES = ["Hamburg", "Köln", "Leipzig", "Dresden", "Bremen", "Hannover", "Nürnberg", "Freiburg", "Stuttgart", "Münster", "Kassel", "Rostock",
+             "Mainz", "Bonn", "Augsburg", "Kiel", "Wien", "Graz", "Linz", "Salzburg", "Zürich", "Basel", "Bern", "Erfurt"]
+BX_DAYS = ["Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag", "Sonntag"]
+BX_MONTHS = ["Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember"]
+
+# ---------- CADRES DE TEXTES (lecture et écoute) ----------
+# slots : nom → liste de valeurs ; {name}, {city} etc. sont toujours disponibles.
+# facts : (phrase, question, bonne réponse, [2 fausses], affirmation vraie, affirmation fausse)
+BX_FRAMES = [
+ dict(k="umzug", t="Neuanfang in {city}", em="🏙️", kind="blog", slots=dict(n=["zwei", "drei", "fünf", "sechs"], job=["Krankenhaus", "Hotel", "Autohaus", "Supermarkt"], room=["eine kleine WG", "ein Zimmer im Studentenwohnheim", "eine Zweizimmerwohnung"]),
+  intro="Hallo zusammen! Heute möchte ich euch erzählen, wie mein erstes Jahr in {city} war.",
+  facts=[("Vor {n} Monaten bin ich für meine Ausbildung im {job} nach {city} gezogen.", "Warum ist {name} nach {city} gezogen?", "wegen einer Ausbildung", ["wegen eines Studiums", "wegen der Familie"], "{name} macht in {city} eine Ausbildung.", "{name} studiert in {city} an der Universität."),
+         ("Am Anfang habe ich in einem Hotel gewohnt, jetzt habe ich {room} gefunden.", "Wo wohnt {name} jetzt?", "in {room}", ["immer noch im Hotel", "bei einer Gastfamilie"], "{name} wohnt nicht mehr im Hotel.", "{name} wohnt noch im Hotel."),
+         ("Die größte Schwierigkeit war für mich der Dialekt meiner Kollegen.", "Was war am Anfang besonders schwer?", "der Dialekt der Kollegen", ["das Wetter", "das Essen"], "Der Dialekt war für {name} schwierig.", "Die Kollegen sprechen alle Hochdeutsch."),
+         ("Deshalb besuche ich jeden Mittwochabend einen Sprachkurs an der Volkshochschule.", "Was macht {name} am Mittwochabend?", "einen Sprachkurs besuchen", ["Sport treiben", "im Restaurant arbeiten"], "{name} lernt mittwochs Deutsch an der Volkshochschule.", "{name} hat keine Zeit für einen Sprachkurs."),
+         ("Am Wochenende entdecke ich gern die Umgebung mit dem Fahrrad.", "Wie entdeckt {name} die Umgebung?", "mit dem Fahrrad", ["mit dem Auto", "mit dem Bus"], "{name} fährt am Wochenende gern Rad.", "{name} bleibt am Wochenende meistens zu Hause."),
+         ("Meine Familie vermisse ich natürlich, aber wir telefonieren jeden Sonntag per Video.", "Wie bleibt {name} in Kontakt mit der Familie?", "mit Videoanrufen am Sonntag", ["mit Briefen", "gar nicht"], "{name} spricht jeden Sonntag per Video mit der Familie.", "{name} hat keinen Kontakt zur Familie.")]),
+ dict(k="ehrenamt", t="Ehrenamt: Helfen macht glücklich", em="🤝", kind="article", slots=dict(n=["300", "450", "600", "800"], h=["zwei", "drei", "vier"], org=["Tafel", "Kleiderkammer", "Hausaufgabenhilfe", "Seniorenbegleitung"]),
+  intro="In {city} engagieren sich immer mehr junge Menschen ehrenamtlich.",
+  facts=[("Bei der {org} arbeiten inzwischen rund {n} Freiwillige mit.", "Wie viele Freiwillige arbeiten bei der {org}?", "etwa {n}", ["genau 100", "über 2000"], "Bei der {org} helfen ungefähr {n} Menschen freiwillig.", "Bei der {org} arbeiten nur bezahlte Mitarbeiter."),
+         ("Die meisten Helferinnen und Helfer investieren {h} Stunden pro Woche.", "Wie viel Zeit investieren die meisten Helfer?", "{h} Stunden pro Woche", ["jeden Tag acht Stunden", "nur einmal im Jahr"], "Viele Freiwillige helfen {h} Stunden in der Woche.", "Die Freiwilligen arbeiten Vollzeit."),
+         ("Viele sagen, dass sie dadurch neue Freunde gefunden haben.", "Was berichten viele Freiwillige?", "Sie haben neue Freunde gefunden.", ["Sie haben viel Geld verdient.", "Sie haben ihre Arbeit verloren."], "Durch das Ehrenamt haben viele neue Kontakte.", "Die Freiwilligen fühlen sich oft allein."),
+         ("Außerdem sammeln sie Erfahrungen, die im Lebenslauf einen guten Eindruck machen.", "Warum ist das Ehrenamt auch für den Beruf nützlich?", "Es macht sich gut im Lebenslauf.", ["Man bekommt sofort eine Stelle.", "Es ist eine Pflicht für die Ausbildung."], "Ehrenamtliche Erfahrung kann bei Bewerbungen helfen.", "Arbeitgeber interessieren sich nicht für das Ehrenamt."),
+         ("Wer mitmachen möchte, kann sich auf der Website der Stadt informieren.", "Wo bekommt man Informationen?", "auf der Website der Stadt", ["nur im Rathaus", "bei der Polizei"], "Informationen findet man im Internet bei der Stadt.", "Man muss persönlich ins Büro kommen."),
+         ("Eine Mindestzeit gibt es nicht: Auch eine Stunde im Monat hilft schon.", "Wie lange muss man mindestens helfen?", "Es gibt keine Mindestzeit.", ["mindestens ein Jahr", "jeden Tag"], "Man kann auch nur wenig Zeit investieren.", "Man muss sich für ein Jahr verpflichten.")]),
+ dict(k="azubi", t="Zwischen Werkstatt und Berufsschule", em="🔧", kind="interview", slots=dict(beruf=["Mechatroniker", "Elektroniker", "Industriemechaniker", "Kfz-Mechatroniker"], j=["zweiten", "dritten"], tage=["drei", "vier"]),
+  intro="{name} ist im {j} Ausbildungsjahr zum {beruf} in {city}. Wir haben mit ihm gesprochen.",
+  facts=[("Ich bin {tage} Tage pro Woche im Betrieb und die anderen Tage in der Berufsschule.", "Wie oft ist {name} im Betrieb?", "{tage} Tage pro Woche", ["jeden Tag", "nur am Wochenende"], "{name} ist {tage} Tage in der Woche im Betrieb.", "{name} geht nie in die Berufsschule."),
+         ("Am meisten Spaß macht mir die Fehlersuche an modernen Maschinen.", "Was macht {name} am meisten Spaß?", "die Fehlersuche an Maschinen", ["die Arbeit im Büro", "der Kundenkontakt am Telefon"], "{name} sucht gern Fehler an Maschinen.", "{name} findet die Arbeit an Maschinen langweilig."),
+         ("Schwierig finde ich manchmal die Mathematik in der Berufsschule.", "Was findet {name} schwierig?", "Mathematik in der Berufsschule", ["die Kollegen", "den Arbeitsweg"], "Mathe ist für {name} manchmal schwer.", "{name} hat mit Mathe keine Probleme."),
+         ("Mein Ausbilder nimmt sich viel Zeit und erklärt alles mehrmals.", "Wie ist der Ausbilder?", "geduldig, er erklärt viel", ["streng und ungeduldig", "fast nie da"], "Der Ausbilder ist geduldig.", "Der Ausbilder hat keine Zeit für {name}."),
+         ("Nach der Prüfung möchte ich im Betrieb bleiben und später den Meister machen.", "Was plant {name} nach der Prüfung?", "im Betrieb bleiben und den Meister machen", ["studieren", "in seine Heimat zurückgehen"], "{name} möchte nach der Ausbildung weiterlernen.", "{name} will nach der Prüfung den Betrieb verlassen."),
+         ("Jungen Leuten rate ich, vorher ein Praktikum zu machen.", "Was rät {name} jungen Leuten?", "vorher ein Praktikum zu machen", ["sofort zu studieren", "keine Ausbildung zu machen"], "{name} empfiehlt ein Praktikum vor der Ausbildung.", "{name} findet Praktika unnötig.")]),
+ dict(k="fahrrad", t="Mit dem Rad zur Arbeit", em="🚲", kind="article", slots=dict(p=["20", "25", "30", "35"], km=["fünf", "acht", "zehn"], prem=["50", "80", "100"]),
+  intro="Die Stadt {city} möchte, dass mehr Menschen mit dem Fahrrad zur Arbeit fahren.",
+  facts=[("Schon heute fahren {p} Prozent der Berufstätigen regelmäßig mit dem Rad.", "Wie viele Berufstätige fahren schon mit dem Rad?", "{p} Prozent", ["die Hälfte", "fast niemand"], "{p} Prozent fahren bereits mit dem Fahrrad zur Arbeit.", "Kaum jemand fährt in {city} mit dem Rad."),
+         ("In den nächsten zwei Jahren sollen {km} Kilometer neue Radwege entstehen.", "Was ist geplant?", "neue Radwege", ["mehr Parkplätze für Autos", "eine neue Autobahn"], "Die Stadt baut neue Radwege.", "Die Stadt baut Radwege ab."),
+         ("Firmen, die Duschen für ihre Mitarbeiter einrichten, bekommen Unterstützung.", "Welche Firmen bekommen Unterstützung?", "Firmen, die Duschen einrichten", ["alle Firmen", "Firmen mit vielen Autos"], "Es gibt Hilfe für Firmen mit Duschen.", "Firmen bekommen nie Unterstützung."),
+         ("Wer ein E-Bike kauft, erhält einen Zuschuss von {prem} Euro.", "Wie hoch ist der Zuschuss für ein E-Bike?", "{prem} Euro", ["500 Euro", "es gibt keinen Zuschuss"], "Für ein E-Bike gibt es {prem} Euro Zuschuss.", "E-Bikes werden nicht unterstützt."),
+         ("Kritiker sagen allerdings, dass es im Winter zu gefährlich ist.", "Was sagen Kritiker?", "Im Winter ist es zu gefährlich.", ["Fahrräder sind zu teuer.", "Radfahren ist ungesund."], "Einige finden Radfahren im Winter gefährlich.", "Alle sind mit dem Plan zufrieden."),
+         ("Die Stadt verspricht deshalb, die Radwege auch im Winter zu räumen.", "Was verspricht die Stadt?", "Radwege im Winter zu räumen", ["im Winter kostenlose Busse", "Radwege im Winter zu schließen"], "Die Radwege sollen im Winter frei sein.", "Im Winter werden die Radwege gesperrt.")]),
+ dict(k="markt", t="Der Wochenmarkt bekommt eine neue Zeit", em="🧺", kind="article", slots=dict(d=["Donnerstag", "Freitag", "Mittwoch"], u=["14", "15", "16"], st=["40", "55", "70"]),
+  intro="Der beliebte Wochenmarkt in {city} ändert ab nächstem Monat seine Öffnungszeiten.",
+  facts=[("Statt am Samstagvormittag findet er nun am {d} ab {u} Uhr statt.", "Wann findet der Markt in Zukunft statt?", "am {d} ab {u} Uhr", ["am Samstagvormittag", "am Sonntag"], "Der Markt ist künftig am {d}nachmittag.", "Der Markt bleibt am Samstagvormittag."),
+         ("So können auch Berufstätige nach der Arbeit einkaufen.", "Warum ändert sich die Zeit?", "damit Berufstätige kommen können", ["weil es zu wenige Händler gibt", "wegen des Wetters"], "Die neue Zeit ist gut für Berufstätige.", "Die Zeit ändert sich wegen Bauarbeiten."),
+         ("Rund {st} Händler bieten Obst, Gemüse, Brot und Blumen aus der Region an.", "Was gibt es auf dem Markt?", "Produkte aus der Region", ["nur Kleidung", "Elektrogeräte"], "Auf dem Markt verkauft man regionale Lebensmittel.", "Auf dem Markt gibt es nur Importware."),
+         ("Neu ist ein Stand mit Spezialitäten aus Westafrika.", "Was ist neu?", "ein Stand mit westafrikanischen Spezialitäten", ["ein Kinderkarussell", "ein Fischrestaurant"], "Es gibt jetzt westafrikanische Spezialitäten.", "Afrikanische Produkte gibt es nicht."),
+         ("Wer mit dem Auto kommt, kann eine Stunde kostenlos im Parkhaus parken.", "Was gilt für Autofahrer?", "eine Stunde gratis parken", ["Autos sind verboten", "Parken kostet 10 Euro"], "Autofahrer parken eine Stunde gratis.", "Parken ist am Markttag teurer."),
+         ("Viele ältere Kunden finden die neue Zeit allerdings weniger praktisch.", "Wer ist nicht zufrieden?", "viele ältere Kunden", ["die Händler", "die Schüler"], "Manche älteren Menschen sind unzufrieden.", "Alle Kunden freuen sich über die Änderung.")]),
+ dict(k="handy", t="Ein Tag ohne Handy", em="📵", kind="blog", slots=dict(h=["drei", "vier", "fünf"], fr=["meiner Schwester", "meinem besten Freund", "meiner Mitbewohnerin"]),
+  intro="Letzte Woche habe ich ein Experiment gemacht: 24 Stunden ohne Smartphone.",
+  facts=[("Normalerweise benutze ich mein Handy etwa {h} Stunden am Tag.", "Wie lange benutzt {name} normalerweise das Handy?", "etwa {h} Stunden täglich", ["nur eine halbe Stunde", "gar nicht"], "{name} ist sonst {h} Stunden am Tag am Handy.", "{name} hat normalerweise kein Smartphone."),
+         ("Die Idee kam von {fr}, die das schon einmal ausprobiert hatte.", "Von wem kam die Idee?", "von {fr}", ["vom Chef", "aus einer Zeitung"], "Die Idee hatte jemand aus {name}s Umfeld.", "{name} hatte die Idee allein."),
+         ("Am Morgen war es komisch, weil mich kein Wecker auf dem Handy geweckt hat.", "Was war am Morgen ein Problem?", "der Wecker", ["das Frühstück", "der Bus"], "Ohne Handy fehlte am Morgen der Wecker.", "Am Morgen gab es keine Probleme."),
+         ("Ich habe mir deshalb einen alten Wecker von meinen Großeltern geliehen.", "Wie hat {name} das Problem gelöst?", "mit einem alten Wecker", ["mit einem neuen Handy", "gar nicht"], "{name} hat einen alten Wecker benutzt.", "{name} ist zu spät aufgewacht."),
+         ("Im Bus habe ich zum ersten Mal seit Monaten ein Buch gelesen.", "Was hat {name} im Bus gemacht?", "ein Buch gelesen", ["Musik gehört", "geschlafen"], "{name} hat im Bus gelesen.", "{name} hat im Bus telefoniert."),
+         ("Mein Fazit: Ich will jetzt jeden Sonntag handyfrei machen.", "Was ist das Fazit?", "jeden Sonntag ohne Handy", ["nie wieder ohne Handy", "das Handy verkaufen"], "{name} möchte das Experiment wiederholen.", "{name} fand das Experiment schrecklich.")]),
+ dict(k="kantine", t="Gesundes Essen in der Kantine", em="🥗", kind="article", slots=dict(pr=["3,50", "4,20", "4,90"], n=["500", "800", "1200"], v=["zwei", "drei"]),
+  intro="Die Kantine eines großen Betriebs in {city} hat ihr Angebot komplett verändert.",
+  facts=[("Täglich essen dort etwa {n} Mitarbeiterinnen und Mitarbeiter zu Mittag.", "Wie viele Menschen essen täglich in der Kantine?", "etwa {n}", ["nur die Chefs", "100 Schüler"], "Mittags essen dort ungefähr {n} Personen.", "Die Kantine ist fast immer leer."),
+         ("Seit Januar gibt es jeden Tag {v} vegetarische Gerichte.", "Was gibt es seit Januar?", "{v} vegetarische Gerichte pro Tag", ["nur noch Fleisch", "gar kein Mittagessen"], "Täglich stehen vegetarische Gerichte auf dem Plan.", "Vegetarisches Essen gibt es nur freitags."),
+         ("Ein Hauptgericht kostet für Mitarbeiter {pr} Euro.", "Wie viel kostet ein Hauptgericht?", "{pr} Euro", ["10 Euro", "es ist kostenlos"], "Ein Mittagessen kostet {pr} Euro.", "Das Essen ist für Mitarbeiter gratis."),
+         ("Die Zutaten kommen zum großen Teil von Bauernhöfen aus der Umgebung.", "Woher kommen die Zutaten?", "von Bauernhöfen aus der Region", ["aus dem Ausland", "aus Dosen"], "Viele Lebensmittel sind regional.", "Die Kantine kauft alles im Ausland."),
+         ("Am Anfang gab es Beschwerden, weil die Portionen kleiner waren.", "Worüber gab es am Anfang Beschwerden?", "über kleinere Portionen", ["über die Musik", "über die Preise"], "Einige fanden die Portionen zu klein.", "Es gab nie Beschwerden."),
+         ("Inzwischen kann man kostenlos einen zweiten Teller Salat holen.", "Was ist jetzt möglich?", "kostenlos mehr Salat nehmen", ["das Essen mitnehmen", "abends essen"], "Salat gibt es jetzt gratis nach.", "Für mehr Salat muss man extra zahlen.")]),
+ dict(k="sprachcafe", t="Sprachcafé in der Bibliothek", em="☕", kind="notice", slots=dict(d=["Dienstag", "Donnerstag", "Freitag"], u=["18", "18.30", "19"], r=["im zweiten Stock", "im Erdgeschoss", "im Lesesaal"]),
+  intro="Die Stadtbibliothek {city} lädt alle Deutschlernenden zum Sprachcafé ein.",
+  facts=[("Wir treffen uns jeden {d} um {u} Uhr {r}.", "Wann findet das Sprachcafé statt?", "jeden {d} um {u} Uhr", ["jeden Morgen", "einmal im Jahr"], "Das Sprachcafé ist jede Woche am {d}.", "Das Sprachcafé findet nur am Wochenende statt."),
+         ("Die Teilnahme ist kostenlos, Kaffee und Tee kosten 1 Euro.", "Was kostet die Teilnahme?", "nichts, nur die Getränke kosten 1 Euro", ["10 Euro pro Abend", "50 Euro im Monat"], "Mitmachen kostet nichts.", "Man muss eine Gebühr bezahlen."),
+         ("Eine Anmeldung ist nicht nötig, man kommt einfach vorbei.", "Muss man sich anmelden?", "Nein, man kommt einfach.", ["Ja, online", "Ja, eine Woche vorher"], "Man braucht keine Anmeldung.", "Man muss sich vorher anmelden."),
+         ("Ehrenamtliche Muttersprachler helfen bei Fragen zur Aussprache.", "Wer hilft den Teilnehmenden?", "ehrenamtliche Muttersprachler", ["bezahlte Lehrer", "niemand"], "Muttersprachler helfen freiwillig.", "Es gibt keine Muttersprachler."),
+         ("Jeden Monat gibt es ein besonderes Thema, diesmal: Bewerbungsgespräche.", "Was ist das Thema in diesem Monat?", "Bewerbungsgespräche", ["Kochen", "Fußball"], "Diesen Monat übt man Bewerbungsgespräche.", "Es gibt kein Thema."),
+         ("Wer möchte, kann auch Bücher in einfacher Sprache ausleihen.", "Was kann man außerdem tun?", "Bücher in einfacher Sprache ausleihen", ["Filme kaufen", "einen Kurs bezahlen"], "Man kann leichte Bücher ausleihen.", "Die Bibliothek verleiht keine Bücher.")]),
+ dict(k="homeoffice", t="Arbeiten von zu Hause", em="🏠", kind="article", slots=dict(p=["40", "45", "55"], d=["zwei", "drei"]),
+  intro="Eine Umfrage unter Angestellten in {city} zeigt, wie sich die Arbeit verändert hat.",
+  facts=[("{p} Prozent der Befragten arbeiten mindestens einen Tag pro Woche zu Hause.", "Wie viele arbeiten mindestens einmal pro Woche zu Hause?", "{p} Prozent", ["alle", "niemand"], "{p} Prozent arbeiten teilweise im Homeoffice.", "Niemand arbeitet von zu Hause."),
+         ("Die meisten wünschen sich {d} Tage Homeoffice und den Rest im Büro.", "Was wünschen sich die meisten?", "eine Mischung aus Homeoffice und Büro", ["nur Büro", "nur Homeoffice"], "Viele wollen Homeoffice und Büro kombinieren.", "Die meisten wollen nie mehr ins Büro."),
+         ("Als größten Vorteil nennen sie die gesparte Zeit für den Arbeitsweg.", "Was ist der größte Vorteil?", "Man spart den Arbeitsweg.", ["Man verdient mehr.", "Man arbeitet weniger."], "Der fehlende Arbeitsweg spart Zeit.", "Homeoffice kostet mehr Zeit."),
+         ("Viele vermissen aber den persönlichen Kontakt zu den Kollegen.", "Was vermissen viele?", "den Kontakt zu den Kollegen", ["die Kantine", "den Chef"], "Der Kontakt zu Kollegen fehlt vielen.", "Niemand vermisst die Kollegen."),
+         ("Experten empfehlen feste Arbeitszeiten und einen eigenen Arbeitsplatz.", "Was empfehlen Experten?", "feste Zeiten und einen eigenen Arbeitsplatz", ["im Bett zu arbeiten", "nachts zu arbeiten"], "Feste Zeiten sind laut Experten wichtig.", "Experten raten zu flexiblen Zeiten ohne Plan."),
+         ("Für Handwerker und Pflegekräfte ist Homeoffice natürlich kaum möglich.", "Für wen ist Homeoffice kaum möglich?", "für Handwerker und Pflegekräfte", ["für Programmierer", "für Lehrer"], "Nicht alle Berufe passen zum Homeoffice.", "Homeoffice ist in allen Berufen möglich.")]),
+ dict(k="festival", t="Afrika-Festival im Park", em="🥁", kind="notice", slots=dict(d=["12.", "19.", "26."], m=["Juni", "Juli", "August"], e=["5", "8", "kein"]),
+  intro="Am {d} {m} verwandelt sich der Stadtpark von {city} in ein großes Festivalgelände.",
+  facts=[("Das Festival dauert zwei Tage und beginnt jeweils um 12 Uhr.", "Wie lange dauert das Festival?", "zwei Tage", ["eine Woche", "nur einen Abend"], "Das Festival geht zwei Tage.", "Das Festival dauert eine Woche."),
+         ("Bands aus Kamerun, Senegal und Ghana spielen auf drei Bühnen.", "Woher kommen die Bands?", "aus Kamerun, Senegal und Ghana", ["nur aus Deutschland", "aus Asien"], "Es spielen Bands aus Westafrika.", "Nur deutsche Bands treten auf."),
+         ("Der Eintritt kostet {e} Euro, Kinder unter zwölf Jahren sind frei.", "Was zahlen Kinder unter zwölf?", "nichts", ["die Hälfte", "den vollen Preis"], "Für kleine Kinder ist der Eintritt frei.", "Kinder zahlen den vollen Preis."),
+         ("An vielen Ständen kann man typische Gerichte probieren.", "Was kann man an den Ständen machen?", "typische Gerichte probieren", ["Autos kaufen", "Sprachkurse buchen"], "Man kann afrikanisches Essen probieren.", "Essen ist auf dem Festival verboten."),
+         ("Für Kinder gibt es Trommel-Workshops am Nachmittag.", "Was wird für Kinder angeboten?", "Trommel-Workshops", ["ein Kino", "ein Schwimmbad"], "Kinder können trommeln lernen.", "Es gibt kein Programm für Kinder."),
+         ("Bei Regen wird das Programm in die Stadthalle verlegt.", "Was passiert bei Regen?", "Das Programm findet in der Stadthalle statt.", ["Das Festival fällt aus.", "Man bekommt sein Geld zurück."], "Bei schlechtem Wetter geht es drinnen weiter.", "Bei Regen fällt das Festival aus.")]),
+ dict(k="wohnung", t="Wohnungssuche in der Großstadt", em="🔑", kind="article", slots=dict(m=["14", "16", "19"], b=["50", "120", "200"]),
+  intro="Wer in {city} eine Wohnung sucht, braucht vor allem Geduld.",
+  facts=[("Der durchschnittliche Mietpreis liegt bei {m} Euro pro Quadratmeter.", "Wie hoch ist die Miete im Durchschnitt?", "{m} Euro pro Quadratmeter", ["5 Euro pro Quadratmeter", "100 Euro pro Monat"], "Ein Quadratmeter kostet im Schnitt {m} Euro.", "Die Mieten sind in {city} sehr niedrig."),
+         ("Auf eine günstige Wohnung kommen oft mehr als {b} Bewerbungen.", "Wie viele Bewerbungen gibt es oft?", "mehr als {b}", ["zwei oder drei", "keine"], "Es gibt sehr viele Interessenten.", "Kaum jemand interessiert sich für Wohnungen."),
+         ("Viele junge Leute entscheiden sich deshalb für eine Wohngemeinschaft.", "Wofür entscheiden sich viele junge Leute?", "für eine Wohngemeinschaft", ["für ein Haus", "für ein Hotel"], "WGs sind bei jungen Leuten beliebt.", "Junge Leute wohnen fast nie in einer WG."),
+         ("Vermieter verlangen meistens eine Gehaltsbescheinigung und eine Kaution.", "Was verlangen Vermieter meistens?", "eine Gehaltsbescheinigung und eine Kaution", ["ein Foto", "einen Führerschein"], "Man braucht meist einen Einkommensnachweis.", "Vermieter wollen keine Unterlagen."),
+         ("Wer eine Ausbildung macht, kann beim Amt Wohngeld beantragen.", "Wer kann Wohngeld beantragen?", "Auszubildende", ["nur Rentner", "niemand"], "Azubis können Unterstützung bekommen.", "Für Azubis gibt es keine Hilfe."),
+         ("Experten raten, auch in den Nachbarorten zu suchen.", "Was raten Experten?", "auch in Nachbarorten zu suchen", ["nur im Zentrum zu suchen", "aufzugeben"], "Man soll auch außerhalb der Stadt suchen.", "Experten raten nur zum Zentrum.")]),
+ dict(k="schlaf", t="Warum wir zu wenig schlafen", em="😴", kind="article", slots=dict(h=["sechs", "sechseinhalb"], p=["30", "35", "40"]),
+  intro="Eine neue Studie aus {city} beschäftigt sich mit dem Schlaf junger Erwachsener.",
+  facts=[("Im Durchschnitt schlafen junge Erwachsene nur {h} Stunden pro Nacht.", "Wie lange schlafen junge Erwachsene im Durchschnitt?", "{h} Stunden", ["zehn Stunden", "vier Stunden"], "Junge Erwachsene schlafen durchschnittlich {h} Stunden.", "Sie schlafen meist neun Stunden."),
+         ("Empfohlen werden aber sieben bis neun Stunden.", "Wie viel Schlaf wird empfohlen?", "sieben bis neun Stunden", ["fünf Stunden", "zwölf Stunden"], "Mehr als sieben Stunden Schlaf sind empfohlen.", "Fünf Stunden Schlaf reichen laut Studie."),
+         ("{p} Prozent schauen noch im Bett auf ihr Smartphone.", "Was machen viele noch im Bett?", "aufs Smartphone schauen", ["Sport treiben", "kochen"], "Viele benutzen das Handy im Bett.", "Niemand nimmt das Handy mit ins Bett."),
+         ("Das blaue Licht der Bildschirme macht das Einschlafen schwerer.", "Was macht das Einschlafen schwerer?", "das blaue Licht der Bildschirme", ["warme Milch", "ein Buch"], "Bildschirmlicht stört den Schlaf.", "Bildschirme helfen beim Einschlafen."),
+         ("Wer müde ist, macht bei der Arbeit mehr Fehler.", "Was passiert, wenn man müde ist?", "Man macht mehr Fehler.", ["Man arbeitet schneller.", "Man verdient mehr."], "Müdigkeit führt zu mehr Fehlern.", "Müdigkeit hat keine Folgen."),
+         ("Die Forscher empfehlen, eine Stunde vor dem Schlafen offline zu gehen.", "Was empfehlen die Forscher?", "eine Stunde vor dem Schlafen offline zu sein", ["mehr Kaffee zu trinken", "später aufzustehen"], "Vor dem Schlafen soll man das Handy weglegen.", "Die Forscher empfehlen Videos vor dem Schlafen.")]),
+ dict(k="praktikum", t="Mein Praktikum im Krankenhaus", em="🏥", kind="blog", slots=dict(w=["drei", "vier", "sechs"], st=["Kinderstation", "Notaufnahme", "Station für ältere Menschen"]),
+  intro="Ich habe gerade ein Praktikum im Krankenhaus von {city} beendet und möchte meine Erfahrungen teilen.",
+  facts=[("Das Praktikum dauerte {w} Wochen und ich war auf der {st}.", "Wo war {name} während des Praktikums?", "auf der {st}", ["in der Verwaltung", "in der Küche"], "{name} arbeitete auf der {st}.", "{name} war die ganze Zeit im Büro."),
+         ("Mein Dienst begann jeden Morgen um sechs Uhr.", "Wann begann der Dienst?", "um sechs Uhr morgens", ["um zehn Uhr", "am Nachmittag"], "Der Arbeitstag begann sehr früh.", "Der Dienst begann erst mittags."),
+         ("Am Anfang durfte ich nur zuschauen, später habe ich beim Waschen der Patienten geholfen.", "Was durfte {name} später machen?", "bei der Pflege der Patienten helfen", ["operieren", "Medikamente verschreiben"], "{name} hat später bei der Pflege geholfen.", "{name} durfte nie etwas selbst machen."),
+         ("Besonders beeindruckt hat mich die Geduld der Pflegekräfte.", "Was hat {name} beeindruckt?", "die Geduld der Pflegekräfte", ["das Gehalt", "das Essen"], "Die Pflegekräfte waren sehr geduldig.", "Die Pflegekräfte waren unfreundlich."),
+         ("Schwer war für mich, dass manche Patienten sehr krank waren.", "Was war für {name} schwer?", "dass manche Patienten sehr krank waren", ["der Weg zur Arbeit", "die Kleidung"], "Kranke Patienten zu sehen war schwierig.", "Für {name} war nichts schwer."),
+         ("Jetzt weiß ich: Ich möchte eine Ausbildung zur Pflegefachkraft machen.", "Was hat {name} entschieden?", "eine Pflege-Ausbildung zu machen", ["Medizin zu studieren", "den Beruf zu wechseln"], "{name} will Pflegefachkraft werden.", "{name} möchte nie wieder ins Krankenhaus.")]),
+ dict(k="secondhand", t="Second-Hand liegt im Trend", em="👕", kind="article", slots=dict(p=["60", "70", "75"], s=["vier", "fünf", "sieben"]),
+  intro="Gebrauchte Kleidung ist bei jungen Menschen in {city} so beliebt wie nie.",
+  facts=[("{p} Prozent der Jugendlichen haben im letzten Jahr gebrauchte Kleidung gekauft.", "Wie viele Jugendliche kauften Second-Hand-Kleidung?", "{p} Prozent", ["zehn Prozent", "niemand"], "Die Mehrheit der Jugendlichen kauft gebrauchte Kleidung.", "Kaum ein Jugendlicher kauft Second-Hand."),
+         ("In der Innenstadt gibt es inzwischen {s} Second-Hand-Läden.", "Wie viele Läden gibt es in der Innenstadt?", "{s}", ["keinen", "fünfzig"], "Mehrere Second-Hand-Läden sind entstanden.", "Es gibt keinen einzigen Laden."),
+         ("Viele kaufen gebraucht, weil sie die Umwelt schützen wollen.", "Warum kaufen viele gebraucht?", "um die Umwelt zu schützen", ["weil es Mode aus Paris ist", "weil Läden geschlossen sind"], "Umweltschutz ist ein wichtiger Grund.", "Der Umweltschutz spielt keine Rolle."),
+         ("Ein weiterer Grund ist der niedrige Preis.", "Was ist ein weiterer Grund?", "der niedrige Preis", ["die Werbung", "der Versand"], "Gebrauchte Kleidung ist günstiger.", "Second-Hand ist teurer als neue Kleidung."),
+         ("Auch Online-Plattformen zum Tauschen werden immer beliebter.", "Was wird online immer beliebter?", "Plattformen zum Tauschen", ["Auktionen für Autos", "Kochkurse"], "Tauschplattformen werden beliebter.", "Online-Tauschen interessiert niemanden."),
+         ("Händler neuer Mode beobachten den Trend mit Sorge.", "Wer beobachtet den Trend mit Sorge?", "Händler neuer Mode", ["Eltern", "Lehrer"], "Modegeschäfte machen sich Sorgen.", "Alle Händler freuen sich über den Trend.")]),
+ dict(k="bus", t="Neue Buslinie ins Gewerbegebiet", em="🚌", kind="notice", slots=dict(nr=["14", "27", "38"], t=["15", "20", "30"], d=["1. März", "15. April", "1. September"]),
+  intro="Ab dem {d} fährt die neue Linie {nr} vom Hauptbahnhof ins Gewerbegebiet Nord.",
+  facts=[("Die Busse fahren von Montag bis Freitag alle {t} Minuten.", "Wie oft fahren die Busse unter der Woche?", "alle {t} Minuten", ["einmal pro Stunde", "nur morgens"], "Werktags fährt alle {t} Minuten ein Bus.", "Die Linie fährt nur am Wochenende."),
+         ("Der erste Bus startet um 4.45 Uhr, damit Schichtarbeiter pünktlich ankommen.", "Warum startet der erste Bus so früh?", "für Schichtarbeiter", ["für Schulkinder", "für Touristen"], "Der frühe Bus ist für Schichtarbeiter gedacht.", "Der erste Bus fährt erst um neun Uhr."),
+         ("Am Wochenende fährt der Bus nur jede Stunde.", "Wie oft fährt der Bus am Wochenende?", "jede Stunde", ["alle fünf Minuten", "gar nicht"], "Am Wochenende gibt es weniger Busse.", "Am Wochenende fahren mehr Busse."),
+         ("Mit dem Monatsticket der Firma ist die Fahrt kostenlos.", "Wann ist die Fahrt kostenlos?", "mit dem Firmen-Monatsticket", ["immer", "nie"], "Wer das Firmenticket hat, zahlt nichts.", "Alle müssen ein Einzelticket kaufen."),
+         ("Die Fahrzeit vom Bahnhof bis zur Endstation beträgt 18 Minuten.", "Wie lange dauert die Fahrt?", "18 Minuten", ["eine Stunde", "fünf Minuten"], "Die Fahrt dauert unter 20 Minuten.", "Die Fahrt dauert über eine Stunde."),
+         ("Fahrräder dürfen außerhalb der Hauptverkehrszeiten mitgenommen werden.", "Wann darf man Fahrräder mitnehmen?", "außerhalb der Hauptverkehrszeiten", ["immer", "nie"], "Zu ruhigen Zeiten darf man das Rad mitnehmen.", "Fahrräder sind im Bus immer verboten.")]),
+ dict(k="kochkurs", t="Kochen verbindet", em="🍲", kind="interview", slots=dict(n=["zwölf", "fünfzehn", "zwanzig"], l=["Kamerun", "Syrien", "Brasilien", "Vietnam"]),
+  intro="{name} {last} organisiert in {city} einen internationalen Kochkurs. Ein Gespräch.",
+  facts=[("Jeden Monat kochen bis zu {n} Teilnehmende zusammen.", "Wie viele Personen kochen zusammen?", "bis zu {n}", ["nur zwei", "über hundert"], "Bis zu {n} Personen machen mit.", "Der Kurs hat nur drei Teilnehmende."),
+         ("Jedes Mal stellt eine Person ein Rezept aus ihrer Heimat vor, letztes Mal aus {l}.", "Woher kam das letzte Rezept?", "aus {l}", ["aus Italien", "aus Frankreich"], "Zuletzt kochte man ein Gericht aus {l}.", "Man kocht nur deutsche Gerichte."),
+         ("Die Idee hatte ich, weil ich selbst neu in der Stadt war und niemanden kannte.", "Warum hatte {name} die Idee?", "Sie war neu und kannte niemanden.", ["Sie ist Köchin von Beruf.", "Sie wollte Geld verdienen."], "Der Kurs entstand aus Einsamkeit.", "{name} kannte schon viele Leute."),
+         ("Die Lebensmittel bezahlen alle gemeinsam, jeder gibt fünf Euro.", "Wie werden die Lebensmittel bezahlt?", "Jeder gibt fünf Euro.", ["Die Stadt bezahlt alles.", "Der Kurs ist sehr teuer."], "Die Teilnehmenden teilen die Kosten.", "Die Lebensmittel sind gratis."),
+         ("Gesprochen wird nur Deutsch, so üben alle die Sprache.", "Welche Sprache spricht man im Kurs?", "nur Deutsch", ["Englisch", "jede Sprache"], "Im Kurs spricht man Deutsch.", "Im Kurs wird nur Englisch gesprochen."),
+         ("Aus dem Kurs sind schon echte Freundschaften entstanden.", "Was ist aus dem Kurs entstanden?", "Freundschaften", ["ein Restaurant", "ein Streit"], "Teilnehmende sind Freunde geworden.", "Die Teilnehmenden sehen sich nur im Kurs.")]),
+ dict(k="energie", t="Energie sparen im Haushalt", em="💡", kind="article", slots=dict(e=["100", "150", "200"], g=["ein", "zwei"]),
+  intro="Die Verbraucherzentrale {city} gibt Tipps, wie Haushalte Energie sparen können.",
+  facts=[("Wer die Heizung um {g} Grad herunterdreht, spart bis zu sechs Prozent Energie pro Grad.", "Was spart man, wenn man die Heizung herunterdreht?", "etwa sechs Prozent pro Grad", ["nichts", "die Hälfte"], "Weniger heizen spart deutlich Energie.", "Die Temperatur hat keinen Einfluss."),
+         ("Geräte im Stand-by-Modus kosten eine Familie bis zu {e} Euro im Jahr.", "Wie viel kostet Stand-by eine Familie?", "bis zu {e} Euro im Jahr", ["1 Euro", "nichts"], "Stand-by kostet Geld.", "Stand-by verbraucht keinen Strom."),
+         ("Deshalb empfiehlt man Steckdosenleisten mit Schalter.", "Was wird empfohlen?", "Steckdosenleisten mit Schalter", ["neue Fernseher", "mehr Lampen"], "Mit einem Schalter kann man Geräte ganz ausschalten.", "Man soll alle Geräte immer anlassen."),
+         ("Beim Kochen spart ein Deckel auf dem Topf viel Strom.", "Was spart beim Kochen Strom?", "ein Deckel auf dem Topf", ["ein größerer Topf", "längeres Kochen"], "Mit Deckel kocht man sparsamer.", "Ein Deckel erhöht den Verbrauch."),
+         ("Kurz und kräftig lüften ist besser als die Fenster lange zu kippen.", "Wie soll man lüften?", "kurz und kräftig", ["den ganzen Tag", "gar nicht"], "Stoßlüften ist besser als Kipplüften.", "Man soll die Fenster immer gekippt lassen."),
+         ("Mieter können sich kostenlos beraten lassen.", "Was können Mieter tun?", "sich kostenlos beraten lassen", ["Geld zurückbekommen", "die Heizung entfernen"], "Die Beratung ist für Mieter gratis.", "Die Beratung ist sehr teuer.")]),
+ dict(k="bewerbung", t="So klappt die Bewerbung", em="📄", kind="article", slots=dict(s=["zwei", "drei"], n=["zehn", "fünfzehn", "zwanzig"]),
+  intro="Personalchefin {name} {last} aus {city} erklärt, worauf es bei Bewerbungen ankommt.",
+  facts=[("Ein guter Lebenslauf ist kurz, übersichtlich und nicht länger als {s} Seiten.", "Wie lang soll ein Lebenslauf sein?", "höchstens {s} Seiten", ["zehn Seiten", "eine halbe Seite"], "Der Lebenslauf soll kurz sein.", "Ein Lebenslauf darf beliebig lang sein."),
+         ("Das Anschreiben muss zu der Firma passen und darf nicht kopiert wirken.", "Was ist beim Anschreiben wichtig?", "Es muss zur Firma passen.", ["Es soll für alle Firmen gleich sein.", "Es ist unwichtig."], "Jedes Anschreiben soll individuell sein.", "Man kann immer denselben Text schicken."),
+         ("Rechtschreibfehler sind für viele Personaler ein Grund zur Absage.", "Was führt oft zu einer Absage?", "Rechtschreibfehler", ["ein Foto", "ein kurzes Anschreiben"], "Fehler können zu einer Absage führen.", "Fehler sind den Firmen egal."),
+         ("Ein Foto ist in Deutschland nicht mehr Pflicht.", "Muss man ein Foto schicken?", "Nein, es ist keine Pflicht.", ["Ja, immer", "Nur in Farbe"], "Ein Bewerbungsfoto ist freiwillig.", "Ohne Foto wird man abgelehnt."),
+         ("Wer im Ausland lebt, sollte seine Zeugnisse übersetzen lassen.", "Was sollen Bewerber aus dem Ausland tun?", "die Zeugnisse übersetzen lassen", ["nur Englisch schreiben", "nicht bewerben"], "Übersetzte Zeugnisse sind wichtig.", "Zeugnisse braucht man nicht."),
+         ("Sie rät, sich bei mindestens {n} Firmen gleichzeitig zu bewerben.", "Bei wie vielen Firmen soll man sich bewerben?", "bei mindestens {n}", ["nur bei einer", "bei hundert"], "Man soll sich bei mehreren Firmen bewerben.", "Man soll sich nur bei einer Firma bewerben.")]),
+ dict(k="garten", t="Gemeinschaftsgarten im Viertel", em="🌻", kind="notice", slots=dict(b=["24", "30", "40"], d=["Samstag", "Sonntag"]),
+  intro="Im Viertel Nord von {city} ist ein Gemeinschaftsgarten entstanden.",
+  facts=[("Auf der früheren Brachfläche gibt es jetzt {b} Beete.", "Wie viele Beete gibt es?", "{b}", ["zwei", "tausend"], "Es gibt {b} Beete im Garten.", "Der Garten hat keine Beete."),
+         ("Jeder Haushalt im Viertel kann ein Beet für ein Jahr mieten.", "Wer kann ein Beet mieten?", "jeder Haushalt im Viertel", ["nur Kinder", "nur Firmen"], "Bewohner können ein Beet mieten.", "Beete sind nur für Firmen."),
+         ("Die Miete beträgt 20 Euro im Jahr, Werkzeug wird gestellt.", "Was ist im Preis enthalten?", "das Werkzeug", ["das Saatgut und das Essen", "eine Reise"], "Werkzeug muss man nicht kaufen.", "Werkzeug muss jeder selbst mitbringen."),
+         ("Jeden {d} gibt es ein gemeinsames Gartenfrühstück.", "Was gibt es jeden {d}?", "ein gemeinsames Frühstück", ["einen Flohmarkt", "ein Konzert"], "Am {d} frühstückt man zusammen.", "Es gibt keine gemeinsamen Aktivitäten."),
+         ("Gegossen wird mit Regenwasser aus großen Tonnen.", "Womit wird gegossen?", "mit Regenwasser", ["mit Mineralwasser", "gar nicht"], "Der Garten nutzt Regenwasser.", "Man gießt mit Wasser aus Flaschen."),
+         ("Interessierte melden sich per E-Mail beim Nachbarschaftsverein.", "Wie meldet man sich an?", "per E-Mail beim Verein", ["im Rathaus", "telefonisch bei der Polizei"], "Die Anmeldung läuft per E-Mail.", "Man muss persönlich zur Stadt gehen.")]),
+ dict(k="ki", t="Künstliche Intelligenz in der Schule", em="🤖", kind="article", slots=dict(p=["65", "70", "80"]),
+  intro="Immer mehr Schülerinnen und Schüler in {city} benutzen Programme mit künstlicher Intelligenz.",
+  facts=[("Laut einer Umfrage nutzen {p} Prozent der Oberstufenschüler solche Programme.", "Wie viele Oberstufenschüler nutzen KI?", "{p} Prozent", ["fünf Prozent", "alle"], "Die Mehrheit nutzt KI-Programme.", "Fast niemand kennt diese Programme."),
+         ("Meistens lassen sie sich schwierige Themen einfacher erklären.", "Wofür nutzen sie die Programme meistens?", "um Themen einfacher erklärt zu bekommen", ["um Spiele zu spielen", "um Musik zu hören"], "KI wird oft für Erklärungen genutzt.", "Die Schüler nutzen KI nur zum Spielen."),
+         ("Lehrkräfte befürchten, dass Hausaufgaben nicht mehr selbst gemacht werden.", "Was befürchten Lehrkräfte?", "dass Hausaufgaben nicht selbst gemacht werden", ["dass Computer kaputtgehen", "dass Schüler zu viel lesen"], "Lehrer haben Sorgen wegen der Hausaufgaben.", "Lehrer haben keine Bedenken."),
+         ("Einige Schulen bewerten deshalb mehr mündliche Leistungen.", "Wie reagieren einige Schulen?", "Sie bewerten mehr mündliche Leistungen.", ["Sie verbieten Computer.", "Sie schaffen Noten ab."], "Mündliche Noten werden wichtiger.", "Die Schulen ändern nichts."),
+         ("Das Kultusministerium plant Fortbildungen für Lehrer.", "Was plant das Ministerium?", "Fortbildungen für Lehrer", ["neue Schulgebäude", "längere Ferien"], "Lehrer sollen geschult werden.", "Das Ministerium plant nichts."),
+         ("Experten betonen: Wer KI nutzt, muss die Antworten immer kritisch prüfen.", "Was betonen Experten?", "dass man die Antworten prüfen muss", ["dass KI immer recht hat", "dass man KI nicht nutzen darf"], "KI-Antworten sollte man kontrollieren.", "KI-Antworten sind immer richtig.")]),
+ dict(k="umweltlauf", t="Spendenlauf für die Schule", em="🏃", kind="notice", slots=dict(r=["500", "800", "1000"], d=["Samstag", "Sonntag"]),
+  intro="Die Gesamtschule {city}-Süd lädt am {d} zu einem Spendenlauf ein.",
+  facts=[("Für jede gelaufene Runde zahlen Sponsoren einen festen Betrag.", "Wie kommt das Geld zusammen?", "Sponsoren zahlen pro Runde", ["Eintrittskarten", "Kuchenverkauf allein"], "Pro Runde gibt es Geld von Sponsoren.", "Die Läufer zahlen selbst für jede Runde."),
+         ("Eine Runde um den Sportplatz ist {r} Meter lang.", "Wie lang ist eine Runde?", "{r} Meter", ["fünf Kilometer", "100 Meter"], "Eine Runde hat {r} Meter.", "Eine Runde ist zehn Kilometer lang."),
+         ("Das Geld ist für neue Computer in der Bibliothek bestimmt.", "Wofür ist das Geld?", "für neue Computer", ["für eine Klassenfahrt", "für Sportschuhe"], "Mit dem Geld kauft man Computer.", "Das Geld ist für eine Reise."),
+         ("Mitlaufen dürfen auch Eltern, Großeltern und Nachbarn.", "Wer darf mitlaufen?", "auch Familien und Nachbarn", ["nur Schüler", "nur Lehrer"], "Nicht nur Schüler dürfen laufen.", "Nur Schüler dürfen teilnehmen."),
+         ("Für Getränke und Obst sorgt der Elternverein.", "Wer sorgt für Getränke?", "der Elternverein", ["die Stadt", "ein Restaurant"], "Eltern organisieren die Verpflegung.", "Es gibt keine Getränke."),
+         ("Bei Gewitter wird der Lauf auf den nächsten Samstag verschoben.", "Was passiert bei Gewitter?", "Der Lauf wird verschoben.", ["Man läuft in der Halle.", "Man läuft trotzdem."], "Bei Gewitter gibt es einen neuen Termin.", "Der Lauf findet bei jedem Wetter statt.")]),
+ dict(k="pflege", t="Mehr Pflegekräfte aus dem Ausland", em="🩺", kind="article", slots=dict(n=["8000", "12000", "15000"], j=["drei", "zwei"]),
+  intro="Deutsche Kliniken und Pflegeheime suchen dringend Personal, auch im Ausland.",
+  facts=[("Im letzten Jahr haben rund {n} ausländische Pflegekräfte ihre Anerkennung erhalten.", "Wie viele Pflegekräfte wurden anerkannt?", "rund {n}", ["genau 100", "keine"], "Etwa {n} Pflegekräfte wurden anerkannt.", "Keine ausländische Pflegekraft wurde anerkannt."),
+         ("Viele junge Menschen kommen direkt für eine Ausbildung, die {j} Jahre dauert.", "Wie lange dauert die Ausbildung?", "{j} Jahre", ["sechs Monate", "zehn Jahre"], "Die Pflege-Ausbildung dauert {j} Jahre.", "Die Ausbildung dauert nur einige Wochen."),
+         ("Für die Ausbildung braucht man in der Regel Deutsch auf dem Niveau B1 oder B2.", "Welches Sprachniveau braucht man meist?", "B1 oder B2", ["A1", "C2"], "Man braucht mindestens B1.", "Man braucht keine Deutschkenntnisse."),
+         ("Die Betriebe helfen oft bei der Wohnungssuche.", "Wobei helfen die Betriebe oft?", "bei der Wohnungssuche", ["beim Autokauf", "bei der Steuer im Heimatland"], "Arbeitgeber unterstützen bei der Wohnungssuche.", "Die Betriebe helfen nie bei der Wohnung."),
+         ("Schon während der Ausbildung bekommen die Azubis ein Gehalt.", "Was bekommen Azubis während der Ausbildung?", "ein Gehalt", ["nichts", "nur Essen"], "Pflege-Azubis werden bezahlt.", "Die Ausbildung muss man selbst bezahlen."),
+         ("Kritiker fordern, dass auch die Arbeitsbedingungen besser werden.", "Was fordern Kritiker?", "bessere Arbeitsbedingungen", ["weniger Ausländer", "kürzere Ausbildungen"], "Die Arbeitsbedingungen sollen sich verbessern.", "Kritiker finden die Bedingungen perfekt.")]),
+]
+
+# ---------- ANNONCES (lecture : situations → annonces) ----------
+# (catégorie, annonce, [situations qui correspondent])
+BX_ADS = [
+ ("kurs", "Abendkurs Deutsch B1 – Mo und Mi 18–20 Uhr, Volkshochschule Mitte, 12 Wochen, 160 €", ["Sie arbeiten tagsüber und wollen abends Deutsch auf Niveau B1 lernen."]),
+ ("kurs", "Intensivkurs Deutsch B2 – täglich 9–13 Uhr, 4 Wochen, Prüfungsvorbereitung inklusive", ["Sie haben vier Wochen frei und wollen sich intensiv auf die B2-Prüfung vorbereiten."]),
+ ("kurs", "Online-Kurs „Deutsch für die Pflege“ – Fachsprache für Krankenhaus und Altenheim, flexibel lernen", ["Ihre Freundin beginnt bald eine Pflege-Ausbildung und möchte die Fachsprache online lernen."]),
+ ("kurs", "Computerkurs für Anfänger – Word, Excel, E-Mail. Samstags 10–14 Uhr, kostenlos für Arbeitsuchende", ["Ihr Onkel sucht Arbeit und möchte kostenlos lernen, wie man mit Word und E-Mail arbeitet."]),
+ ("kurs", "Bewerbungstraining: Lebenslauf, Anschreiben, Vorstellungsgespräch – Einzeltermine nach Vereinbarung", ["Sie möchten in einem Einzeltermin Ihr Vorstellungsgespräch üben."]),
+ ("kurs", "Führerschein-Theorie in mehreren Sprachen – Unterricht auch auf Französisch und Englisch", ["Ein Bekannter möchte den Führerschein machen, versteht die Theorie aber besser auf Französisch."]),
+ ("wohnen", "WG-Zimmer, 14 m², möbliert, 380 € warm, 5 Min. zur Uni, ab sofort, nur Nichtraucher", ["Sie studieren, rauchen nicht und suchen sofort ein möbliertes Zimmer nah an der Uni."]),
+ ("wohnen", "2-Zimmer-Wohnung mit Balkon, 58 m², ruhige Lage am Stadtrand, Haustiere erlaubt", ["Sie haben eine Katze und suchen eine ruhige Wohnung mit Balkon."]),
+ ("wohnen", "Zimmer bei Gastfamilie, Frühstück und Abendessen inklusive, ideal für Sprachschüler", ["Ihre Cousine kommt für einen Sprachkurs und möchte bei einer Familie mit Verpflegung wohnen."]),
+ ("wohnen", "Azubi-Wohnheim: Einzelzimmer mit Bad, 290 € inkl. Internet, nur für Auszubildende", ["Sie beginnen eine Ausbildung und suchen ein günstiges Zimmer mit eigenem Bad."]),
+ ("wohnen", "Nachmieter gesucht: 3-Zimmer-Wohnung, Küche muss übernommen werden (1.200 €)", ["Ihre Familie sucht eine größere Wohnung und würde auch eine Küche kaufen."]),
+ ("job", "Aushilfe im Café gesucht – Wochenende, 12 €/Std., keine Erfahrung nötig", ["Sie haben keine Berufserfahrung und möchten am Wochenende etwas Geld verdienen."]),
+ ("job", "Ausbildung Kfz-Mechatroniker (m/w/d) ab 1. August – guter Realschulabschluss oder Abitur", ["Ihr Bruder interessiert sich für Autos und sucht eine Ausbildung ab dem Sommer."]),
+ ("job", "Pflegehelfer (m/w/d) in Teilzeit – auch für Quereinsteiger, Deutsch B1 erforderlich", ["Sie haben Deutsch B1 und möchten in Teilzeit in der Pflege arbeiten, ohne Ausbildung."]),
+ ("job", "Nachhilfelehrer für Mathe gesucht – 2× pro Woche nachmittags, gute Bezahlung", ["Sie sind gut in Mathematik und haben nachmittags Zeit, Schülern zu helfen."]),
+ ("job", "Praktikum im Hotel – 3 Monate, Rezeption und Service, Unterkunft wird gestellt", ["Ihre Freundin sucht ein Praktikum in der Hotellerie mit Unterkunft."]),
+ ("job", "Elektroniker (m/w/d) für Betriebstechnik – Schichtarbeit, unbefristet, Umzugshilfe", ["Ein Freund ist Elektroniker und braucht Hilfe beim Umzug in eine neue Stadt."]),
+ ("frei", "Fußballverein sucht Spieler für die Freizeitmannschaft – Training donnerstags 19 Uhr", ["Sie spielen gern Fußball, aber nur zum Spaß, und haben donnerstagabends Zeit."]),
+ ("frei", "Chor „Stimmen der Welt“ – wir singen Lieder aus allen Kontinenten, Proben sonntags", ["Sie singen gern und interessieren sich für internationale Musik."]),
+ ("frei", "Kochabend „Westafrika“ – gemeinsam kochen und essen, 15 € inkl. Zutaten, Anmeldung nötig", ["Sie möchten zusammen mit anderen afrikanische Gerichte kochen."]),
+ ("frei", "Stadtführung auf Englisch und Französisch – jeden Samstag 11 Uhr ab Rathaus, 8 €", ["Ihre Eltern besuchen Sie und möchten eine Führung auf Französisch machen."]),
+ ("frei", "Yoga im Park – kostenlos, jeden Sonntag 9 Uhr, bei Regen in der Turnhalle", ["Sie möchten am Sonntagmorgen kostenlos Sport an der frischen Luft machen."]),
+ ("frei", "Schwimmkurs für Erwachsene – Anfänger, 10 Termine, nur Frauen, mittwochs", ["Ihre Nachbarin kann nicht schwimmen und möchte es in einem Frauenkurs lernen."]),
+ ("frei", "Tanzschule: Salsa für Anfänger – Paare und Singles willkommen, Freitagabend", ["Sie haben noch nie getanzt und möchten am Freitagabend Salsa lernen, auch ohne Partner."]),
+ ("kauf", "Gebrauchtes Fahrrad, 28 Zoll, mit Licht und Schloss, 90 € – nur Abholung", ["Sie brauchen ein günstiges gebrauchtes Fahrrad für den Weg zur Arbeit."]),
+ ("kauf", "Laptop, 2 Jahre alt, sehr guter Zustand, ideal für Studium, 350 €", ["Sie suchen einen günstigen gebrauchten Computer für Ihr Studium."]),
+ ("kauf", "Kinderwagen und Babykleidung zu verschenken – bitte bis Freitag abholen", ["Ihre Schwester bekommt ein Baby und hat wenig Geld für Babysachen."]),
+ ("kauf", "Winterjacken-Flohmarkt in der Kirchengemeinde – Samstag 10–15 Uhr, alles ab 5 €", ["Sie sind neu in Deutschland und brauchen günstig eine warme Jacke."]),
+ ("dienst", "Umzugshilfe mit Transporter – Stundenpreis 45 €, auch am Wochenende", ["Sie ziehen am Samstag um und brauchen jemanden mit einem großen Auto."]),
+ ("dienst", "Übersetzungsbüro: beglaubigte Übersetzungen Französisch–Deutsch, schnell und günstig", ["Sie müssen Ihre Zeugnisse für eine Bewerbung offiziell übersetzen lassen."]),
+ ("dienst", "Handyreparatur in 30 Minuten – Display, Akku, Ladebuchse, ohne Termin", ["Das Display Ihres Handys ist kaputt und Sie brauchen es heute noch."]),
+ ("dienst", "Babysitterin mit Erste-Hilfe-Kurs – abends und am Wochenende", ["Sie gehen am Samstagabend aus und brauchen jemanden für Ihr Kind."]),
+ ("dienst", "Steuerberatung für Studierende und Azubis – erste Beratung kostenlos", ["Sie machen eine Ausbildung und haben Fragen zur Steuererklärung."]),
+ ("reise", "Fernbus Leipzig–Berlin ab 9,90 € – WLAN und Steckdosen an Bord", ["Sie wollen sehr günstig nach Berlin fahren und unterwegs am Laptop arbeiten."]),
+ ("reise", "Wochenendreise an die Ostsee – Bus und Hotel, 129 € pro Person", ["Sie möchten mit Freunden ein Wochenende am Meer verbringen, alles organisiert."]),
+ ("reise", "Mitfahrgelegenheit nach Wien, Freitag 15 Uhr, noch 2 Plätze frei", ["Sie möchten am Freitag nach Wien und teilen gern die Fahrtkosten."]),
+]
+
+# ---------- DÉBATS (opinions, forum, discussions, exposés) ----------
+# (sujet allemand, question oui/non, emoji, [arguments pour], [arguments contre])
+BX_DEBATES = [
+ ("Handyverbot an Schulen", "Sollten Handys an Schulen verboten werden?", "📱",
+  ["Ohne Handys können sich die Schüler besser konzentrieren.", "In den Pausen reden die Kinder wieder miteinander.", "Cybermobbing wird weniger, wenn das Handy im Schrank bleibt.", "Die Lehrer müssen nicht ständig ermahnen.", "Die Schüler lernen, auch ohne Bildschirm Zeit zu verbringen."],
+  ["Mit dem Handy kann man im Unterricht schnell etwas nachschlagen.", "Eltern wollen ihre Kinder im Notfall erreichen können.", "Schüler müssen den verantwortungsvollen Umgang lernen, nicht ein Verbot.", "Viele Lern-Apps sind sehr nützlich.", "Ein Verbot ist kaum zu kontrollieren."]),
+ ("Homeoffice", "Sollten alle Angestellten das Recht auf Homeoffice haben?", "🏠",
+  ["Man spart viel Zeit, weil der Arbeitsweg wegfällt.", "Eltern können Familie und Beruf besser verbinden.", "Weniger Autos auf der Straße sind gut für die Umwelt.", "Zu Hause kann man oft konzentrierter arbeiten.", "Firmen sparen Geld für Büroräume."],
+  ["Der Kontakt zu den Kollegen geht verloren.", "Zu Hause trennt man Arbeit und Freizeit schlechter.", "Nicht jeder hat zu Hause einen ruhigen Arbeitsplatz.", "Neue Mitarbeiter lernen im Büro schneller.", "In vielen Berufen ist Homeoffice gar nicht möglich."]),
+ ("Fleisch essen", "Sollten wir weniger Fleisch essen?", "🥩",
+  ["Weniger Fleisch ist besser für das Klima.", "Viele Tiere leben unter schlechten Bedingungen.", "Gemüse und Hülsenfrüchte sind gesund und günstig.", "Zu viel Fleisch kann krank machen.", "Vegetarische Gerichte sind heute sehr lecker."],
+  ["Fleisch gehört für viele Menschen zur Kultur.", "Jeder sollte selbst entscheiden, was er isst.", "Fleisch enthält wichtige Nährstoffe.", "Viele Bauern leben von der Tierhaltung.", "Regionales Fleisch aus guter Haltung ist kein Problem."]),
+ ("Ausbildung statt Studium", "Ist eine Ausbildung besser als ein Studium?", "🎓",
+  ["In der Ausbildung verdient man vom ersten Monat an Geld.", "Man lernt direkt in der Praxis.", "Handwerker und Techniker werden dringend gesucht.", "Nach der Ausbildung kann man immer noch studieren.", "Die Ausbildung ist kürzer und konkreter."],
+  ["Mit einem Studium verdient man später oft mehr.", "Ein Studium öffnet mehr Türen im Ausland.", "An der Uni lernt man selbstständiges Denken.", "Manche Berufe kann man nur mit Studium ausüben.", "Ein Studium gibt mehr Zeit, sich zu orientieren."]),
+ ("Kostenloser Nahverkehr", "Sollten Busse und Bahnen kostenlos sein?", "🚋",
+  ["Mehr Menschen würden das Auto stehen lassen.", "Die Luft in den Städten wird sauberer.", "Menschen mit wenig Geld können mobil bleiben.", "Man spart Kosten für Ticketautomaten und Kontrollen.", "Die Straßen wären weniger verstopft."],
+  ["Irgendjemand muss die Kosten trotzdem bezahlen.", "Die Busse wären noch voller als heute.", "Auf dem Land fehlen vor allem Verbindungen, nicht billige Tickets.", "Was nichts kostet, wird oft nicht geschätzt.", "Das Geld fehlt dann für bessere Strecken."]),
+ ("Sprachenlernen mit KI", "Kann man mit künstlicher Intelligenz eine Sprache lernen?", "🤖",
+  ["Man kann jederzeit üben, auch nachts.", "Die KI korrigiert Fehler sofort.", "Man hat keine Angst, Fehler zu machen.", "Es ist viel günstiger als ein Privatlehrer.", "Man kann ganz nach seinem eigenen Tempo lernen."],
+  ["Echte Gespräche mit Menschen kann die KI nicht ersetzen.", "Die Motivation fehlt ohne Lehrer und Gruppe.", "Die KI macht manchmal selbst Fehler.", "Kultur und Körpersprache lernt man nur mit Menschen.", "Man verbringt noch mehr Zeit vor dem Bildschirm."]),
+ ("Soziales Jahr nach der Schule", "Sollte ein soziales Jahr nach der Schule Pflicht sein?", "🤝",
+  ["Junge Menschen lernen Verantwortung.", "Pflegeheime und Krankenhäuser bekommen Hilfe.", "Man entdeckt vielleicht einen Beruf, der passt.", "Die Gesellschaft hält besser zusammen.", "Man lernt Menschen aus anderen Milieus kennen."],
+  ["Eine Pflicht nimmt jungen Menschen ein Jahr ihrer Freiheit.", "Ohne Motivation hilft man niemandem wirklich.", "Ausgebildete Fachkräfte kann man nicht ersetzen.", "Es verzögert Ausbildung und Studium.", "Freiwilligkeit ist besser als Zwang."]),
+ ("Online einkaufen", "Ist Online-Shopping besser als Einkaufen im Geschäft?", "🛒",
+  ["Man kann rund um die Uhr bestellen.", "Man vergleicht die Preise ganz einfach.", "Für ältere oder kranke Menschen ist es praktisch.", "Die Auswahl ist viel größer.", "Man spart Wege und Zeit."],
+  ["Die Innenstädte sterben, wenn Läden schließen.", "Viele Pakete sind schlecht für die Umwelt.", "Im Geschäft kann man Kleidung anprobieren.", "Die persönliche Beratung fehlt.", "Rücksendungen sind oft kompliziert."]),
+ ("Leben auf dem Land", "Lebt man auf dem Land besser als in der Stadt?", "🌾",
+  ["Auf dem Land ist es ruhiger und die Luft ist sauberer.", "Die Mieten sind deutlich günstiger.", "Kinder können draußen frei spielen.", "Die Nachbarn kennen und helfen sich.", "Man hat mehr Platz, oft sogar einen Garten."],
+  ["Man braucht fast immer ein Auto.", "Es gibt weniger Arbeitsplätze.", "Ärzte und Geschäfte sind oft weit weg.", "Für junge Leute gibt es wenig Freizeitangebote.", "Schnelles Internet fehlt in vielen Dörfern."]),
+ ("Ehrenamt", "Sollte jeder Mensch ehrenamtlich arbeiten?", "💚",
+  ["Ehrenamt gibt dem Leben einen Sinn.", "Viele Vereine könnten ohne Freiwillige nicht existieren.", "Man sammelt Erfahrungen für den Beruf.", "Man findet neue Freunde.", "Man gibt der Gesellschaft etwas zurück."],
+  ["Viele Menschen haben neben Arbeit und Familie keine Zeit.", "Gute Arbeit sollte bezahlt werden.", "Der Staat darf seine Aufgaben nicht auf Freiwillige abwälzen.", "Nicht jeder hat die Kraft dafür.", "Ehrenamt sollte freiwillig bleiben."]),
+ ("Haustiere in der Stadt", "Sollte man in einer Stadtwohnung einen Hund halten?", "🐕",
+  ["Ein Hund sorgt dafür, dass man täglich spazieren geht.", "Tiere machen einsame Menschen glücklicher.", "Kinder lernen Verantwortung.", "Mit Hund lernt man schnell Nachbarn kennen.", "In vielen Städten gibt es Hundeparks."],
+  ["In kleinen Wohnungen hat ein Hund zu wenig Platz.", "Ein Hund ist oft stundenlang allein.", "Tierarztkosten sind hoch.", "Bellen stört die Nachbarn.", "Wer viel arbeitet, hat keine Zeit für ein Tier."]),
+ ("Fernsehen für Kinder", "Sollten Kinder unter sechs Jahren fernsehen dürfen?", "📺",
+  ["Gute Kindersendungen bringen Kindern etwas bei.", "Eltern brauchen manchmal eine kleine Pause.", "Kinder lernen Wörter und Lieder.", "Gemeinsam fernsehen kann schön sein.", "Ein striktes Verbot macht es nur interessanter."],
+  ["Kleine Kinder sollten lieber spielen und sich bewegen.", "Zu viel Bildschirm schadet der Konzentration.", "Werbung beeinflusst Kinder stark.", "Kinder schlafen schlechter nach dem Fernsehen.", "Gespräche mit Eltern sind wertvoller."]),
+ ("Tourismus", "Bringt Tourismus einer Region mehr Vorteile als Nachteile?", "🧳",
+  ["Tourismus schafft viele Arbeitsplätze.", "Hotels und Restaurants verdienen Geld.", "Menschen lernen andere Kulturen kennen.", "Die Region wird bekannter.", "Mit dem Geld werden Straßen und Museen gebaut."],
+  ["Zu viele Touristen zerstören die Natur.", "Die Mieten steigen für Einheimische.", "Viele Jobs sind schlecht bezahlt und nur im Sommer.", "Die Städte werden zu voll.", "Flugreisen schaden dem Klima."]),
+ ("Uniformen in der Schule", "Sollten Schüler eine Schuluniform tragen?", "👔",
+  ["Niemand wird wegen seiner Kleidung ausgelacht.", "Man spart morgens Zeit.", "Die Schüler fühlen sich als Gemeinschaft.", "Teure Markenkleidung verliert ihre Bedeutung.", "In vielen Ländern funktioniert das gut."],
+  ["Kleidung ist ein Teil der Persönlichkeit.", "Uniformen kosten für Familien zusätzlich Geld.", "Schüler sollten frei entscheiden dürfen.", "Uniformen lösen das Problem Mobbing nicht.", "Im Sommer sind Uniformen oft unbequem."]),
+ ("Arbeiten im Ausland", "Sollten junge Menschen einige Jahre im Ausland arbeiten?", "🌍",
+  ["Man lernt eine Sprache viel schneller.", "Man wird selbstständiger.", "Internationale Erfahrung hilft bei der Karriere.", "Man versteht andere Kulturen besser.", "Man kann Wissen in die Heimat zurückbringen."],
+  ["Man vermisst Familie und Freunde.", "Abschlüsse werden nicht immer anerkannt.", "Die Heimat verliert gut ausgebildete Menschen.", "Am Anfang ist alles teuer und kompliziert.", "Manche fühlen sich im Ausland einsam."]),
+ ("Vier-Tage-Woche", "Sollten wir nur noch vier Tage pro Woche arbeiten?", "📅",
+  ["Ausgeruhte Mitarbeiter arbeiten effektiver.", "Man hat mehr Zeit für Familie und Hobbys.", "Weniger Pendeln ist gut für die Umwelt.", "Firmen werden für Bewerber attraktiver.", "Es gibt weniger Krankheitstage."],
+  ["In Krankenhäusern und Geschäften ist das schwer zu organisieren.", "Die Arbeitstage werden länger und anstrengender.", "Kleine Firmen können sich das nicht leisten.", "Kunden erwarten Service an fünf Tagen.", "Viele würden in der Freizeit einen Zweitjob machen."]),
+ ("Bargeld abschaffen", "Sollte man Bargeld abschaffen?", "💶",
+  ["Kartenzahlung geht schneller.", "Schwarzarbeit wird schwieriger.", "Man muss kein Geld mehr zur Bank bringen.", "Im Ausland ist Kartenzahlung praktischer.", "Diebe können weniger stehlen."],
+  ["Ältere Menschen kommen mit Karten schlechter zurecht.", "Mit Bargeld behält man den Überblick.", "Ohne Strom oder Internet kann man nicht zahlen.", "Jede Zahlung wird gespeichert, das ist schlecht für den Datenschutz.", "Kinder lernen mit Münzen den Wert des Geldes."]),
+ ("Prüfungen und Noten", "Braucht die Schule noch Noten?", "📝",
+  ["Noten zeigen klar, wo man steht.", "Arbeitgeber können Bewerber vergleichen.", "Gute Noten motivieren.", "Ohne Noten lernen viele weniger.", "Noten sind fair, weil alle gleich bewertet werden."],
+  ["Noten machen viel Druck und Angst.", "Eine Zahl sagt wenig über die Fähigkeiten.", "Schriftliche Rückmeldungen helfen mehr.", "Schüler lernen nur noch für die Prüfung.", "Kreativität wird kaum bewertet."]),
+]
+
+# ---------- RÈGLEMENTS (lecture : texte de règles + QCM) ----------
+BX_RULES = [
+ ("Hausordnung des Studentenwohnheims", ["Die Nachtruhe gilt von 22 bis 7 Uhr.", "Gäste dürfen höchstens drei Nächte bleiben.", "Fahrräder gehören in den Keller, nicht in den Flur.",
+   "Der Müll wird getrennt: Papier, Plastik, Restmüll.", "Grillen auf dem Balkon ist nicht erlaubt.", "Die Gemeinschaftsküche wird nach dem Kochen sofort geputzt."],
+  [("Wie lange darf ein Gast bleiben?", "höchstens drei Nächte", ["eine Woche", "so lange er will"]), ("Wo stellt man das Fahrrad ab?", "im Keller", ["im Flur", "im Zimmer"]),
+   ("Was ist auf dem Balkon verboten?", "Grillen", ["Blumen", "Wäsche trocknen"]), ("Wann muss die Küche geputzt werden?", "sofort nach dem Kochen", ["einmal pro Woche", "am Wochenende"])]),
+ ("Regeln der Stadtbibliothek", ["Bücher können vier Wochen ausgeliehen werden.", "Eine Verlängerung ist zweimal online möglich.", "Für jeden Tag Verspätung kostet es 0,50 Euro.",
+   "Essen ist in den Lesesälen verboten, Wasser ist erlaubt.", "Telefonieren ist nur im Eingangsbereich möglich.", "Der Ausweis ist für Schüler und Azubis kostenlos."],
+  [("Wie oft kann man online verlängern?", "zweimal", ["nie", "beliebig oft"]), ("Was kostet ein Tag Verspätung?", "0,50 Euro", ["5 Euro", "nichts"]),
+   ("Was darf man im Lesesaal trinken?", "Wasser", ["Kaffee", "nichts"]), ("Für wen ist der Ausweis gratis?", "für Schüler und Azubis", ["für alle Erwachsenen", "nur für Rentner"])]),
+ ("Regeln im Fitnessstudio", ["Ein Handtuch auf den Geräten ist Pflicht.", "Saubere Hallenschuhe sind vorgeschrieben.", "Geräte nach dem Training bitte desinfizieren.",
+   "Die Kündigung ist mit einem Monat Frist möglich.", "Kinder unter 16 dürfen nur mit Eltern trainieren.", "Für Kurse muss man sich in der App anmelden."],
+  [("Was muss man auf die Geräte legen?", "ein Handtuch", ["eine Matte", "nichts"]), ("Wie kann man kündigen?", "mit einem Monat Frist", ["nur nach zwei Jahren", "gar nicht"]),
+   ("Wer darf nur mit Eltern trainieren?", "Kinder unter 16", ["alle unter 25", "Rentner"]), ("Wie meldet man sich für Kurse an?", "in der App", ["per Brief", "gar nicht"])]),
+ ("Teilnahmebedingungen Sprachkurs", ["Die Kursgebühr ist vor Kursbeginn zu bezahlen.", "Wer öfter als dreimal fehlt, bekommt keine Teilnahmebescheinigung.",
+   "Eine kostenlose Abmeldung ist bis eine Woche vor Beginn möglich.", "Das Lehrbuch ist nicht im Preis enthalten.", "Bei Krankheit genügt eine E-Mail an das Sekretariat.", "Der Kurs endet mit einem freiwilligen Test."],
+  [("Wann muss man bezahlen?", "vor Kursbeginn", ["am Ende", "nach dem Test"]), ("Wann bekommt man keine Bescheinigung?", "wenn man mehr als dreimal fehlt", ["wenn man einmal fehlt", "nie"]),
+   ("Was ist nicht im Preis enthalten?", "das Lehrbuch", ["der Unterricht", "der Test"]), ("Was macht man bei Krankheit?", "eine E-Mail schicken", ["ein Attest per Post", "nichts"])]),
+ ("Benutzerordnung Gemeinschaftsgarten", ["Werkzeug wird nach Gebrauch in den Schuppen zurückgebracht.", "Chemische Pflanzenschutzmittel sind verboten.",
+   "Hunde müssen an der Leine bleiben.", "Gießen bitte nur morgens oder abends.", "Jedes Mitglied hilft zweimal im Jahr beim Gartenfest.", "Das Tor wird abends abgeschlossen."],
+  [("Was ist verboten?", "chemische Pflanzenschutzmittel", ["Blumen pflanzen", "Gemüse ernten"]), ("Wann soll man gießen?", "morgens oder abends", ["mittags", "nur am Wochenende"]),
+   ("Was gilt für Hunde?", "Sie müssen an der Leine bleiben.", ["Sie sind verboten.", "Sie dürfen frei laufen."]), ("Wie oft hilft man beim Fest?", "zweimal im Jahr", ["jede Woche", "nie"])]),
+ ("Regeln im Schwimmbad", ["Vor dem Schwimmen muss man duschen.", "Kinder unter zehn Jahren nur mit Erwachsenen.", "Springen vom Beckenrand ist verboten.",
+   "Glasflaschen sind auf dem ganzen Gelände nicht erlaubt.", "Die Rutsche ist bis 18 Uhr geöffnet.", "Wertsachen gehören in die Schließfächer."],
+  [("Was muss man vor dem Schwimmen tun?", "duschen", ["essen", "sich anmelden"]), ("Was ist am Beckenrand verboten?", "springen", ["sitzen", "sprechen"]),
+   ("Was darf man nicht mitbringen?", "Glasflaschen", ["Handtücher", "Badeschuhe"]), ("Bis wann ist die Rutsche offen?", "bis 18 Uhr", ["den ganzen Tag", "bis 22 Uhr"])]),
+]
+
+# ---------- ANNONCES ORALES / COURTS TEXTES (écoute) ----------
+# (lieu, emoji, texte avec {slots}, affirmation vraie, affirmation fausse, question, bonne réponse, [2 fausses])
+BX_ANSAGEN = [
+ ("Bahnhof", "🚆", "Achtung an Gleis {g}: Der ICE nach {city} hat heute etwa {m} Minuten Verspätung. Grund ist eine Störung an einem Signal. Reisende nach Frankfurt nehmen bitte den Regionalexpress an Gleis 2.",
+  "Der Zug nach {city} kommt später.", "Der Zug nach {city} fällt aus.", "Was sollen Reisende nach Frankfurt tun?", "den Regionalexpress an Gleis 2 nehmen", ["warten", "ein Taxi nehmen"], dict(g=["4", "7", "11"], m=["15", "20", "30"])),
+ ("Kaufhaus", "🏬", "Liebe Kundinnen und Kunden, nur heute erhalten Sie in der Sportabteilung im {e} Stock 30 Prozent Rabatt auf alle Laufschuhe. Unser Café im Erdgeschoss schließt heute bereits um 17 Uhr.",
+  "Laufschuhe sind heute billiger.", "Alle Schuhe kosten heute die Hälfte.", "Was ist heute anders im Café?", "Es schließt früher.", ["Kaffee ist gratis.", "Es ist geschlossen."], dict(e=["zweiten", "dritten", "vierten"])),
+ ("Anrufbeantworter Arzt", "🩺", "Guten Tag, hier ist die Praxis Dr. {last}. Ihr Termin am {d} muss leider verschoben werden. Bitte rufen Sie uns bis morgen zurück, damit wir einen neuen Termin finden. Unsere Nummer ist 0341 22 87 50.",
+  "Der Termin findet nicht wie geplant statt.", "Der Termin ist auf jeden Fall am {d}.", "Was soll der Patient tun?", "bis morgen zurückrufen", ["einfach kommen", "eine E-Mail schreiben"], dict(d=["Montag", "Dienstag", "Freitag"])),
+ ("Radio Wetter", "🌦️", "Und nun das Wetter für {city}: Am Vormittag ist es noch sonnig, ab Mittag ziehen Wolken auf, und am Abend gibt es Gewitter. Die Temperaturen steigen auf bis zu {t} Grad.",
+  "Am Abend kann es Gewitter geben.", "Es bleibt den ganzen Tag sonnig.", "Wie warm wird es?", "bis zu {t} Grad", ["5 Grad", "40 Grad"], dict(t=["24", "27", "31"])),
+ ("Anrufbeantworter Freundin", "📞", "Hallo, hier ist {namef}. Du, das Kino heute Abend klappt leider nicht, ich muss länger arbeiten. Wollen wir stattdessen am {d} gehen? Der Film läuft noch bis Sonntag. Ruf mich kurz an!",
+  "{namef} kann heute nicht ins Kino.", "{namef} möchte gar nicht ins Kino.", "Was schlägt {namef} vor?", "an einem anderen Tag zu gehen", ["essen zu gehen", "einen anderen Film zu sehen"], dict(d=["Donnerstag", "Freitag", "Samstag"])),
+ ("Supermarkt", "🛒", "Eine Durchsage für unsere Kundinnen und Kunden: Heute gibt es an der Frischetheke frischen Fisch aus der Nordsee zum halben Preis. Außerdem öffnen wir jetzt Kasse {k}.",
+  "Fisch ist heute günstiger.", "Fleisch ist heute gratis.", "Was passiert an Kasse {k}?", "Sie wird geöffnet.", ["Sie ist kaputt.", "Dort zahlt man nur bar."], dict(k=["3", "5", "6"])),
+ ("Flughafen", "✈️", "Passagiere des Fluges LH {nr} nach Douala werden gebeten, sich sofort zum Ausgang B{g} zu begeben. Das Boarding wird in zehn Minuten abgeschlossen.",
+  "Das Boarding endet bald.", "Der Flug nach Douala fällt aus.", "Wohin sollen die Passagiere gehen?", "zum Ausgang B{g}", ["zum Check-in", "zur Gepäckausgabe"], dict(nr=["568", "1234", "742"], g=["12", "24", "7"])),
+ ("Anrufbeantworter Firma", "🏭", "Guten Tag, hier spricht {namef} {last} von der Personalabteilung der Firma Becker. Wir haben Ihre Bewerbung erhalten und möchten Sie zu einem Gespräch am {d} um {u} Uhr einladen. Bitte bestätigen Sie kurz per E-Mail.",
+  "Die Firma lädt zum Gespräch ein.", "Die Firma sagt ab.", "Wie soll man den Termin bestätigen?", "per E-Mail", ["persönlich", "per Brief"], dict(d=["Dienstag", "Mittwoch"], u=["9", "10", "14"])),
+ ("Stadtinfo Radio", "📻", "Wegen Bauarbeiten ist die Hauptstraße in {city} ab Montag zwei Wochen gesperrt. Die Buslinien 3 und 5 fahren eine Umleitung. Autofahrer sollen die Innenstadt möglichst meiden.",
+  "Die Hauptstraße ist gesperrt.", "Die Busse fahren nicht mehr.", "Wie lange dauern die Bauarbeiten?", "zwei Wochen", ["zwei Tage", "ein Jahr"], dict()),
+ ("Museum", "🏛️", "Liebe Besucher, das Museum schließt in einer halben Stunde. Die Sonderausstellung im {e} Stock ist morgen wegen einer Veranstaltung erst ab 14 Uhr geöffnet. Der Museumsshop bleibt bis 18 Uhr offen.",
+  "Die Sonderausstellung öffnet morgen später.", "Das Museum ist morgen geschlossen.", "Wie lange bleibt der Shop offen?", "bis 18 Uhr", ["bis 14 Uhr", "die ganze Nacht"], dict(e=["ersten", "zweiten"])),
+ ("Volkshochschule", "🏫", "Hallo, hier ist das Sekretariat der Volkshochschule. Ihr Kurs „Deutsch B1“ beginnt nicht am Montag, sondern erst am {d}. Der Raum ist jetzt 204. Bitte bringen Sie das neue Lehrbuch mit.",
+  "Der Kurs beginnt später.", "Der Kurs fällt komplett aus.", "Was soll man mitbringen?", "das neue Lehrbuch", ["einen Laptop", "Geld"], dict(d=["Mittwoch", "Donnerstag"])),
+ ("Fußballstadion", "⚽", "Liebe Fans, wegen des starken Regens beginnt das Spiel heute {m} Minuten später. Bitte nutzen Sie die überdachten Bereiche. Die Imbissstände sind weiterhin geöffnet.",
+  "Das Spiel beginnt später.", "Das Spiel wird abgesagt.", "Was sollen die Fans tun?", "in die überdachten Bereiche gehen", ["nach Hause gehen", "auf das Spielfeld gehen"], dict(m=["15", "30"])),
+]
+
+# ---------- DIALOGUES (écoute : conversation, vrai / faux) ----------
+# (titre, emoji, [(voix, texte)], [(affirmation, vrai?)])
+BX_DIALOGS = [
+ ("Wochenendpläne", "🗓️", [("f", "Hey {name}, hast du am Samstag schon etwas vor?"), ("m", "Eigentlich wollte ich lernen, nächste Woche habe ich meine B1-Prüfung."),
+   ("f", "Schade! Wir machen ein Picknick am See. Komm doch wenigstens am Nachmittag."), ("m", "Gut, aber nur bis fünf Uhr. Soll ich etwas mitbringen?"),
+   ("f", "Vielleicht einen Salat? Getränke haben wir genug."), ("m", "Mache ich. Wie komme ich denn zum See?"), ("f", "Mit der Linie 8 bis zur Endstation, von dort sind es fünf Minuten zu Fuß.")],
+  [("{name} hat bald eine Prüfung.", True), ("{name} kommt den ganzen Tag zum Picknick.", False), ("{name} bringt einen Salat mit.", True), ("Getränke fehlen noch.", False),
+   ("Zum See fährt man mit der Linie 8.", True), ("Von der Haltestelle muss man lange laufen.", False), ("Das Picknick ist am See.", True)]),
+ ("Neue Wohnung", "🏠", [("m", "Und, wie ist die neue Wohnung?"), ("f", "Super! Sie ist größer als die alte und hat sogar einen Balkon."),
+   ("m", "Und die Miete?"), ("f", "Etwas teurer, aber die Nebenkosten sind niedriger, weil das Haus neu gedämmt ist."), ("m", "Wie weit ist es zur Arbeit?"),
+   ("f", "Nur zwanzig Minuten mit dem Fahrrad. Früher habe ich fast eine Stunde mit dem Bus gebraucht."), ("m", "Dann machst du bestimmt bald eine Einweihungsparty?"), ("f", "Ja, nächsten Samstag. Du bist natürlich eingeladen!")],
+  [("Die neue Wohnung ist kleiner.", False), ("Die Wohnung hat einen Balkon.", True), ("Die Nebenkosten sind niedriger.", True), ("Sie fährt jetzt mit dem Bus zur Arbeit.", False),
+   ("Der Arbeitsweg ist kürzer geworden.", True), ("Die Party ist nächsten Samstag.", True), ("Er ist nicht eingeladen.", False)]),
+ ("Im Betrieb", "🔧", [("m", "{name}, kannst du heute eine Stunde länger bleiben? Wir haben einen dringenden Auftrag."), ("f", "Heute ist schlecht, ich habe um fünf einen Termin beim Ausländeramt."),
+   ("m", "Verstehe. Und morgen?"), ("f", "Morgen geht es, dann kann ich bis sechs bleiben."), ("m", "Prima. Dann prüfst du morgen die Steuerung der neuen Maschine."),
+   ("f", "Gern. Brauche ich dafür die neue Software?"), ("m", "Ja, ich installiere sie dir heute Abend auf deinem Laptop.")],
+  [("Es gibt einen dringenden Auftrag.", True), ("{name} kann heute länger bleiben.", False), ("{name} hat einen Termin bei einer Behörde.", True), ("Morgen kann {name} bis sechs Uhr arbeiten.", True),
+   ("{name} soll eine Maschine reparieren lassen.", False), ("Die Software ist schon installiert.", False), ("Der Kollege installiert die Software heute Abend.", True)]),
+ ("Beim Arzt", "🏥", [("f", "Guten Tag, was kann ich für Sie tun?"), ("m", "Ich habe seit drei Tagen Halsschmerzen und Fieber."), ("f", "Haben Sie schon Medikamente genommen?"),
+   ("m", "Nur Tee mit Honig. Ich wollte nicht ohne Rat etwas nehmen."), ("f", "Das war richtig. Ich schreibe Ihnen ein Rezept. Bleiben Sie bis Freitag zu Hause."),
+   ("m", "Brauche ich eine Krankmeldung für meinen Betrieb?"), ("f", "Ja, die bekommen Sie gleich an der Anmeldung.")],
+  [("Der Patient ist seit einer Woche krank.", False), ("Er hat Fieber.", True), ("Er hat schon Tabletten genommen.", False), ("Er bekommt ein Rezept.", True),
+   ("Er soll bis Freitag zu Hause bleiben.", True), ("Er braucht keine Krankmeldung.", False), ("Die Krankmeldung bekommt er an der Anmeldung.", True)]),
+ ("Reiseplanung", "✈️", [("m", "Hast du die Flüge nach Yaoundé schon gebucht?"), ("f", "Noch nicht. Im Dezember sind sie sehr teuer."), ("m", "Und im Februar?"),
+   ("f", "Viel billiger, fast 300 Euro weniger. Aber dann muss ich Urlaub nehmen."), ("m", "Kannst du das nicht mit deinem Chef besprechen?"), ("f", "Doch, ich frage ihn morgen. Zwei Wochen sollten möglich sein."),
+   ("m", "Dann nimm doch den Direktflug, umsteigen ist so anstrengend.")],
+  [("Die Flüge sind schon gebucht.", False), ("Im Dezember sind die Flüge teuer.", True), ("Im Februar ist der Flug billiger.", True), ("Sie hat schon mit dem Chef gesprochen.", False),
+   ("Sie möchte zwei Wochen Urlaub.", True), ("Er empfiehlt einen Flug mit Umsteigen.", False), ("Sie fragt morgen ihren Chef.", True)]),
+ ("Sportverein", "🏐", [("f", "Ich möchte gern im Volleyballverein mitmachen. Wann ist Training?"), ("m", "Dienstags und donnerstags ab 19 Uhr in der Schulturnhalle."),
+   ("f", "Kann ich erst einmal zum Probetraining kommen?"), ("m", "Ja, zweimal kostenlos. Danach kostet es 15 Euro im Monat."), ("f", "Brauche ich besondere Schuhe?"),
+   ("m", "Ja, Hallenschuhe mit heller Sohle. Bälle haben wir genug."), ("f", "Super, dann komme ich nächsten Dienstag.")],
+  [("Das Training ist zweimal pro Woche.", True), ("Das Training findet draußen statt.", False), ("Das Probetraining ist zweimal gratis.", True), ("Der Monatsbeitrag ist 50 Euro.", False),
+   ("Man braucht Hallenschuhe.", True), ("Man muss einen eigenen Ball mitbringen.", False), ("Sie kommt am Dienstag.", True)]),
+ ("Elternabend", "👪", [("f", "Warst du gestern beim Elternabend?"), ("m", "Ja. Die Klassenfahrt geht dieses Jahr nach Berlin."), ("f", "Wie teuer ist das?"),
+   ("m", "250 Euro, aber Familien mit wenig Geld bekommen Hilfe von der Schule."), ("f", "Und wann ist die Fahrt?"), ("m", "Im Mai, fünf Tage. Die Kinder schlafen in einer Jugendherberge."),
+   ("f", "Gut. Muss man sich schon anmelden?"), ("m", "Ja, bis Ende des Monats.")],
+  [("Die Klassenfahrt geht nach Berlin.", True), ("Die Fahrt kostet 500 Euro.", False), ("Es gibt finanzielle Hilfe.", True), ("Die Fahrt ist im Juli.", False),
+   ("Die Kinder übernachten in einer Jugendherberge.", True), ("Die Anmeldung ist erst nächstes Jahr.", False), ("Die Fahrt dauert fünf Tage.", True)]),
+]
+
+# ---------- PHRASES À TROUS (Sprachbausteine) ----------
+# grammaire (a/b/c) : « phrase avec ___ » | bonne réponse | 2 fausses
+BX_SB_ABC = """Ich schreibe dir, ___ ich nächste Woche nach Köln komme.|weil|obwohl;damit
+Vielen Dank ___ deine nette Einladung.|für|über;von
+Ich freue mich schon sehr ___ unser Treffen.|auf|über;an
+Leider kann ich nicht kommen, ___ ich arbeiten muss.|da|denn;deshalb
+Hast du Lust, am Samstag mit mir ins Kino ___ gehen?|zu|um;für
+Ich weiß nicht, ___ ich am Wochenende Zeit habe.|ob|dass;wenn
+Erinnerst du dich noch ___ unseren Urlaub in Hamburg?|an|auf;für
+Gestern habe ich ___ Bruder getroffen.|deinen|deinem;deiner
+Das Buch, ___ du mir geschenkt hast, ist wunderbar.|das|dem;den
+Wir haben uns lange nicht ___.|gesehen|gesieht;sehen
+Kannst du ___ bitte Bescheid sagen?|mir|mich;mein
+Ich interessiere ___ sehr für Technik.|mich|mir;sich
+Wenn ich mehr Zeit ___, würde ich dich öfter besuchen.|hätte|habe;hatte
+Nach der Arbeit gehe ich noch schnell ___ Supermarkt.|zum|zur;zu
+Seit drei Monaten wohne ich ___ einer WG.|in|an;bei
+Ich habe meine Prüfung bestanden, ___ ich viel gelernt habe.|weil|trotzdem;aber
+Ich habe viel gelernt, ___ bin ich sehr müde.|deshalb|weil;obwohl
+Obwohl es regnet, ___ wir spazieren.|gehen|wir gehen;gehen wir nicht
+Sehr geehrte Damen und Herren, ich bitte Sie ___ weitere Informationen.|um|für;nach
+Ich würde mich freuen, ___ Sie mir antworten.|wenn|ob;als
+Ich habe Ihre Anzeige ___ der Zeitung gelesen.|in|auf;an
+Bitte teilen Sie mir mit, ___ viel der Kurs kostet.|wie|was;wann
+Ich möchte mich ___ die Stelle als Elektroniker bewerben.|um|für;auf
+Ich bin seit zwei Jahren ___ einem Supermarkt tätig.|in|bei;an
+Ich warte noch immer ___ eine Antwort von Ihnen.|auf|an;für
+Leider ist das Gerät schon nach einer Woche kaputt ___.|gegangen|gegeht;gehen
+Vergessen Sie bitte nicht, mir die Unterlagen ___ schicken.|zu|um;für
+Die Rechnung ___ ich gestern bekommen habe, ist falsch.|die|der;den
+Der Kurs, ___ ich angemeldet bin, beginnt im Mai.|für den|den;dem
+Ich hoffe, ___ Sie mein Problem verstehen.|dass|ob;weil
+Mit freundlichen ___|Grüßen|Gruß;Grüße
+Als ich in Deutschland ___, konnte ich kein Wort Deutsch.|ankam|ankomme;angekommen
+Mein Chef hat mir erlaubt, früher nach Hause zu ___.|gehen|gegangen;geht
+Der Termin wurde leider ___.|verschoben|verschiebt;verschieben
+Ich kann ___ leider nicht helfen.|Ihnen|Sie;Ihr
+Die Wohnung ist größer ___ die alte.|als|wie;dann
+Das ist die beste Pizza, ___ ich je gegessen habe.|die|der;das
+Trotz ___ Regens fand das Konzert statt.|des|dem;den
+Wegen ___ Streiks fahren heute keine Busse.|des|dem;der
+Ich habe keine Zeit, ___ ich muss noch arbeiten.|denn|weil;da
+Je mehr ich übe, ___ besser spreche ich.|desto|als;so
+Sie fragte mich, ___ ich aus Kamerun komme.|ob|dass;wenn
+Kannst du mir sagen, wann der Zug ___?|abfährt|fährt ab;abfahren
+Er tut so, ___ er nichts gehört hätte.|als ob|wie wenn;ob
+Das Paket wird morgen ___.|geliefert|liefern;geliefern
+Statt ___, solltest du lieber lesen.|fernzusehen|fernsehen;zu fernsehen
+Ich bin ___ der Firma sehr zufrieden.|mit|von;bei
+Die Nachbarin, ___ Hund immer bellt, ist sehr nett.|deren|dessen;die
+Bevor ich nach Deutschland ___, mache ich die B1-Prüfung.|fliege|fliegen;geflogen
+Nachdem ich gegessen ___, ging ich spazieren.|hatte|habe;hätte"""
+
+# lexique (pool de 15 mots) : « phrase avec ___ » | mot
+BX_SB_POOL = """Vielen Dank für Ihre schnelle ___ auf meine Anfrage.|Antwort
+Ich möchte mich für die freie ___ als Mechatroniker bewerben.|Stelle
+Bitte senden Sie mir weitere ___ über den Kurs.|Informationen
+Der Kurs findet zweimal pro Woche ___.|statt
+Die ___ beträgt 250 Euro für zehn Wochen.|Gebühr
+Leider muss ich meinen ___ am Dienstag absagen.|Termin
+Ich habe die Rechnung bereits ___.|bezahlt
+Können Sie mir bitte eine ___ schicken?|Bestätigung
+Ich bin mit der Qualität leider nicht ___.|zufrieden
+Ich bitte um eine schnelle ___ des Problems.|Lösung
+Das Gerät funktioniert seit gestern nicht ___.|mehr
+Die ___ meiner Wohnung ist sehr hoch.|Miete
+In der ___ steht, dass die Wohnung ruhig ist.|Anzeige
+Ich habe ___ an einem Deutschkurs teilgenommen.|erfolgreich
+Bitte ___ Sie mich unter der Nummer 0176 123456.|erreichen
+Ich warte seit drei Wochen auf meine ___.|Lieferung
+Die Ware kam leider ___ an.|beschädigt
+Ich möchte das Produkt ___.|zurückgeben
+Ich verfüge über gute ___ in Deutsch und Englisch.|Kenntnisse
+Ich habe bereits ___ in diesem Bereich gesammelt.|Erfahrungen
+Über eine ___ zu einem Gespräch würde ich mich freuen.|Einladung
+Die ___ für den Kurs endet am 15. Mai.|Anmeldung
+Ich möchte meinen Vertrag zum Monatsende ___.|kündigen
+Bitte ___ Sie die Kosten.|erstatten
+Leider ist ein ___ in der Rechnung.|Fehler
+Ich interessiere mich besonders für ___ Berufe.|technische
+Die ___ ist von 8 bis 16 Uhr.|Arbeitszeit
+Ich bin ___ und arbeite gern im Team.|zuverlässig
+Die Wohnung liegt in einer ruhigen ___.|Gegend
+Für Ihre ___ danke ich Ihnen im Voraus.|Bemühungen
+Der Zug hatte leider eine große ___.|Verspätung
+Ich habe meine ___ verloren und brauche eine neue Karte.|Brieftasche
+Bitte geben Sie mir ___, ob noch Plätze frei sind.|Bescheid
+Ich habe Ihre ___ im Internet gefunden.|Adresse
+Der Vermieter hat die ___ nicht zurückgezahlt.|Kaution"""
+
+# ---------- ÉCRITURE ----------
+BX_MAIL_FRIEND = [  # (situation, 3 points, mots-clés par point)
+ ("Ihr Freund Ben hat Sie zu seiner Geburtstagsparty eingeladen. Sie können nicht kommen.", ["Bedanken Sie sich.", "Erklären Sie, warum Sie nicht kommen können.", "Machen Sie einen Vorschlag für ein Treffen."],
+  [("danke", "dank"), ("weil", "leider", "muss", "kann nicht"), ("treffen", "vorschlag", "wollen wir", "können wir", "hast du")]),
+ ("Ihre Freundin Mia zieht in Ihre Stadt und sucht eine Wohnung.", ["Freuen Sie sich darüber.", "Geben Sie Tipps zur Wohnungssuche.", "Bieten Sie Hilfe an."],
+  [("freue", "toll", "schön", "super"), ("tipp", "suchen", "internet", "anzeige", "wg"), ("helfen", "hilfe", "kann ich", "unterstütz")]),
+ ("Sie haben eine neue Arbeit/Ausbildung angefangen. Schreiben Sie Ihrem Freund Tom.", ["Wo arbeiten Sie?", "Was gefällt Ihnen, was nicht?", "Wann können Sie sich treffen?"],
+  [("arbeite", "ausbildung", "firma", "betrieb"), ("gefällt", "mag", "nicht so", "leider"), ("treffen", "wochenende", "zeit", "samstag", "sonntag")]),
+ ("Ihre Freundin Lisa war krank. Sie haben gehört, dass es ihr besser geht.", ["Zeigen Sie, dass Sie sich freuen.", "Erzählen Sie, was in der letzten Zeit bei Ihnen los war.", "Schlagen Sie eine gemeinsame Aktivität vor."],
+  [("freue", "zum glück", "schön"), ("ich habe", "letzte", "woche", "war"), ("wollen wir", "lass uns", "vorschlag", "kino", "spazieren")]),
+ ("Sie waren am Wochenende auf einem Konzert. Ihr Freund Max konnte nicht mitkommen.", ["Beschreiben Sie das Konzert.", "Erzählen Sie, was besonders schön war.", "Laden Sie ihn zum nächsten Konzert ein."],
+  [("konzert", "band", "musik"), ("besonders", "schön", "toll", "am besten"), ("nächste", "mitkommen", "einlad", "kommst du")]),
+ ("Ihre Freundin Sara fragt, ob Sie im Sommer mit ihr Urlaub machen.", ["Antworten Sie auf ihre Frage.", "Schreiben Sie, wohin Sie gern fahren möchten.", "Fragen Sie nach Datum und Kosten."],
+  [("ja", "gern", "leider", "lust"), ("fahren", "meer", "berge", "nach", "reisen"), ("wann", "kosten", "teuer", "wie viel", "datum")]),
+ ("Ihr Freund Daniel möchte Deutsch lernen und fragt Sie um Rat.", ["Erzählen Sie, wie Sie Deutsch gelernt haben.", "Geben Sie zwei Tipps.", "Bieten Sie an, gemeinsam zu üben."],
+  [("gelernt", "kurs", "app", "lerne"), ("tipp", "solltest", "am besten", "empfehle"), ("zusammen", "gemeinsam", "üben", "treffen")]),
+ ("Sie haben Ihr Handy bei Ihrer Freundin Julia vergessen.", ["Erklären Sie die Situation.", "Fragen Sie, wann Sie es abholen können.", "Bedanken Sie sich."],
+  [("handy", "vergessen", "liegen"), ("wann", "abholen", "vorbeikommen"), ("danke", "dank")]),
+]
+BX_FORUM = [d[1] for d in BX_DEBATES]   # les débats servent aussi de sujets de forum
+BX_FORMAL = [  # message formel court / long : (destinataire, situation, points, mots-clés)
+ ("Frau Schneider, Ihre Kursleiterin", "Sie können morgen nicht zum Kurs kommen.", ["Entschuldigung", "Grund", "Frage nach den Hausaufgaben"],
+  [("entschuldig", "leider", "tut mir leid"), ("weil", "krank", "termin", "arbeit"), ("hausaufgabe", "aufgaben", "material")]),
+ ("Herr Lange, Ihr Vermieter", "Die Heizung in Ihrer Wohnung funktioniert seit drei Tagen nicht.", ["Problem beschreiben", "Bitte um Reparatur", "Wann sind Sie zu Hause?"],
+  [("heizung", "funktioniert", "kalt"), ("reparatur", "reparieren", "bitte", "techniker"), ("zu hause", "uhr", "nachmittag", "vormittag")]),
+ ("die Sprachschule „Lingua“", "Sie haben einen Kurs gebucht, aber die Rechnung ist zu hoch.", ["Ihr Kurs", "Was ist falsch?", "Bitte um eine neue Rechnung"],
+  [("kurs", "gebucht", "angemeldet"), ("falsch", "zu hoch", "euro", "statt"), ("neue rechnung", "korrig", "bitte")]),
+ ("Frau Weber, Personalabteilung", "Sie können den Termin für das Vorstellungsgespräch nicht wahrnehmen.", ["Dank für die Einladung", "Grund für die Absage", "Neuer Terminvorschlag"],
+  [("danke", "einladung"), ("leider", "weil", "kann nicht"), ("termin", "vorschlag", "möglich", "uhr")]),
+ ("die Stadtbibliothek", "Sie haben Ihren Bibliotheksausweis verloren.", ["Problem erklären", "Fragen, was Sie tun müssen", "Fragen nach den Kosten"],
+  [("ausweis", "verloren"), ("was muss", "tun", "neuen"), ("kosten", "kostet", "gebühr")]),
+ ("Herrn Dr. Klein, Arztpraxis", "Sie möchten Ihren Termin verschieben.", ["Grund", "Neuer Termin", "Bitte um Bestätigung"],
+  [("weil", "leider", "grund"), ("termin", "nächste woche", "möglich", "uhr"), ("bestätig", "bescheid", "antwort")]),
+ ("den Fitnessclub „Aktiv“", "Sie möchten Ihren Vertrag kündigen.", ["Kündigung", "Grund", "Bitte um Bestätigung"],
+  [("kündig", "vertrag"), ("weil", "umzug", "ziehe", "grund"), ("bestätig", "schriftlich")]),
+ ("Ihren Ausbildungsbetrieb, Herrn Brandt", "Sie werden zwei Tage später aus dem Urlaub zurückkommen.", ["Information", "Grund", "Vorschlag, wie Sie die Zeit nacharbeiten"],
+  [("zwei tage", "später", "zurück"), ("weil", "flug", "visum", "grund"), ("nacharbeit", "überstunden", "länger", "vorschlag")]),
+]
+
+# ---------- ORAL ----------
+BX_PLAN = [  # (tâche, emoji, points à discuter)
+ ("Eine Abschiedsfeier für eine Kollegin organisieren", "🎉", ["Wann und wo?", "Wer wird eingeladen?", "Essen und Getränke", "Geschenk", "Wer macht was?"]),
+ ("Einen Ausflug mit dem Deutschkurs planen", "🚌", ["Wohin?", "Wann?", "Wie kommen Sie dorthin?", "Kosten", "Was nehmen Sie mit?"]),
+ ("Einem kranken Freund helfen", "🤒", ["Einkaufen", "Arzt/Apotheke", "Besuch", "Hausaufgaben/Arbeit", "Wer macht was?"]),
+ ("Einen Umzug organisieren", "📦", ["Wann?", "Helfer", "Transporter", "Essen für die Helfer", "Was muss vorher passieren?"]),
+ ("Ein internationales Fest im Stadtteil planen", "🌍", ["Termin und Ort", "Programm", "Essen", "Werbung", "Aufgabenverteilung"]),
+ ("Einen Lernabend für die Prüfung organisieren", "📚", ["Wann und wo?", "Welche Themen?", "Material", "Pausen und Essen", "Wer bereitet was vor?"]),
+ ("Eine Überraschung für Ihre Lehrerin vorbereiten", "🎁", ["Was schenken?", "Wer sammelt Geld?", "Wann übergeben?", "Karte schreiben", "Wer kauft was?"]),
+ ("Einen Sportnachmittag für Kinder organisieren", "⚽", ["Ort", "Spiele", "Helfer", "Getränke", "Was tun bei Regen?"]),
+]
+BX_KONTAKT = ["Name", "Herkunft", "Wohnort", "Familie", "Beruf / Ausbildung", "Sprachen", "Hobbys", "Pläne für die Zukunft"]
+BX_PICS = [  # (thème, 4 images-émojis avec légende)
+ ("Freizeit", [("⚽", "Sport im Verein"), ("🎮", "Videospiele"), ("📚", "Lesen"), ("🎵", "Musik machen")]),
+ ("Wohnen", [("🏙️", "Wohnung in der Stadt"), ("🏡", "Haus auf dem Land"), ("🛏️", "Wohngemeinschaft"), ("🏢", "Studentenwohnheim")]),
+ ("Arbeit", [("💻", "Büroarbeit"), ("🔧", "Werkstatt"), ("🏥", "Krankenhaus"), ("🍳", "Restaurantküche")]),
+ ("Reisen", [("✈️", "Flugreise"), ("🚆", "Zugreise"), ("⛺", "Camping"), ("🏨", "Hotelurlaub")]),
+ ("Einkaufen", [("🛒", "Supermarkt"), ("🧺", "Wochenmarkt"), ("📦", "Online-Shopping"), ("👕", "Second-Hand-Laden")]),
+ ("Gesundheit", [("🏃", "Joggen"), ("🥗", "gesunde Ernährung"), ("😴", "genug Schlaf"), ("🧘", "Entspannung")]),
+ ("Lernen", [("🏫", "Unterricht im Kurs"), ("📱", "Lern-App"), ("👥", "Lerngruppe"), ("🎧", "Podcasts hören")]),
+ ("Verkehr", [("🚲", "Fahrrad"), ("🚗", "Auto"), ("🚌", "Bus"), ("🚶", "zu Fuß gehen")]),
+ ("Feste", [("🎂", "Geburtstag"), ("💍", "Hochzeit"), ("🎄", "Weihnachten"), ("🥁", "Straßenfest")]),
+ ("Umwelt", [("♻️", "Mülltrennung"), ("💡", "Energie sparen"), ("🌳", "Bäume pflanzen"), ("🚰", "Wasser sparen")]),
+ ("Medien", [("📺", "Fernsehen"), ("📻", "Radio"), ("📰", "Zeitung"), ("📱", "soziale Netzwerke")]),
+ ("Familie", [("👨‍👩‍👧", "Kleinfamilie"), ("👵", "Großeltern"), ("👶", "Baby"), ("🐕", "Haustier")]),
+]
+
+# =====================================================================
+# === v5.9 : B1 / B2 — EXAMENS BLANCS « type Goethe · type telc · type ÖSD · type ECL » ===
+# Sujets originaux NATHO générés à partir de la banque bx_data (plus de 350 sujets différents par partie),
+# même déroulé, même chronométrage et même barème que l'épreuve réelle. Préparation uniquement : rien d'officiel.
+# =====================================================================
+import string as _bx_string
+
+BX_N = 400                     # sujets différents par partie d'épreuve
+BX_LEVELS = ("B1", "B2")
+BX_PROVS = {
+    "goethe": ("type Goethe", "#1E6F99", "🟦", "Modulaire : chaque module est noté sur 100 et réussi à partir de 60 %."),
+    "telc": ("type telc", "#B03A2E", "🟥", "Deux parties : l'écrit (225 points, réussi à 135) et l'oral (75 points, réussi à 45)."),
+    "osd": ("type ÖSD", "#6C3FC4", "🟪", "Modulaire : écrit (Lesen, Hören, Schreiben) et oral notés à part ; repère NATHO : 60 % par module."),
+    "ecl": ("type ECL", "#138D75", "🟩", "4 compétences notées sur 25 points chacune ; depuis août 2026, il faut au moins 60 % dans chaque compétence."),
+}
+BX_MODS = {"lesen": ("Lesen", "📖"), "horen": ("Hören", "🎧"), "schreiben": ("Schreiben", "✍️"), "sprechen": ("Sprechen", "🗣️")}
+
+# (générateur, paramètres, titre de la partie, consigne, points par item)
+BX_FORMATS = {
+ ("B1", "goethe"): {
+  "lesen": (65, [("rf_text", {"n": 6}, "Blog", "Lesen Sie den Text und die Aufgaben 1–6. Wählen Sie: Richtig oder Falsch?", 1),
+                 ("mc_article", {"n": 3}, "Zeitungstext 1", "Lesen Sie den Text und die Aufgaben 7–9. Wählen Sie die richtige Lösung a, b oder c.", 1),
+                 ("mc_article", {"n": 3, "off": 11}, "Zeitungstext 2", "Lesen Sie den Text und die Aufgaben 10–12. Wählen Sie die richtige Lösung a, b oder c.", 1),
+                 ("ads", {"nsit": 7, "nads": 10, "x": "0"}, "Anzeigen", "Lesen Sie die Situationen 13–19 und die Anzeigen a–j. Welche Anzeige passt? Für eine Situation gibt es keine passende Anzeige: Wählen Sie dann 0.", 1),
+                 ("jn", {"n": 7}, "Meinungen", "Lesen Sie die Texte 20–26. Wählen Sie: Ist die Person für das Thema? Ja oder Nein?", 1),
+                 ("rules", {"n": 4}, "Regeln", "Lesen Sie die Aufgaben 27–30 und den Text. Wählen Sie die richtige Lösung a, b oder c.", 1)]),
+  "horen": (40, [("h_short", {"n": 5, "twice": True}, "Kurze Texte", "Sie hören fünf kurze Texte. Sie hören jeden Text zweimal. Zu jedem Text lösen Sie zwei Aufgaben.", 1),
+                 ("h_mc", {"n": 5, "style": "tour"}, "Führung / Vortrag", "Sie hören einen Text. Sie hören den Text einmal. Wählen Sie die richtige Lösung a, b oder c.", 1),
+                 ("h_dialog", {"n": 7}, "Gespräch", "Sie hören ein Gespräch. Sie hören das Gespräch einmal. Wählen Sie: Richtig oder Falsch?", 1),
+                 ("h_who", {"n": 8}, "Diskussion", "Sie hören eine Diskussion. Sie hören die Diskussion zweimal. Wer sagt was?", 1)]),
+  "schreiben": (60, [("w_friend", {"w": (70, 100)}, "E-Mail an einen Freund", "Schreiben Sie eine E-Mail (circa 80 Wörter). Behandeln Sie alle drei Punkte.", 40),
+                     ("w_forum", {"w": (70, 100)}, "Forumsbeitrag", "Schreiben Sie Ihre Meinung (circa 80 Wörter).", 40),
+                     ("w_formal", {"w": (35, 55)}, "Formelle Nachricht", "Schreiben Sie eine kurze, höfliche Nachricht (circa 40 Wörter).", 20)]),
+  "sprechen": (15, [("s_plan", {}, "Gemeinsam etwas planen", "Planen Sie mit Ihrem Partner / Ihrer Partnerin. Machen Sie Vorschläge und reagieren Sie (circa 3 Minuten).", 28),
+                    ("s_present", {"slides": 5}, "Ein Thema präsentieren", "Präsentieren Sie ein Thema mit fünf Folien (circa 3 Minuten).", 40),
+                    ("s_feedback", {}, "Über ein Thema sprechen", "Reagieren Sie auf die Präsentation Ihres Partners und stellen Sie eine Frage (circa 2 Minuten).", 16),
+                    ("s_pron", {}, "Aussprache", "Ihre Aussprache wird während der ganzen Prüfung bewertet.", 16)]),
+ },
+ ("B2", "goethe"): {
+  "lesen": (65, [("who", {"n": 9, "persons": 4}, "Meinungen im Forum", "Lesen Sie die Texte a–d. Zu welcher Person passen die Aussagen 1–9?", 1),
+                 ("mc_article", {"n": 6, "big": True}, "Zeitungsartikel", "Lesen Sie den Artikel und lösen Sie die Aufgaben 10–15: a, b oder c.", 1),
+                 ("gap", {"n": 6}, "Textlücken", "Welche Sätze passen in die Lücken 16–21? Zwei Sätze passen nicht.", 1),
+                 ("who", {"n": 6, "persons": 3, "off": 22}, "Leserbriefe", "Lesen Sie die Leserbriefe a–c. Wer sagt was? (Aufgaben 22–27)", 1),
+                 ("rules", {"n": 3, "off": 28}, "Regeln und Vorschriften", "Lesen Sie den Text und lösen Sie die Aufgaben 28–30.", 1)]),
+  "horen": (40, [("h_short", {"n": 5, "twice": False}, "Kurze Texte", "Sie hören fünf kurze Texte. Sie hören jeden Text einmal. Zu jedem Text lösen Sie zwei Aufgaben.", 1),
+                 ("h_mc", {"n": 6, "style": "interview"}, "Interview", "Sie hören ein Interview. Sie hören den Text einmal. Wählen Sie a, b oder c.", 1),
+                 ("h_who", {"n": 6, "twice": False}, "Diskussion", "Sie hören eine Diskussion. Sie hören den Text einmal. Wer sagt was?", 1),
+                 ("h_mc", {"n": 8, "style": "vortrag"}, "Vortrag", "Sie hören einen Vortrag. Sie hören den Text einmal. Wählen Sie a, b oder c.", 1)]),
+  "schreiben": (75, [("w_forum", {"w": (130, 180), "b2": True}, "Diskussionsbeitrag", "Schreiben Sie einen Forumsbeitrag (circa 150 Wörter). Behandeln Sie die vier Punkte.", 60),
+                     ("w_formal", {"w": (90, 130), "b2": True}, "Formelle E-Mail", "Schreiben Sie eine formelle E-Mail (circa 100 Wörter) im beruflichen Kontext.", 40)]),
+  "sprechen": (15, [("s_vortrag", {}, "Vortrag halten", "Halten Sie einen Vortrag (circa 4 Minuten) und beantworten Sie danach Fragen.", 48),
+                    ("s_disk", {}, "Diskussion", "Diskutieren Sie mit Ihrem Partner (circa 5 Minuten). Tauschen Sie Argumente aus.", 36),
+                    ("s_pron", {}, "Aussprache", "Ihre Aussprache wird während der ganzen Prüfung bewertet.", 16)]),
+ },
+ ("B1", "telc"): {
+  "lesen": (90, [("headlines", {"n": 5, "heads": 10}, "Leseverstehen 1 (global)", "Lesen Sie die Überschriften a–j und die Texte 1–5. Welche Überschrift passt?", 5),
+                 ("mc_article", {"n": 5, "off": 6}, "Leseverstehen 2 (Detail)", "Lesen Sie den Text und die Aufgaben 6–10. Welche Lösung ist richtig?", 5),
+                 ("ads", {"nsit": 10, "nads": 12, "x": "x", "off": 11}, "Leseverstehen 3 (selektiv)", "Lesen Sie die Situationen 11–20 und die Anzeigen a–l. Für eine Situation gibt es keine Anzeige: markieren Sie x.", 2.5),
+                 ("sb_abc", {"n": 10, "off": 21}, "Sprachbausteine 1", "Lesen Sie den Text. Welches Wort passt in die Lücken 21–30?", 1.5),
+                 ("sb_pool", {"n": 10, "off": 31}, "Sprachbausteine 2", "Lesen Sie den Text. Welches Wort a–o passt in die Lücken 31–40? Jedes Wort passt nur einmal.", 1.5)]),
+  "horen": (30, [("h_news", {"n": 5, "twice": False}, "Hörverstehen 1 (global)", "Sie hören fünf kurze Texte. Sie hören die Texte einmal. Richtig oder falsch?", 5),
+                 ("h_dialog", {"n": 10, "off": 6, "twice": True}, "Hörverstehen 2 (Detail)", "Sie hören ein Gespräch. Sie hören es zweimal. Richtig oder falsch?", 2.5),
+                 ("h_news", {"n": 5, "twice": True, "off": 16}, "Hörverstehen 3 (selektiv)", "Sie hören fünf kurze Texte. Sie hören jeden Text zweimal. Richtig oder falsch?", 5)]),
+  "schreiben": (30, [("w_telc", {"w": (90, 160)}, "Schriftlicher Ausdruck", "Wählen Sie Aufgabe A ODER Aufgabe B. Schreiben Sie einen Brief und behandeln Sie die vier Leitpunkte.", 45)]),
+  "sprechen": (15, [("s_kontakt", {}, "Kontaktaufnahme", "Stellen Sie sich vor und unterhalten Sie sich mit Ihrem Partner.", 15),
+                    ("s_thema", {}, "Gespräch über ein Thema", "Berichten Sie über Ihren Text, sprechen Sie über Ihre Erfahrungen und Ihre Meinung.", 30),
+                    ("s_plan", {}, "Gemeinsam eine Aufgabe lösen", "Planen Sie gemeinsam. Machen Sie Vorschläge und einigen Sie sich.", 30)]),
+ },
+ ("B2", "telc"): {
+  "lesen": (90, [("headlines", {"n": 5, "heads": 10}, "Leseverstehen 1 (global)", "Lesen Sie die Überschriften a–j und die Texte 1–5. Welche Überschrift passt?", 5),
+                 ("mc_article", {"n": 5, "big": True, "off": 6}, "Leseverstehen 2 (Detail)", "Lesen Sie den Artikel (500–600 Wörter) und die Aufgaben 6–10.", 5),
+                 ("ads", {"nsit": 10, "nads": 12, "x": "x", "off": 11}, "Leseverstehen 3 (selektiv)", "Lesen Sie die Situationen 11–20 und die Anzeigen a–l. Gibt es keine passende Anzeige, markieren Sie x.", 2.5),
+                 ("sb_abc", {"n": 10, "off": 21}, "Sprachbausteine 1", "Welche Lösung a, b oder c passt in die Lücken 21–30?", 1.5),
+                 ("sb_pool", {"n": 10, "off": 31}, "Sprachbausteine 2", "Welches Wort a–o passt in die Lücken 31–40?", 1.5)]),
+  "horen": (20, [("h_news", {"n": 5, "twice": False}, "Hörverstehen 1 (global)", "Sie hören fünf Meldungen. Sie hören sie einmal. Richtig oder falsch?", 5),
+                 ("h_dialog", {"n": 10, "off": 6, "twice": True}, "Hörverstehen 2 (Detail)", "Sie hören ein Interview. Sie hören es zweimal. Richtig oder falsch?", 2.5),
+                 ("h_news", {"n": 5, "twice": False, "off": 16}, "Hörverstehen 3 (selektiv)", "Sie hören fünf kurze Texte einmal. Richtig oder falsch?", 5)]),
+  "schreiben": (30, [("w_telc", {"w": (120, 200), "b2": True}, "Schriftlicher Ausdruck", "Wählen Sie Aufgabe A ODER B. Schreiben Sie eine halbformelle E-Mail und behandeln Sie mindestens drei Punkte.", 45)]),
+  "sprechen": (15, [("s_erfahrung", {}, "Über Erfahrungen sprechen", "Berichten Sie über eine Erfahrung zum Thema und reagieren Sie auf Ihren Partner.", 25),
+                    ("s_disk", {}, "Diskussion", "Diskutieren Sie das Thema, begründen Sie Ihre Meinung.", 25),
+                    ("s_plan", {}, "Gemeinsam etwas planen", "Planen Sie gemeinsam und einigen Sie sich.", 25)]),
+ },
+ ("B1", "osd"): None,     # même format que le type Goethe B1 (examen développé en commun)
+ ("B2", "osd"): {
+  "lesen": (90, [("headlines", {"n": 5, "heads": 8}, "Aufgabe 1 (Globalverstehen)", "Ordnen Sie den Texten 1–5 die passenden Überschriften zu. Drei Überschriften bleiben übrig.", 1),
+                 ("mc_article", {"n": 6, "big": True, "off": 6}, "Aufgabe 2 (Detailverstehen)", "Lesen Sie den Text und lösen Sie die Aufgaben 6–11.", 1),
+                 ("gap", {"n": 6, "off": 12}, "Aufgabe 3 (Textzusammenhang)", "Welche Sätze passen in die Lücken 12–17? Zwei Sätze bleiben übrig.", 1),
+                 ("who", {"n": 6, "persons": 3, "off": 18}, "Aufgabe 4 (Meinungen)", "Welche Aussage passt zu welcher Person? (18–23)", 1)]),
+  "horen": (30, [("h_mc", {"n": 8, "style": "radio"}, "Aufgabe 1 (Radiosendung)", "Sie hören eine Radiosendung. Lösen Sie die Aufgaben 1–8.", 1),
+                 ("h_dialog", {"n": 10, "off": 9}, "Aufgabe 2 (Gespräch)", "Sie hören ein Gespräch. Richtig oder falsch? (9–18)", 1)]),
+  "schreiben": (90, [("w_formal", {"w": (120, 180), "b2": True}, "Aufgabe 1: Formelle E-Mail", "Schreiben Sie eine formelle E-Mail und behandeln Sie alle Punkte.", 50),
+                     ("w_forum", {"w": (150, 220), "b2": True}, "Aufgabe 2: Meinungstext", "Schreiben Sie einen argumentierenden Text zum Thema.", 50)]),
+  "sprechen": (20, [("s_info", {}, "Informationsgespräch", "Erfragen Sie Informationen zu einem Angebot und geben Sie selbst Auskunft.", 30),
+                    ("s_bild", {}, "Bildbeschreibung und -besprechung", "Beschreiben Sie die Bilder, vergleichen Sie und sagen Sie Ihre Meinung.", 35),
+                    ("s_disk", {}, "Diskussion", "Diskutieren Sie das Thema mit dem Prüfer / Ihrem Partner.", 35)]),
+ },
+ ("B1", "ecl"): {
+  "lesen": (35, [("headlines", {"n": 10, "heads": 12}, "Aufgabe 1", "Ordnen Sie den zehn kurzen Texten die passenden Überschriften zu. Zwei bleiben übrig.", 1.25),
+                 ("mc_article", {"n": 10, "off": 11}, "Aufgabe 2", "Lesen Sie den Text und lösen Sie die Aufgaben 11–20: a, b oder c.", 1.25)]),
+  "horen": (25, [("h_mc", {"n": 10, "style": "radio", "twice": True}, "Aufgabe 1", "Sie hören einen Text zweimal. Lösen Sie die Aufgaben 1–10.", 1.25),
+                 ("h_dialog", {"n": 10, "twice": True, "off": 11}, "Aufgabe 2", "Sie hören ein Gespräch zweimal. Richtig oder falsch? (11–20)", 1.25)]),
+  "schreiben": (40, [("w_ecl", {"w": (80, 130)}, "Aufgabe 1", "Schreiben Sie einen Text (circa 100 Wörter) zu den vier Punkten.", 12.5),
+                     ("w_ecl", {"w": (80, 130), "alt": 1}, "Aufgabe 2", "Schreiben Sie einen zweiten Text (circa 100 Wörter) zu den vier Punkten.", 12.5)]),
+  "sprechen": (20, [("s_kontakt", {"warm": True}, "Einstieg (ohne Bewertung)", "Stellen Sie sich kurz vor.", 0),
+                    ("s_guided", {}, "Gelenktes Gespräch", "Sprechen Sie mit Ihrem Partner über die vier Punkte.", 12.5),
+                    ("s_monolog", {}, "Bildgeschichte / Monolog", "Sprechen Sie allein über die vier Bilder (circa 2–3 Minuten).", 12.5)]),
+ },
+ ("B2", "ecl"): {
+  "lesen": (45, [("headlines", {"n": 10, "heads": 12}, "Aufgabe 1", "Ordnen Sie den zehn Textabschnitten die passenden Überschriften zu.", 1.25),
+                 ("mc_article", {"n": 10, "big": True, "off": 11}, "Aufgabe 2", "Lesen Sie den Artikel und lösen Sie die Aufgaben 11–20.", 1.25)]),
+  "horen": (30, [("h_mc", {"n": 10, "style": "interview", "twice": True}, "Aufgabe 1", "Sie hören ein Interview zweimal. Lösen Sie die Aufgaben 1–10.", 1.25),
+                 ("h_mc", {"n": 10, "style": "vortrag", "twice": True, "off": 11}, "Aufgabe 2", "Sie hören einen Beitrag zweimal. Lösen Sie die Aufgaben 11–20.", 1.25)]),
+  "schreiben": (60, [("w_ecl", {"w": (130, 190), "b2": True}, "Aufgabe 1", "Schreiben Sie einen Text (circa 150 Wörter) zu den vier Punkten.", 12.5),
+                     ("w_ecl", {"w": (130, 190), "b2": True, "alt": 1}, "Aufgabe 2", "Schreiben Sie einen zweiten Text (circa 150 Wörter) zu den vier Punkten.", 12.5)]),
+  "sprechen": (20, [("s_kontakt", {"warm": True}, "Einstieg (ohne Bewertung)", "Stellen Sie sich kurz vor.", 0),
+                    ("s_guided", {"b2": True}, "Gelenktes Gespräch", "Diskutieren Sie mit Ihrem Partner die vier Punkte.", 12.5),
+                    ("s_monolog", {"b2": True}, "Monolog zu Bildern", "Sprechen Sie allein über die vier Bilder (circa 3 Minuten).", 12.5)]),
+ },
+}
+BX_FORMATS[("B1", "osd")] = BX_FORMATS[("B1", "goethe")]
+
+def bx_fmt(lvl, prov):
+    return BX_FORMATS.get((lvl, prov))
+
+def _bx_mod(lvl, prov, mod):
+    return f"bx{lvl.lower()}{prov}{mod}"
+
+for (_l, _p), _f in list(BX_FORMATS.items()):
+    for _m, (_mins, _parts) in _f.items():
+        GX_LIMITS[_bx_mod(_l, _p, _m)] = _mins
+        _GX_SKEY[_bx_mod(_l, _p, _m)] = "gx_" + _bx_mod(_l, _p, _m)
+
+# ---------------------------------------------------------------- génération (déterministe) ----------------------------------------------------------------
+def _bx_r(*k):
+    return random.Random("|".join(map(str, k)))
+
+class _BxVals(dict):
+    def __missing__(self, k):
+        return "{" + k + "}"
+
+def bx_frame(lvl, i):
+    f = BX_FRAMES[i % len(BX_FRAMES)]
+    r = _bx_r(lvl, "frame", i)
+    v = _BxVals({k: r.choice(vals) for k, vals in f["slots"].items()})
+    v.update(name=r.choice(BX_NAMES_F + BX_NAMES_M), namef=r.choice(BX_NAMES_F), last=r.choice(BX_LAST), city=r.choice(BX_CITIES))
+
+    def fill(x):
+        return x.format_map(v) if isinstance(x, str) else [fill(y) for y in x]
+    facts = [tuple(fill(x) for x in fa) for fa in f["facts"]]
+    return {"k": f["k"], "em": f["em"], "kind": f["kind"], "title": fill(f["t"]), "intro": fill(f["intro"]), "facts": facts, "v": v}
+
+def _bx_letters(n):
+    return _bx_string.ascii_lowercase[:n]
+
+def _bx_mcq(r, q, ans, wrong):
+    opts = [ans] + list(wrong)[:2]
+    r.shuffle(opts)
+    return {"q": q, "opts": opts, "sol": "abc"[opts.index(ans)], "kind": "abc"}
+
+def _bx_text(fr, n=None):
+    sents = [f[0] for f in fr["facts"][:n]]
+    return fr["intro"] + " " + " ".join(sents)
+
+def _bx_two(lvl, i, n):
+    """Pour les textes longs (B2) : deux cadres réunis."""
+    a = bx_frame(lvl, i)
+    b = bx_frame(lvl, i + 11)
+    return a, b
+
+def gen_rf_text(lvl, i, n=6, **_):
+    fr = bx_frame(lvl, i)
+    r = _bx_r(lvl, "rf", i)
+    items = []
+    for fa in fr["facts"][:n]:
+        t = r.random() < 0.5
+        items.append({"q": fa[4] if t else fa[5], "sol": "r" if t else "f", "kind": "rf"})
+    head = f'{fr["em"]} {fr["title"]}' + (f' — Blog von {fr["v"]["name"]}' if fr["kind"] == "blog" else "")
+    return {"ctx": [("h", head), ("p", _bx_text(fr))], "items": items}
+
+def gen_mc_article(lvl, i, n=6, big=False, **_):
+    r = _bx_r(lvl, "mc", i, n)
+    frs = list(_bx_two(lvl, i, n)) if (n > 6 or big) else [bx_frame(lvl, i)]
+    facts, ctx = [], [("h", f'{frs[0]["em"]} {frs[0]["title"]}')]
+    for k, fr in enumerate(frs):
+        if k:
+            ctx.append(("h3", f'{fr["em"]} {fr["title"]}'))
+        ctx.append(("p", _bx_text(fr)))
+        facts += fr["facts"]
+    pick = facts if len(facts) <= n else r.sample(facts, n)
+    order = [fa for fa in facts if fa in pick]
+    return {"ctx": ctx, "items": [_bx_mcq(r, fa[1], fa[2], fa[3]) for fa in order]}
+
+def gen_gap(lvl, i, n=6, **_):
+    r = _bx_r(lvl, "gap", i)
+    frs = [bx_frame(lvl, i), bx_frame(lvl, i + 5)]
+    per = [n // 2, n - n // 2]
+    sents, ctx, gaps = [], [], []
+    num = 0
+    for fr, k in zip(frs, per):
+        holes = sorted(r.sample(range(1, 6), k))
+        parts = []
+        for j, fa in enumerate(fr["facts"]):
+            if j in holes:
+                num += 1
+                parts.append(f"[{num}] ______")
+                gaps.append(fa[0])
+            else:
+                parts.append(fa[0])
+        ctx.append(("h3", f'{fr["em"]} {fr["title"]}'))
+        ctx.append(("p", fr["intro"] + " " + " ".join(parts)))
+    other = bx_frame(lvl, i + 9)
+    extra = r.sample([fa[0] for fa in other["facts"]], 2)
+    sents = gaps + extra
+    r.shuffle(sents)
+    L = _bx_letters(len(sents))
+    ctx.append(("list", [f"{L[k]}) {s}" for k, s in enumerate(sents)]))
+    items = [{"q": f"Lücke {k + 1}", "opts": [f"{L[j]}" for j in range(len(sents))], "sol": L[sents.index(s)], "kind": "sel"} for k, s in enumerate(gaps)]
+    return {"ctx": ctx, "items": items}
+
+def gen_headlines(lvl, i, n=5, heads=10, **_):
+    r = _bx_r(lvl, "head", i)
+    idx = []
+    k = i
+    while len(idx) < n:
+        f = k % len(BX_FRAMES)
+        if f not in [x % len(BX_FRAMES) for x in idx]:
+            idx.append(k)
+        k += 7
+    frs = [bx_frame(lvl, x) for x in idx]
+    others = [x for x in range(len(BX_FRAMES)) if x not in [y % len(BX_FRAMES) for y in idx]]
+    dist = [bx_frame(lvl, x + i * len(BX_FRAMES))["title"] for x in r.sample(others, heads - n)]
+    titles = [f["title"] for f in frs] + dist
+    r.shuffle(titles)
+    L = _bx_letters(len(titles))
+    ctx = [("list", [f"{L[k]}) {t}" for k, t in enumerate(titles)])]
+    for k, fr in enumerate(frs):
+        ctx.append(("p", f"<b>{k + 1}.</b> " + h(fr["intro"] + " " + fr["facts"][0][0] + " " + fr["facts"][1][0])))
+    items = [{"q": f"Text {k + 1}", "opts": list(L), "sol": L[titles.index(fr["title"])], "kind": "sel"} for k, fr in enumerate(frs)]
+    return {"ctx": ctx, "items": items, "raw": True}
+
+def gen_ads(lvl, i, nsit=7, nads=10, x="0", **_):
+    r = _bx_r(lvl, "ads", i)
+    pool = list(range(len(BX_ADS)))
+    shown = r.sample(pool, nads)
+    rest = [p for p in pool if p not in shown]
+    n_none = 1
+    sits = [(BX_ADS[p][2][0], p) for p in r.sample(shown, nsit - n_none)] + [(BX_ADS[p][2][0], None) for p in r.sample(rest, n_none)]
+    r.shuffle(sits)
+    L = _bx_letters(nads)
+    ctx = [("ads", [(L[k], BX_ADS[p][1], BX_ADS[p][0]) for k, p in enumerate(shown)])]
+    items = [{"q": s, "opts": list(L) + [x], "sol": (L[shown.index(p)] if p is not None else x), "kind": "sel"} for s, p in sits]
+    return {"ctx": ctx, "items": items}
+
+def _bx_people(r, k):
+    names = r.sample(BX_NAMES_F + BX_NAMES_M, k)
+    return [(nm, r.randint(19, 62), r.choice(BX_CITIES)) for nm in names]
+
+def gen_jn(lvl, i, n=7, **_):
+    r = _bx_r(lvl, "jn", i)
+    d = BX_DEBATES[i % len(BX_DEBATES)]
+    npro = r.choice([3, 4])
+    args = [(a, "j") for a in r.sample(d[3], npro)] + [(a, "n") for a in r.sample(d[4], n - npro)]
+    r.shuffle(args)
+    ppl = _bx_people(r, n)
+    ctx = [("h", f"{d[2]} {d[1]}"), ("p", f"In einer Zeitschrift lesen Sie Kommentare zum Thema „{d[0]}“.")]
+    posts = []
+    tails = ["Das ist meine Meinung.", "So sehe ich das.", "Das habe ich selbst erlebt.", "Darüber sollte man nachdenken.", "Das sage ich ganz ehrlich."]
+    for k, ((a, s), (nm, age, city)) in enumerate(zip(args, ppl)):
+        posts.append(f"<b>{k + 1}. {h(nm)}, {age}, {h(city)}:</b> {h(a)} {r.choice(tails)}")
+    ctx.append(("raw", "<br>".join(posts)))
+    items = [{"q": f"{nm}: Ist die Person dafür?", "sol": s, "kind": "jn"} for (a, s), (nm, _a, _c) in zip(args, ppl)]
+    return {"ctx": ctx, "items": items}
+
+def gen_who(lvl, i, n=9, persons=4, **_):
+    r = _bx_r(lvl, "who", i, persons)
+    d = BX_DEBATES[(i * 7 + persons) % len(BX_DEBATES)]
+    args = [(a, "pro") for a in d[3]] + [(a, "con") for a in d[4]]
+    r.shuffle(args)
+    ppl = _bx_people(r, persons)
+    L = _bx_letters(persons)
+    own = {k: [] for k in range(persons)}
+    for j, (a, s) in enumerate(args[:n]):
+        own[j % persons].append(a)
+    intro = ["Ich finde das Thema sehr wichtig.", "Ehrlich gesagt sehe ich das differenziert.", "Ich habe dazu eine klare Meinung.", "Aus meiner Erfahrung kann ich sagen:"]
+    ctx = [("h", f"{d[2]} {d[0]}"), ("p", f"Frage der Woche: {d[1]}")]
+    for k in range(persons):
+        nm, age, city = ppl[k]
+        ctx.append(("raw", f"<p><b>{L[k]}) {h(nm)}, {age} Jahre, {h(city)}</b><br>{h(r.choice(intro))} {h(' '.join(own[k]))}</p>"))
+    items = []
+    for j, (a, s) in enumerate(args[:n]):
+        items.append({"q": f"Wer sagt: „{a}“", "opts": list(L), "sol": L[j % persons], "kind": "sel"})
+    r.shuffle(items)
+    return {"ctx": ctx, "items": items, "raw": True}
+
+def gen_rules(lvl, i, n=4, **_):
+    r = _bx_r(lvl, "rules", i)
+    t, rules, qs = BX_RULES[i % len(BX_RULES)]
+    rules = list(rules)
+    r.shuffle(rules)
+    city = r.choice(BX_CITIES)
+    ctx = [("h", f"📋 {t} ({city})"), ("list", rules)]
+    qq = r.sample(qs, min(n, len(qs)))
+    return {"ctx": ctx, "items": [_bx_mcq(r, q, a, w) for q, a, w in qq]}
+
+def gen_sb_abc(lvl, i, n=10, **_):
+    r = _bx_r(lvl, "sba", i)
+    lines = [l.split("|") for l in BX_SB_ABC.strip().splitlines()]
+    pick = r.sample(lines, n)
+    nm = r.choice(BX_NAMES_F + BX_NAMES_M)
+    body = []
+    items = []
+    for k, (s, a, w) in enumerate(pick):
+        body.append(s.replace("___", f"<b>[{k + 1}]</b> ____"))
+        items.append(_bx_mcq(r, f"Lücke {k + 1}", a, w.split(";")))
+    salut = "Lieber" if nm in BX_NAMES_M else "Liebe"
+    ctx = [("raw", f"<div class='gx-text'><p>{salut} {h(nm)},</p><p>{' '.join(body)}</p><p>Viele Grüße</p></div>")]
+    return {"ctx": ctx, "items": items, "raw": True}
+
+def gen_sb_pool(lvl, i, n=10, **_):
+    r = _bx_r(lvl, "sbp", i)
+    lines = [l.split("|") for l in BX_SB_POOL.strip().splitlines()]
+    pick = r.sample(lines, n)
+    used = {a for _s, a in pick}
+    dist = r.sample([a for _s, a in lines if a not in used], 5)
+    words = [a for _s, a in pick] + dist
+    r.shuffle(words)
+    L = _bx_letters(len(words))
+    body = " ".join(s.replace("___", f"<b>[{k + 1}]</b> ____") for k, (s, _a) in enumerate(pick))
+    ctx = [("list", [f"{L[k]}) {w}" for k, w in enumerate(words)]),
+           ("raw", f"<div class='gx-text'><p>Sehr geehrte Damen und Herren,</p><p>{body}</p><p>Mit freundlichen Grüßen</p></div>")]
+    items = [{"q": f"Lücke {k + 1}", "opts": list(L), "sol": L[words.index(a)], "kind": "sel"} for k, (_s, a) in enumerate(pick)]
+    return {"ctx": ctx, "items": items, "raw": True}
+
+# ---------------------------------------------------------------- écoute ----------------------------------------------------------------
+_BX_VOICES = ["f", "m", "f2", "m2"]
+
+def _bx_ansage(lvl, i, k):
+    r = _bx_r(lvl, "ans", i, k)
+    perm = _bx_r(lvl, "ansperm", i).sample(range(len(BX_ANSAGEN)), len(BX_ANSAGEN))
+    a = BX_ANSAGEN[perm[k % len(perm)]]
+    v = _BxVals({kk: r.choice(vals) for kk, vals in a[8].items()})
+    v.update(city=r.choice(BX_CITIES), namef=r.choice(BX_NAMES_F), last=r.choice(BX_LAST), name=r.choice(BX_NAMES_M))
+    f = lambda s: s.format_map(v)
+    return {"place": a[0], "em": a[1], "text": f(a[2]), "rf_t": f(a[3]), "rf_f": f(a[4]), "q": f(a[5]), "ans": f(a[6]), "wrong": [f(x) for x in a[7]]}
+
+def gen_h_short(lvl, i, n=5, twice=True, **_):
+    r = _bx_r(lvl, "hs", i)
+    items, ctx, audio = [], [], []
+    for k in range(n):
+        a = _bx_ansage(lvl, i, k)
+        t = r.random() < 0.5
+        items.append({"q": f"Text {k + 1} ({a['place']}): {a['rf_t'] if t else a['rf_f']}", "sol": "r" if t else "f", "kind": "rf", "pic": a["em"]})
+        it = _bx_mcq(r, f"Text {k + 1}: {a['q']}", a["ans"], a["wrong"])
+        it["pic"] = a["em"]
+        items.append(it)
+        audio.append((k, f"Text {k + 1} — {a['em']} {a['place']}"))
+    return {"ctx": ctx, "items": items, "audio": audio, "per_audio": 2}
+
+def gen_h_news(lvl, i, n=5, twice=False, **_):
+    r = _bx_r(lvl, "hn", i, twice)
+    items, audio = [], []
+    for k in range(n):
+        a = _bx_ansage(lvl, i + (37 if twice else 0), k)
+        t = r.random() < 0.5
+        items.append({"q": f"{k + 1}. {a['rf_t'] if t else a['rf_f']}", "sol": "r" if t else "f", "kind": "rf", "pic": a["em"]})
+        audio.append((k, f"Text {k + 1} — {a['em']} {a['place']}"))
+    return {"ctx": [], "items": items, "audio": audio, "per_audio": 1}
+
+def _bx_h_frames(lvl, i, n):
+    """Deux cadres différents : le texte entendu est plus long que les questions (comme à l'examen)."""
+    F = len(BX_FRAMES)
+    a, b = i + 3, i * 7 + 5
+    if b % F == a % F:
+        b += 1
+    return [bx_frame(lvl, a), bx_frame(lvl, b)]
+
+def gen_h_mc(lvl, i, n=5, style="tour", **_):
+    r = _bx_r(lvl, "hmc", i, n, style)
+    frs = _bx_h_frames(lvl, i, n)
+    facts = [fa for fr in frs for fa in fr["facts"]]
+    pick = facts if len(facts) <= n else [fa for fa in facts if fa in r.sample(facts, n)]
+    items = []
+    for fa in pick:
+        it = _bx_mcq(r, fa[1], fa[2], fa[3])
+        it["pic"] = a2_pic(fa[2], 2)
+        items.append(it)
+    pics = " ".join(fr["em"] for fr in frs)
+    return {"ctx": [("pics", pics + " " + " · ".join(fr["title"] for fr in frs))], "items": items, "audio": [(0, "Text hören")], "per_audio": len(items)}
+
+def gen_h_dialog(lvl, i, n=7, **_):
+    r = _bx_r(lvl, "hd", i, n)
+    if n <= 7 and i % 9 == 0:
+        d = BX_DIALOGS[(i // 9) % len(BX_DIALOGS)]
+        nm = r.choice(BX_NAMES_M + BX_NAMES_F)
+        items = [{"q": s.replace("{name}", nm), "sol": "r" if ok else "f", "kind": "rf"} for s, ok in d[3]][:n]
+        return {"ctx": [("pics", f"{d[1]} {d[0]}")], "items": items, "audio": [(0, "Gespräch hören")], "per_audio": len(items)}
+    frs = _bx_h_frames(lvl, i + 1, n)
+    facts = [fa for fr in frs for fa in fr["facts"]]
+    chosen = r.sample(facts, min(n, len(facts)))
+    pick = [fa for fa in facts if fa in chosen]
+    items = []
+    for fa in pick:
+        t = r.random() < 0.5
+        items.append({"q": fa[4] if t else fa[5], "sol": "r" if t else "f", "kind": "rf"})
+    return {"ctx": [("pics", " ".join(fr["em"] + " " + fr["title"] for fr in frs))], "items": items, "audio": [(0, "Gespräch hören")], "per_audio": len(items)}
+
+def gen_h_who(lvl, i, n=8, **_):
+    r = _bx_r(lvl, "hw", i, n)
+    d = BX_DEBATES[(i * 5 + 3) % len(BX_DEBATES)]
+    mod, ga, gb = r.choice(BX_NAMES_F), r.choice(BX_NAMES_M), r.choice(BX_NAMES_F + BX_NAMES_M)
+    pro, con = r.sample(d[3], 4), r.sample(d[4], 4)
+    said = [(pro[0], "a"), (con[0], "c"), (pro[1], "b"), (con[1], "c"), (pro[2], "b"), (con[2], "c"), (pro[3], "b"), (con[3], "a")]
+    names = {"a": f"Moderatorin {mod}", "b": ga, "c": gb}
+    items = [{"q": f"„{a}“", "opts": ["a", "b", "c"], "sol": who, "kind": "who", "labels": names} for a, who in said[:n]]
+    r.shuffle(items)
+    return {"ctx": [("pics", f"📻 {d[2]} Radiosendung: {d[1]} — a) {names['a']} · b) {names['b']} · c) {names['c']}")], "items": items,
+            "audio": [(0, "Diskussion hören")], "per_audio": len(items)}
+
+BX_GENS = {"rf_text": gen_rf_text, "mc_article": gen_mc_article, "gap": gen_gap, "headlines": gen_headlines, "ads": gen_ads, "jn": gen_jn, "who": gen_who,
+           "rules": gen_rules, "sb_abc": gen_sb_abc, "sb_pool": gen_sb_pool, "h_short": gen_h_short, "h_news": gen_h_news, "h_mc": gen_h_mc,
+           "h_dialog": gen_h_dialog, "h_who": gen_h_who}
+
+def bx_audio_lines(lvl, gen, params, i, sub):
+    """Texte lu (voix NATHO) pour une partie d'écoute."""
+    twice = params.get("twice", gen in ("h_short", "h_who"))
+    if gen in ("h_short", "h_news"):
+        a = _bx_ansage(lvl, i + (37 if gen == "h_news" and params.get("twice") else 0), sub)
+        body = [[_BX_VOICES[(i + sub) % 4], a["text"], ""]]
+        intro = f"Text {sub + 1}."
+    elif gen == "h_mc":
+        n = params.get("n", 5)
+        frs = _bx_h_frames(lvl, i, n)
+        style = params.get("style", "tour")
+        body = []
+        for fr in frs:
+            host = "Willkommen zu unserer Sendung." if style != "tour" else "Herzlich willkommen zu unserer Führung."
+            body.append(["m", host + " Unser Thema heute: " + fr["title"] + ". " + fr["intro"], ""])
+            for k, fa in enumerate(fr["facts"]):
+                if style == "interview":
+                    body.append(["m", fa[1], ""])
+                body.append([("f" if k % 2 else "f2"), fa[0], ""])
+        intro = "Sie hören einen Text."
+    elif gen == "h_dialog":
+        n = params.get("n", 7)
+        r = _bx_r(lvl, "hd", i, n)
+        if n <= 7 and i % 9 == 0:
+            d = BX_DIALOGS[(i // 9) % len(BX_DIALOGS)]
+            nm = r.choice(BX_NAMES_M + BX_NAMES_F)
+            body = [[v, t.replace("{name}", nm), ""] for v, t in d[2]]
+        else:
+            frs = _bx_h_frames(lvl, i + 1, n)
+            body = []
+            for fr in frs:
+                body.append(["f", f"Hallo {fr['v']['name']}! Du wolltest mir doch von {fr['title']} erzählen.", ""])
+                for fa in fr["facts"]:
+                    body.append(["f", fa[1], ""])
+                    body.append(["m", fa[0], ""])
+        intro = "Sie hören ein Gespräch."
+    else:  # h_who
+        n = params.get("n", 8)
+        r = _bx_r(lvl, "hw", i, n)
+        d = BX_DEBATES[(i * 5 + 3) % len(BX_DEBATES)]
+        mod, ga, gb = r.choice(BX_NAMES_F), r.choice(BX_NAMES_M), r.choice(BX_NAMES_F + BX_NAMES_M)
+        pro, con = r.sample(d[3], 4), r.sample(d[4], 4)
+        said = [(pro[0], "a"), (con[0], "c"), (pro[1], "b"), (con[1], "c"), (pro[2], "b"), (con[2], "c"), (pro[3], "b"), (con[3], "a")]
+        voice = {"a": "f", "b": "m", "c": "f2"}
+        body = [["f", f"Guten Abend, mein Name ist {mod}. Willkommen zu unserer Diskussion. Unser Thema: {d[1]} Bei mir im Studio sind {ga} und {gb}.", ""]]
+        for a, who in said[:n]:
+            pre = {"a": "Viele Hörer meinen: ", "b": "", "c": ""}[who]
+            body.append([voice[who], pre + a, ""])
+        body.append(["f", "Vielen Dank für diese spannende Diskussion.", ""])
+        intro = "Sie hören eine Diskussion."
+    lines = [["ansage", intro, ""], ["_pause", 1.0, ""]] + body
+    if twice:
+        lines += [["_pause", 3.0, ""], ["ansage", "Sie hören den Text noch einmal.", ""], ["_pause", 0.8, ""]] + body
+    return lines
+
+@app.route("/tts-bx/<lvl>/<prov>/<mod>/<int:part>/<int:i>/<int:sub>")
+@login_required
+def tts_bx(lvl, prov, mod, part, i, sub):
+    f = bx_fmt(lvl, prov)
+    if not TTS_OK or not f or mod != "horen" or not (0 <= i < BX_N):
+        return ("", 404)
+    parts = f["horen"][1]
+    if not (0 <= part < len(parts)):
+        return ("", 404)
+    gen, params = parts[part][0], parts[part][1]
+    try:
+        lines = bx_audio_lines(lvl, gen, params, i, sub)
+        key = hashlib.sha1(("bx-v1|" + json.dumps(lines, ensure_ascii=False)).encode("utf-8")).hexdigest()
+        if not os.path.exists(os.path.join(TTS_DIR, "hoer_" + key + ".mp3")) and not _tts_rate_ok(session.get("user_id")):
+            return ("", 429)
+        path = _hoer_mp3(lines)
+    except Exception as e:
+        print("Audio B1/B2 impossible :", str(e)[:300])
+        return ("", 502)
+    return send_file(path, mimetype="audio/mpeg", conditional=True, max_age=604800)
+
+# ---------------------------------------------------------------- rendu ----------------------------------------------------------------
+BX_CSS = """<style>
+.bx-hero { border-radius: 20px; padding: 20px; color: #fff; margin-bottom: 14px; box-shadow: 0 10px 28px rgba(0,0,0,.18); }
+.bx-hero h1 { color: #fff; margin: 0 0 4px; font-size: 26px; } .bx-hero p { color: #fff; opacity: .95; margin: 4px 0; }
+.bx-badge { display: inline-block; background: rgba(255,255,255,.22); border-radius: 99px; padding: 3px 10px; font-size: 12px; font-weight: 800; margin-right: 6px; }
+.bx-note { font-size: 12px; color: var(--muted); border-left: 3px solid #F1C40F; padding: 6px 10px; background: rgba(241,196,15,.08); border-radius: 8px; margin: 10px 0; }
+.bx-ctx { background: var(--card-bg); border: 1px solid var(--border-light); border-radius: 14px; padding: 14px; margin: 10px 0; line-height: 1.6; }
+.bx-ctx h3 { margin: 10px 0 4px; } .bx-ctx ul { margin: 6px 0; padding-left: 20px; }
+.bx-ads { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 8px; }
+.bx-ad { border: 2px dashed var(--border-light); border-radius: 12px; padding: 10px; font-size: 14px; background: var(--input-bg); }
+.bx-ad b { display: inline-flex; width: 24px; height: 24px; border-radius: 50%; background: #2F8CBB; color: #fff; align-items: center; justify-content: center; margin-right: 6px; }
+.bx-ad .pic { font-size: 26px; float: right; }
+.bx-pics { font-size: 30px; line-height: 1.4; text-align: center; padding: 10px; background: var(--input-bg); border-radius: 12px; margin: 8px 0; }
+.bx-pics small { display: block; font-size: 14px; color: var(--muted); }
+.bx-qpic { font-size: 26px; margin-right: 6px; vertical-align: middle; }
+.bx-sel { max-width: 260px; }
+.bx-wc { font-size: 13px; color: var(--muted); text-align: right; }
+.bx-task { background: var(--input-bg); border-radius: 12px; padding: 12px; margin: 8px 0; }
+.bx-task ul { margin: 6px 0 0; }
+.bx-crit { width: 100%; border-collapse: collapse; margin: 6px 0; } .bx-crit td { padding: 6px; border-bottom: 1px solid var(--border-light); font-size: 14px; }
+.bx-mic { margin: 6px 0; } .bx-mic.rec { background: #E74C3C !important; color: #fff !important; }
+</style>"""
+
+def _bx_ctx_html(ctx, raw=False):
+    out = []
+    for kind, val in ctx:
+        if kind == "h":
+            out.append(f"<h3 style='margin-top:0'>{h(val)}</h3>")
+        elif kind == "h3":
+            out.append(f"<h3>{h(val)}</h3>")
+        elif kind == "p":
+            out.append(f"<p>{val if raw and '<b>' in val else h(val).replace('[', '<b>[').replace('] ______', ']</b> ______')}</p>")
+        elif kind == "list":
+            out.append("<ul>" + "".join(f"<li>{h(x)}</li>" for x in val) + "</ul>")
+        elif kind == "raw":
+            out.append(val)
+        elif kind == "ads":
+            out.append("<div class='bx-ads'>" + "".join(f"<div class='bx-ad'><span class='pic'>{a2_pic(t, 1)}</span><b>{L}</b>{h(t)}</div>" for L, t, _c in val) + "</div>")
+        elif kind == "pics":
+            out.append(f"<div class='bx-pics'>{h(val.split(' ')[0])}<small>{h(' '.join(val.split(' ')[1:]))}</small></div>")
+    return "<div class='bx-ctx'>" + "".join(out) + "</div>" if out else ""
+
+def _bx_item_html(name, it, num):
+    pic = f"<span class='bx-qpic'>{it['pic']}</span>" if it.get("pic") else ""
+    q = f"<h4>{pic}{num}. {h(it['q'])}</h4>"
+    k = it["kind"]
+    if k == "rf":
+        return f"<div class='gx-q'>{q}{_gx_radio(name, [('r', 'Richtig'), ('f', 'Falsch')])}</div>"
+    if k == "jn":
+        return f"<div class='gx-q'>{q}{_gx_radio(name, [('j', 'Ja'), ('n', 'Nein')])}</div>"
+    if k == "abc":
+        real = sum(1 for o in it["opts"] if a2_pic(o) != "🖼️")
+        return f"<div class='gx-q'>{q}{_a2_abc_pic(name, it['opts']) if it.get('pic') and real >= 2 else _gx_abc(name, it['opts'])}</div>"
+    if k == "who":
+        lab = it["labels"]
+        return f"<div class='gx-q'>{q}{_gx_radio(name, [(x, x + ') ' + lab[x]) for x in it['opts']])}</div>"
+    opts = '<option value="">— wählen —</option>' + "".join(f'<option value="{o}">{o}</option>' for o in it["opts"])
+    return f"<div class='gx-q' style='display:flex;gap:12px;align-items:center;flex-wrap:wrap'><h4 style='margin:0;flex:1;min-width:200px'>{pic}{num}. {h(it['q'])}</h4><select class='bx-sel' name='{name}'>{opts}</select></div>"
+
+def _bx_sol_text(it, v):
+    k = it["kind"]
+    lab = {"r": "Richtig", "f": "Falsch", "j": "Ja", "n": "Nein"}
+    if k in ("rf", "jn"):
+        return lab.get(v, "")
+    if k == "abc":
+        return (v + ") " + it["opts"]["abc".index(v)]) if v in ("a", "b", "c") else ""
+    if k == "who":
+        return (v + ") " + it["labels"].get(v, "")) if v else ""
+    return v or ""
+
+def bx_parts(lvl, prov, mod, st):
+    f = bx_fmt(lvl, prov)
+    out = []
+    for p, (gen, params, title, instr, pts) in enumerate(f[mod][1]):
+        i = int(st[f"p{p}"])
+        out.append((p, gen, params, title, instr, pts, i, BX_GENS[gen](lvl, i, **params)))
+    return out
+
+def bx_prov_label(prov):
+    return BX_PROVS[prov][0]
+
+def _bx_disclaimer(lvl, prov):
+    return (f"<div class='bx-note'>🎓 <b>Examen blanc NATHO {lvl} · {h(bx_prov_label(prov))}</b> : même méthodologie, même chronomètre et même barème que l'épreuve réelle, "
+            "avec des sujets originaux NATHO. C'est une <b>préparation</b> à ton vrai examen, pas un examen officiel (NATHO n'est affilié à aucun organisme certificateur).</div>")
+
+def _bx_head(lvl, prov, mod):
+    mins = bx_fmt(lvl, prov)[mod][0]
+    col = BX_PROVS[prov][1]
+    return (f"<div class='bx-hero' style='background:linear-gradient(135deg,{col},#0f2533)'><span class='bx-badge'>{lvl}</span><span class='bx-badge'>{h(bx_prov_label(prov))}</span>"
+            f"<h1>{BX_MODS[mod][1]} {BX_MODS[mod][0]} — {mins} Minuten</h1><p>{h(BX_PROVS[prov][3])}</p></div>")
+
+def _bx_points(prov, raw, mx):
+    return f"{raw:g} / {mx:g} Punkte"
+
+def _bx_switch(mod_key, url):
+    return _gx_switch(mod_key, url).replace("— wie beim Goethe-Institut", "— comme à l'examen")
+
+def bx_verdict(lvl, prov, mod, pct, pts_line):
+    g_ = getattr(g, "gx_guard", None) or {}
+    n = int(g_.get("n", 0)) if g_ else 0
+    try:
+        u = get_db().execute("SELECT * FROM users WHERE id=?", (session.get("user_id"),)).fetchone()
+        ks = u.keys() if u else []
+        name = ((u["pseudo"] if "pseudo" in ks and u["pseudo"] else "") or (u["name"] if u else "") or "").strip()
+    except Exception:
+        name = ""
+    note = ""
+    if n >= GX_LEAVE_MAX:
+        note = f'<div class="flash danger" style="margin:10px 0">⛔ <b>Éjecté de l\'examen</b> : tu as quitté l\'app {n} fois. Résultat : 0 (sans sanction : {g_.get("raw", 0)} %).</div>'
+    elif n:
+        note = f'<div class="flash warning" style="margin:10px 0">⚠️ Tu as quitté l\'app {n} fois pendant l\'examen : −{GX_LEAVE_PTS * n} points (sans sanction : {g_.get("raw", pct)} %).</div>'
+    cert = (f'<div class="gx-cert"><div class="gx-cert-top"><b>NATHO</b> · Examen blanc {lvl} · {h(bx_prov_label(prov))}</div>'
+            f'<table><tr><td>Candidat(e)</td><td><b>{h(name)}</b></td></tr><tr><td>Épreuve</td><td>{lvl} · {BX_MODS[mod][0]}</td></tr>'
+            f'<tr><td>Date</td><td>{datetime.now().strftime("%d/%m/%Y à %H:%M")}</td></tr><tr><td>Résultat</td><td><b>{pct} %</b> — {h(pts_line)} '
+            f'({"bestanden" if pct >= GX_PASS else "nicht bestanden"})</td></tr><tr><td>Sorties de l\'app</td><td>{n}</td></tr></table>'
+            f'<p class="gx-cert-note">Examen d\'entraînement NATHO : ce document n\'est pas un certificat officiel.</p></div>')
+    btn = ('<div style="text-align:center;margin:8px 0 14px" class="gx-noprint"><button type="button" class="btn" onclick="window.print()">'
+           '🖨️ Imprimer / enregistrer en PDF (avec mon nom et ma note)</button></div>')
+    return cert + _gx_verdict_v57(pct) + note + btn + GX_PRINT_CSS
+
+def _bx_end(lvl, prov, mod):
+    base = f"/{lvl.lower()}/examen/{prov}"
+    return (f'<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:16px;">'
+            f'<a href="{base}/{mod}?neu={secrets.token_hex(3)}" class="btn">🔀 Nouvel examen blanc</a>'
+            f'<a href="{base}" class="btn ghost">Les 4 modules</a><a href="/{lvl.lower()}/training/{mod}?p={prov}" class="btn ghost">🎯 Training {BX_MODS[mod][0]}</a></div>')
+
+def _bx_check(lvl, prov, mod):
+    return lvl in BX_LEVELS and prov in BX_PROVS and mod in BX_MODS and bx_fmt(lvl, prov) is not None
+
+# ---------------------------------------------------------------- Lesen / Hören ----------------------------------------------------------------
+@app.route("/<any(b1,b2):lv>/examen/<prov>/<mod>", methods=["GET", "POST"])
+@login_required
+def bx_exam(lv, prov, mod):
+    lvl = lv.upper()
+    if not _bx_check(lvl, prov, mod):
+        return redirect("/b1")
+    if mod in ("schreiben", "sprechen"):
+        return bx_exam_prod(lvl, prov, mod)
+    key = _bx_mod(lvl, prov, mod)
+    fmt = bx_fmt(lvl, prov)[mod]
+    if request.method == "POST":
+        st = session.get(_GX_SKEY[key])
+        if not isinstance(st, dict) or "p0" not in st:
+            return redirect(request.path)
+        session.pop(_GX_SKEY[key], None)
+        tinfo = _gx_timeinfo(key, st)
+        raw, mx, cards, summary = 0.0, 0.0, "", []
+        num = 0
+        for p, gen, params, title, instr, pts, i, part in bx_parts(lvl, prov, mod, st):
+            ok_n, res = 0, ""
+            for k, it in enumerate(part["items"]):
+                num += 1
+                v = request.form.get(f"q{p}_{k}", "")
+                ok = v == it["sol"]
+                ok_n += ok
+                res += _gx_item(ok, f"{num}. {it['q']}", _bx_sol_text(it, v), _bx_sol_text(it, it["sol"]))
+            got = ok_n * pts
+            raw += got
+            mx += len(part["items"]) * pts
+            summary.append(f"Teil {p + 1}: {ok_n}/{len(part['items'])}")
+            trans = ""
+            if mod == "horen" and part.get("audio"):
+                tx = []
+                for sub, _lab in part["audio"]:
+                    for ln in bx_audio_lines(lvl, gen, params, i, sub):
+                        if ln[0] not in ("_pause", "ansage"):
+                            tx.append(h(ln[1]))
+                trans = f"<details><summary>📄 Transkription lesen</summary><div class='gx-text'>{'<br>'.join(tx[:60])}</div></details>"
+            cards += f"<div class='card'><h2>Teil {p + 1} — {h(title)} · {ok_n} / {len(part['items'])}</h2>{res}{trans}</div>"
+        pct = _gx_pct(int(round(raw * 1000)), int(round(mx * 1000)))
+        pts_line = _bx_points(prov, round(raw, 2), mx)
+        _gx_save(f"{lvl} {BX_MODS[mod][0]} ({bx_prov_label(prov)})", pct, ", ".join(summary))
+        body = f"""{GX_CSS}{BX_CSS}{_bx_head(lvl, prov, mod)}
+        {_gx_head(f"Ergebnis — {pts_line}", f"{pct} % · Bestehensgrenze 60 %")}
+        {bx_verdict(lvl, prov, mod, pct, pts_line)}{tinfo}{cards}{_bx_end(lvl, prov, mod)}"""
+        return _gx_page(f"{lvl} {BX_MODS[mod][0]} — Ergebnis", body)
+    st = {f"p{p}": _gx_pick(key, f"t{p}", BX_N, 1)[0] for p in range(len(fmt[1]))}
+    st = _gx_begin(key, st)
+    html_parts, num = "", 0
+    for p, gen, params, title, instr, pts, i, part in bx_parts(lvl, prov, mod, st):
+        html_parts += _gx_teil(p + 1, title, instr)
+        if mod == "horen":
+            for sub, lab in part.get("audio", []):
+                u = url_for("tts_bx", lvl=lvl, prov=prov, mod=mod, part=p, i=i, sub=sub)
+                html_parts += (f'<div class="hz-play-wrap" style="display:flex;align-items:center;gap:10px;margin:6px 0;">'
+                               f'<button type="button" class="btn ok hz-play hz-once" data-src="{u}">▶ {h(lab)}</button><span class="hz-state"></span></div>')
+        html_parts += _bx_ctx_html(part["ctx"], part.get("raw"))
+        for k, it in enumerate(part["items"]):
+            num += 1
+            html_parts += _bx_item_html(f"q{p}_{k}", it, num)
+    body = f"""{GX_CSS}{HOER_CSS}{A2_PIC_CSS}{BX_CSS}{_bx_head(lvl, prov, mod)}{_bx_disclaimer(lvl, prov)}
+    {_bx_switch(key, request.path)}
+    <form method="post" id="gx-form">{html_parts}
+      <button class="btn ok" type="submit" style="margin-top:16px;">Prüfung abgeben</button>
+      <a href="/{lvl.lower()}/examen/{prov}" class="btn ghost">Abbrechen</a></form>
+    {HOER_PLAYER_JS if mod == "horen" else ""}"""
+    return _gx_page(f"{lvl} {BX_MODS[mod][0]} — {bx_prov_label(prov)}", body)
+
+# =====================================================================
+# === v5.9 : B1 / B2 — SCHREIBEN et SPRECHEN des examens blancs (sujets, correction estimée, modèles Neferti · Sankara · Herr Natheno) ===
+# =====================================================================
+BX_CONNECT = ("weil", "denn", "deshalb", "deswegen", "trotzdem", "obwohl", "außerdem", "aber", "dass", "wenn", "zuerst", "danach", "schließlich",
+              "einerseits", "andererseits", "zum beispiel", "meiner meinung nach", "darüber hinaus", "allerdings", "jedoch", "daher", "zusammenfassend")
+BX_PLAN_IDEAS = {
+ "Wann und wo?": "Ich schlage vor, wir treffen uns am Freitag um 18 Uhr im Gemeinschaftsraum.", "Wer wird eingeladen?": "Wir laden das ganze Team ein, auch die Kollegen aus der Werkstatt.",
+ "Essen und Getränke": "Jeder bringt etwas mit, dann wird es nicht zu teuer.", "Geschenk": "Wie wäre es mit einem Gutschein und einer Karte von allen?",
+ "Wer macht was?": "Ich kümmere mich um das Geschenk, und du organisierst die Getränke, einverstanden?", "Wohin?": "Wie wäre es mit einem Ausflug an den See?",
+ "Wann?": "Am besten am Samstag, da haben alle frei.", "Wie kommen Sie dorthin?": "Wir könnten mit dem Zug fahren, das ist günstig und bequem.",
+ "Kosten": "Pro Person sollten es nicht mehr als zwanzig Euro sein.", "Was nehmen Sie mit?": "Wir brauchen Getränke, Sonnencreme und vielleicht einen Ball.",
+ "Einkaufen": "Ich kann morgen für ihn einkaufen gehen.", "Arzt/Apotheke": "Du könntest ihm die Medikamente aus der Apotheke holen.",
+ "Besuch": "Wir besuchen ihn am Wochenende, aber nicht zu lange.", "Hausaufgaben/Arbeit": "Ich schicke ihm die Hausaufgaben per E-Mail.",
+ "Helfer": "Wir fragen drei Freunde, ob sie helfen können.", "Transporter": "Einen Transporter können wir für einen Tag mieten.",
+ "Essen für die Helfer": "Für die Helfer bestellen wir Pizza.", "Was muss vorher passieren?": "Vorher müssen wir Kartons besorgen und alles einpacken.",
+ "Termin und Ort": "Das Fest könnte im Juni im Stadtpark stattfinden.", "Programm": "Es gibt Musik aus verschiedenen Ländern und einen Tanzworkshop.",
+ "Essen": "Jede Familie kocht ein Gericht aus ihrer Heimat.", "Werbung": "Wir hängen Plakate auf und posten es in den sozialen Netzwerken.",
+ "Aufgabenverteilung": "Lass uns eine Liste machen, wer was übernimmt.", "Welche Themen?": "Wir wiederholen zuerst die Grammatik und dann die Schreibaufgaben.",
+ "Material": "Ich bringe alte Prüfungen und Wörterbücher mit.", "Pausen und Essen": "Alle zwei Stunden machen wir eine Pause mit Snacks.",
+ "Wer bereitet was vor?": "Du bereitest das Hören vor, ich das Lesen.", "Was schenken?": "Vielleicht ein schönes Buch über Afrika?",
+ "Wer sammelt Geld?": "Ich sammle das Geld in der Pause ein.", "Wann übergeben?": "Am letzten Kurstag, nach dem Unterricht.",
+ "Karte schreiben": "Alle schreiben ein paar Worte auf eine große Karte.", "Wer kauft was?": "Du kaufst die Karte, ich das Geschenk.",
+ "Ort": "Der Sportplatz neben der Schule ist ideal.", "Spiele": "Wir machen ein Fußballturnier und einen Staffellauf.",
+ "Getränke": "Wasser und Saft reichen völlig.", "Was tun bei Regen?": "Bei Regen gehen wir in die Turnhalle.",
+}
+
+def _bx_task_r(lvl, kind, i):
+    return _bx_r(lvl, "task", kind, i)
+
+def bx_writing_task(lvl, gen, params, i):
+    b2 = params.get("b2") or lvl == "B2"
+    w = params.get("w", (70, 100))
+    if gen == "w_friend":
+        sit, pts, kws = BX_MAIL_FRIEND[i % len(BX_MAIL_FRIEND)]
+        return {"title": "E-Mail an einen Freund / eine Freundin", "sit": sit, "points": pts, "kws": kws, "formal": False, "forum": False, "w": w}
+    if gen == "w_forum" or (gen == "w_ecl" and params.get("alt")):
+        d = BX_DEBATES[(i + (5 if gen == "w_ecl" else 0)) % len(BX_DEBATES)]
+        if b2:
+            pts = ["Äußern Sie Ihre Meinung zum Thema.", "Nennen Sie Vor- und Nachteile.", "Berichten Sie von einem Beispiel oder einer eigenen Erfahrung.", "Machen Sie einen Vorschlag oder ziehen Sie ein Fazit."]
+            kws = [("meinung", "finde", "bin der ansicht", "erachtens", "überzeugt", "denke"), ("vorteil", "nachteil", "einerseits", "andererseits", "dafür spricht", "dagegen"),
+                   ("zum beispiel", "beispielsweise", "erfahrung", "ich selbst", "bei uns", "in meinem land"), ("vorschlag", "schlage vor", "fazit", "zusammenfassend", "sollte", "wäre")]
+        else:
+            pts = ["Sagen Sie Ihre Meinung.", "Begründen Sie Ihre Meinung.", "Geben Sie ein Beispiel."]
+            kws = [("meinung", "finde", "denke", "glaube"), ("weil", "denn", "deshalb", "grund"), ("zum beispiel", "beispiel", "ich selbst", "bei uns", "in meinem land")]
+        src = "Im Online-Forum einer Zeitschrift" if gen == "w_forum" else "Auf einer Website"
+        return {"title": "Forumsbeitrag" if gen == "w_forum" else "Kommentar", "sit": f"{src} wird diskutiert: „{d[1]}“ ({d[0]}). Schreiben Sie Ihre Meinung.",
+                "points": pts, "kws": kws, "formal": False, "forum": True, "w": w, "debate": d}
+    if gen in ("w_formal", "w_ecl", "w_telc_a"):
+        if i % 3 == 0:
+            ad = BX_ADS[i % len(BX_ADS)]
+            pts = ["Erklären Sie, warum Sie schreiben.", "Stellen Sie zwei Fragen zum Angebot.", "Bitten Sie um einen Termin oder um Unterlagen."] + (["Sagen Sie, wie man Sie erreichen kann."] if b2 else [])
+            kws = [("anzeige", "gelesen", "interesse", "interessiere", "schreibe"), ("?",), ("termin", "unterlagen", "informationen", "bitte"), ("erreich", "telefon", "nummer", "e-mail")][:len(pts)]
+            return {"title": "Formelle E-Mail", "sit": f"Sie haben diese Anzeige gelesen: „{ad[1]}“. Schreiben Sie an den Anbieter.", "points": pts, "kws": kws,
+                    "formal": True, "forum": False, "w": w}
+        rec, sit, pts, kws = BX_FORMAL[i % len(BX_FORMAL)]
+        pts, kws = list(pts), list(kws)
+        if b2:
+            pts.append("Bedanken Sie sich und bitten Sie um eine Antwort.")
+            kws.append(("danke", "dank", "antwort", "rückmeldung"))
+        return {"title": "Formelle Nachricht", "sit": f"Schreiben Sie an {rec}: {sit}", "points": pts, "kws": kws, "formal": True, "forum": False, "w": w}
+    raise ValueError(gen)
+
+def bx_telc_tasks(lvl, i, params):
+    a = bx_writing_task(lvl, "w_formal", dict(params, b2=True), i)
+    d = BX_DEBATES[(i + 3) % len(BX_DEBATES)]
+    if lvl == "B2":
+        a["title"] = "Aufgabe A — Halbformelle E-Mail (Beschwerde / Bitte)"
+        b = {"title": "Aufgabe B — Halbformelle E-Mail an eine Redaktion", "sit": f"Sie haben in einer Zeitschrift einen Artikel zum Thema „{d[0]}“ gelesen. Schreiben Sie der Redaktion.",
+             "points": ["Grund für Ihr Schreiben", "Ihre Meinung zum Artikel", "Eine eigene Erfahrung", "Eine Frage oder ein Vorschlag an die Redaktion"],
+             "kws": [("artikel", "gelesen", "schreibe"), ("meinung", "finde", "ansicht"), ("erfahrung", "ich selbst", "erlebt", "bei mir"), ("?", "vorschlag", "schlage vor")],
+             "formal": True, "forum": False, "w": params.get("w", (120, 200))}
+    else:
+        a["title"] = "Aufgabe A — Brief an eine Firma / Institution"
+        sit, pts, kws = BX_MAIL_FRIEND[(i + 2) % len(BX_MAIL_FRIEND)]
+        b = {"title": "Aufgabe B — Persönlicher Brief", "sit": sit, "points": list(pts) + ["Schreiben Sie etwas über Ihre Pläne."],
+             "kws": list(kws) + [("plan", "möchte", "werde", "nächste")], "formal": False, "forum": False, "w": params.get("w", (90, 160))}
+    a["points"] = a["points"][:4]
+    a["kws"] = a["kws"][:4]
+    return a, b
+
+def bx_grade_text(text, task):
+    """Correction estimée (0 à 1) avec les critères des examens : contenu, forme du texte, cohérence, langue, longueur."""
+    low = (text or "").lower()
+    words = len(re.findall(r"[A-Za-zÄÖÜäöüß]+", text or ""))
+    fb, crit = [], {}
+    got = []
+    for k, kw in enumerate(task["kws"]):
+        ok_ = any(w in low for w in kw) if kw != ("?",) else text.count("?") >= 2
+        got.append(ok_)
+        if not ok_:
+            fb.append(f"❌ Point non traité : « {task['points'][k]} »")
+    crit["Inhalt (Aufgabe erfüllt)"] = sum(got) / max(1, len(got))
+    form = 1.0
+    first = (text or "").strip().split("\n")[0].lower()
+    if task.get("forum"):
+        if not re.search(r"\b(meinung|finde|denke|ansicht|erachtens|überzeugt|glaube)\b", low):
+            form -= 0.4
+            fb.append("💬 Annonce clairement ton avis (« Meiner Meinung nach … »).")
+    elif task.get("formal"):
+        if not re.search(r"sehr geehrte", low):
+            form -= 0.35
+            fb.append("✉️ Formel : commence par « Sehr geehrte Damen und Herren, » ou « Sehr geehrte Frau … , ».")
+        if not re.search(r"mit freundlichen gr", low):
+            form -= 0.35
+            fb.append("✉️ Termine par « Mit freundlichen Grüßen » + prénom et nom.")
+        if re.search(r"\b(du|dich|dir|dein|deine)\b", low):
+            form -= 0.2
+            fb.append("⚠️ Formel : « Sie / Ihnen / Ihr », pas « du ».")
+    else:
+        if not re.search(r"^(liebe|lieber|hallo|hi)\b", first):
+            form -= 0.35
+            fb.append("✉️ À un ami : commence par « Liebe … , » / « Lieber … , » / « Hallo … , ».")
+        if not re.search(r"(viele|liebe|herzliche) gr|bis bald|bis dann", low):
+            form -= 0.35
+            fb.append("✉️ Termine par « Viele Grüße » / « Liebe Grüße » + ton prénom.")
+    crit["Textsorte und Register"] = max(0.0, form)
+    nconn = len({c for c in BX_CONNECT if re.search(r"\b" + re.escape(c) + r"\b", low)})
+    crit["Kohärenz (Konnektoren)"] = min(1.0, nconn / (5.0 if task["w"][0] >= 120 else 3.0))
+    if nconn < 3:
+        fb.append("🔗 Relie tes idées : weil, deshalb, außerdem, trotzdem, einerseits … andererseits.")
+    issues = []
+    try:
+        issues = a2_check(text, 8) if text else []
+    except Exception:
+        issues = []
+    crit["Sprache (Grammatik, Wortschatz)"] = max(0.0, 1 - 0.12 * len(issues)) if words >= 10 else 0.0
+    for it in issues[:5]:
+        m = it.get("msg") if isinstance(it, dict) else str(it)
+        bad = it.get("bad") if isinstance(it, dict) else ""
+        fix = it.get("fix") if isinstance(it, dict) else ""
+        fb.append("✏️ " + str(m) + (f" (« {bad} » → « {fix} »)" if bad and fix else ""))
+    wmin, wmax = task["w"]
+    um = 1.0 if wmin <= words <= wmax * 1.5 else (words / wmin if words < wmin else 0.8)
+    crit["Umfang"] = max(0.0, min(1.0, um))
+    if words < wmin:
+        fb.append(f"📏 Trop court : {words} mots (attendu : environ {wmin}–{wmax}).")
+    score = (0.4 * crit["Inhalt (Aufgabe erfüllt)"] + 0.15 * crit["Textsorte und Register"] + 0.15 * crit["Kohärenz (Konnektoren)"]
+             + 0.2 * crit["Sprache (Grammatik, Wortschatz)"] + 0.1 * crit["Umfang"])
+    if words < 15:
+        score = min(score, 0.1)
+    return score, fb, crit, words
+
+def bx_writing_plan(task):
+    """Plan de réponse : une phrase utile par point (pas une copie à apprendre par cœur)."""
+    start = "Sehr geehrte Damen und Herren," if task.get("formal") else ("" if task.get("forum") else "Liebe/r …,")
+    end = "Mit freundlichen Grüßen, Vorname Nachname" if task.get("formal") else ("" if task.get("forum") else "Viele Grüße, Vorname")
+    ideas = {0: "Ich schreibe Ihnen, weil … / Vielen Dank für …", 1: "Außerdem möchte ich … / Einerseits …, andererseits …", 2: "Zum Beispiel … / Ich selbst habe erlebt, dass …",
+             3: "Deshalb schlage ich vor, … / Ich würde mich über eine Antwort freuen."}
+    lines = ([start] if start else []) + [f"• {p} → {ideas.get(k, '…')}" for k, p in enumerate(task["points"])] + ([end] if end else [])
+    return lines
+
+# ---------------------------------------------------------------- Sprechen ----------------------------------------------------------------
+def bx_speaking_task(lvl, gen, params, i):
+    r = _bx_task_r(lvl, gen, i)
+    b2 = params.get("b2") or lvl == "B2"
+    if gen == "s_plan":
+        t, em, pts = BX_PLAN[i % len(BX_PLAN)]
+        model = [("Neferti", f"Wir sollen zusammen planen: {t}. Was meinst du, womit fangen wir an?"), ("Sankara", "Lass uns zuerst über den Termin sprechen.")]
+        for k, p in enumerate(pts):
+            who = "Neferti" if k % 2 == 0 else "Sankara"
+            other = "Sankara" if who == "Neferti" else "Neferti"
+            model.append((who, f"Zum Punkt „{p}“: {BX_PLAN_IDEAS.get(p, 'Ich habe eine Idee.')}"))
+            model.append((other, r.choice(["Gute Idee, das machen wir so.", "Hm, ich weiß nicht. Vielleicht wäre es besser, wenn wir es etwas einfacher machen.", "Einverstanden! Und was machen wir als Nächstes?"])))
+        model.append(("Neferti", "Super, dann haben wir alles geplant. Ich schreibe dir heute Abend noch eine Nachricht."))
+        return {"title": f"{em} {t}", "prompt": "Planen Sie gemeinsam. Sprechen Sie über alle Punkte, machen Sie Vorschläge und reagieren Sie auf Ihren Partner.",
+                "points": pts, "kws": [tuple(w.lower() for w in re.findall(r"[A-Za-zäöüÄÖÜß]{4,}", p))[:3] or ("vorschlag",) for p in pts] + [("vorschlag", "schlage", "wie wäre", "könnten", "einverstanden")],
+                "minw": 60, "model": model}
+    if gen in ("s_present", "s_vortrag", "s_thema", "s_erfahrung", "s_disk", "s_feedback"):
+        d = BX_DEBATES[(i + {"s_feedback": 7, "s_disk": 3, "s_erfahrung": 11}.get(gen, 0)) % len(BX_DEBATES)]
+        pro, con = d[3], d[4]
+        if gen == "s_present":
+            slides = [f"Folie 1: Thema „{d[0]}“ vorstellen", "Folie 2: Persönliche Erfahrungen", "Folie 3: Situation in Ihrem Heimatland", "Folie 4: Vor- und Nachteile + Ihre Meinung", "Folie 5: Abschluss und Dank"]
+            model = [("Neferti", f"Ich möchte heute über das Thema „{d[0]}“ sprechen. {d[1]} Zuerst erzähle ich von meinen Erfahrungen, dann spreche ich über die Situation in Kamerun."),
+                     ("Neferti", f"Ich habe selbst erlebt, dass das Thema viele Menschen beschäftigt. {pro[0]}"),
+                     ("Neferti", f"In Kamerun ist die Situation etwas anders: Viele Familien sehen das eher praktisch."),
+                     ("Neferti", f"Ein Vorteil ist: {pro[1]} Ein Nachteil ist allerdings: {con[0]} Meiner Meinung nach überwiegen die Vorteile, wenn man es gut organisiert."),
+                     ("Neferti", "Zum Schluss möchte ich mich für Ihre Aufmerksamkeit bedanken. Haben Sie noch Fragen?")]
+            return {"title": f"{d[2]} {d[0]}", "prompt": "Präsentieren Sie das Thema mit diesen fünf Folien:", "points": slides,
+                    "kws": [("thema", "sprechen", "heute"), ("erfahrung", "erlebt", "ich selbst"), ("heimat", "land", "kamerun", "bei uns"), ("vorteil", "nachteil", "meinung"), ("dank", "schluss", "fragen")],
+                    "minw": 110, "model": model}
+        if gen == "s_vortrag":
+            d2 = BX_DEBATES[(i + 9) % len(BX_DEBATES)]
+            pts = ["Einleitung: Thema und Aufbau nennen", "Situation beschreiben (auch in Ihrem Heimatland)", "Vor- und Nachteile abwägen", "Ihre begründete Meinung", "Schluss und Zusammenfassung"]
+            model = [("Neferti", f"Mein Vortrag behandelt die Frage: {d[1]} Zuerst beschreibe ich die Situation, danach wäge ich Vor- und Nachteile ab und schließlich sage ich meine Meinung."),
+                     ("Neferti", f"In Deutschland wird darüber viel diskutiert. In Kamerun dagegen spielt das Thema bisher eine kleinere Rolle."),
+                     ("Neferti", f"Dafür spricht: {pro[0]} Außerdem gilt: {pro[2]}"),
+                     ("Neferti", f"Dagegen spricht allerdings: {con[1]} Hinzu kommt: {con[2]}"),
+                     ("Neferti", "Meines Erachtens ist ein Kompromiss am sinnvollsten. Zusammenfassend lässt sich sagen, dass beide Seiten gute Argumente haben."),
+                     ("Herr Natheno", "Vielen Dank. Eine Frage: Was würden Sie konkret als Erstes ändern?"),
+                     ("Neferti", "Ich würde zuerst mit den Betroffenen sprechen und dann klare Regeln vereinbaren.")]
+            return {"title": f"Thema A: {d[0]} — oder — Thema B: {d2[0]}", "prompt": "Wählen Sie ein Thema und halten Sie einen Vortrag (circa 4 Minuten). Danach stellt Ihr Partner eine Frage.",
+                    "points": pts, "kws": [("thema", "vortrag", "zuerst", "einleitung"), ("situation", "heimat", "land", "deutschland", "kamerun"), ("vorteil", "nachteil", "dafür", "dagegen", "einerseits"),
+                                            ("meinung", "erachtens", "finde", "überzeugt"), ("zusammenfassend", "schluss", "abschließend", "fazit")], "minw": 170, "model": model}
+        if gen == "s_thema":
+            pct = r.choice(["38", "52", "61", "74"])
+            return {"title": f"{d[2]} {d[0]}", "prompt": f"Ihr Text (Zusammenfassung): In einer Umfrage antworten {pct} % der Befragten auf die Frage „{d[1]}“ mit Ja. Berichten Sie, sprechen Sie über Ihre Erfahrungen und sagen Sie Ihre Meinung.",
+                    "points": ["Inhalt des Textes wiedergeben", "Eigene Erfahrungen", "Ihre Meinung mit Begründung", "Reagieren Sie auf Ihren Partner"],
+                    "kws": [("prozent", "umfrage", "text", "artikel"), ("erfahrung", "ich habe", "bei mir", "erlebt"), ("meinung", "finde", "weil", "denke"), ("du", "sie", "und du", "was denkst")],
+                    "minw": 80, "model": [("Neferti", f"In meinem Text geht es um eine Umfrage: {pct} Prozent finden, dass die Antwort Ja ist."), ("Neferti", f"Aus eigener Erfahrung kann ich sagen: {pro[0]}"),
+                                          ("Sankara", f"Interessant! Aber ich sehe das anders: {con[0]}"), ("Neferti", "Das verstehe ich. Trotzdem finde ich, dass die Vorteile wichtiger sind. Und wie ist das bei dir in deinem Land?")]}
+        if gen == "s_erfahrung":
+            return {"title": f"{d[2]} {d[0]}", "prompt": f"Berichten Sie von Ihren Erfahrungen mit dem Thema „{d[0]}“: Was haben Sie erlebt? Was war positiv, was negativ? Fragen Sie Ihren Partner nach seinen Erfahrungen.",
+                    "points": ["Eine konkrete Erfahrung erzählen", "Positive und negative Seiten", "Nachfragen beim Partner"],
+                    "kws": [("erlebt", "erfahrung", "einmal", "letztes jahr", "damals"), ("positiv", "negativ", "gut", "schlecht", "vorteil", "nachteil"), ("?",)],
+                    "minw": 90, "model": [("Neferti", f"Zum Thema „{d[0]}“ habe ich letztes Jahr eine interessante Erfahrung gemacht."), ("Neferti", f"Positiv war: {pro[1]} Negativ fand ich: {con[1]}"),
+                                          ("Neferti", "Und du, Sankara, hast du schon einmal so etwas erlebt?"), ("Sankara", f"Ja, bei mir war es ähnlich. {pro[3]}")]}
+        if gen == "s_disk":
+            return {"title": f"{d[2]} {d[1]}", "prompt": "Diskutieren Sie mit Ihrem Partner. Nennen Sie Argumente, reagieren Sie auf seine Argumente und versuchen Sie, zu einem Ergebnis zu kommen.",
+                    "points": ["Ihre Position mit Argumenten", "Auf Gegenargumente reagieren", "Beispiele nennen", "Zu einem Ergebnis kommen"],
+                    "kws": [("meinung", "finde", "bin dafür", "bin dagegen", "erachtens"), ("aber", "allerdings", "da hast du recht", "das sehe ich anders", "stimmt"), ("zum beispiel", "beispielsweise"),
+                            ("einig", "kompromiss", "ergebnis", "zusammen")], "minw": 110 if b2 else 70,
+                    "model": [("Neferti", f"Ich bin eher dafür. {pro[0]} Außerdem: {pro[1]}"), ("Sankara", f"Da bin ich anderer Meinung. {con[0]}"),
+                              ("Neferti", f"Da hast du teilweise recht. Aber zum Beispiel: {pro[2]}"), ("Sankara", f"Trotzdem darf man nicht vergessen: {con[2]}"),
+                              ("Herr Natheno", "Können Sie sich auf eine gemeinsame Lösung einigen?"), ("Neferti", "Ich denke, ein Kompromiss wäre gut: klare Regeln, aber keine totalen Verbote."), ("Sankara", "Einverstanden, damit kann ich leben.")]}
+        # s_feedback
+        return {"title": f"Präsentation Ihres Partners: {d[2]} {d[0]}", "prompt": f"Sankara hat über „{d[0]}“ gesprochen. Sein wichtigstes Argument: „{pro[0]}“ Reagieren Sie: Bedanken Sie sich, sagen Sie, was Sie interessant fanden, und stellen Sie eine Frage.",
+                "points": ["Rückmeldung zur Präsentation", "Eine Frage stellen", "Auf die Frage des Prüfers antworten"],
+                "kws": [("danke", "interessant", "gefallen", "gut"), ("?",), ("ich denke", "meiner meinung", "bei mir", "ich finde")], "minw": 35,
+                "model": [("Neferti", "Vielen Dank, Sankara, deine Präsentation war sehr interessant. Besonders gut fand ich dein Beispiel."), ("Neferti", "Ich habe eine Frage: Wie ist die Situation in deiner Familie?"),
+                          ("Herr Natheno", "Und Sie, Neferti, wie ist Ihre Meinung dazu?"), ("Neferti", f"Ich sehe es ähnlich, aber {con[0][0].lower() + con[0][1:]}")]}
+    if gen == "s_kontakt":
+        pts = list(BX_KONTAKT)
+        return {"title": "👋 Kontaktaufnahme", "prompt": "Stellen Sie sich vor und stellen Sie Ihrem Partner Fragen. Mögliche Themen:", "points": pts,
+                "kws": [("heiße", "name", "ich bin"), ("komme aus", "kamerun", "herkunft"), ("wohne",), ("familie", "geschwister", "eltern"), ("arbeite", "ausbildung", "beruf", "studiere", "schüler"),
+                        ("spreche", "sprachen"), ("hobby", "freizeit", "gern"), ("möchte", "plan", "zukunft", "werde")], "minw": 40 if params.get("warm") else 60,
+                "model": [("Herr Natheno", "Guten Tag. Bitte stellen Sie sich kurz vor."), ("Neferti", "Guten Tag! Ich heiße Neferti, ich komme aus Kamerun und wohne zurzeit in Yaoundé."),
+                          ("Neferti", "Ich spreche Französisch, Englisch und Deutsch. In meiner Freizeit lese ich gern und spiele Volleyball."),
+                          ("Neferti", "Mein Ziel ist eine Ausbildung als Elektronikerin in Deutschland. Und du, Sankara, was machst du beruflich?"),
+                          ("Sankara", "Ich bin Mechaniker und möchte mich in Deutschland weiterbilden.")]}
+    if gen == "s_info":
+        ad = BX_ADS[(i * 3) % len(BX_ADS)]
+        return {"title": f"ℹ️ {ad[1]}", "prompt": "Sie interessieren sich für dieses Angebot. Erfragen Sie mindestens vier Informationen (Preis, Zeiten, Bedingungen, Anmeldung …) und beantworten Sie auch Fragen.",
+                "points": ["Begrüßung und Anliegen", "Mindestens vier Fragen", "Auf Antworten reagieren", "Höflicher Abschluss"],
+                "kws": [("guten tag", "ich interessiere", "anzeige", "angebot"), ("?",), ("verstehe", "aha", "gut", "danke für"), ("vielen dank", "auf wiederhören", "auf wiedersehen")],
+                "minw": 70, "model": [("Neferti", "Guten Tag, ich interessiere mich für Ihr Angebot. Darf ich ein paar Fragen stellen?"), ("Herr Natheno", "Natürlich, gern."),
+                                      ("Neferti", "Wie viel kostet das genau, und gibt es eine Ermäßigung für Auszubildende?"), ("Herr Natheno", "Es gibt zehn Prozent Rabatt mit Ausweis."),
+                                      ("Neferti", "Sehr gut. Wann beginnt es, und muss ich mich vorher anmelden?"), ("Herr Natheno", "Am ersten des Monats, die Anmeldung geht online."),
+                                      ("Neferti", "Vielen Dank für die Informationen. Auf Wiederhören!")]}
+    if gen in ("s_bild", "s_monolog", "s_guided"):
+        th, pics = BX_PICS[i % len(BX_PICS)]
+        if gen == "s_guided":
+            t, em, pts = BX_PLAN[(i + 2) % len(BX_PLAN)]
+            pts = pts[:4]
+            return {"title": f"{em} {t}", "prompt": "Sprechen Sie mit Ihrem Partner über diese vier Punkte und kommen Sie zu einer Entscheidung:", "points": pts,
+                    "kws": [tuple(w.lower() for w in re.findall(r"[A-Za-zäöüÄÖÜß]{4,}", p))[:3] or ("vorschlag",) for p in pts], "minw": 90 if b2 else 60,
+                    "model": [("Neferti", f"Wir müssen {t.lower()} besprechen. " + BX_PLAN_IDEAS.get(pts[0], "")), ("Sankara", BX_PLAN_IDEAS.get(pts[1], "Gute Idee.")),
+                              ("Neferti", BX_PLAN_IDEAS.get(pts[2], "Einverstanden.")), ("Sankara", BX_PLAN_IDEAS.get(pts[3], "Perfekt.") + " Dann sind wir uns einig!")]}
+        cap = [f"{e} {c}" for e, c in pics]
+        model = [("Neferti", f"Auf den Bildern geht es um das Thema „{th}“. Auf dem ersten Bild sieht man {pics[0][1]}, auf dem zweiten {pics[1][1]}."),
+                 ("Neferti", f"Das dritte Bild zeigt {pics[2][1]} und das vierte {pics[3][1]}. Im Vergleich finde ich das zweite Bild am interessantesten, weil es mein Leben gut beschreibt."),
+                 ("Neferti", f"In Kamerun ist das ein bisschen anders: Dort spielt {pics[0][1]} eine größere Rolle. Meiner Meinung nach ist eine Mischung am besten.")]
+        return {"title": f"🖼️ Thema: {th}", "prompt": "Beschreiben Sie die Bilder, vergleichen Sie sie, sprechen Sie über Ihre Erfahrungen und sagen Sie Ihre Meinung.", "points": cap, "pics": pics,
+                "kws": [("bild", "sieht man", "zeigt"), ("vergleich", "im gegensatz", "dagegen", "unterschied"), ("erfahrung", "ich selbst", "bei mir", "in meinem land"), ("meinung", "finde", "denke")],
+                "minw": 100 if b2 else 70, "model": model}
+    raise ValueError(gen)
+
+def bx_grade_speech(text, task):
+    low = (text or "").lower()
+    words = len(re.findall(r"[A-Za-zÄÖÜäöüß]+", text or ""))
+    got = []
+    for kw in task["kws"]:
+        got.append(any(w in low for w in kw) if kw != ("?",) else (text or "").count("?") >= 2)
+    cov = sum(got) / max(1, len(got))
+    length = min(1.0, words / max(1, task["minw"]))
+    nconn = len({c for c in BX_CONNECT if re.search(r"\b" + re.escape(c) + r"\b", low)})
+    coh = min(1.0, nconn / 3.0)
+    try:
+        issues = a2_check(text, 8) if text else []
+    except Exception:
+        issues = []
+    lang = max(0.0, 1 - 0.1 * len(issues)) if words >= 10 else 0.0
+    score = 0.35 * cov + 0.3 * length + 0.15 * coh + 0.2 * lang
+    fb = []
+    for k, ok_ in enumerate(got):
+        if not ok_ and k < len(task["points"]):
+            fb.append(f"❌ Pas encore abordé : « {task['points'][k]} »")
+    if length < 1:
+        fb.append(f"📏 Tu as dit environ {words} mots ; vise au moins {task['minw']} mots pour cette partie.")
+    if coh < 1:
+        fb.append("🔗 Utilise des connecteurs : zuerst, außerdem, deshalb, aber, meiner Meinung nach.")
+    for it in issues[:4]:
+        m = it.get("msg") if isinstance(it, dict) else str(it)
+        fb.append("✏️ " + str(m))
+    if words < 8:
+        score = min(score, 0.1)
+    return score, fb, words
+
+BX_SPEAK_JS = r"""<script>(function(){
+  document.querySelectorAll('.bx-mic').forEach(function(b){
+    var ta = document.getElementById(b.getAttribute('data-for')), rec = null;
+    b.addEventListener('click', function(){
+      if (!window.NathoMic || !NathoMic.supported) { ta.placeholder = 'Micro indisponible ici : écris ce que tu dirais.'; ta.focus(); return; }
+      if (rec) { var r = rec; rec = null; b.classList.remove('rec'); b.textContent = '⏳ …';
+        r.stop(function(t){ b.textContent = '🎤 Parler'; if (t) { ta.value = (ta.value + ' ' + t).trim(); ta.dispatchEvent(new Event('input')); } }); return; }
+      rec = NathoMic.make({ lang: 'de-DE', onEnd: function(t){ if (rec) { rec = null; b.classList.remove('rec'); b.textContent = '🎤 Parler'; if (t) { ta.value = (ta.value + ' ' + t).trim(); } } } });
+      if (!rec.start()) { rec = null; return; }
+      b.classList.add('rec'); b.textContent = '⏹ Fini';
+    });
+  });
+  document.querySelectorAll('textarea[data-wc]').forEach(function(t){
+    var o = document.getElementById(t.getAttribute('data-wc'));
+    function u(){ var n = (t.value.match(/[A-Za-zÄÖÜäöüß]+/g) || []).length; if (o) o.textContent = n + ' mots'; }
+    t.addEventListener('input', u); u();
+  });
+  document.querySelectorAll('.bx-say').forEach(function(b){
+    b.addEventListener('click', function(){ var a = new Audio('/tts?lang=de&text=' + encodeURIComponent(b.getAttribute('data-t'))); a.play().catch(function(){}); });
+  });
+})();</script>"""
+
+def _bx_model_html(model):
+    face = {"Neferti": "👩🏾", "Sankara": "👨🏾", "Herr Natheno": "🧑🏾‍💼"}
+    return "".join(f"<p style='margin:6px 0'><b>{face.get(w, '🗣️')} {h(w)} :</b> {h(t)} <button type='button' class='btn ghost bx-say' style='padding:2px 8px;font-size:12px' data-t='{h(t[:290], quote=True)}'>🔊</button></p>"
+                   for w, t in model)
+
+def _bx_task_box(task, extra=""):
+    pics = ""
+    if task.get("pics"):
+        pics = "<div class='bx-pics'>" + " ".join(f"<span title='{h(c)}'>{e}</span>" for e, c in task["pics"]) + "<small>" + " · ".join(h(c) for _e, c in task["pics"]) + "</small></div>"
+    pts = "".join(f"<li>{h(p)}</li>" for p in task["points"])
+    return f"<div class='bx-task'><b>{h(task['title'])}</b><p style='margin:6px 0'>{h(task.get('sit') or task.get('prompt', ''))}</p>{pics}<ul>{pts}</ul>{extra}</div>"
+
+def bx_exam_prod(lvl, prov, mod):
+    key = _bx_mod(lvl, prov, mod)
+    fmt = bx_fmt(lvl, prov)[mod]
+    is_w = mod == "schreiben"
+
+    def task_of(p, gen, params, i):
+        if gen == "s_pron":
+            return None
+        if gen == "w_telc":
+            return bx_telc_tasks(lvl, i, params)
+        return bx_writing_task(lvl, gen, params, i) if is_w else bx_speaking_task(lvl, gen, params, i)
+    if request.method == "POST":
+        st = session.get(_GX_SKEY[key])
+        if not isinstance(st, dict) or "p0" not in st:
+            return redirect(request.path)
+        session.pop(_GX_SKEY[key], None)
+        tinfo = _gx_timeinfo(key, st)
+        raw, mx, cards, summary, all_words, nparts = 0.0, 0.0, "", [], 0, 0
+        for p, (gen, params, title, instr, pts) in enumerate(fmt[1]):
+            i = int(st[f"p{p}"])
+            if gen == "s_pron":
+                continue
+            task = task_of(p, gen, params, i)
+            txt = (request.form.get(f"t{p}") or "")[:6000]
+            if gen == "w_telc":
+                choice = request.form.get(f"c{p}", "a")
+                task = task[0] if choice != "b" else task[1]
+            if is_w:
+                sc, fb, crit, words = bx_grade_text(txt, task)
+                crit_html = "".join(f"<tr><td>{h(k)}</td><td><b>{int(round(v * 100))} %</b></td></tr>" for k, v in crit.items())
+                plan = "<br>".join(h(x) for x in bx_writing_plan(task))
+                detail = f"<table class='bx-crit'>{crit_html}</table>" + ("<ul>" + "".join(f"<li>{h(x)}</li>" for x in fb) + "</ul>" if fb else "<p>✅ Très bien : tous les points sont traités.</p>") + \
+                         f"<details><summary>📗 Plan de réponse et phrases utiles</summary><div class='gx-text'>{plan}</div></details>"
+            else:
+                sc, fb, words = bx_grade_speech(txt, task)
+                detail = ("<ul>" + "".join(f"<li>{h(x)}</li>" for x in fb) + "</ul>" if fb else "<p>✅ Très bien !</p>") + \
+                         f"<details open><summary>🎭 Modèle : Neferti, Sankara et Herr Natheno</summary>{_bx_model_html(task['model'])}</details>"
+            all_words += words
+            nparts += 1
+            got = round(sc * pts, 1)
+            raw += got
+            mx += pts
+            summary.append(f"Teil {p + 1}: {got:g}/{pts:g}")
+            cards += (f"<div class='card'><h2>Teil {p + 1} — {h(title)} · {got:g} / {pts:g}</h2>{_bx_task_box(task)}"
+                      f"<details><summary>📝 Ta réponse ({words} mots)</summary><div class='gx-text'>{h(txt) or '—'}</div></details>{detail}</div>")
+        pron = [x for x in fmt[1] if x[0] == "s_pron"]
+        if pron:
+            pts = pron[0][4]
+            got = round(pts * min(1.0, all_words / max(1, 70 * nparts)) * 0.9, 1)
+            raw += got
+            mx += pts
+            summary.append(f"Aussprache: {got:g}/{pts:g}")
+            cards += f"<div class='card'><h2>Aussprache — {got:g} / {pts:g}</h2><p>Estimation d'après la quantité de phrases bien reconnues par le micro. À l'examen, l'examinateur écoute ta prononciation tout le long.</p></div>"
+        pct = _gx_pct(int(round(raw * 10)), int(round(mx * 10)))
+        pts_line = _bx_points(prov, round(raw, 1), mx)
+        _gx_save(f"{lvl} {BX_MODS[mod][0]} ({bx_prov_label(prov)})", pct, ", ".join(summary))
+        note = ("<div class='bx-note'>🤖 Note <b>estimée</b> par NATHO (contenu, forme, connecteurs, fautes, longueur), avec les critères de l'examen. "
+                "À l'examen réel, deux examinateurs notent à la main : utilise surtout les conseils ci-dessous.</div>")
+        body = f"""{GX_CSS}{BX_CSS}{_bx_head(lvl, prov, mod)}
+        {_gx_head(f"Ergebnis — {pts_line}", f"{pct} % · Bestehensgrenze 60 %")}{note}
+        {bx_verdict(lvl, prov, mod, pct, pts_line)}{tinfo}{cards}{_bx_end(lvl, prov, mod)}{BX_SPEAK_JS}"""
+        return _gx_page(f"{lvl} {BX_MODS[mod][0]} — Ergebnis", body)
+    st = {f"p{p}": _gx_pick(key, f"t{p}", BX_N, 1)[0] for p in range(len(fmt[1]))}
+    st = _gx_begin(key, st)
+    html_parts = ""
+    for p, (gen, params, title, instr, pts) in enumerate(fmt[1]):
+        i = int(st[f"p{p}"])
+        if gen == "s_pron":
+            html_parts += f"<div class='bx-note'>🗣️ <b>Aussprache ({pts:g} points)</b> : ta prononciation compte pendant toute l'épreuve.</div>"
+            continue
+        task = task_of(p, gen, params, i)
+        html_parts += _gx_teil(p + 1, title, instr + (f" ({pts:g} Punkte)" if pts else " (ohne Bewertung)"))
+        if gen == "w_telc":
+            a, b = task
+            html_parts += (f"<div class='gx-q'><label class='quiz-opt'><input type='radio' name='c{p}' value='a' checked> Aufgabe A</label>{_bx_task_box(a)}"
+                           f"<label class='quiz-opt'><input type='radio' name='c{p}' value='b'> Aufgabe B</label>{_bx_task_box(b)}</div>")
+        else:
+            html_parts += _bx_task_box(task)
+        if is_w:
+            html_parts += (f"<textarea name='t{p}' rows='9' maxlength='6000' data-wc='wc{p}' placeholder='Schreiben Sie hier …' spellcheck='false' autocomplete='off'></textarea>"
+                           f"<div class='bx-wc' id='wc{p}'>0 mots</div>")
+        else:
+            html_parts += (f"<button type='button' class='btn bx-mic' data-for='ta{p}'>🎤 Parler</button>"
+                           f"<textarea id='ta{p}' name='t{p}' rows='6' maxlength='6000' data-wc='wc{p}' placeholder='Parle avec le micro : ce que tu dis s’écrit ici (tu peux aussi écrire).'></textarea>"
+                           f"<div class='bx-wc' id='wc{p}'>0 mots</div>")
+    intro = ("<div class='bx-note'>✍️ Écris directement en allemand. Ne copie pas de texte : la correction NATHO compare ton texte aux consignes.</div>" if is_w else
+             "<div class='bx-note'>🎤 Pour chaque partie : touche « Parler », parle comme devant l'examinateur, puis touche « Fini ». "
+             "Ton partenaire virtuel est Sankara, l'examinateur est Herr Natheno. Les modèles s'affichent après la correction.</div>")
+    body = f"""{GX_CSS}{BX_CSS}{A2_PIC_CSS}{_bx_head(lvl, prov, mod)}{_bx_disclaimer(lvl, prov)}{intro}
+    {_bx_switch(key, request.path)}
+    <form method="post" id="gx-form">{html_parts}
+      <button class="btn ok" type="submit" style="margin-top:16px;">Prüfung abgeben</button>
+      <a href="/{lvl.lower()}/examen/{prov}" class="btn ghost">Abbrechen</a></form>{BX_SPEAK_JS}"""
+    return _gx_page(f"{lvl} {BX_MODS[mod][0]} — {bx_prov_label(prov)}", body)
+
+# =====================================================================
+# === v5.9 : ESPACES B1 et B2 — accueil, examens blancs, trainings avec Neferti, Prépa express, Neferti partenaire de conversation ===
+# Cours et vocabulaire B1/B2 : en attente (ils seront faits à partir des pages du livre envoyées par l'administrateur).
+# =====================================================================
+BX_THEME = {"B1": ("#0E7C66", "#13A383", "Niveau seuil"), "B2": ("#8E44AD", "#C0392B", "Niveau avancé")}
+
+# ---------- résultats B1/B2 enregistrés avec leur niveau ----------
+_gx_save_v58 = _gx_save
+
+def _gx_save(module, pct, detail):
+    if not (module.startswith("B1 ") or module.startswith("B2 ")):
+        return _gx_save_v58(module, pct, detail)
+    extra = {"pct": pct, "detail": f"{pct} % ({detail})", "level": module[:2], "src": "bx"}
+    ti = getattr(g, "gx_tinfo", None)
+    if ti:
+        extra.update(ti)
+    extra["parts"] = [{"teil": int(m.group(1)), "pct": int(round(100.0 * float(m.group(2).replace(",", ".")) / float(m.group(3)) if float(m.group(3)) else 0))}
+                      for m in re.finditer(r"Teil (\d): (\d+(?:\.\d+)?)/(\d+(?:\.\d+)?)", detail)]
+    _save_goethe(module, pct, GX_PASS, extra)
+    _skill_log(session["user_id"], module, "bx", pct, detail)
+
+# ---------- niveaux dans le menu : A1 · A2 · B1 · B2 ----------
+_display_level_v58 = _display_level
+
+def _display_level():
+    p = request.path or "/"
+    if p == "/b1" or p.startswith("/b1/"):
+        return "B1"
+    if p == "/b2" or p.startswith("/b2/"):
+        return "B2"
+    return _display_level_v58()
+
+def _bx_menu_links(lvl):
+    l = lvl.lower()
+    return [(f"/{l}", f"Accueil {lvl} 🚀"), (f"/{l}/examen/goethe", "Examens blancs type Goethe 🎯"), (f"/{l}/examen/telc", "Examens blancs type telc 🎯"),
+            (f"/{l}/examen/osd", "Examens blancs type ÖSD 🎯"), (f"/{l}/examen/ecl", "Examens blancs type ECL 🎯"),
+            (f"/{l}/training/schreiben", "Training Schreiben ✍️"), (f"/{l}/training/sprechen", "Training Sprechen 🗣️"),
+            (f"/{l}/training/lesen", "Training Lesen 📖"), (f"/{l}/training/horen", "Training Hören 🎧"), (f"/{l}/prepa", "Prépa express ⏱️"),
+            (f"/nw?q=gesprächspartner%20{l}", _nef_lab(f"Neferti partenaire {lvl}")), (f"/nw?q=interview%20ausbildung", "Entretien Ausbildung avec Neferti 💼"),
+            (f"/{l}#bientot", f"Cours et vocabulaire {lvl} (bientôt)")]
+
+_level_menu_v58 = _level_menu
+
+def _level_menu(admin_link, desktop=False):
+    base = _level_menu_v58(admin_link, desktop)
+    lvl = _display_level()
+    if desktop:
+        b = "".join(f'<a href="/{x.lower()}" style="font-weight:900;margin-left:10px">{x}</a>' for x in ("B1", "B2"))
+        if lvl in ("B1", "B2"):
+            cur = "".join(f'<a href="{u}">{lab}</a>' for u, lab in _bx_menu_links(lvl))
+            return base.replace('<span class="nav-links member">', f'<span class="nav-links member"><details class="nav-dd"><summary>Niveau {lvl} ▾</summary><div class="nav-dd-menu">{cur}</div></details>', 1)
+        return base.replace('<span class="nav-links member">', '<span class="nav-links member">' + b, 1)
+    acc = ""
+    for x in ("B1", "B2"):
+        links = "".join(f'<a href="{u}">{lab}</a>' for u, lab in _bx_menu_links(x))
+        acc += (f'<details class="{x.lower()}" name="natho-lvl"{" open" if lvl == x else ""}><summary><span class="lv" style="background:{BX_THEME[x][0]}">{x}</span>'
+                f'<span>Niveau {x}<br><small>{BX_THEME[x][2]} · examens blancs</small></span></summary><div class="drawer-links">{links}</div></details>')
+    if lvl in ("B1", "B2"):
+        base = base.replace(' name="natho-lvl" open>', ' name="natho-lvl">')
+    return base.replace("</div>\n    <div class=\"lvl-common\">", acc + "</div>\n    <div class=\"lvl-common\">", 1)
+
+_niveau_go_v58 = app.view_functions["niveau_go"]
+
+@login_required
+def _niveau_go_v59(lvl):
+    if lvl in ("B1", "B2"):
+        return redirect("/" + lvl.lower())
+    return _niveau_go_v58(lvl)
+
+app.view_functions["niveau_go"] = _niveau_go_v59
+
+# ---------- objectif d'examen (Prépa express) ----------
+def _bx_tables(db):
+    db.execute("CREATE TABLE IF NOT EXISTS bx_goal (user_id INTEGER, lvl TEXT, prov TEXT, day TEXT, PRIMARY KEY(user_id, lvl))")
+
+def bx_goal(uid, lvl):
+    db = get_db()
+    _bx_tables(db)
+    r = db.execute("SELECT prov, day FROM bx_goal WHERE user_id=? AND lvl=?", (uid, lvl)).fetchone()
+    return (r[0], r[1]) if r else (None, None)
+
+BX_WEEK = [("lesen", "📖 Lesen : un module d'examen blanc, puis relis tes erreurs"), ("horen", "🎧 Hören : un module d'examen blanc avec les images"),
+           ("schreiben", "✍️ Schreiben : un sujet chronométré + correction NATHO"), ("sprechen", "🗣️ Sprechen : modèle Neferti/Sankara puis examen blanc"),
+           ("nw", "💬 Neferti : 15 min de conversation + l'entretien Ausbildung"), ("full", "🎯 Examen blanc complet (les 4 modules à la suite)"), ("rest", "😌 Repos actif : écoute une playlist et révise tes erreurs")]
+
+def bx_plan(lvl, prov, day):
+    try:
+        d = datetime.strptime(day, "%Y-%m-%d").date()
+    except Exception:
+        return [], None
+    today = datetime.now().date()
+    left = (d - today).days
+    out = []
+    for k in range(min(max(left, 0), 21)):
+        dd = today + timedelta(days=k)
+        if left - k <= 7:
+            mod = ["full", "lesen", "horen", "schreiben", "sprechen", "full", "rest"][k % 7] if left - k > 1 else "rest"
+        else:
+            mod = BX_WEEK[dd.weekday()][0]
+        lab = dict(BX_WEEK)[mod] if mod in dict(BX_WEEK) else mod
+        if left - k == 1:
+            lab = "🛌 Veille de l'examen : repos, relis tes listes de phrases, dors bien !"
+        url = {"nw": f"/nw?q=gesprächspartner%20{lvl.lower()}", "full": f"/{lvl.lower()}/examen/{prov}", "rest": f"/{lvl.lower()}/training/sprechen?p={prov}"}.get(mod, f"/{lvl.lower()}/examen/{prov}/{mod}")
+        out.append((dd, lab, url))
+    return out, left
+
+@app.route("/<any(b1,b2):lv>/prepa", methods=["GET", "POST"])
+@login_required
+def bx_prepa(lv):
+    lvl = lv.upper()
+    if lvl not in BX_LEVELS:
+        return redirect("/b1")
+    uid = session["user_id"]
+    if request.method == "POST":
+        prov = request.form.get("prov", "")
+        day = (request.form.get("day") or "")[:10]
+        try:
+            ok_day = datetime.strptime(day, "%Y-%m-%d").date() > datetime.now().date()
+        except Exception:
+            ok_day = False
+        if prov not in BX_PROVS or not ok_day:
+            flash("Choisis le type d'examen et une date dans le futur.", "warning")
+            return redirect(f"/{lv}/prepa")
+        db = get_db()
+        _bx_tables(db)
+        db.execute("INSERT INTO bx_goal(user_id, lvl, prov, day) VALUES(?,?,?,?) ON CONFLICT(user_id, lvl) DO UPDATE SET prov=excluded.prov, day=excluded.day", (uid, lvl, prov, day))
+        db.commit()
+        flash("✅ Ton plan de préparation est prêt. Neferti croit en toi : un petit pas chaque jour ! 💪", "success")
+        return redirect(f"/{lv}/prepa")
+    prov, day = bx_goal(uid, lvl)
+    opts = "".join(f'<option value="{k}"{" selected" if k == prov else ""}>{h(v[0])}</option>' for k, v in BX_PROVS.items())
+    plan_html = ""
+    if prov and day:
+        plan, left = bx_plan(lvl, prov, day)
+        rows = "".join(f"<tr><td><b>{dd.strftime('%d/%m')}</b> {['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'][dd.weekday()]}</td><td>{h(lab)}</td>"
+                       f"<td><a class='btn' style='padding:6px 10px' href='{u}'>Ouvrir</a></td></tr>" for dd, lab, u in plan)
+        plan_html = (f"<div class='card'><h2>📅 {max(left, 0)} jour(s) avant ton examen {lvl} {h(BX_PROVS[prov][0])} ({h(day)})</h2>"
+                     f"<p>Voici tes {len(plan)} prochains jours. Fais la tâche du jour : régularité = réussite.</p><table>{rows}</table></div>")
+    th = BX_THEME[lvl]
+    body = f"""{BX_CSS}<div class="bx-hero" style="background:linear-gradient(135deg,{th[0]},{th[1]})"><span class="bx-badge">{lvl}</span>
+      <h1>⏱️ Prépa express {lvl}</h1><p>Choisis ton examen et sa date : NATHO te donne un plan jour par jour, jusqu'au jour J.</p></div>
+      <div class="card"><form method="post"><input type="hidden" name="csrf_token" value="{csrf_token()}">
+        <label>Mon examen</label><select name="prov">{opts}</select>
+        <label>Date de mon examen</label><input type="date" name="day" value="{h(day or '', quote=True)}" required>
+        <button class="btn ok" type="submit" style="margin-top:10px">📅 Créer mon plan</button></form></div>{plan_html}"""
+    return page(layout(f"Prépa express {lvl}", body, {"is_admin": session.get("is_admin")}))
+
+# ---------- accueil B1 / B2 ----------
+def _bx_results_card(uid, lvl):
+    res = _gx_results(uid)
+    rows = ""
+    for mod_, val in sorted(res.items()):
+        if mod_.startswith(lvl + " "):
+            rows += f"<tr><td>{h(mod_)}</td><td><b>{val['last']} %</b></td><td>{val['best']} %</td><td>{val['n']}×</td></tr>"
+    if not rows:
+        return ""
+    return f"<div class='card'><h2>📈 Mes examens blancs {lvl}</h2><table><tr><th>Module</th><th>Dernier</th><th>Meilleur</th><th>Fois</th></tr>{rows}</table></div>"
+
+@app.route("/b1")
+@login_required
+def b1_hub():
+    return _bx_hub("B1")
+
+@app.route("/b2")
+@login_required
+def b2_hub():
+    return _bx_hub("B2")
+
+def _bx_hub(lvl):
+    l = lvl.lower()
+    th = BX_THEME[lvl]
+    uid = session["user_id"]
+    prov, day = bx_goal(uid, lvl)
+    goal = ""
+    if prov and day:
+        plan, left = bx_plan(lvl, prov, day)
+        today = plan[0] if plan else None
+        goal = (f"<div class='card' style='border-left:6px solid {th[0]}'><h2 style='margin-top:0'>🎯 Mon objectif : {lvl} {h(BX_PROVS[prov][0])} — J-{max(left, 0)}</h2>"
+                + (f"<p>Aujourd'hui : <b>{h(today[1])}</b></p><a class='btn ok' href='{today[2]}'>▶ Faire la tâche du jour</a> " if today else "")
+                + f"<a class='btn ghost' href='/{l}/prepa'>Mon plan</a></div>")
+    else:
+        goal = (f"<div class='card' style='border-left:6px solid {th[0]}'><h2 style='margin-top:0'>⏱️ Prépa express</h2><p>Dis-moi quel examen tu passes et quand : "
+                f"je te prépare un plan jour par jour.</p><a class='btn ok' href='/{l}/prepa'>Choisir mon examen et ma date</a></div>")
+    cards = ""
+    for k, (name, col, ico, rule) in BX_PROVS.items():
+        f = bx_fmt(lvl, k)
+        mods = "".join(f"<a class='btn' style='background:{col};border:0;margin:3px' href='/{l}/examen/{k}/{m}'>{BX_MODS[m][1]} {BX_MODS[m][0]} · {f[m][0]} min</a>" for m in BX_MODS)
+        cards += (f"<div class='card' style='border-top:6px solid {col}'><h2 style='margin-top:0'>{ico} Examens blancs {lvl} {h(name)}</h2>"
+                  f"<p style='color:var(--muted);margin:4px 0 8px'>{h(rule)}</p>{mods}<p style='margin:8px 0 0'><a href='/{l}/examen/{k}'>📋 Déroulé, barème et méthodologie</a></p></div>")
+    trains = "".join(f"<a class='a2-tile' style='--c:{th[0]}' href='/{l}/training/{m}'><span>{BX_MODS[m][1]}</span><b>Training {BX_MODS[m][0]}</b>"
+                     f"<small>{ {'schreiben': 'Neferti t’explique la méthode et corrige', 'sprechen': 'Neferti, Sankara et Herr Natheno en exemple', 'lesen': 'La bonne stratégie pour chaque partie', 'horen': 'Écouter juste, gérer le temps'}[m] }</small></a>"
+                     for m in BX_MODS)
+    body = f"""{BX_CSS}<style>.a2-tiles{{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}}
+      .a2-tile{{display:flex;flex-direction:column;gap:4px;padding:14px;border-radius:16px;background:var(--card-bg);border:2px solid var(--c);text-decoration:none!important;color:inherit!important}}
+      .a2-tile span{{font-size:30px}} .a2-tile small{{color:var(--muted)}}</style>
+    <div class="bx-hero" style="background:linear-gradient(135deg,{th[0]},{th[1]})"><span class="bx-badge">{lvl}</span><span class="bx-badge">{th[2]}</span>
+      <h1>Bienvenue dans ton espace {lvl} 🚀</h1>
+      <p>Examens blancs avec la vraie méthodologie (type Goethe, telc, ÖSD et ECL), trainings expliqués par Neferti, plan de révision jusqu'au jour J
+      et Neferti comme partenaire de conversation et coach pour ton Ausbildung.</p></div>
+    {goal}
+    <div class="card"><h2 style="margin-top:0">🎯 Trainings avec Neferti</h2><div class="a2-tiles">{trains}</div></div>
+    {cards}
+    <div class="card"><h2 style="margin-top:0">💬 Neferti, ta partenaire</h2>
+      <p>Parle avec Neferti comme avec un(e) partenaire d'examen ou un recruteur allemand : elle te répond, corrige tes phrases avec gentillesse et te pose la question suivante.</p>
+      <a class="btn ok" href="/nw?q=gesprächspartner%20{l}">🗣️ Conversation {lvl}</a> <a class="btn" href="/nw?q=interview%20ausbildung">💼 Entretien d'Ausbildung</a>
+      <a class="btn ghost" href="/nw?q=schreiben%20{l}">✍️ Schreiben {lvl} corrigé</a></div>
+    {_bx_results_card(uid, lvl)}
+    <div class="card" id="bientot" style="border:2px dashed var(--border-light)"><h2 style="margin-top:0">📚 Cours et 📖 vocabulaire {lvl} — bientôt</h2>
+      <p>Les cours et le vocabulaire {lvl} sont en préparation : ils arriveront leçon par leçon, comme pour l'A2. En attendant, entraîne-toi avec les examens blancs et Neferti.</p></div>
+    <div class="bx-note">ℹ️ « type Goethe », « type telc », « type ÖSD », « type ECL » : examens blancs NATHO qui reprennent la méthodologie publique de ces examens
+    (parties, durées, barème). Sujets originaux, aucune épreuve officielle. NATHO n'est affilié à aucun de ces organismes.</div>"""
+    return page(layout(f"Espace {lvl}", body, {"is_admin": session.get("is_admin")}))
+
+# ---------- page d'un type d'examen : déroulé + barème ----------
+def bx_format_table(lvl, prov):
+    f = bx_fmt(lvl, prov)
+    rows = ""
+    for m in BX_MODS:
+        mins, parts = f[m]
+        det = "<br>".join(f"<b>Teil {k + 1}</b> — {h(t)} : {h(ins)}" + (f" <i>({_bx_part_pts(gen, prm, pts)})</i>" if pts else " <i>(sans note)</i>")
+                          for k, (gen, prm, t, ins, pts) in enumerate(parts))
+        rows += f"<tr><td style='white-space:nowrap'><b>{BX_MODS[m][1]} {BX_MODS[m][0]}</b><br>{mins} min</td><td style='font-size:14px'>{det}</td></tr>"
+    return f"<table>{rows}</table>"
+
+def _bx_part_pts(gen, prm, pts):
+    n = prm.get("n") or prm.get("nsit") or 0
+    if gen == "h_short":
+        n *= 2
+    if gen.startswith(("w_", "s_")):
+        return f"{pts:g} points"
+    return f"{n} items × {pts:g} = {n * pts:g} points"
+
+@app.route("/<any(b1,b2):lv>/examen/<prov>")
+@login_required
+def bx_exam_home(lv, prov):
+    lvl = lv.upper()
+    if lvl not in BX_LEVELS or prov not in BX_PROVS:
+        return redirect("/b1")
+    name, col, ico, rule = BX_PROVS[prov]
+    l = lvl.lower()
+    res = _gx_results(session["user_id"])
+    mods = ""
+    for m in BX_MODS:
+        r_ = res.get(f"{lvl} {BX_MODS[m][0]} ({name})")
+        stat = f" · dernier {r_['last']} %, meilleur {r_['best']} %" if r_ else ""
+        nparts = len(bx_fmt(lvl, prov)[m][1])
+        left = min(gx_left(_bx_mod(lvl, prov, m), f"t{p}", BX_N) for p in range(nparts))
+        mods += (f"<a class='btn' style='background:{col};border:0;margin:4px;display:inline-block' href='/{l}/examen/{prov}/{m}?neu={secrets.token_hex(2)}'>"
+                 f"{BX_MODS[m][1]} {BX_MODS[m][0]}{h(stat)}</a><small style='color:var(--muted)'> {left} sujets jamais faits</small><br>")
+    extra = ""
+    if prov == "osd" and lvl == "B1":
+        extra = "<div class='bx-note'>ℹ️ Au niveau B1, l'examen ÖSD a été conçu en commun avec celui du Goethe : même structure de modules.</div>"
+    if prov == "telc":
+        extra = ("<div class='bx-note'>ℹ️ Barème telc : l'écrit = Lesen 75 + Sprachbausteine 30 + Hören 75 + Schreiben 45 = 225 points (réussi à 135) ; "
+                 "l'oral = 75 points (réussi à 45). Ici chaque module affiche ses points et son pourcentage.</div>")
+    if prov == "ecl":
+        extra = "<div class='bx-note'>ℹ️ ECL : chaque compétence vaut 25 points. Depuis août 2026, il faut au moins 60 % dans chacune des quatre compétences.</div>"
+    body = f"""{BX_CSS}<div class="bx-hero" style="background:linear-gradient(135deg,{col},#0f2533)"><span class="bx-badge">{lvl}</span><span class="bx-badge">{h(name)}</span>
+      <h1>{ico} Examens blancs {lvl} {h(name)}</h1><p>{h(rule)}</p></div>{_bx_disclaimer(lvl, prov)}{extra}
+      <div class="card"><h2 style="margin-top:0">▶ Commencer un module</h2>{mods}<p style="margin:8px 0 0">Plus de 350 sujets différents par partie : tu ne refais jamais le même examen.</p></div>
+      <div class="card"><h2 style="margin-top:0">📋 Déroulé et barème</h2>{bx_format_table(lvl, prov)}</div>
+      <div class="card"><a class="btn ghost" href="/{l}/training/schreiben?p={prov}">✍️ Training</a> <a class="btn ghost" href="/{l}/prepa">⏱️ Prépa express</a> <a class="btn ghost" href="/{l}">← Espace {lvl}</a></div>"""
+    return page(layout(f"{lvl} {name}", body, {"is_admin": session.get("is_admin")}))
+
+# ---------- TRAININGS : Neferti explique la méthode de chaque examen ----------
+BX_TIPS = {
+ "lesen": ["Lis d'abord les questions, puis le texte : tu sais ce que tu cherches.", "Souligne les mots-clés (dates, chiffres, noms, négations comme « nicht », « kein », « nie »).",
+           "Les bonnes réponses utilisent souvent d'autres mots que le texte (synonymes) : ne choisis pas une réponse juste parce qu'elle répète un mot.",
+           "Pour les annonces : regarde toutes les conditions de la situation (prix, jour, public). Si une seule ne va pas, l'annonce ne va pas.",
+           "Ne reste jamais bloqué : passe et reviens. Une réponse vide = 0 point, une réponse au hasard peut rapporter."],
+ "horen": ["Avant chaque écoute, lis les questions et regarde les images : devine le thème.", "À la première écoute, saisis l'idée générale ; à la deuxième, vérifie les détails.",
+           "Note les chiffres, les heures et les jours en écoutant.", "Attention aux pièges : « nicht Montag, sondern Dienstag », « eigentlich … aber ».",
+           "Si le texte n'est lu qu'une fois, réponds pendant l'écoute et ne reviens pas en arrière."],
+ "schreiben": ["Lis la consigne : à qui j'écris (du ou Sie) ? quels points je dois traiter ?", "Fais un mini-plan : un paragraphe par point, dans l'ordre.",
+               "Salutation + formule de fin adaptées (Liebe … / Sehr geehrte … ; Viele Grüße / Mit freundlichen Grüßen).",
+               "Utilise des connecteurs : weil, deshalb, außerdem, trotzdem, einerseits … andererseits.", "Garde 5 minutes pour relire : verbe en 2e position, verbe à la fin après weil/dass, majuscules des noms."],
+ "sprechen": ["Pendant la préparation, note des mots-clés, pas des phrases entières.", "Parle avec ton partenaire : réagis (« Gute Idee! », « Da bin ich anderer Meinung, weil … »).",
+              "Structure tes présentations : introduction, points, conclusion.", "Si tu ne trouves pas un mot, décris-le (« Das ist ein Ding, mit dem man … »).",
+              "Pose des questions : à l'examen, l'interaction est notée."],
+}
+BX_PROV_NOTES = {
+ ("goethe", "lesen"): "Chaque partie a son type de texte (blog, articles, annonces, opinions, règlement). Gère ton temps : environ 10 à 15 minutes par partie.",
+ ("goethe", "horen"): "Certaines parties sont lues deux fois, d'autres une seule fois : c'est indiqué dans la consigne. Les images t'aident à anticiper.",
+ ("goethe", "schreiben"): "Plusieurs textes à écrire avec des nombres de mots précis : respecte-les à peu près, et traite tous les points demandés.",
+ ("goethe", "sprechen"): "Examen à deux : tu planifies, tu présentes, tu réagis à ton partenaire. La prononciation est notée en plus.",
+ ("telc", "lesen"): "Lecture et Sprachbausteine (grammaire et vocabulaire) se font dans le même temps de 90 minutes : ne passe pas trop de temps sur une partie.",
+ ("telc", "horen"): "Trois parties vrai/faux : global, détail, sélectif. Certaines écoutes ne passent qu'une fois.",
+ ("telc", "schreiben"): "Tu choisis UNE des deux tâches. Traite les points (Leitpunkte) et pense au registre : formel ou personnel.",
+ ("telc", "sprechen"): "20 minutes de préparation, puis environ 15 minutes à deux : prise de contact, discussion sur un thème, résoudre une tâche ensemble.",
+ ("osd", "lesen"): "Au B2 : quatre tâches en 90 minutes (global, détail, cohérence du texte, opinions). Au B1 : même structure que le type Goethe.",
+ ("osd", "horen"): "Au B2 : deux tâches d'environ 30 minutes au total, avec des textes d'Allemagne, d'Autriche et de Suisse.",
+ ("osd", "schreiben"): "Au B2 : un e-mail formel et un texte argumenté en 90 minutes. Au B1 : même structure que le type Goethe.",
+ ("osd", "sprechen"): "Au B2 : conversation pour obtenir des informations, description et discussion d'images, puis discussion.",
+ ("ecl", "lesen"): "Deux tâches de 10 questions chacune. Chaque compétence vaut 25 points.",
+ ("ecl", "horen"): "Deux enregistrements, chacun entendu deux fois, 10 questions par enregistrement.",
+ ("ecl", "schreiben"): "Deux textes à écrire, chacun avec quatre points à traiter (B1 environ 100 mots, B2 environ 150 mots).",
+ ("ecl", "sprechen"): "À deux : un échange d'échauffement non noté, une conversation guidée sur quatre points, puis un monologue sur quatre images.",
+}
+
+@app.route("/<any(b1,b2):lv>/training/<mod>")
+@login_required
+def bx_training(lv, mod):
+    lvl = lv.upper()
+    if lvl not in BX_LEVELS or mod not in BX_MODS:
+        return redirect("/b1")
+    prov = request.args.get("p", "goethe")
+    if prov not in BX_PROVS:
+        prov = "goethe"
+    l = lvl.lower()
+    name, col, ico, rule = BX_PROVS[prov]
+    fmt = bx_fmt(lvl, prov)
+    mins, parts = fmt[mod]
+    tabs = "".join(f"<a class='btn{'' if k == prov else ' ghost'}' style='margin:3px;{('background:' + v[1] + ';border:0') if k == prov else ''}' href='/{l}/training/{mod}?p={k}'>{v[2]} {h(v[0])}</a>"
+                   for k, v in BX_PROVS.items())
+    steps = "".join(f"<li><b>Teil {k + 1} — {h(t)}</b> : {h(ins)}" + (f" <i>({_bx_part_pts(gen, prm, pts)})</i>" if pts else "") + "</li>"
+                    for k, (gen, prm, t, ins, pts) in enumerate(parts))
+    tips = "".join(f"<li>{h(x)}</li>" for x in BX_TIPS[mod])
+    note = BX_PROV_NOTES.get((prov, mod), "")
+    speak = (f"Bonjour ! Je suis Neferti. Je t'explique le {BX_MODS[mod][0]} {lvl} {name}. Il dure {mins} minutes et compte {len(parts)} parties. {note} "
+             + " ".join(BX_TIPS[mod][:3]))
+    seed = random.randint(0, BX_N - 1)
+    demo = ""
+    if mod == "sprechen":
+        for k, (gen, prm, t, ins, pts) in enumerate(parts):
+            if gen == "s_pron":
+                continue
+            task = bx_speaking_task(lvl, gen, prm, (seed + k * 13) % BX_N)
+            demo += (f"<div class='card'><h3 style='margin-top:0'>Teil {k + 1} — {h(t)}</h3>{_bx_task_box(task)}"
+                     f"<h4>🎭 Exemple : Neferti, Sankara et Herr Natheno</h4>{_bx_model_html(task['model'])}</div>")
+        demo += f"<a class='btn' href='/{l}/training/sprechen?p={prov}&r={secrets.token_hex(2)}'>🎲 Autres exemples</a>"
+    elif mod == "schreiben":
+        for k, (gen, prm, t, ins, pts) in enumerate(parts):
+            tsk = bx_telc_tasks(lvl, seed, prm)[0] if gen == "w_telc" else bx_writing_task(lvl, gen, prm, (seed + k * 7) % BX_N)
+            plan = "<br>".join(h(x) for x in bx_writing_plan(tsk))
+            demo += (f"<div class='card'><h3 style='margin-top:0'>Teil {k + 1} — {h(t)} ({tsk['w'][0]}–{tsk['w'][1]} mots)</h3>{_bx_task_box(tsk)}"
+                     f"<h4>📐 Le plan de Neferti</h4><div class='gx-text'>{plan}</div></div>")
+        demo += (f"<div class='card'><p>✍️ Entraîne-toi avec Neferti : elle te donne un sujet et corrige ton texte avec tes erreurs.</p>"
+                 f"<a class='btn ok' href='/nw?q=schreiben%20{l}'>Exercice corrigé avec Neferti</a></div>")
+    else:
+        demo = (f"<div class='card'><p>🎯 Le meilleur entraînement : un module complet, chronométré, puis la correction détaillée.</p>"
+                f"<a class='btn ok' href='/{l}/examen/{prov}/{mod}?neu={secrets.token_hex(2)}'>▶ Examen blanc {BX_MODS[mod][0]} {h(name)}</a></div>")
+    chunks = [speak[k:k + 280] for k in range(0, min(len(speak), 840), 280)]
+    body = f"""{BX_CSS}<div class="bx-hero" style="background:linear-gradient(135deg,{col},#0f2533)"><span class="bx-badge">{lvl}</span><span class="bx-badge">Training</span>
+      <h1>{BX_MODS[mod][1]} Training {BX_MODS[mod][0]} {lvl}</h1><p>Neferti t'explique la méthode de chaque examen, simplement.</p></div>
+      <div class="card"><b>Quel examen passes-tu ?</b><div>{tabs}</div></div>
+      <div class="card"><div style="display:flex;gap:10px;align-items:center"><span class="nef-ico" style="width:54px;height:54px">{NW_FACE_SVG}</span>
+        <div><h2 style="margin:0">{BX_MODS[mod][0]} {lvl} {h(name)} : {mins} minutes</h2><p style="margin:4px 0 0;color:var(--muted)">{h(note)}</p></div></div>
+        <button type="button" class="btn" id="bx-nef-say" style="margin-top:10px">🔊 Écouter Neferti</button>
+        <h3>📋 Le déroulé</h3><ol>{steps}</ol><h3>💡 Les conseils de Neferti</h3><ul>{tips}</ul></div>
+      {demo}
+      <script>(function(){{var b=document.getElementById('bx-nef-say'),T={json.dumps(chunks, ensure_ascii=False)};if(!b)return;
+        b.onclick=function(){{var k=0;function n(){{if(k>=T.length)return;var a=new Audio('/tts?lang=fr&text='+encodeURIComponent(T[k++]));a.onended=n;a.play().catch(function(){{}});}}n();}};}})();</script>
+      {BX_SPEAK_JS}"""
+    return page(layout(f"Training {BX_MODS[mod][0]} {lvl}", body, {"is_admin": session.get("is_admin")}))
+
+# ---------- NEFERTI : partenaire de conversation et coach d'entretien d'Ausbildung ----------
+NW_INTERVIEW = [
+ ("Erzählen Sie bitte etwas über sich.", "Présente-toi en 4 ou 5 phrases : nom, âge, pays, formation, ce que tu aimes faire.", ("heiße", "bin", "jahre", "komme", "habe")),
+ ("Warum möchten Sie eine Ausbildung in Deutschland machen?", "Donne 2 raisons : qualité de la formation, pratique en entreprise, avenir, langue.", ("weil", "ausbildung", "praxis", "zukunft", "möchte")),
+ ("Warum haben Sie sich für diesen Beruf entschieden?", "Parle de ton intérêt et d'une expérience concrète (bricolage, stage, école).", ("interessiere", "spaß", "schon", "erfahrung", "technik", "gern")),
+ ("Was wissen Sie über unseren Betrieb?", "Montre que tu t'es renseigné : produits, taille, valeurs. Dis ce qui te plaît.", ("betrieb", "firma", "produkte", "gelesen", "gefällt", "bekannt")),
+ ("Welche Stärken haben Sie? Nennen Sie bitte ein Beispiel.", "Une ou deux qualités + un exemple concret : « Ich bin zuverlässig: zum Beispiel … ».", ("zuverlässig", "pünktlich", "teamfähig", "geduldig", "zum beispiel", "stärke")),
+ ("Und welche Schwächen haben Sie?", "Une vraie petite faiblesse + ce que tu fais pour t'améliorer.", ("schwäche", "manchmal", "verbessern", "lerne", "aber")),
+ ("Haben Sie schon praktische Erfahrungen gesammelt?", "Stage, petit job, aide à la famille, projets personnels : tout compte.", ("praktikum", "gearbeitet", "erfahrung", "geholfen", "projekt")),
+ ("Wie gut ist Ihr Deutsch, und wie lernen Sie weiter?", "Ton niveau + ton certificat + ta méthode (cours, NATHO, podcasts).", ("niveau", "b1", "b2", "lerne", "zertifikat", "kurs")),
+ ("Wie stellen Sie sich das Leben in Deutschland vor? Was wird schwierig?", "Sois réaliste : climat, famille loin, bureaucratie… et ta solution.", ("schwierig", "kalt", "familie", "aber", "lösung", "gewöhnen")),
+ ("Wie gehen Sie mit Stress oder Konflikten im Team um?", "Calme, dialogue, demander de l'aide : un exemple court.", ("ruhig", "sprechen", "lösung", "team", "hilfe", "gespräch")),
+ ("Die Berufsschule ist anspruchsvoll. Wie bereiten Sie sich darauf vor?", "Révision régulière, vocabulaire technique, groupes d'étude.", ("lernen", "vorbereiten", "fachwörter", "regelmäßig", "gruppe")),
+ ("Wo sehen Sie sich in fünf Jahren?", "Diplôme obtenu, travailler dans l'entreprise, se spécialiser (Meister, Techniker).", ("jahren", "abschluss", "meister", "techniker", "weiterbilden", "möchte")),
+ ("Ab wann könnten Sie anfangen, und wie ist der Stand bei Ihrem Visum?", "Date possible + étapes du visa (contrat, langue, ambassade).", ("visum", "botschaft", "vertrag", "anfangen", "ab")),
+ ("Haben Sie noch Fragen an uns?", "Toujours 1 ou 2 questions : formateur, horaires, logement, école professionnelle.", ("?",)),
+]
+NW_CONV = {
+ "B1": ["Erzähl mal: Was hast du am letzten Wochenende gemacht?", "Wie sieht ein normaler Tag bei dir aus?", "Was ist dein Lieblingsessen, und kannst du es kochen?",
+        "Wie lernst du Deutsch am liebsten? Und was ist am schwierigsten?", "Was würdest du in Deutschland als Erstes besichtigen?", "Welches Fest feierst du am liebsten, und wie?",
+        "Wie bleibst du gesund? Treibst du Sport?", "Was machst du, wenn du gestresst bist?", "Erzähl von deiner Familie.", "Was ist dein Traumberuf, und warum?"],
+ "B2": [d[1] + " Was ist deine Meinung, und warum?" for d in BX_DEBATES[:12]],
+}
+
+def nw_conv_start(kind, lvl="B1"):
+    lvl = lvl if lvl in ("B1", "B2") else "B1"
+    if has_request_context():
+        session["nw_conv"] = {"kind": kind, "lvl": lvl, "k": 0}
+        session.pop("nw_task", None)
+    if kind == "interview":
+        q, tip, _kw = NW_INTERVIEW[0]
+        text = ("💼 Wunderbar, on s'entraîne pour ton entretien d'Ausbildung ! Tu vas être excellent(e). Je joue la recruteuse : réponds en allemand "
+                "(écris ou parle). Après chaque réponse je te félicite, je corrige et je pose la question suivante. Dis « stop » pour arrêter.\n\n"
+                f"❓ {q}\n💡 {tip}")
+        say = [_nw_seg("On s'entraîne pour ton entretien. Je joue la recruteuse."), _nw_seg(q, "de")]
+    else:
+        q = NW_CONV[lvl][0]
+        text = (f"🗣️ Super idée, j'adore parler avec toi ! Je suis ta partenaire de conversation {lvl}. Réponds en allemand, en 2 à 5 phrases : "
+                "je te réponds, je corrige gentiment tes fautes et je relance. Dis « stop » pour arrêter.\n\n" f"❓ {q}")
+        say = [_nw_seg(f"Je suis ta partenaire de conversation {lvl}."), _nw_seg(q, "de")]
+    return {"intent": "conv", "q": kind, "text": text, "say": say, "items": [], "action": None}
+
+def nw_conv_turn(text, st):
+    kind, lvl, k = st.get("kind"), st.get("lvl", "B1"), int(st.get("k", 0))
+    low = text.lower()
+    words = len(re.findall(r"[A-Za-zÄÖÜäöüß]+", text))
+    try:
+        issues = a2_check(text, 6)
+    except Exception:
+        issues = []
+    praise = random.choice(["Sehr gut! 👏", "Toll gemacht! 🌟", "Klasse, das klingt schon sehr natürlich! 💪", "Prima, weiter so! 😊"])
+    fb = []
+    if kind == "interview":
+        q, tip, kws = NW_INTERVIEW[k % len(NW_INTERVIEW)]
+        hit = any(w in low for w in kws) if kws != ("?",) else "?" in text
+        if not hit:
+            fb.append("💡 Pour cette question, un recruteur attend : " + tip)
+    else:
+        hit = True
+    if words < (25 if lvl == "B2" else 12):
+        fb.append(f"📏 Réponse un peu courte ({words} mots) : ajoute une raison avec « weil » et un exemple.")
+    if not re.search(r"\b(weil|deshalb|aber|außerdem|denn|dass|trotzdem|obwohl)\b", low):
+        fb.append("🔗 Relie tes phrases : weil, deshalb, aber, außerdem.")
+    for it in issues[:4]:
+        m = it.get("msg") if isinstance(it, dict) else str(it)
+        bad = it.get("bad") if isinstance(it, dict) else ""
+        fix = it.get("fix") if isinstance(it, dict) else ""
+        fb.append("✏️ " + str(m) + (f" (« {bad} » → « {fix} »)" if bad and fix else ""))
+    k += 1
+    if kind == "interview":
+        if k >= len(NW_INTERVIEW):
+            session.pop("nw_conv", None)
+            nxt = "🎉 Fin de l'entretien ! Bravo, tu as répondu à toutes les questions comme un vrai candidat. Recommence quand tu veux : « interview ausbildung »."
+            say_n = _nw_seg("Bravo ! L'entretien est terminé. Tu as été excellent.")
+        else:
+            q, tip, _kw = NW_INTERVIEW[k]
+            nxt = f"❓ {q}\n💡 {tip}"
+            say_n = _nw_seg(q, "de")
+    else:
+        qs = NW_CONV[lvl]
+        if k >= len(qs):
+            session.pop("nw_conv", None)
+            nxt = "🎉 Super conversation, merci ! Tu progresses vraiment. Dis « gesprächspartner " + lvl.lower() + " » pour recommencer."
+            say_n = _nw_seg("Super conversation, merci ! Tu progresses vraiment.")
+        else:
+            reac = random.choice(["Interessant!", "Ach so, verstehe!", "Das finde ich spannend.", "Wirklich? Erzähl weiter!"])
+            nxt = f"{reac} ❓ {qs[k]}"
+            say_n = _nw_seg(f"{reac} {qs[k]}", "de")
+    if "nw_conv" in session:
+        st["k"] = k
+        session["nw_conv"] = st
+    out = f"{praise}\n" + ("\n".join(fb) + "\n\n" if fb else "✅ Phrase claire et correcte, bravo !\n\n") + nxt
+    return {"intent": "conv_turn", "q": "", "text": out, "say": [_nw_seg(praise.split("!")[0] + "!", "de"), say_n], "items": [], "action": None}
+
+_nw_answer_v59 = nw_answer
+
+def nw_answer(text, prev=None, voice=False):
+    t = str(text or "").strip()
+    low = _nw_fold(t) if t else ""
+    if re.search(r"\b(interview|entretien|vorstellungsgesprach)\b", low) and re.search(r"\b(ausbildung|recrut|embauche|job|travail|stelle)\b", low) or low in ("interview", "entretien"):
+        return nw_conv_start("interview")
+    m = re.search(r"\b(gesprachspartner|gesprächspartner|partenaire|conversation|discuter|parlons|on parle)\b", low)
+    if m:
+        lv = re.search(r"\b(b1|b2)\b", low)
+        return nw_conv_start("conv", (lv.group(1).upper() if lv else "B1"))
+    st = session.get("nw_conv") if has_request_context() else None
+    if isinstance(st, dict):
+        if re.fullmatch(r"(stop|stopp|arrete|arreter|fin|ende|quit|exit)[ !.]*", low):
+            session.pop("nw_conv", None)
+            return {"intent": "conv_end", "q": "", "text": "D'accord ! Merci pour cette belle conversation, tu as été formidable. 😊 Je suis là quand tu veux.",
+                    "say": [_nw_seg("D'accord ! Merci pour cette belle conversation.")], "items": [], "action": None}
+        if len(re.findall(r"[A-Za-zÄÖÜäöüß]+", t)) >= 3 and nw_intent(t)[0] in ("any", "hello", "thanks"):
+            return nw_conv_turn(t, st)
+    return _nw_answer_v59(text, prev, voice=voice)
 
 # ---------------------------------------------------------
 # LANCEMENT
