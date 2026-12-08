@@ -6174,7 +6174,9 @@ AUDIO_JS = r"""
     var method = (f.getAttribute('method') || 'get').toLowerCase();
     if (method !== 'post') return;
     e.preventDefault();
-    go(f.action || window.location.href, { method: 'POST', body: new FormData(f), credentials: 'same-origin' }, true);
+    var fd = new FormData(f), sb = e.submitter;                 // v6.0 : le bouton cliqué (name/value) est envoyé aussi, comme un envoi normal
+    if (sb && sb.name && !fd.has(sb.name)) fd.append(sb.name, sb.value || '');
+    go(f.action || window.location.href, { method: 'POST', body: fd, credentials: 'same-origin' }, true);
   });
 
   window.addEventListener('popstate', function () {
@@ -18940,6 +18942,7 @@ GX_TIMER_JS = """<script>
     var i = document.createElement('input'); i.type = 'hidden'; i.name = 'zeit_um'; i.value = '1'; f.appendChild(i);
     setTimeout(function(){
       document.addEventListener('natho:nav', function rm(){ o.remove(); document.removeEventListener('natho:nav', rm); });
+      f.noValidate = true;            // v6.0 : à la fin du chrono, la copie part même si des questions sont sans réponse
       if (f.requestSubmit) f.requestSubmit(); else f.submit();
       setTimeout(function(){ if (o.isConnected) o.remove(); }, 15000);
     }, 1500);
@@ -19692,7 +19695,7 @@ def admin():
     )
     body = f"""
     <h1>Tableau de bord Admin</h1>
-    {admin_backup_card()}
+    {admin_backup_card()}{xo_admin_card()}
     <div class="stat-grid" style="margin-bottom:18px">
       <div class="stat"><div class="num">{len(users)}</div><div class="lbl">Étudiants</div></div>
       <div class="stat"><div class="num">{lessons_count}</div><div class="lbl">Leçons</div></div>
@@ -24038,7 +24041,7 @@ A2_PIC_CSS = """<style>
 
 def _a2_abc_pic(name, opts):
     return '<div class="a2-abc">' + "".join(
-        f'<label><input type="radio" name="{name}" value="{l}" required><span class="pic">{a2_pic(o)}</span><span><b>{l})</b> {h(o)}</span></label>'
+        f'<label><input type="radio" name="{name}" value="{l}"><span class="pic">{a2_pic(o)}</span><span><b>{l})</b> {h(o)}</span></label>'
         for l, o in zip("abc", opts)) + "</div>"
 
 
@@ -29762,6 +29765,8 @@ _SV_LOCK = threading.Lock()
 
 SV_SECTIONS = [
     # (clé, libellé, niveau, préfixes d'adresse) — l'ordre compte : le plus précis d'abord
+    ("salles", "Salles d'examen en groupe", "Commun", ("/salle",)),
+    ("officiels", "Examens officiels (réserver soi-même)", "Commun", ("/examens-officiels",)),
     ("b1_quiz", "Quiz B1", "B1", ("/b1/quiz",)),
     ("b2_quiz", "Quiz B2", "B2", ("/b2/quiz",)),
     ("b1_home", "Espace B1 (examens blancs, trainings)", "B1", ("/b1",)),
@@ -31520,10 +31525,20 @@ def aus_api_list():
     seen = db.execute("SELECT ts FROM aus_seen WHERE user_id=?", (uid,)).fetchone()
     seen_ts = seen[0] if seen else 0
     fresh = [r["first_seen"] for r in rows if r["first_seen"] > seen_ts]
+    try:
+        xo = xo_for_user(db, uid)                  # v6.0 : examens officiels (dates + réserver soi-même)
+    except Exception as e:
+        print("Examens officiels indisponibles :", str(e)[:160])
+        xo = {"items": [], "new": 0, "guides": [], "scam": [], "country": ""}
     if request.args.get("vu") == "1":
         db.execute("INSERT INTO aus_seen(user_id, ts) VALUES(?,?) ON CONFLICT(user_id) DO UPDATE SET ts=excluded.ts", (uid, time.time()))
         db.commit()
-    return jsonify({"items": [_aus_public(r) for r in rows], "new": len(fresh), "latest": max(fresh) if fresh else 0,
+        try:
+            xo_mark_seen(db, uid)
+        except Exception:
+            pass
+    return jsonify({"items": [_aus_public(r) for r in rows], "new": len(fresh) + (0 if request.args.get("vu") == "1" else xo["new"]),
+                    "latest": max(fresh) if fresh else 0, "xo": xo,
                     "prefs": prefs, "demo": not prefs, "demo_fr": aus_berufe().get(AUS_DEMO, ("soins infirmiers",))[0]})
 
 @app.route("/api/ausbildung/choix", methods=["POST"])
@@ -31660,7 +31675,7 @@ def _aus_card_html(p, href=None):
 AUS_JS = r"""
 (function () {
   if (window.__ausStarted) return; window.__ausStarted = true;
-  var DATA = { items: [], prefs: [], loaded: false, demo: false, demo_fr: '' }, lastN = 0, BERUFE = __BERUFE__, WA = '__WA__';
+  var DATA = { items: [], prefs: [], loaded: false, demo: false, demo_fr: '', xo: null }, lastN = 0, BERUFE = __BERUFE__, WA = '__WA__';
   /* ---- son de la cloche : petit « ding-dong » de notification, créé par le navigateur (aucun fichier son) ---- */
   var AC = null, pendingRing = 0;
   function playDing() {
@@ -31752,7 +31767,7 @@ AUS_JS = r"""
     return fetch('/api/ausbildung/nouvelles' + (markSeen ? '?vu=1' : ''), { credentials: 'same-origin', cache: 'no-store' }).then(function (r) {
       var ct = r.headers.get('content-type') || ''; return ct.indexOf('json') >= 0 ? r.json() : null;
     }).then(function (d) {
-      if (!d) return; DATA.items = d.items || []; DATA.prefs = d.prefs || []; DATA.loaded = true; DATA.demo = !!d.demo; DATA.demo_fr = d.demo_fr || '';
+      if (!d) return; DATA.items = d.items || []; DATA.prefs = d.prefs || []; DATA.loaded = true; DATA.demo = !!d.demo; DATA.demo_fr = d.demo_fr || ''; DATA.xo = d.xo || null;
       badge(markSeen ? 0 : (d.new || 0)); render();
       if (!markSeen && d.new) ring(d.latest);
     }).catch(function () {});
@@ -31776,7 +31791,7 @@ AUS_JS = r"""
     var items = DATA.items;
     var demo = DATA.demo ? '<div class="aus-demo">👋 Tu n\'as pas encore choisi tes formations. Voici les annonces en <b>' + esc(DATA.demo_fr || 'soins infirmiers') +
       '</b>, la formation la plus demandée.<br>⬇️ <b>Configure tes alertes</b> plus bas : coche les Ausbildungen qui t\'intéressent et tu recevras les leurs.</div>' : '';
-    body.innerHTML = demo + (items.length ? items.map(function (p) {
+    body.innerHTML = xoHtml() + demo + (items.length ? items.map(function (p) {
         return '<div class="aus-item" data-aus="' + esc(p.id) + '"><b>' + p.icone + ' ' + esc(p.fr || p.titel) + (p.nouveau ? ' <span class="aus-tag">NOUVEAU</span>' : '') + '</b><small>🏢 ' + esc(p.employeur) + ' · 📍 ' + esc(p.ville || p.region || 'Allemagne') +
           '<br>📅 Publiée le ' + esc(p.publie) + (p.maj ? ' · 🔄 mise à jour le ' + esc(p.maj) : '') + '</small></div>';
       }).join('') : '<p class="aus-item" style="cursor:default">Les annonces de tes formations arrivent : la recherche se fait toutes les heures. Reviens bientôt.</p>') +
@@ -31789,8 +31804,36 @@ AUS_JS = r"""
       body.querySelectorAll('.aus-pick .grp').forEach(function (g) { g.style.display = t ? 'none' : ''; });
     });
   }
+  /* ---- v6.0 : examens officiels (Goethe…) : dates + « réserver toi-même » ---- */
+  function xoHtml() {
+    var x = DATA.xo; if (!x) return '';
+    var list = (x.items || []).slice(0, 4).map(function (e) {
+      return '<div class="aus-item" data-xo="' + e.id + '"><b>🎓 ' + esc(e.org) + ' ' + esc(e.level) + ' · ' + e.flag + ' ' + esc(e.ville) + (e.nouveau ? ' <span class="aus-tag">NOUVEAU</span>' : '') +
+        '</b><small>📅 Examen : ' + esc(e.exam) + (e.state ? '<br>' + esc(e.state) : '') + '</small></div>';
+    }).join('');
+    var g = (x.guides || [])[0];
+    if (!list) list = '<div class="aus-item" data-xog="1"><b>🎓 Examens officiels' + (g && x.country ? ' · ' + g.flag + ' ' + esc(g.pays) : '') +
+      '</b><small>Aucune nouvelle session annoncée pour l\'instant. Touche ici pour savoir comment réserver toi-même, sans agence.</small></div>';
+    return '<div style="margin-bottom:10px"><div style="font-weight:900;margin:2px 0 4px">🎓 Examens officiels</div>' + list +
+      '<a href="/examens-officiels" class="aus-more" style="display:block;text-align:center;margin-top:6px">Tout voir · réserver toi-même sans agence →</a></div>' +
+      '<div style="font-weight:900;margin:6px 0 4px">🧰 Ausbildungen</div>';
+  }
+  function xoDetail(e) {
+    var steps = (e.steps || []).map(function (s) { return '<li>' + esc(s) + '</li>'; }).join('');
+    var scam = ((DATA.xo && DATA.xo.scam) || []).slice(0, 4).map(function (s) { return '<li>' + esc(s) + '</li>'; }).join('');
+    overlay('<span class="aus-tag">' + esc(e.org) + ' ' + esc(e.level) + '</span><h3 style="margin:8px 0 2px">🎓 ' + e.flag + ' ' + esc(e.centre) + '</h3>' +
+      fact('📅', 'Examen : <b>' + esc(e.exam) + '</b>' + (e.label ? ' · ' + esc(e.label) : '')) +
+      (e.open ? fact('🟢', 'Ouverture des inscriptions : <b>' + esc(e.open) + '</b>') : '') +
+      (e.close ? fact('⛔', 'Fin des inscriptions : ' + esc(e.close)) : '') +
+      (e.price ? fact('💰', 'Prix officiel : <b>' + esc(e.price) + '</b>') : '') +
+      (e.note ? fact('📝', esc(e.note)) : '') +
+      (steps ? '<details open><summary><b>📖 Comment réserver toi-même</b></summary><ol style="padding-left:20px">' + steps + '</ol></details>' : '') +
+      (scam ? '<details><summary><b>🚫 Ne te fais pas arnaquer</b></summary><ul style="padding-left:20px">' + scam + '</ul></details>' : '') +
+      '<a class="aus-more" target="_blank" rel="noopener noreferrer" style="background:#0E7C66;color:#fff" href="' + esc(e.url) + '">🔗 Réserver sur le site officiel</a>' +
+      '<p style="font-size:12px;color:var(--muted);margin:8px 0 0">NATHO n\'est affilié à aucun organisme d\'examen et ne vend pas de places : vérifie toujours la date et le prix sur le site officiel.</p>');
+  }
   function panel() {
-    var o = overlay('<h3>🔔 Ausbildungen pour toi</h3><p style="margin:0 0 6px;color:var(--muted);font-size:14px">Vraies annonces, les plus récentes en premier, avec leur date exacte de publication et de mise à jour. S\'il y en a peu sur 30 jours, des annonces plus anciennes (moins d\'un an) encore en ligne sont ajoutées : leur date te le dit. Touche une annonce pour tout voir, puis « 📩 Postuler avec NATHO ».</p>' +
+    var o = overlay('<h3>🔔 Pour toi : examens officiels et Ausbildungen</h3><p style="margin:0 0 6px;color:var(--muted);font-size:14px">Vraies annonces, les plus récentes en premier, avec leur date exacte de publication et de mise à jour. S\'il y en a peu sur 30 jours, des annonces plus anciennes (moins d\'un an) encore en ligne sont ajoutées : leur date te le dit. Touche une annonce pour tout voir, puis « 📩 Postuler avec NATHO ».</p>' +
       '<div class="aus-pbody"><p class="aus-item" style="cursor:default">⏳ Chargement des annonces…</p></div>');
     if (DATA.loaded) fill(o);                        // affichage immédiat avec ce qu'on a déjà
     badge(0);
@@ -31807,6 +31850,9 @@ AUS_JS = r"""
           .catch(function () { sv.disabled = false; sv.textContent = 'Réessayer'; });
         return;
       }
+      var xg = e.target.closest('[data-xog]'); if (xg) { o.close(); go('/examens-officiels'); return; }
+      var xi = e.target.closest('[data-xo]');
+      if (xi && DATA.xo) { var id = +xi.getAttribute('data-xo'); (DATA.xo.items || []).forEach(function (x) { if (x.id === id) { o.close(); xoDetail(x); } }); return; }
       var it = e.target.closest('[data-aus]'); if (!it) return; var p = find(it.getAttribute('data-aus')); if (p) { o.close(); detail(p); }
     });
   }
@@ -45005,6 +45051,1732 @@ def admin_backup_card():
             '<div><b>💾 Sauvegarde de la base</b><div style="color:var(--muted);font-size:13px">Tous les élèves, comptes et progrès dans un fichier .zip. '
             'Fais-en une avant chaque changement de serveur, et régulièrement. Fichier confidentiel : garde-le pour toi.</div></div>'
             f'<a class="btn" href="{url_for("admin_backup")}" style="background:#0E7C66">💾 Télécharger une sauvegarde</a></div>')
+
+# =====================================================================
+# === v6.0 : SALLES D'EXAMEN EN GROUPE (A1 · A2 · B1 · B2) — Neferti surveillante ===
+# - L'hôte programme la salle (jour + heure), invite 1 à 7 Nathoniens (8 personnes au plus). Rappel 30 min avant, puis au début.
+# - Tout le monde passe le MÊME examen blanc (mêmes sujets, mêmes 4 modules, même correction), module après module, chrono du serveur.
+# - Lesen / Hören : une question à la fois ; une réponse validée est verrouillée (pas de retour en arrière).
+# - Neferti surveille : chaque sortie de la page = −10 points sur le module en cours ; 3 sorties = exclusion.
+#   Sortie très courte (< 3 s : notification, appel refusé) tolérée, mais 3 sorties courtes comptent comme 1 sortie.
+#   Coupure réseau = simple avertissement (pas de sanction) : les réponses déjà validées restent enregistrées.
+# - Copie rendue → correction visible seulement à la fin de l'examen (personne ne peut souffler les réponses).
+# =====================================================================
+from werkzeug.datastructures import ImmutableMultiDict as _XR_IMD, MultiDict as _XR_MD
+import zlib as _xr_zlib
+
+XR_MAX = 8                # personnes par salle, hôte compris
+XR_PAUSE_S = 120          # pause entre deux modules
+XR_GRACE_S = 25           # délai pour recevoir la copie après la fin du chrono (réseau lent)
+XR_LATE_S = 300           # on peut encore entrer jusqu'à 5 min après le début ; après : absent
+XR_OPEN_S = 1800          # la salle d'attente ouvre 30 min avant
+XR_LEAD_S = 600           # une salle se programme au moins 10 min à l'avance (le temps de prévenir tout le monde)
+XR_AHEAD_S = 30 * 86400   # et au plus 30 jours à l'avance
+XR_SHORT_MS = 3000        # sortie « courte » tolérée
+XR_SHORT_PER_EXIT = 3     # 3 sorties courtes = 1 sortie
+XR_PTS = 10               # points retirés par sortie sur le module en cours
+XR_EXCL = 3               # 3 sorties = exclusion
+XR_PER_DAY = 6            # salles créées par jour et par élève
+XR_ACTIVE_MAX = 3         # salles à venir (ou en cours) dont on est l'hôte
+XR_LEVELS = ("A1", "A2", "B1", "B2")
+XR_MODNAME = {"horen": ("Hören", "🎧"), "lesen": ("Lesen", "📖"), "schreiben": ("Schreiben", "✍️"), "sprechen": ("Sprechen", "🗣️")}
+XR_STEP = ("lesen", "horen")          # une question à la fois
+_XR = {"ok": False}
+
+def xr_modules(level, prov):
+    """[(mod, clé du chrono, adresse, minutes)] dans l'ordre de l'examen."""
+    if level == "A1":
+        return [(m, m, f"/goethe/{m}", GX_LIMITS[m]) for m in ("horen", "lesen", "schreiben", "sprechen")]
+    if level == "A2":
+        return [(m, "a2" + m, f"/a2/pruefung/{m}", GX_LIMITS["a2" + m]) for m in ("horen", "lesen", "schreiben", "sprechen")]
+    f = bx_fmt(level, prov) or {}
+    return [(m, _bx_mod(level, prov, m), f"/{level.lower()}/examen/{prov}/{m}", f[m][0]) for m in ("lesen", "horen", "schreiben", "sprechen") if m in f]
+
+def xr_prov_label(level, prov):
+    return "type Goethe" if level in ("A1", "A2") else bx_prov_label(prov)
+
+def _xr_tables(db):
+    if _XR["ok"]:
+        return
+    try:
+        db.execute("""CREATE TABLE IF NOT EXISTS xr_rooms (id INTEGER PRIMARY KEY AUTOINCREMENT, host INTEGER NOT NULL, level TEXT NOT NULL, prov TEXT NOT NULL,
+                      title TEXT NOT NULL DEFAULT '', start REAL NOT NULL, created REAL NOT NULL, status TEXT NOT NULL DEFAULT 'planned',
+                      cur INTEGER NOT NULL DEFAULT -1, mod_t0 REAL, mod_end REAL, n30 INTEGER NOT NULL DEFAULT 0, ngo INTEGER NOT NULL DEFAULT 0,
+                      finished REAL, checked INTEGER NOT NULL DEFAULT 0)""")
+        db.execute("""CREATE TABLE IF NOT EXISTS xr_members (rid INTEGER NOT NULL, uid INTEGER NOT NULL, role TEXT NOT NULL DEFAULT 'guest',
+                      status TEXT NOT NULL DEFAULT 'invited', excluded INTEGER NOT NULL DEFAULT 0, exits INTEGER NOT NULL DEFAULT 0,
+                      shorts INTEGER NOT NULL DEFAULT 0, joined REAL, invited REAL, last_sig REAL NOT NULL DEFAULT 0, PRIMARY KEY(rid, uid))""")
+        db.execute("CREATE INDEX IF NOT EXISTS xr_members_u ON xr_members(uid, status)")
+        db.execute("CREATE TABLE IF NOT EXISTS xr_state (rid INTEGER NOT NULL, mod TEXT NOT NULL, st TEXT NOT NULL, PRIMARY KEY(rid, mod))")
+        db.execute("""CREATE TABLE IF NOT EXISTS xr_ans (rid INTEGER NOT NULL, uid INTEGER NOT NULL, mod TEXT NOT NULL, name TEXT NOT NULL, val TEXT NOT NULL,
+                      locked INTEGER NOT NULL DEFAULT 0, ts REAL NOT NULL, PRIMARY KEY(rid, uid, mod, name))""")
+        db.execute("""CREATE TABLE IF NOT EXISTS xr_copy (rid INTEGER NOT NULL, uid INTEGER NOT NULL, mod TEXT NOT NULL, pct INTEGER NOT NULL, raw INTEGER NOT NULL,
+                      exits INTEGER NOT NULL DEFAULT 0, auto INTEGER NOT NULL DEFAULT 0, note TEXT NOT NULL DEFAULT '', title TEXT NOT NULL DEFAULT '',
+                      body BLOB, ts REAL NOT NULL, PRIMARY KEY(rid, uid, mod))""")
+        db.execute("""CREATE TABLE IF NOT EXISTS xr_inc (id INTEGER PRIMARY KEY AUTOINCREMENT, rid INTEGER NOT NULL, uid INTEGER NOT NULL, mod TEXT NOT NULL,
+                      kind TEXT NOT NULL, ms INTEGER NOT NULL DEFAULT 0, ts REAL NOT NULL)""")
+        db.execute("CREATE INDEX IF NOT EXISTS xr_inc_r ON xr_inc(rid, uid, mod)")
+        db.execute("""CREATE TABLE IF NOT EXISTS xr_ev (id INTEGER PRIMARY KEY AUTOINCREMENT, rid INTEGER NOT NULL, ts REAL NOT NULL, kind TEXT NOT NULL,
+                      uid INTEGER, txt TEXT NOT NULL)""")
+        db.execute("CREATE INDEX IF NOT EXISTS xr_ev_r ON xr_ev(rid, id)")
+        db.execute("CREATE TABLE IF NOT EXISTS xr_msg (id INTEGER PRIMARY KEY AUTOINCREMENT, rid INTEGER NOT NULL, uid INTEGER NOT NULL, ts REAL NOT NULL, txt TEXT NOT NULL)")
+        db.execute("CREATE INDEX IF NOT EXISTS xr_msg_r ON xr_msg(rid, id)")
+        db.commit()
+        _XR["ok"] = True
+    except Exception as e:
+        db.rollback()
+        print("Salles d'examen : tables indisponibles :", str(e)[:160])
+
+def _xr_room(db, rid):
+    return db.execute("SELECT * FROM xr_rooms WHERE id=?", (rid,)).fetchone()
+
+def _xr_member(db, rid, uid):
+    return db.execute("SELECT * FROM xr_members WHERE rid=? AND uid=?", (rid, uid)).fetchone()
+
+def _xr_ev(db, rid, kind, txt, uid=None):
+    db.execute("INSERT INTO xr_ev(rid, ts, kind, uid, txt) VALUES(?,?,?,?,?)", (rid, time.time(), kind, uid, txt))
+
+def _xr_name(uid):
+    try:
+        return _qz_first_name(uid) or "Nathonien"
+    except Exception:
+        return "Nathonien"
+
+def _xr_when(ts):
+    """Jour et heure affichés côté serveur (heure de Yaoundé) ; le navigateur les remplace par l'heure locale de l'élève."""
+    d = datetime(1970, 1, 1) + timedelta(seconds=float(ts), hours=1)
+    return d.strftime("%d/%m/%Y à %H:%M")
+
+def _xr_in(sec):
+    sec = max(0, int(sec))
+    if sec < 3600:
+        return f"{max(1, sec // 60)} min"
+    if sec < 86400:
+        return f"{sec // 3600} h {sec % 3600 // 60:02d}"
+    return f"{sec // 86400} j {sec % 86400 // 3600} h"
+
+def _xr_push(uids, payload):
+    for u in set(uids):
+        try:
+            _qd_push_async(u, payload)
+        except Exception as e:
+            print("Salle : notification impossible :", str(e)[:120])
+
+# ---------------------------------------------------------------- déroulé (calculé à chaque passage : aucun processus ne bloque) ----------------------------------------------------------------
+def _xr_active_members(db, rid):
+    return db.execute("SELECT * FROM xr_members WHERE rid=? AND status='present'", (rid,)).fetchall()
+
+def _xr_advance(db, rid):
+    """Fait avancer la salle : début, fin de module (copies ramassées), pause, fin de l'examen. Sûr avec plusieurs processus."""
+    r = _xr_room(db, rid)
+    if not r or r["status"] in ("done", "cancelled"):
+        return r
+    now = time.time()
+    mods = xr_modules(r["level"], r["prov"])
+    if r["status"] == "planned":
+        if now < r["start"]:
+            return r
+        cur = db.execute("UPDATE xr_rooms SET status='running', cur=0, mod_t0=start, mod_end=start + ? WHERE id=? AND status='planned'",
+                         (mods[0][3] * 60, rid))
+        if cur.rowcount == 1:
+            db.execute("UPDATE xr_members SET status='declined' WHERE rid=? AND status='invited'", (rid,))
+            _xr_ev(db, rid, "start", f"🛡️ Neferti : l'examen commence ! Module 1 : {XR_MODNAME[mods[0][0]][0]} ({mods[0][3]} min). Bonne chance à tous.")
+        db.commit()
+        r = _xr_room(db, rid)
+    if r["status"] != "running":
+        return r
+    if now > r["start"] + XR_LATE_S and not r["checked"]:
+        cur = db.execute("UPDATE xr_rooms SET checked=1 WHERE id=? AND checked=0", (rid,))
+        if cur.rowcount == 1:
+            for m in db.execute("SELECT uid FROM xr_members WHERE rid=? AND status='accepted'", (rid,)).fetchall():
+                db.execute("UPDATE xr_members SET status='absent' WHERE rid=? AND uid=?", (rid, m["uid"]))
+                _xr_ev(db, rid, "absent", f"🚪 {_xr_name(m['uid'])} n'est pas arrivé(e) à temps : absent(e), comme au vrai examen.", m["uid"])
+        db.commit()
+    idx = int(r["cur"])
+    if idx < 0 or idx >= len(mods) or now < (r["mod_t0"] or 0):
+        return r
+    active = _xr_active_members(db, rid)
+    done = {x[0] for x in db.execute("SELECT uid FROM xr_copy WHERE rid=? AND mod=?", (rid, mods[idx][0])).fetchall()}
+    waiting = [m for m in active if m["uid"] not in done and not m["excluded"]]
+    all_in = now > r["start"] + XR_LATE_S and not waiting
+    if now < (r["mod_end"] or 0) + XR_GRACE_S and not all_in:
+        return r
+    # fin du module : on « ramasse » les copies (une seule fois, même avec plusieurs processus serveur)
+    cur = db.execute("UPDATE xr_rooms SET cur=cur+1 WHERE id=? AND cur=?", (rid, idx))
+    db.commit()
+    if cur.rowcount != 1:
+        return _xr_room(db, rid)
+    mod = mods[idx]
+    for m in active:
+        if m["uid"] not in done:
+            _xr_autograde(db, r, m, mod)
+    _xr_ev(db, rid, "modend", f"📝 Neferti : fin du module {XR_MODNAME[mod[0]][0]}. Toutes les copies sont ramassées.")
+    if idx + 1 < len(mods):
+        nxt = mods[idx + 1]
+        t0 = time.time() + XR_PAUSE_S
+        db.execute("UPDATE xr_rooms SET mod_t0=?, mod_end=? WHERE id=?", (t0, t0 + nxt[3] * 60, rid))
+        _xr_ev(db, rid, "pause", f"☕ Pause de {XR_PAUSE_S // 60} minutes. Ensuite : {XR_MODNAME[nxt[0]][0]} ({nxt[3]} min). Reste sur cette page.")
+    else:
+        db.execute("UPDATE xr_rooms SET status='done', finished=? WHERE id=?", (time.time(), rid))
+        _xr_ev(db, rid, "done", "🏁 Neferti : l'examen est terminé ! Les résultats et les corrections sont disponibles.")
+        _xr_push([m["uid"] for m in db.execute("SELECT uid FROM xr_members WHERE rid=? AND status='present'", (rid,)).fetchall()],
+                 {"title": "🏁 Examen en salle terminé", "body": "Tes résultats et tes corrections sont prêts.", "url": f"/salle/{rid}", "tag": f"xr-done-{rid}"})
+    db.commit()
+    return _xr_room(db, rid)
+
+def _xr_phase(r, now=None):
+    now = now or time.time()
+    if r["status"] == "cancelled":
+        return "cancelled"
+    if r["status"] == "done":
+        return "done"
+    if r["status"] == "planned":
+        return "lobby"
+    return "module" if now >= (r["mod_t0"] or 0) else "pause"
+
+# ---------------------------------------------------------------- copies ----------------------------------------------------------------
+def _xr_module_exits(db, rid, uid, mod):
+    return db.execute("SELECT COUNT(*) FROM xr_inc WHERE rid=? AND uid=? AND mod=? AND kind='exit'", (rid, uid, mod)).fetchone()[0]
+
+def _xr_answers(db, rid, uid, mod):
+    rows = db.execute("SELECT name, val, locked FROM xr_ans WHERE rid=? AND uid=? AND mod=?", (rid, uid, mod)).fetchall()
+    return {r["name"]: r["val"] for r in rows if r["locked"]}, {r["name"]: r["val"] for r in rows if not r["locked"]}
+
+def _xr_store_copy(db, rid, uid, mod, res, title, body, auto=0, note=""):
+    blob = _xr_zlib.compress(body.encode("utf-8"), 6) if body else None
+    cur = db.execute("""INSERT OR IGNORE INTO xr_copy(rid, uid, mod, pct, raw, exits, auto, note, title, body, ts) VALUES(?,?,?,?,?,?,?,?,?,?,?)""",
+                     (rid, uid, mod, int(res.get("pct", 0)), int(res.get("raw", 0)), int(res.get("n", 0)), auto, note, title or "", blob, time.time()))
+    return cur.rowcount == 1
+
+def _xr_ctx(r, m, mod):
+    mods = xr_modules(r["level"], r["prov"])
+    idx = [x[0] for x in mods].index(mod[0])
+    return {"rid": r["id"], "uid": m["uid"], "mod": mod[0], "key": mod[1], "url": mod[2], "lim": mod[3], "idx": idx, "level": r["level"],
+            "prov": r["prov"], "t0": r["mod_t0"], "end": r["mod_end"], "excluded": bool(m["excluded"])}
+
+def _xr_shared_state(db, rid, mod):
+    row = db.execute("SELECT st FROM xr_state WHERE rid=? AND mod=?", (rid, mod)).fetchone()
+    try:
+        return json.loads(row[0]) if row else None
+    except Exception:
+        return None
+
+def _xr_autograde(db, r, m, mod):
+    """Copie non rendue à la fin du chrono : NATHO la corrige avec les réponses déjà enregistrées (validées ou en brouillon)."""
+    rid, uid = r["id"], m["uid"]
+    if m["excluded"]:
+        _xr_store_copy(db, rid, uid, mod[0], {"pct": 0, "raw": 0, "n": XR_EXCL}, f"{XR_MODNAME[mod[0]][0]} — exclu(e)", "", auto=1, note="exclu")
+        db.commit()
+        return
+    st = _xr_shared_state(db, rid, mod[0])
+    if not st:
+        _xr_store_copy(db, rid, uid, mod[0], {"pct": 0, "raw": 0, "n": 0}, XR_MODNAME[mod[0]][0], "", auto=1, note="pas ouvert")
+        db.commit()
+        return
+    locked, drafts = _xr_answers(db, rid, uid, mod[0])
+    form = _XR_MD(list(drafts.items()))
+    for k, v in locked.items():
+        form[k] = v
+    form["zeit_um"] = "1"
+    db.commit()
+    res, body, title = None, "", XR_MODNAME[mod[0]][0]
+    try:
+        st = dict(st)
+        st["t0"] = r["mod_t0"]
+        with app.app_context():
+            with app.test_request_context(f"{mod[2]}?salle={rid}", method="POST", data=form):
+                session["user_id"] = uid
+                session[_GX_SKEY[mod[1]]] = st
+                g.xr = _xr_ctx(r, m, mod)
+                ep, args = app.url_map.bind("localhost").match(mod[2], method="POST")
+                app.view_functions[ep](**args)
+                res = getattr(g, "xr_res", None)
+                tb = getattr(g, "xr_body", None)
+                if tb:
+                    title, body = tb
+    except Exception as e:
+        print("Salle : correction automatique impossible :", str(e)[:200])
+    _xr_store_copy(db, rid, uid, mod[0], res or {"pct": 0, "raw": 0, "n": 0}, title, body, auto=1, note="ramassée" if res else "illisible")
+    db.commit()
+
+# ---------------------------------------------------------------- moteur d'examen : mode « salle » ----------------------------------------------------------------
+@app.before_request
+def _xr_before():
+    rid = request.args.get("salle")
+    if not rid or not rid.isdigit() or "user_id" not in session or request.endpoint in (None, "static"):
+        return None
+    if not (request.path.startswith("/goethe/") or request.path.startswith("/a2/pruefung/") or "/examen/" in request.path):
+        return None
+    db = get_db()
+    _xr_tables(db)
+    rid = int(rid)
+    r = _xr_advance(db, rid)
+    uid = session["user_id"]
+    m = _xr_member(db, rid, uid) if r else None
+    back = redirect(f"/salle/{rid}")
+    if not r or not m:
+        return redirect("/salle")
+    now = time.time()
+    if m["status"] == "accepted" and r["status"] == "running" and now <= r["start"] + XR_LATE_S:
+        db.execute("UPDATE xr_members SET status='present', joined=? WHERE rid=? AND uid=?", (now, rid, uid))
+        _xr_ev(db, rid, "join", f"👋 {_xr_name(uid)} est entré(e) dans la salle.", uid)
+        db.commit()
+        m = _xr_member(db, rid, uid)
+    if m["status"] != "present" or r["status"] != "running" or m["excluded"]:
+        return back
+    mods = xr_modules(r["level"], r["prov"])
+    idx = int(r["cur"])
+    if idx < 0 or idx >= len(mods) or mods[idx][2] != request.path or now < (r["mod_t0"] or 0):
+        return back
+    mod = mods[idx]
+    if db.execute("SELECT 1 FROM xr_copy WHERE rid=? AND uid=? AND mod=?", (rid, uid, mod[0])).fetchone():
+        return redirect(f"/salle/{rid}?rendu={mod[0]}")
+    if request.method == "GET" and now > r["mod_end"]:
+        return back
+    g.xr = _xr_ctx(r, m, mod)
+    if request.method == "POST":
+        locked, drafts = _xr_answers(db, rid, uid, mod[0])
+        items = [(k, v) for k, v in request.form.items(multi=True) if k not in locked and k != "gx_eject"]
+        have = {k for k, _v in items}
+        items += list(locked.items()) + [(k, v) for k, v in drafts.items() if k not in have]
+        request.form = _XR_IMD(items)
+    return None
+
+_gx_begin_solo = _gx_begin
+
+def _gx_begin(mod, new_st):
+    x = getattr(g, "xr", None) if has_request_context() else None
+    if not x or x["key"] != mod:
+        return _gx_begin_solo(mod, new_st)
+    db = get_db()
+    db.execute("INSERT OR IGNORE INTO xr_state(rid, mod, st) VALUES(?,?,?)", (x["rid"], x["mod"], json.dumps(new_st)))
+    db.commit()
+    st = _xr_shared_state(db, x["rid"], x["mod"]) or dict(new_st)    # le 1er qui ouvre le module fixe les sujets : tout le monde a les mêmes
+    st["t0"] = x["t0"]
+    st["nr"] = x["idx"] + 1
+    session[_GX_SKEY[mod]] = st
+    return st
+
+_gx_pct_solo = _gx_pct
+
+def _gx_pct(points, total):
+    x = getattr(g, "xr", None) if has_request_context() else None
+    if not x or request.method != "POST":
+        return _gx_pct_solo(points, total)
+    raw = int(round(100.0 * points / total)) if total else 0
+    db = get_db()
+    n = _xr_module_exits(db, x["rid"], x["uid"], x["mod"])
+    m = _xr_member(db, x["rid"], x["uid"])
+    excl = bool(m and m["excluded"])
+    pct = 0 if excl else max(0, raw - XR_PTS * n)
+    g.gx_guard = {"n": XR_EXCL if excl else n, "raw": raw, "final": pct}
+    g.xr_res = {"pct": pct, "raw": raw, "n": n}
+    return pct
+
+_gx_page_solo = _gx_page
+
+def _gx_page(title, body):
+    x = getattr(g, "xr", None) if has_request_context() else None
+    if x and request.method == "POST":
+        g.xr_body = (title, body)
+        return "ok"                         # la page n'est pas affichée : la copie est gardée pour la fin de l'examen
+    return _gx_page_solo(title, body)
+
+_gx_switch_solo = _gx_switch
+
+def _gx_switch(mod_key, url):
+    x = getattr(g, "xr", None) if has_request_context() else None
+    if not x or x["key"] != mod_key:
+        return _gx_switch_solo(mod_key, url)
+    return _xr_exam_bar(x)
+
+@app.after_request
+def _xr_after(resp):
+    x = getattr(g, "xr", None)
+    if not x or request.method != "POST" or not getattr(g, "xr_res", None):
+        return resp
+    try:
+        db = get_db()
+        title, body = getattr(g, "xr_body", None) or (XR_MODNAME[x["mod"]][0], "")
+        if _xr_store_copy(db, x["rid"], x["uid"], x["mod"], g.xr_res, title, body):
+            _xr_ev(db, x["rid"], "copy", f"✅ {_xr_name(x['uid'])} a rendu sa copie de {XR_MODNAME[x['mod']][0]}.", x["uid"])
+        db.commit()
+        _xr_advance(db, x["rid"])
+    except Exception as e:
+        print("Salle : copie non enregistrée :", str(e)[:200])
+    return redirect(f"/salle/{x['rid']}?rendu={x['mod']}")
+
+def _xr_exam_bar(x):
+    left = max(0, int(x["end"] - time.time()))
+    lim = x["lim"] * 60
+    db = get_db()
+    locked, drafts = _xr_answers(db, x["rid"], x["uid"], x["mod"])
+    n = _xr_module_exits(db, x["rid"], x["uid"], x["mod"])
+    m = _xr_member(db, x["rid"], x["uid"])
+    last = db.execute("SELECT COALESCE(MAX(id), 0) FROM xr_ev WHERE rid=?", (x["rid"],)).fetchone()[0]
+    cfg = {"rid": x["rid"], "mod": x["mod"], "step": x["mod"] in XR_STEP, "locked": locked, "drafts": drafts, "ev": last,
+           "exits": int(m["exits"]) if m else 0, "modExits": n, "max": XR_EXCL, "pts": XR_PTS, "shortMs": XR_SHORT_MS}
+    return (f'<div class="xr-bar" id="xr-bar">🛡️ <b>Salle d\'examen</b> · Neferti surveille · sorties : <b id="xr-gn">{cfg["exits"]}</b> / {XR_EXCL}'
+            f' · module {x["idx"] + 1} : {XR_MODNAME[x["mod"]][0]}</div>'
+            f'<div class="gx-timer" id="gx-timer" data-left="{left}" data-total="{lim}">'
+            f'<div class="gx-t-row"><span class="gx-t-ico">⏱️</span><span class="gx-t-num">{left // 60}:{left % 60:02d}</span>'
+            f'<span class="gx-t-lbl">Chrono de la salle : {x["lim"]} minutes, le même pour tous</span></div>'
+            f'<div class="gx-t-bar"><i style="width:{100 * left / max(1, lim):.1f}%"></i></div></div>'
+            + GX_TIMER_JS + XR_EXAM_CSS + f'<script>window.XR_CFG = {_json_for_script(cfg)};</script>' + XR_EXAM_JS)
+
+XR_EXAM_CSS = """<style>
+.xr-bar { position: sticky; top: 64px; z-index: 30; background: #1B2A6B; color: #fff; border-radius: 12px; padding: 8px 12px; font-size: 13px; margin: 8px 0; text-align: center; }
+.xr-bar.warn { background: #C0392B; }
+.gx-switch, form#gx-form > a.btn.ghost { display: none !important; }
+.gx-q.xr-done { opacity: .55; pointer-events: none; }
+.gx-q.xr-done::before { content: "🔒 Réponse validée"; display: block; margin-bottom: 6px; font-size: 12px; font-weight: 800; color: #0E7C66; }
+.gx-q.xr-hide { display: none !important; }
+.gx-q.xr-cur { border: 2px solid #7B4BD6; box-shadow: 0 6px 18px rgba(123,75,214,.18); }
+.xr-next { display: block; width: 100%; margin-top: 12px; }
+.xr-toasts { position: fixed; left: 0; right: 0; bottom: calc(12px + env(safe-area-inset-bottom)); z-index: 10060; display: flex; flex-direction: column; align-items: center; gap: 6px; pointer-events: none; padding: 0 10px; }
+.xr-toast { pointer-events: auto; max-width: 520px; width: 100%; background: #1f2a5a; color: #fff; border-radius: 14px; padding: 10px 14px; font-size: 14px; box-shadow: 0 10px 26px rgba(0,0,0,.3); }
+.xr-toast.bad { background: #C0392B; } .xr-toast.ok { background: #0E7C66; }
+.xr-ov { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 10070; background: rgba(8,26,51,.86); display: flex; align-items: center; justify-content: center; padding: 16px; }
+.xr-box { background: var(--card-bg); color: var(--ink); border-radius: 18px; padding: 18px; max-width: 500px; width: 100%; box-shadow: 0 20px 50px rgba(0,0,0,.35); }
+.xr-box li { margin: 6px 0; line-height: 1.45; }
+@media print { .xr-bar, .xr-toasts, .xr-ov { display: none !important; } }
+</style>"""
+
+XR_EXAM_JS = r"""<script>
+(function () {
+ function start() {
+  var C = window.XR_CFG, form = document.getElementById('gx-form');
+  if (!C || !form || form.__xr) return; form.__xr = 1;
+  form.noValidate = true;                       /* les questions pas encore affichées ne bloquent pas la remise de la copie */
+  var K = 'xr:' + C.rid + ':' + C.mod, sending = false, alive = true, hiddenAt = 0, offAt = 0, evId = C.ev || 0;
+  var TOK = function () { return window.NATHO_CSRF || ((form.querySelector('[name=csrf_token]') || {}).value) || ''; };
+  var tz = document.createElement('div'); tz.className = 'xr-toasts'; document.body.appendChild(tz);
+  function toast(t, cls, ms) {
+    var d = document.createElement('div'); d.className = 'xr-toast' + (cls ? ' ' + cls : ''); d.textContent = t; tz.appendChild(d);
+    setTimeout(function () { if (d.parentNode) d.parentNode.removeChild(d); }, ms || 6000);
+  }
+  function post(url, data, keep) {
+    return fetch(url, { method: 'POST', credentials: 'same-origin', keepalive: !!keep, headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': TOK() },
+      body: JSON.stringify(data) }).then(function (r) { return r.json(); });
+  }
+  function leave(go) {
+    alive = false; sending = true; clearInterval(pollT); clearInterval(draftT);
+    try { sessionStorage.removeItem(K + ':left'); } catch (e) {}
+    if (go) { if (window.nathoGo) window.nathoGo(go); else location.href = go; }
+  }
+  function excluded() {
+    var o = document.createElement('div'); o.className = 'xr-ov';
+    o.innerHTML = '<div class="xr-box"><h2 style="margin-top:0">⛔ Neferti t\'a exclu(e)</h2><p>Tu as quitté la page ' + C.max +
+      ' fois. Comme au vrai examen, l\'épreuve s\'arrête pour toi : tes modules comptent 0. Tu verras la correction à la fin.</p>' +
+      '<button type="button" class="btn" style="width:100%">Retour à la salle</button></div>';
+    document.body.appendChild(o);
+    o.querySelector('button').onclick = function () { o.remove(); leave('/salle/' + C.rid); };
+    leave(null);
+  }
+  function signal(kind, ms) {
+    if (!alive) return;
+    post('/salle/' + C.rid + '/signal', { mod: C.mod, kind: kind, ms: ms || 0 }, kind === 'nav').then(function (d) {
+      if (!d) return;
+      if (d.exits != null) { document.getElementById('xr-gn').textContent = d.exits; }
+      if (d.excluded) { excluded(); return; }
+      if (d.msg) { toast(d.msg, d.bad ? 'bad' : '', 8000); if (d.bad) document.getElementById('xr-bar').classList.add('warn'); }
+      if (d.gone) leave('/salle/' + C.rid);
+    }).catch(function () {});
+  }
+  /* ---- règlement (une fois par module) ---- */
+  var seen = false; try { seen = sessionStorage.getItem(K + ':ok') === '1'; } catch (e) {}
+  if (!seen) {
+    var ov = document.createElement('div'); ov.className = 'xr-ov';
+    ov.innerHTML = '<div class="xr-box"><h2 style="margin-top:0">🛡️ Neferti est ta surveillante</h2><ul>' +
+      '<li>Ne quitte pas cette page, n\'ouvre pas une autre app. <b>Chaque sortie = −' + C.pts + ' points</b> sur ce module.</li>' +
+      '<li>À la <b>' + C.max + '<sup>e</sup> sortie</b>, tu es <b>exclu(e)</b> de l\'examen.</li>' +
+      '<li>Une sortie très courte (moins de 3 secondes) est tolérée, mais 3 sorties courtes comptent comme 1 sortie.</li>' +
+      '<li>Une coupure de connexion n\'est pas sanctionnée : tes réponses validées sont gardées.</li>' +
+      (C.step ? '<li><b>Une question à la fois</b> : une réponse validée ne peut plus être changée.</li>' : '<li>Copier-coller interdit : écris toi-même.</li>') +
+      '<li>Le chrono est le même pour toute la salle. À la fin, ta copie est ramassée automatiquement.</li></ul>' +
+      '<button type="button" class="btn ok" style="width:100%">✅ J\'ai compris, je commence</button></div>';
+    document.body.appendChild(ov);
+    ov.querySelector('button').onclick = function () { ov.remove(); try { sessionStorage.setItem(K + ':ok', '1'); } catch (e) {} };
+  }
+  /* ---- retour après un rechargement ou une fermeture de la page ---- */
+  try {
+    var lt = +sessionStorage.getItem(K + ':left') || 0;
+    if (lt) { sessionStorage.removeItem(K + ':left'); signal('hide', Date.now() - lt); }
+  } catch (e) {}
+  window.addEventListener('pagehide', function () { if (!sending) { try { sessionStorage.setItem(K + ':left', String(Date.now())); } catch (e) {} } });
+  document.addEventListener('visibilitychange', function () {
+    if (!alive || sending) return;
+    if (document.hidden) { hiddenAt = Date.now(); try { sessionStorage.setItem(K + ':left', String(hiddenAt)); } catch (e) {} }
+    else if (hiddenAt) { var ms = Date.now() - hiddenAt; hiddenAt = 0; try { sessionStorage.removeItem(K + ':left'); } catch (e) {} signal('hide', ms); }
+  });
+  window.addEventListener('offline', function () { offAt = Date.now(); toast('📶 Connexion perdue : continue, tes réponses validées sont gardées.', '', 6000); });
+  window.addEventListener('online', function () { if (offAt) { signal('offline', Date.now() - offAt); offAt = 0; } });
+  document.addEventListener('natho:nav', function rm() {
+    document.removeEventListener('natho:nav', rm);
+    if (!sending && alive) signal('nav', 0);
+    alive = false; clearInterval(pollT); clearInterval(draftT); if (tz.parentNode) tz.parentNode.removeChild(tz);
+  });
+  /* ---- copier-coller interdit ---- */
+  ['paste', 'drop', 'copy', 'cut'].forEach(function (ev) {
+    form.addEventListener(ev, function (e) { e.preventDefault(); toast('🚫 Copier-coller interdit pendant l\'examen.', 'bad', 3000); }, true);
+  });
+  form.addEventListener('contextmenu', function (e) { e.preventDefault(); }, true);
+  /* ---- les réponses déjà validées (ou en brouillon) sont remises en place ---- */
+  function setVal(name, val) {
+    form.querySelectorAll('[name="' + name.replace(/"/g, '') + '"]').forEach(function (el) {
+      if (el.type === 'radio' || el.type === 'checkbox') el.checked = (el.value === val);
+      else el.value = val;
+    });
+  }
+  Object.keys(C.drafts || {}).forEach(function (k) { setVal(k, C.drafts[k]); });
+  Object.keys(C.locked || {}).forEach(function (k) { setVal(k, C.locked[k]); });
+  function fields(root) {
+    var out = {};
+    root.querySelectorAll('input[name], select[name], textarea[name]').forEach(function (el) {
+      if (el.type === 'hidden' || el.name === 'csrf_token') return;
+      if (el.type === 'radio' || el.type === 'checkbox') { if (el.checked) out[el.name] = el.value; else if (!(el.name in out)) out[el.name] = ''; }
+      else out[el.name] = el.value;
+    });
+    return out;
+  }
+  /* ---- écoute limitée : 2 fois au plus par enregistrement (lecteur du navigateur) ---- */
+  var plays = {}; try { plays = JSON.parse(sessionStorage.getItem(K + ':plays') || '{}'); } catch (e) {}
+  var sayBtns = Array.prototype.slice.call(form.querySelectorAll('[data-say]'));
+  form.addEventListener('click', function (e) {
+    var b = e.target.closest ? e.target.closest('[data-say]') : null; if (!b) return;
+    var i = sayBtns.indexOf(b); if (i < 0) return;
+    plays[i] = (plays[i] || 0) + 1;
+    if (plays[i] > 2) { e.preventDefault(); e.stopImmediatePropagation(); toast('🎧 Tu as déjà écouté ce texte 2 fois, comme à l\'examen.', '', 3500); return; }
+    try { sessionStorage.setItem(K + ':plays', JSON.stringify(plays)); } catch (x) {}
+    if (plays[i] === 2) { b.style.opacity = '.5'; }
+  }, true);
+  /* ---- une question à la fois (Lesen, Hören) ---- */
+  var blocks = Array.prototype.filter.call(form.querySelectorAll('.gx-q'), function (q) { return q.querySelector('input[name], select[name], textarea[name]'); });
+  var cur = 0;
+  function isLocked(q) {
+    var f = fields(q), ks = Object.keys(f); if (!ks.length) return false;
+    for (var i = 0; i < ks.length; i++) if (!(ks[i] in (C.locked || {}))) return false;
+    return true;
+  }
+  function show() {
+    blocks.forEach(function (q, i) {
+      q.classList.toggle('xr-done', i < cur); q.classList.toggle('xr-hide', i > cur); q.classList.toggle('xr-cur', i === cur);
+      var nb = q.querySelector('.xr-next'); if (nb && i !== cur) nb.remove();
+    });
+    var q = blocks[cur];
+    if (q && !q.querySelector('.xr-next')) {
+      var b = document.createElement('button'); b.type = 'button'; b.className = 'btn ok xr-next';
+      b.textContent = cur === blocks.length - 1 ? '✅ Valider ma dernière réponse' : '✅ Valider et passer à la question suivante';
+      b.onclick = function () { validate(q, b); }; q.appendChild(b);
+      if (cur > 0) q.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+    var sub = form.querySelector('button[type=submit]');
+    if (sub) sub.textContent = cur >= blocks.length ? '📤 Rendre ma copie' : '📤 Rendre ma copie maintenant (questions restantes = 0 point)';
+  }
+  var fails = 0;
+  function validate(q, b) {
+    var f = fields(q), empty = Object.keys(f).every(function (k) { return !f[k]; });
+    if (empty && !confirm('Tu n\'as pas répondu. Passer quand même ? Tu ne pourras plus revenir à cette question.')) return;
+    b.disabled = true; b.textContent = '⏳ Enregistrement…';
+    post('/salle/' + C.rid + '/rep', { mod: C.mod, f: f, lock: 1 }).then(function (d) {
+      if (d && d.ok) { fails = 0; Object.keys(f).forEach(function (k) { C.locked[k] = (d.locked && k in d.locked) ? d.locked[k] : f[k]; }); cur++; show(); }
+      else if (d && d.gone) leave('/salle/' + C.rid);
+      else throw new Error('x');
+    }).catch(function () {
+      fails++; b.disabled = false;
+      if (fails >= 2) { b.textContent = '📶 Réseau lent : continuer quand même'; b.onclick = function () { cur++; show(); }; }
+      else b.textContent = '🔄 Réessayer de valider';
+    });
+  }
+  if (C.step && blocks.length) {
+    while (cur < blocks.length && isLocked(blocks[cur])) cur++;
+    form.addEventListener('change', function (e) {
+      var q = e.target.closest ? e.target.closest('.gx-q') : null;
+      if (q && q.classList.contains('xr-done')) { e.preventDefault(); show(); Object.keys(C.locked).forEach(function (k) { setVal(k, C.locked[k]); }); }
+    }, true);
+    show();
+  }
+  /* ---- brouillon enregistré toutes les 15 s (rien n'est perdu si la connexion coupe) ---- */
+  var lastDraft = '';
+  var draftT = setInterval(function () {
+    if (!alive || sending || document.hidden) return;
+    var all = fields(form), f = {};
+    Object.keys(all).forEach(function (k) { if (!(k in (C.locked || {})) && all[k]) f[k] = all[k]; });
+    var s = JSON.stringify(f); if (s === lastDraft || s === '{}') return; lastDraft = s;
+    post('/salle/' + C.rid + '/rep', { mod: C.mod, f: f, lock: 0 }).catch(function () { lastDraft = ''; });
+  }, 15000);
+  form.addEventListener('submit', function (e) {
+    var auto = !!form.querySelector('input[name=zeit_um]');
+    if (!auto && C.step && cur < blocks.length && !confirm('Rendre ta copie maintenant ? Les questions non validées compteront avec la réponse cochée (ou 0 point).')) {
+      e.preventDefault(); e.stopImmediatePropagation(); return;
+    }
+    sending = true; alive = false; clearInterval(pollT); clearInterval(draftT);
+    try { sessionStorage.removeItem(K + ':left'); sessionStorage.removeItem(K + ':ok'); sessionStorage.removeItem(K + ':plays'); } catch (x) {}
+  }, true);
+  /* ---- Neferti informe toute la salle ---- */
+  function poll() {
+    if (!alive || document.hidden) return;
+    fetch('/salle/' + C.rid + '/etat?since=' + evId + '&mod=' + C.mod, { credentials: 'same-origin', cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (d) {
+      if (!d || !alive) return;
+      (d.ev || []).forEach(function (e) { evId = Math.max(evId, e.id); if (e.uid !== d.me.uid) toast(e.txt, e.kind === 'exit' || e.kind === 'excl' ? 'bad' : '', 6000); });
+      if (d.me.excluded) { excluded(); return; }
+      if (d.me.exits != null) document.getElementById('xr-gn').textContent = d.me.exits;
+      if (d.me.done_cur || d.phase !== 'module' || d.cur_mod !== C.mod) leave('/salle/' + C.rid);
+    }).catch(function () {});
+  }
+  var pollT = setInterval(poll, 6000);
+ }
+ if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else setTimeout(start, 0);
+})();
+</script>"""
+
+# ---------------------------------------------------------------- API de la salle ----------------------------------------------------------------
+def _xr_guard_json(db, rid, uid, mod):
+    """Contrôles communs : (salle, membre, erreur)."""
+    r = _xr_advance(db, rid)
+    m = _xr_member(db, rid, uid) if r else None
+    if not r or not m or m["status"] != "present":
+        return r, m, {"gone": True}
+    mods = xr_modules(r["level"], r["prov"])
+    idx = int(r["cur"])
+    now = time.time()
+    if r["status"] != "running" or idx < 0 or idx >= len(mods) or mods[idx][0] != mod or now < (r["mod_t0"] or 0) \
+            or now > (r["mod_end"] or 0) + XR_GRACE_S or db.execute("SELECT 1 FROM xr_copy WHERE rid=? AND uid=? AND mod=?", (rid, uid, mod)).fetchone():
+        return r, m, {"gone": True}
+    return r, m, None
+
+@app.route("/salle/<int:rid>/rep", methods=["POST"])
+@login_required
+def xr_rep(rid):
+    uid = session["user_id"]
+    if not _rate_ok("xr_rep", uid, 120, 60):
+        return jsonify({"ok": False, "error": "Trop rapide."})
+    d = request.get_json(silent=True) or {}
+    mod = str(d.get("mod", ""))[:12]
+    db = get_db()
+    _xr_tables(db)
+    r, m, err = _xr_guard_json(db, rid, uid, mod)
+    if err:
+        return jsonify(err)
+    if m["excluded"]:
+        return jsonify({"gone": True})
+    lock = 1 if d.get("lock") else 0
+    f = d.get("f") if isinstance(d.get("f"), dict) else {}
+    now = time.time()
+    for k, v in list(f.items())[:80]:
+        k, v = str(k)[:40], str(v)[:6000]
+        if not re.fullmatch(r"[A-Za-z0-9_]+", k) or k == "csrf_token":
+            continue
+        if lock:
+            db.execute("""INSERT INTO xr_ans(rid, uid, mod, name, val, locked, ts) VALUES(?,?,?,?,?,1,?)
+                          ON CONFLICT(rid, uid, mod, name) DO UPDATE SET val=excluded.val, locked=1, ts=excluded.ts WHERE xr_ans.locked=0""",
+                       (rid, uid, mod, k, v, now))
+        else:
+            db.execute("""INSERT INTO xr_ans(rid, uid, mod, name, val, locked, ts) VALUES(?,?,?,?,?,0,?)
+                          ON CONFLICT(rid, uid, mod, name) DO UPDATE SET val=excluded.val, ts=excluded.ts WHERE xr_ans.locked=0""",
+                       (rid, uid, mod, k, v, now))
+    db.commit()
+    locked, _dr = _xr_answers(db, rid, uid, mod)
+    return jsonify({"ok": True, "locked": {k: locked[k] for k in f if k in locked}})
+
+@app.route("/salle/<int:rid>/signal", methods=["POST"])
+@login_required
+def xr_signal(rid):
+    """La page d'examen prévient Neferti : sortie de la page, sortie très courte, coupure réseau."""
+    uid = session["user_id"]
+    d = request.get_json(silent=True) or {}
+    mod, kind = str(d.get("mod", ""))[:12], str(d.get("kind", ""))[:10]
+    try:
+        ms = max(0, min(int(d.get("ms") or 0), 86400000))
+    except Exception:
+        ms = 0
+    db = get_db()
+    _xr_tables(db)
+    r, m, err = _xr_guard_json(db, rid, uid, mod)
+    if err:
+        return jsonify(err)
+    if m["excluded"]:
+        return jsonify({"excluded": True, "exits": m["exits"]})
+    now = time.time()
+    if now - (m["last_sig"] or 0) < 1.2:
+        return jsonify({"exits": m["exits"]})
+    db.execute("UPDATE xr_members SET last_sig=? WHERE rid=? AND uid=?", (now, rid, uid))
+    name, mlab = _xr_name(uid), XR_MODNAME[mod][0]
+    out = {}
+    if kind == "offline":
+        db.execute("INSERT INTO xr_inc(rid, uid, mod, kind, ms, ts) VALUES(?,?,?,?,?,?)", (rid, uid, mod, "offline", ms, now))
+        if ms >= 15000:
+            _xr_ev(db, rid, "offline", f"📶 Neferti : {name} a perdu la connexion {ms // 1000} s. Pas de sanction.", uid)
+        db.commit()
+        return jsonify({"exits": m["exits"], "msg": "📶 Connexion revenue : pas de sanction, tes réponses validées sont gardées."})
+    counts = False
+    if kind in ("hide", "nav") and (kind == "nav" or ms >= XR_SHORT_MS):
+        counts = True
+        db.execute("INSERT INTO xr_inc(rid, uid, mod, kind, ms, ts) VALUES(?,?,?,?,?,?)", (rid, uid, mod, "exit", ms, now))
+    elif kind == "hide":
+        shorts = int(m["shorts"]) + 1
+        db.execute("UPDATE xr_members SET shorts=? WHERE rid=? AND uid=?", (shorts, rid, uid))
+        db.execute("INSERT INTO xr_inc(rid, uid, mod, kind, ms, ts) VALUES(?,?,?,?,?,?)", (rid, uid, mod, "short", ms, now))
+        if shorts % XR_SHORT_PER_EXIT == 0:
+            counts = True
+            db.execute("INSERT INTO xr_inc(rid, uid, mod, kind, ms, ts) VALUES(?,?,?,?,?,?)", (rid, uid, mod, "exit", ms, now))
+            out["msg"] = f"⚠️ Neferti : {XR_SHORT_PER_EXIT} sorties courtes = 1 sortie."
+        else:
+            out["msg"] = f"ℹ️ Neferti : sortie très courte tolérée ({shorts % XR_SHORT_PER_EXIT}/{XR_SHORT_PER_EXIT}). Reste sur la page."
+    if counts:
+        exits = int(m["exits"]) + 1
+        db.execute("UPDATE xr_members SET exits=? WHERE rid=? AND uid=?", (exits, rid, uid))
+        if exits >= XR_EXCL:
+            db.execute("UPDATE xr_members SET excluded=1 WHERE rid=? AND uid=?", (rid, uid))
+            _xr_ev(db, rid, "excl", f"⛔ Neferti : {name} a quitté la page {exits} fois. Exclu(e) de l'examen.", uid)
+            db.commit()
+            return jsonify({"excluded": True, "exits": exits})
+        _xr_ev(db, rid, "exit", f"⚠️ Neferti : {name} a quitté la page ({exits}/{XR_EXCL}) : −{XR_PTS} points sur {mlab}.", uid)
+        out.update({"msg": f"⚠️ Neferti : tu as quitté la page ({exits}/{XR_EXCL}) : −{XR_PTS} points sur {mlab}. À la {XR_EXCL}e sortie, tu es exclu(e).",
+                    "bad": True})
+        out["exits"] = exits
+    else:
+        out["exits"] = int(m["exits"])
+    db.commit()
+    return jsonify(out)
+
+def _xr_members_public(db, r):
+    rows = db.execute("SELECT * FROM xr_members WHERE rid=? ORDER BY role='host' DESC, invited", (r["id"],)).fetchall()
+    vers = _np_photo_versions([x["uid"] for x in rows])
+    mods = xr_modules(r["level"], r["prov"])
+    idx = int(r["cur"])
+    cur_mod = mods[idx][0] if 0 <= idx < len(mods) else ""
+    done = {x[0] for x in db.execute("SELECT uid FROM xr_copy WHERE rid=? AND mod=?", (r["id"], cur_mod)).fetchall()} if cur_mod else set()
+    return [{"uid": x["uid"], "name": _xr_name(x["uid"]), "photo": _np_photo_url(x["uid"], vers.get(x["uid"])), "role": x["role"], "status": x["status"],
+             "excluded": bool(x["excluded"]), "exits": x["exits"], "done": x["uid"] in done} for x in rows]
+
+@app.route("/salle/<int:rid>/etat")
+@login_required
+def xr_state_api(rid):
+    uid = session["user_id"]
+    db = get_db()
+    _xr_tables(db)
+    r = _xr_advance(db, rid)
+    m = _xr_member(db, rid, uid) if r else None
+    if not r or not m:
+        return jsonify({"gone": True})
+    now = time.time()
+    if m["status"] == "accepted" and r["status"] == "planned" and now >= r["start"] - XR_OPEN_S:
+        db.execute("UPDATE xr_members SET status='present', joined=? WHERE rid=? AND uid=?", (now, rid, uid))
+        _xr_ev(db, rid, "join", f"👋 {_xr_name(uid)} est arrivé(e) dans la salle d'attente.", uid)
+        db.commit()
+        m = _xr_member(db, rid, uid)
+    try:
+        since, since_m = int(request.args.get("since", 0)), int(request.args.get("sm", 0))
+    except ValueError:
+        since, since_m = 0, 0
+    mods = xr_modules(r["level"], r["prov"])
+    idx = int(r["cur"])
+    cur_mod = mods[idx][0] if r["status"] == "running" and 0 <= idx < len(mods) else ""
+    ev = [{"id": e["id"], "ts": e["ts"], "kind": e["kind"], "txt": e["txt"], "uid": e["uid"]}
+          for e in db.execute("SELECT * FROM xr_ev WHERE rid=? AND id>? ORDER BY id LIMIT 40", (rid, since)).fetchall()]
+    msgs = [{"id": x["id"], "uid": x["uid"], "name": _xr_name(x["uid"]), "txt": x["txt"], "ts": x["ts"]}
+            for x in db.execute("SELECT * FROM xr_msg WHERE rid=? AND id>? ORDER BY id LIMIT 40", (rid, since_m)).fetchall()]
+    done_cur = bool(cur_mod and db.execute("SELECT 1 FROM xr_copy WHERE rid=? AND uid=? AND mod=?", (rid, uid, cur_mod)).fetchone())
+    return jsonify({"phase": _xr_phase(r, now), "now": now, "start": r["start"], "cur": idx, "cur_mod": cur_mod,
+                    "cur_url": (mods[idx][2] + f"?salle={rid}") if cur_mod else "", "t0": r["mod_t0"], "end": r["mod_end"],
+                    "me": {"uid": uid, "status": m["status"], "excluded": bool(m["excluded"]), "exits": m["exits"], "done_cur": done_cur},
+                    "members": _xr_members_public(db, r), "ev": ev, "msgs": msgs})
+
+@app.route("/salle/<int:rid>/msg", methods=["POST"])
+@login_required
+def xr_msg_post(rid):
+    uid = session["user_id"]
+    d = request.get_json(silent=True) or {}
+    txt = re.sub(r"\s+", " ", str(d.get("t", ""))).strip()[:300]
+    db = get_db()
+    _xr_tables(db)
+    r = _xr_advance(db, rid)
+    m = _xr_member(db, rid, uid) if r else None
+    if not r or not m or m["status"] in ("declined", "absent"):
+        return jsonify({"ok": False, "error": "Tu n'es pas dans cette salle."})
+    if _xr_phase(r) in ("module", "pause"):
+        return jsonify({"ok": False, "error": "🤫 Discussion coupée pendant l'examen."})
+    if not txt:
+        return jsonify({"ok": False})
+    if not _rate_ok("xr_msg", uid, 12, 60):
+        return jsonify({"ok": False, "error": "Doucement : attends un peu avant d'écrire encore."})
+    cat = rs_text_bad(txt)
+    if cat:
+        return jsonify({"ok": False, "error": _rs_block_msg(cat)})
+    db.execute("INSERT INTO xr_msg(rid, uid, ts, txt) VALUES(?,?,?,?)", (rid, uid, time.time(), txt))
+    db.commit()
+    return jsonify({"ok": True})
+
+# ---------------------------------------------------------------- pages ----------------------------------------------------------------
+XR_CSS = """<style>
+.xr-hero { border-radius: 18px; padding: 18px; color: #fff; background: linear-gradient(135deg, #1B2A6B, #7B4BD6); margin-bottom: 12px; }
+.xr-hero h1 { margin: 4px 0 6px; font-size: 24px; color: #fff !important; } .xr-hero p { margin: 0; opacity: .92; color: #fff; }
+.xr-badge { display: inline-block; background: rgba(255,255,255,.2); border-radius: 99px; padding: 2px 10px; font-size: 12px; font-weight: 800; margin-right: 6px; }
+.xr-mem { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--border-light); }
+.xr-mem:last-child { border-bottom: 0; }
+.xr-st { margin-left: auto; font-size: 12px; font-weight: 800; border-radius: 99px; padding: 3px 10px; background: var(--sky-light); }
+.xr-st.ok { background: #d1fae5; color: #065f46; } .xr-st.no { background: #fee2e2; color: #991b1b; } .xr-st.wait { background: #fef3c7; color: #92400e; }
+.xr-big { font-size: 34px; font-weight: 900; letter-spacing: 1px; }
+.xr-feed { max-height: 260px; overflow: auto; font-size: 14px; } .xr-feed div { padding: 6px 0; border-bottom: 1px dashed var(--border-light); }
+.xr-chat { max-height: 220px; overflow: auto; font-size: 14px; } .xr-chat div { padding: 4px 0; }
+.xr-tab { width: 100%; border-collapse: collapse; font-size: 14px; } .xr-tab th, .xr-tab td { padding: 6px; border-bottom: 1px solid var(--border-light); text-align: center; }
+.xr-tab td:first-child, .xr-tab th:first-child { text-align: left; }
+.xr-pick { max-height: 260px; overflow: auto; border: 1px solid var(--border-light); border-radius: 12px; padding: 6px; }
+.xr-pick label { display: flex; align-items: center; gap: 8px; padding: 6px; border-radius: 10px; cursor: pointer; }
+.xr-pick label:hover { background: var(--sky-light); }
+.xr-room { display: block; padding: 12px; border: 1px solid var(--border-light); border-radius: 14px; margin: 8px 0; text-decoration: none !important; color: inherit !important; }
+.xr-cert { display: none; }
+@media print { .xr-noprint, .nav, .mobile-drawer, footer, .footer, .wa-float, .aus-ticker { display: none !important; } .xr-cert { display: block; } }
+</style>"""
+
+XR_RULES_FR = ("Bienvenue dans la salle d'examen. Je suis Neferti, votre surveillante. Vous allez passer le même examen blanc, module après module, "
+               "avec le même chronomètre. Ne quittez pas la page pendant une épreuve : chaque sortie retire 10 points sur le module, "
+               "et à la troisième sortie, c'est l'exclusion. En Lesen et en Hören, une réponse validée ne peut plus être changée. Bonne chance !")
+XR_RULES_DE = "Willkommen im Prüfungsraum. Ich bin Neferti, Ihre Aufsicht. Bitte verlassen Sie die Seite während der Prüfung nicht. Viel Erfolg!"
+
+def _xr_lvl(v):
+    v = (v or "").upper()
+    return v if v in XR_LEVELS else None
+
+@app.route("/a1/salles")
+@login_required
+def xr_a1():
+    return redirect("/salle?niv=A1")
+
+@app.route("/a2/salles")
+@login_required
+def xr_a2():
+    return redirect("/salle?niv=A2")
+
+def _xr_room_line(db, r, uid):
+    m = _xr_member(db, r["id"], uid)
+    st = {"invited": ("✉️ invitation à répondre", "wait"), "accepted": ("✅ inscrit(e)", "ok"), "present": ("✅ inscrit(e)", "ok"),
+          "declined": ("refusée", "no"), "absent": ("absent(e)", "no")}.get(m["status"] if m else "", ("", ""))
+    ph = {"lobby": "🗓️ prévue", "module": "🟢 en cours", "pause": "☕ en pause", "done": "🏁 terminée", "cancelled": "❌ annulée"}[_xr_phase(r)]
+    n = db.execute("SELECT COUNT(*) FROM xr_members WHERE rid=? AND status NOT IN ('declined')", (r["id"],)).fetchone()[0]
+    return (f'<a class="xr-room" href="/salle/{r["id"]}"><b>{h(r["title"] or "Examen blanc " + r["level"])}</b> · {r["level"]} {h(xr_prov_label(r["level"], r["prov"]))}'
+            f'<br><small>📅 <span class="xr-time" data-ts="{int(r["start"])}">{_xr_when(r["start"])}</span> · {ph} · 👥 {n} · hôte : {h(_xr_name(r["host"]))}</small>'
+            + (f' <span class="xr-st {st[1]}">{st[0]}</span>' if st[0] else "") + "</a>")
+
+XR_TIME_JS = """<script>(function(){ document.querySelectorAll('.xr-time[data-ts]').forEach(function(e){
+  try { var d = new Date(+e.getAttribute('data-ts') * 1000); e.textContent = d.toLocaleDateString('fr-FR', {weekday: 'short', day: '2-digit', month: '2-digit', year: 'numeric'}) +
+  ' à ' + d.toLocaleTimeString('fr-FR', {hour: '2-digit', minute: '2-digit'}); } catch (x) {} }); })();</script>"""
+
+@app.route("/salle")
+@login_required
+def xr_home():
+    uid = session["user_id"]
+    db = get_db()
+    _xr_tables(db)
+    lvl = _xr_lvl(request.args.get("niv")) or _user_niveau(uid)
+    rows = db.execute("""SELECT r.* FROM xr_rooms r JOIN xr_members m ON m.rid=r.id WHERE m.uid=? AND m.status != 'declined'
+                         AND (r.status IN ('planned','running') OR r.start > ?) ORDER BY r.start DESC LIMIT 40""", (uid, time.time() - 60 * 86400)).fetchall()
+    for r in rows:
+        if r["status"] in ("planned", "running"):
+            _xr_advance(db, r["id"])
+    rows = [_xr_room(db, r["id"]) for r in rows]
+    upcoming = [r for r in rows if r["status"] in ("planned", "running")]
+    past = [r for r in rows if r["status"] in ("done", "cancelled")][:15]
+    up_html = "".join(_xr_room_line(db, r, uid) for r in sorted(upcoming, key=lambda x: x["start"])) or '<p style="color:var(--muted)">Aucune salle prévue pour l\'instant.</p>'
+    past_html = "".join(_xr_room_line(db, r, uid) for r in past)
+    friends = []
+    try:
+        fids = rs_friend_ids(db, uid)
+        vers = _np_photo_versions(list(fids))
+        friends = sorted([(f, _xr_name(f), _np_photo_url(f, vers.get(f))) for f in fids], key=lambda x: x[1].lower())[:60]
+    except Exception:
+        friends = []
+    fr_html = "".join(f'<label><input type="checkbox" name="inv" value="{f}"><img class="np-av" src="{h(p, quote=True)}" alt="" style="width:30px;height:30px"> {h(n)}</label>'
+                      for f, n, p in friends) or '<p style="color:var(--muted);margin:6px">Pas encore d\'amis : cherche un Nathonien par son prénom ci-dessus.</p>'
+    provs = "".join(f'<option value="{k}">{h(v[0])}</option>' for k, v in BX_PROVS.items())
+    lv_opts = "".join(f'<option value="{x}"{" selected" if x == lvl else ""}>{x}</option>' for x in XR_LEVELS)
+    body = f"""{XR_CSS}{NP_CSS}
+    <div class="xr-hero"><span class="xr-badge">👥 Nouveau</span><span class="xr-badge">A1 · A2 · B1 · B2</span>
+      <h1>Salle d'examen en groupe</h1>
+      <p>Programme un examen blanc avec tes amis (8 personnes au plus). Vous passez le <b>même examen</b>, avec le <b>même chrono</b> et la <b>même correction</b>.
+      Neferti surveille : chaque sortie de la page = −{XR_PTS} points sur le module, 3 sorties = exclusion.</p></div>
+    <div class="card"><h2 style="margin-top:0">🗓️ Mes salles</h2>{up_html}{('<details><summary>Salles passées</summary>' + past_html + '</details>') if past_html else ''}</div>
+    <div class="card" id="creer"><h2 style="margin-top:0">➕ Créer une salle</h2>
+      <form method="post" action="/salle/creer" id="xr-new">
+        <input type="hidden" name="csrf_token" value="{csrf_token()}"><input type="hidden" name="start_ts" id="xr-ts">
+        <label>Niveau</label><select name="level" id="xr-lvl">{lv_opts}</select>
+        <div id="xr-provw"><label>Format de l'examen</label><select name="prov">{provs}</select></div>
+        <label>Titre (facultatif)</label><input type="text" name="title" maxlength="60" placeholder="Ex. : Révision B1 du groupe de Bastos">
+        <label>Quand ?</label>
+        <div style="display:flex;gap:8px;flex-wrap:wrap"><input type="date" id="xr-d" required style="flex:1;min-width:150px"><input type="time" id="xr-t" required style="flex:1;min-width:120px"></div>
+        <small style="color:var(--muted)">Au moins 10 minutes à l'avance. Tout le monde est prévenu tout de suite, puis 30 minutes avant, puis au début.</small>
+        <label style="margin-top:10px">Inviter (7 personnes au plus)</label>
+        <input type="search" id="xr-q" placeholder="🔎 Chercher un Nathonien par son prénom" autocomplete="off">
+        <div class="xr-pick" id="xr-pick">{fr_html}</div>
+        <p id="xr-n" style="font-size:13px;color:var(--muted)">0 invité(e) sur 7</p>
+        <button class="btn ok" type="submit" style="width:100%">✅ Créer la salle et envoyer les invitations</button>
+      </form></div>
+    <div class="card"><h2 style="margin-top:0">🛡️ Comment ça marche ?</h2><ul>
+      <li>Les 4 modules s'enchaînent dans l'ordre de l'examen, avec {XR_PAUSE_S // 60} minutes de pause entre deux modules.</li>
+      <li>Arrive à l'heure : la salle d'attente ouvre 30 minutes avant. Après 5 minutes de retard, l'entrée est fermée.</li>
+      <li>En Lesen et en Hören, <b>une question à la fois</b> : une réponse validée ne peut plus être changée. Chaque enregistrement s'écoute 2 fois au plus.</li>
+      <li>Sortie très courte (moins de 3 s) tolérée, mais 3 sorties courtes = 1 sortie. Une coupure réseau n'est pas sanctionnée.</li>
+      <li>Les corrections s'affichent à la fin, pour que personne ne souffle les réponses. C'est un <b>examen blanc NATHO</b> : une préparation, pas un examen officiel.</li></ul></div>
+    {XR_TIME_JS}
+    <script>(function(){{
+      var f = document.getElementById('xr-new'); if (!f || f.__x) return; f.__x = 1;
+      var lv = document.getElementById('xr-lvl'), pw = document.getElementById('xr-provw'), pick = document.getElementById('xr-pick'), q = document.getElementById('xr-q');
+      function prov() {{ pw.style.display = (lv.value === 'B1' || lv.value === 'B2') ? '' : 'none'; }} lv.onchange = prov; prov();
+      var d0 = new Date(Date.now() + 3600000); d0.setMinutes(0, 0, 0);
+      function p2(n) {{ return (n < 10 ? '0' : '') + n; }}
+      document.getElementById('xr-d').value = d0.getFullYear() + '-' + p2(d0.getMonth() + 1) + '-' + p2(d0.getDate());
+      document.getElementById('xr-t').value = p2(d0.getHours()) + ':' + p2(d0.getMinutes());
+      function count() {{ var n = pick.querySelectorAll('input:checked').length; document.getElementById('xr-n').textContent = n + ' invité(e) sur 7'; return n; }}
+      pick.addEventListener('change', function(e) {{ if (count() > 7) {{ e.target.checked = false; count(); alert('7 invités au plus (8 personnes avec toi).'); }} }});
+      var tm = null;
+      q.addEventListener('input', function() {{
+        clearTimeout(tm); var t = q.value.trim(); if (t.length < 2) return;
+        tm = setTimeout(function() {{
+          fetch('/quiz/api/search?lvl=' + lv.value + '&q=' + encodeURIComponent(t), {{credentials: 'same-origin'}}).then(function(r) {{ return r.json(); }}).then(function(d) {{
+            (d.res || []).forEach(function(u) {{
+              if (pick.querySelector('input[value="' + u.uid + '"]')) return;
+              var l = document.createElement('label');
+              l.innerHTML = '<input type="checkbox" name="inv" value="' + u.uid + '"><img class="np-av" src="' + u.photo + '" alt="" style="width:30px;height:30px"> ';
+              l.appendChild(document.createTextNode(u.name + ' · ' + u.level + (u.online ? ' · 🟢' : '')));
+              pick.insertBefore(l, pick.firstChild);
+            }});
+          }}).catch(function() {{}});
+        }}, 350);
+      }});
+      f.addEventListener('submit', function(e) {{
+        var d = document.getElementById('xr-d').value, t = document.getElementById('xr-t').value;
+        var ts = new Date(d + 'T' + t + ':00').getTime();
+        if (!d || !t || isNaN(ts)) {{ e.preventDefault(); alert('Choisis le jour et l\\'heure.'); return; }}
+        if (ts < Date.now() + 9.5 * 60000) {{ e.preventDefault(); e.stopImmediatePropagation(); alert('Programme la salle au moins 10 minutes à l\\'avance, pour que tout le monde soit prévenu.'); return; }}
+        document.getElementById('xr-ts').value = Math.round(ts / 1000);
+      }}, true);
+    }})();</script>"""
+    return page(layout("Salle d'examen", body, {"is_admin": session.get("is_admin")}))
+
+def _xr_invite(db, r, uids, by):
+    now = time.time()
+    n = db.execute("SELECT COUNT(*) FROM xr_members WHERE rid=? AND status != 'declined'", (r["id"],)).fetchone()[0]
+    added = []
+    for u in uids:
+        if n >= XR_MAX:
+            break
+        ex = _xr_member(db, r["id"], u)
+        if ex and ex["status"] != "declined":
+            continue
+        if not db.execute("SELECT 1 FROM users WHERE id=?", (u,)).fetchone():
+            continue
+        db.execute("""INSERT INTO xr_members(rid, uid, role, status, invited) VALUES(?,?,'guest','invited',?)
+                      ON CONFLICT(rid, uid) DO UPDATE SET status='invited', invited=excluded.invited""", (r["id"], u, now))
+        added.append(u)
+        n += 1
+    if added:
+        _xr_ev(db, r["id"], "invite", f"✉️ {_xr_name(by)} a invité " + ", ".join(_xr_name(u) for u in added) + ".", by)
+    db.commit()
+    _xr_push(added, {"title": f"👥 {_xr_name(by)} t'invite en salle d'examen", "body": f"Examen blanc {r['level']} en groupe le {_xr_when(r['start'])} (heure de Yaoundé). Réponds vite !",
+                     "url": f"/salle/{r['id']}", "tag": f"xr-inv-{r['id']}"})
+    return added
+
+@app.route("/salle/creer", methods=["POST"])
+@login_required
+def xr_create():
+    uid = session["user_id"]
+    db = get_db()
+    _xr_tables(db)
+    lvl = _xr_lvl(request.form.get("level")) or "A1"
+    prov = request.form.get("prov") if lvl in ("B1", "B2") and request.form.get("prov") in BX_PROVS else "goethe"
+    if lvl in ("B1", "B2") and not bx_fmt(lvl, prov):
+        prov = "goethe"
+    title = re.sub(r"\s+", " ", request.form.get("title", "")).strip()[:60]
+    if title and rs_text_bad(title):
+        flash("Ce titre n'est pas accepté. Choisis un autre titre.", "danger")
+        return redirect(f"/salle?niv={lvl}")
+    try:
+        start = float(request.form.get("start_ts", ""))
+    except ValueError:
+        start = 0
+    now = time.time()
+    if start < now + XR_LEAD_S - 60 or start > now + XR_AHEAD_S:
+        flash("Choisis une heure au moins 10 minutes à l'avance (et dans les 30 prochains jours).", "danger")
+        return redirect(f"/salle?niv={lvl}")
+    n_act = db.execute("SELECT COUNT(*) FROM xr_rooms WHERE host=? AND status IN ('planned','running')", (uid,)).fetchone()[0]
+    n_day = db.execute("SELECT COUNT(*) FROM xr_rooms WHERE host=? AND created > ?", (uid, now - 86400)).fetchone()[0]
+    if n_act >= XR_ACTIVE_MAX or n_day >= XR_PER_DAY:
+        flash(f"Tu as déjà {n_act} salle(s) à venir. Attends la fin de l'une d'elles (au plus {XR_ACTIVE_MAX} à la fois).", "danger")
+        return redirect(f"/salle?niv={lvl}")
+    inv = []
+    for x in request.form.getlist("inv"):
+        if str(x).isdigit() and int(x) != uid and int(x) not in inv:
+            inv.append(int(x))
+    cur = db.execute("INSERT INTO xr_rooms(host, level, prov, title, start, created) VALUES(?,?,?,?,?,?)", (uid, lvl, prov, title, start, now))
+    rid = cur.lastrowid
+    db.execute("INSERT INTO xr_members(rid, uid, role, status, invited) VALUES(?,?,'host','accepted',?)", (rid, uid, now))
+    _xr_ev(db, rid, "create", f"🗓️ {_xr_name(uid)} a créé la salle : examen blanc {lvl} ({xr_prov_label(lvl, prov)}).", uid)
+    db.commit()
+    _xr_invite(db, _xr_room(db, rid), inv[:XR_MAX - 1], uid)
+    flash("✅ Salle créée ! Les invitations sont parties. Neferti préviendra tout le monde 30 minutes avant.", "success")
+    return redirect(f"/salle/{rid}")
+
+def _xr_post_room(rid):
+    uid = session["user_id"]
+    db = get_db()
+    _xr_tables(db)
+    r = _xr_advance(db, rid)
+    m = _xr_member(db, rid, uid) if r else None
+    return db, uid, r, m
+
+@app.route("/salle/<int:rid>/repondre", methods=["POST"])
+@login_required
+def xr_answer(rid):
+    db, uid, r, m = _xr_post_room(rid)
+    if not r or not m or m["role"] == "host":
+        return redirect("/salle")
+    if r["status"] != "planned":
+        flash("L'examen a déjà commencé : il est trop tard pour répondre.", "danger")
+        return redirect(f"/salle/{rid}")
+    yes = request.form.get("r") == "oui"
+    if yes:
+        n = db.execute("SELECT COUNT(*) FROM xr_members WHERE rid=? AND status IN ('accepted','present')", (rid,)).fetchone()[0]
+        if n >= XR_MAX:
+            flash("La salle est complète (8 personnes).", "danger")
+            return redirect(f"/salle/{rid}")
+    db.execute("UPDATE xr_members SET status=? WHERE rid=? AND uid=?", ("accepted" if yes else "declined", rid, uid))
+    _xr_ev(db, rid, "answer", f"{'✅' if yes else '❌'} {_xr_name(uid)} {'participera' if yes else 'ne participera pas'} à l'examen.", uid)
+    db.commit()
+    if yes:
+        _xr_push([r["host"]], {"title": "👥 Salle d'examen", "body": f"{_xr_name(uid)} a accepté ton invitation.", "url": f"/salle/{rid}", "tag": f"xr-ans-{rid}"})
+    flash("✅ C'est noté ! Neferti te préviendra 30 minutes avant." if yes else "C'est noté : tu ne participes pas.", "success")
+    return redirect(f"/salle/{rid}" if yes else "/salle")
+
+@app.route("/salle/<int:rid>/inviter", methods=["POST"])
+@login_required
+def xr_invite_more(rid):
+    db, uid, r, m = _xr_post_room(rid)
+    if not r or not m or m["role"] != "host" or r["status"] != "planned":
+        return redirect(f"/salle/{rid}" if r else "/salle")
+    uids = [int(x) for x in request.form.getlist("inv") if str(x).isdigit() and int(x) != uid][:XR_MAX]
+    added = _xr_invite(db, r, uids, uid)
+    flash(f"✉️ {len(added)} invitation(s) envoyée(s)." if added else "Personne de nouveau à inviter (ou salle complète).", "success" if added else "danger")
+    return redirect(f"/salle/{rid}")
+
+@app.route("/salle/<int:rid>/annuler", methods=["POST"])
+@login_required
+def xr_cancel(rid):
+    db, uid, r, m = _xr_post_room(rid)
+    if not r or not m or m["role"] != "host" or r["status"] != "planned":
+        return redirect(f"/salle/{rid}" if r else "/salle")
+    db.execute("UPDATE xr_rooms SET status='cancelled' WHERE id=? AND status='planned'", (rid,))
+    _xr_ev(db, rid, "cancel", f"❌ {_xr_name(uid)} a annulé la salle.", uid)
+    db.commit()
+    _xr_push([x[0] for x in db.execute("SELECT uid FROM xr_members WHERE rid=? AND status IN ('accepted','present','invited') AND uid != ?", (rid, uid)).fetchall()],
+             {"title": "❌ Salle d'examen annulée", "body": f"{_xr_name(uid)} a annulé l'examen blanc {r['level']} prévu le {_xr_when(r['start'])}.",
+              "url": "/salle", "tag": f"xr-cancel-{rid}"})
+    flash("Salle annulée. Les participants sont prévenus.", "success")
+    return redirect("/salle")
+
+def _xr_results(db, r, uid):
+    mods = xr_modules(r["level"], r["prov"])
+    mems = db.execute("SELECT * FROM xr_members WHERE rid=? AND status IN ('present','absent')", (r["id"],)).fetchall()
+    copies = {(c["uid"], c["mod"]): c for c in db.execute("SELECT uid, mod, pct, raw, exits, auto, note FROM xr_copy WHERE rid=?", (r["id"],)).fetchall()}
+    rows = []
+    for m in mems:
+        pcts = [copies[(m["uid"], x[0])]["pct"] if (m["uid"], x[0]) in copies else 0 for x in mods]
+        avg = round(sum(pcts) / len(pcts)) if pcts and m["status"] == "present" else 0
+        rows.append((m, pcts, avg))
+    rows.sort(key=lambda x: (x[0]["status"] != "present", -x[2]))
+    th = "".join(f"<th>{XR_MODNAME[x[0]][1]} {XR_MODNAME[x[0]][0]}</th>" for x in mods)
+    tr = ""
+    rank = 0
+    for m, pcts, avg in rows:
+        if m["status"] == "present":
+            rank += 1
+        cells = "".join(f'<td>{p} %<br><small>{"✅" if p >= GX_PASS else "❌"}</small></td>' if m["status"] == "present" else "<td>—</td>" for p in pcts)
+        tag = ("⛔ exclu(e)" if m["excluded"] else ("🚪 absent(e)" if m["status"] == "absent" else f"{avg} %"))
+        me = ' style="background:var(--sky-light)"' if m["uid"] == uid else ""
+        tr += (f"<tr{me}><td>{rank if m['status'] == 'present' and not m['excluded'] else '—'}. {h(_xr_name(m['uid']))}"
+               f"<br><small>sorties : {m['exits']}</small></td>{cells}<td><b>{tag}</b></td></tr>")
+    mine = ""
+    my = [x for x in rows if x[0]["uid"] == uid]
+    if my and my[0][0]["status"] == "present":
+        links = "".join(f'<a class="btn" href="/salle/{r["id"]}/copie/{x[0]}">{XR_MODNAME[x[0]][1]} Ma correction {XR_MODNAME[x[0]][0]} ({my[0][1][i]} %)</a> '
+                        for i, x in enumerate(mods))
+        ok = sum(1 for p in my[0][1] if p >= GX_PASS)
+        mine = (f'<div class="card"><h2 style="margin-top:0">📄 Mes corrections</h2><p>Modules réussis (60 % ou plus) : <b>{ok} / {len(mods)}</b></p>'
+                f'<div style="display:flex;gap:8px;flex-wrap:wrap" class="xr-noprint">{links}</div>'
+                f'<button type="button" class="btn ghost xr-noprint" onclick="window.print()" style="margin-top:10px">🖨️ Imprimer mon relevé</button></div>')
+    return (f'<div class="card"><h2 style="margin-top:0">🏁 Résultats de la salle</h2><div style="overflow-x:auto"><table class="xr-tab"><tr><th>Candidat(e)</th>{th}<th>Moyenne</th></tr>{tr}</table></div>'
+            f'<p style="font-size:13px;color:var(--muted)">Chaque module est réussi à partir de 60 %. Examen blanc NATHO surveillé par Neferti : une préparation, pas un examen officiel.</p></div>{mine}')
+
+@app.route("/salle/<int:rid>/copie/<mod>")
+@login_required
+def xr_copy_page(rid, mod):
+    uid = session["user_id"]
+    db = get_db()
+    _xr_tables(db)
+    r = _xr_advance(db, rid)
+    if not r or r["status"] != "done" or mod not in XR_MODNAME:
+        flash("Les corrections s'affichent à la fin de l'examen, pour tout le monde en même temps.", "danger")
+        return redirect(f"/salle/{rid}")
+    c = db.execute("SELECT * FROM xr_copy WHERE rid=? AND uid=? AND mod=?", (rid, uid, mod)).fetchone()
+    if not c:
+        return redirect(f"/salle/{rid}")
+    body = ""
+    if c["body"]:
+        try:
+            body = _xr_zlib.decompress(c["body"]).decode("utf-8")
+        except Exception:
+            body = ""
+    note = {"exclu": "⛔ Tu as été exclu(e) : ce module compte 0.", "pas ouvert": "🚪 Tu n'as pas ouvert ce module : il compte 0.",
+            "illisible": "⚠️ Cette copie n'a pas pu être corrigée."}.get(c["note"], "")
+    head = (f'{XR_CSS}<div class="xr-hero"><span class="xr-badge">👥 Salle {r["level"]}</span><h1>Correction — {XR_MODNAME[mod][1]} {XR_MODNAME[mod][0]} · {c["pct"]} %</h1>'
+            f'<p>{"Copie ramassée automatiquement à la fin du chrono. " if c["auto"] and c["note"] == "ramassée" else ""}{note}'
+            f'{(" Sorties : " + str(c["exits"]) + " (−" + str(XR_PTS * c["exits"]) + " points).") if c["exits"] and c["note"] != "exclu" else ""}</p></div>'
+            f'<a class="btn ghost" href="/salle/{rid}">← Retour aux résultats de la salle</a>')
+    return page(layout(c["title"] or "Correction", head + body, {"is_admin": session.get("is_admin")}))
+
+@app.route("/salle/<int:rid>")
+@login_required
+def xr_room_page(rid):
+    uid = session["user_id"]
+    db = get_db()
+    _xr_tables(db)
+    r = _xr_advance(db, rid)
+    m = _xr_member(db, rid, uid) if r else None
+    if not r or not m:
+        flash("Cette salle n'existe pas ou tu n'y es pas invité(e).", "danger")
+        return redirect("/salle")
+    now = time.time()
+    if m["status"] == "accepted" and r["status"] == "planned" and now >= r["start"] - XR_OPEN_S:
+        db.execute("UPDATE xr_members SET status='present', joined=? WHERE rid=? AND uid=?", (now, rid, uid))
+        _xr_ev(db, rid, "join", f"👋 {_xr_name(uid)} est arrivé(e) dans la salle d'attente.", uid)
+        db.commit()
+    elif m["status"] == "accepted" and r["status"] == "running" and now <= r["start"] + XR_LATE_S:
+        db.execute("UPDATE xr_members SET status='present', joined=? WHERE rid=? AND uid=?", (now, rid, uid))
+        _xr_ev(db, rid, "join", f"👋 {_xr_name(uid)} est entré(e) dans la salle.", uid)
+        db.commit()
+    m = _xr_member(db, rid, uid)
+    phase = _xr_phase(r, now)
+    mods = xr_modules(r["level"], r["prov"])
+    idx = int(r["cur"])
+    is_host = m["role"] == "host"
+    plan = " → ".join(f"{XR_MODNAME[x[0]][1]} {XR_MODNAME[x[0]][0]} ({x[3]} min)" for x in mods)
+    head = (f'<div class="xr-hero"><span class="xr-badge">👥 Salle d\'examen</span><span class="xr-badge">{r["level"]} · {h(xr_prov_label(r["level"], r["prov"]))}</span>'
+            f'<h1>{h(r["title"] or "Examen blanc " + r["level"] + " en groupe")}</h1>'
+            f'<p>📅 <span class="xr-time" data-ts="{int(r["start"])}">{_xr_when(r["start"])}</span> · hôte : {h(_xr_name(r["host"]))}<br>{plan}</p></div>')
+    main = ""
+    if phase == "cancelled":
+        main = '<div class="card"><h2 style="margin-top:0">❌ Salle annulée</h2><p>L\'hôte a annulé cet examen.</p><a class="btn" href="/salle">Mes salles</a></div>'
+    elif m["status"] == "declined":
+        main = (f'<div class="card"><p>Tu as refusé cette invitation.</p>' + (
+            f'<form method="post" action="/salle/{rid}/repondre"><input type="hidden" name="csrf_token" value="{csrf_token()}"><input type="hidden" name="r" value="oui">'
+            f'<button class="btn ok">✅ Finalement, je participe</button></form>' if phase == "lobby" else "") + "</div>")
+    elif m["status"] == "absent":
+        main = '<div class="card"><h2 style="margin-top:0">🚪 Absent(e)</h2><p>Tu n\'es pas arrivé(e) dans les 5 minutes après le début : comme au vrai examen, l\'entrée est fermée.</p></div>'
+    elif m["status"] == "invited":
+        main = (f'<div class="card"><h2 style="margin-top:0">✉️ {h(_xr_name(r["host"]))} t\'invite</h2><p>Participes-tu à cet examen blanc en groupe ?</p>'
+                f'<div style="display:flex;gap:8px">'
+                f'<form method="post" action="/salle/{rid}/repondre" style="flex:1"><input type="hidden" name="csrf_token" value="{csrf_token()}"><input type="hidden" name="r" value="oui">'
+                f'<button class="btn ok" style="width:100%">✅ Oui, je participe</button></form>'
+                f'<form method="post" action="/salle/{rid}/repondre" style="flex:1"><input type="hidden" name="csrf_token" value="{csrf_token()}"><input type="hidden" name="r" value="non">'
+                f'<button class="btn ghost" style="width:100%">Non merci</button></form></div></div>')
+    elif phase == "lobby":
+        left = int(r["start"] - now)
+        wait_txt = ("La salle d'attente est ouverte : reste sur cette page, l'examen s'ouvrira tout seul." if left <= XR_OPEN_S
+                    else "La salle d'attente ouvre 30 minutes avant. Neferti te préviendra.")
+        main = (f'<div class="card" style="text-align:center"><p style="margin:0">L\'examen commence dans</p><div class="xr-big" id="xr-cd" data-to="{r["start"]}">{_xr_in(left)}</div>'
+                f'<p style="color:var(--muted);font-size:14px;margin:4px 0 0">{h(wait_txt)}</p></div>'
+                f'<div class="card"><h2 style="margin-top:0">🛡️ Le règlement de Neferti</h2><p>{h(XR_RULES_FR)}</p>'
+                f'{say_btn("🔊 Neferti lit le règlement", "pair", XR_RULES_FR, XR_RULES_DE, css="btn")}</div>')
+    elif phase == "module":
+        mod = mods[idx]
+        done = db.execute("SELECT 1 FROM xr_copy WHERE rid=? AND uid=? AND mod=?", (rid, uid, mod[0])).fetchone()
+        if m["excluded"]:
+            main = '<div class="card"><h2 style="margin-top:0">⛔ Exclu(e)</h2><p>Neferti t\'a exclu(e) : tes modules comptent 0. Tu verras la correction à la fin.</p></div>'
+        elif done or request.args.get("rendu") == mod[0]:
+            main = (f'<div class="card" style="text-align:center"><h2 style="margin-top:0">✅ Copie de {XR_MODNAME[mod[0]][0]} rendue</h2>'
+                    f'<p>Attends les autres : le module se termine dans <b id="xr-cd" data-to="{r["mod_end"]}">{_xr_in(r["mod_end"] - now)}</b>. La correction s\'affiche à la fin de l\'examen.</p></div>')
+        else:
+            main = (f'<div class="card" style="text-align:center"><h2 style="margin-top:0">{XR_MODNAME[mod[0]][1]} Module {idx + 1} : {XR_MODNAME[mod[0]][0]}</h2>'
+                    f'<p>Fin du module dans <b id="xr-cd" data-to="{r["mod_end"]}">{_xr_in(r["mod_end"] - now)}</b></p>'
+                    f'<a class="btn ok" id="xr-go" href="{mod[2]}?salle={rid}" style="font-size:18px">▶ Entrer dans l\'épreuve</a></div>')
+    elif phase == "pause":
+        nxt = mods[idx] if 0 <= idx < len(mods) else None
+        main = (f'<div class="card" style="text-align:center"><h2 style="margin-top:0">☕ Pause</h2><p>Prochain module : <b>{XR_MODNAME[nxt[0]][1]} {XR_MODNAME[nxt[0]][0]}</b> ({nxt[3]} min) dans</p>'
+                f'<div class="xr-big" id="xr-cd" data-to="{r["mod_t0"]}">{_xr_in(r["mod_t0"] - now)}</div><p style="color:var(--muted);font-size:14px">Reste sur cette page : l\'épreuve s\'ouvrira toute seule.</p></div>'
+                if nxt else "")
+    elif phase == "done":
+        main = _xr_results(db, r, uid)
+    mems = _xr_members_public(db, r)
+    lab = {"invited": ("invité(e)", "wait"), "accepted": ("inscrit(e)", "ok"), "present": ("présent(e)", "ok"), "declined": ("refusé", "no"), "absent": ("absent(e)", "no")}
+    mem_html = "".join(f'<div class="xr-mem"><img class="np-av" src="{h(x["photo"], quote=True)}" alt="" style="width:36px;height:36px"><b>{h(x["name"])}</b>'
+                       f'{" 👑" if x["role"] == "host" else ""}<span class="xr-st {("no" if x["excluded"] else lab.get(x["status"], ("", ""))[1])}">'
+                       f'{"⛔ exclu(e)" if x["excluded"] else lab.get(x["status"], (x["status"], ""))[0]}{" · ✅ copie rendue" if x["done"] and phase == "module" else ""}'
+                       f'{(" · sorties " + str(x["exits"])) if x["exits"] else ""}</span></div>' for x in mems)
+    host_tools = ""
+    if is_host and phase == "lobby":
+        host_tools = (f'<details class="card"><summary><b>✉️ Inviter d\'autres personnes</b></summary>'
+                      f'<form method="post" action="/salle/{rid}/inviter"><input type="hidden" name="csrf_token" value="{csrf_token()}">'
+                      f'<input type="search" id="xr-q" placeholder="🔎 Prénom du Nathonien" autocomplete="off"><div class="xr-pick" id="xr-pick"></div>'
+                      f'<button class="btn" style="width:100%;margin-top:8px">Envoyer les invitations</button></form></details>'
+                      f'<form method="post" action="/salle/{rid}/annuler" onsubmit="return confirm(\'Annuler la salle pour tout le monde ?\')" style="margin:8px 0">'
+                      f'<input type="hidden" name="csrf_token" value="{csrf_token()}"><button class="btn ghost" style="width:100%">❌ Annuler la salle</button></form>')
+    last_ev = db.execute("SELECT COALESCE(MAX(id), 0) FROM xr_ev WHERE rid=?", (rid,)).fetchone()[0]
+    feed = "".join(f'<div>{h(e["txt"])}</div>' for e in reversed(db.execute("SELECT * FROM xr_ev WHERE rid=? ORDER BY id DESC LIMIT 25", (rid,)).fetchall()))
+    chat_ok = phase in ("lobby", "done") and m["status"] in ("accepted", "present", "invited")
+    chat = ""
+    if chat_ok:
+        msgs = db.execute("SELECT * FROM xr_msg WHERE rid=? ORDER BY id DESC LIMIT 40", (rid,)).fetchall()
+        chat = (f'<div class="card"><h2 style="margin-top:0">💬 Discussion de la salle</h2><div class="xr-chat" id="xr-chat">'
+                + "".join(f'<div><b>{h(_xr_name(x["uid"]))}</b> : {h(x["txt"])}</div>' for x in reversed(msgs)) +
+                f'</div><form id="xr-cf" style="display:flex;gap:6px;margin-top:6px"><input type="text" id="xr-ct" maxlength="300" placeholder="Écris un message…" style="flex:1;margin:0">'
+                f'<button class="btn" type="submit">Envoyer</button></form><small style="color:var(--muted)">🤫 La discussion est coupée pendant l\'examen.</small></div>')
+    last_m = db.execute("SELECT COALESCE(MAX(id), 0) FROM xr_msg WHERE rid=?", (rid,)).fetchone()[0]
+    cfg = {"rid": rid, "phase": phase, "cur": idx, "ev": last_ev, "sm": last_m, "uid": uid, "auto": bool(phase == "module" and m["status"] == "present" and not m["excluded"]
+           and not db.execute("SELECT 1 FROM xr_copy WHERE rid=? AND uid=? AND mod=?", (rid, uid, mods[idx][0] if 0 <= idx < len(mods) else "")).fetchone()),
+           "lvl": r["level"]}
+    body = f"""{XR_CSS}{NP_CSS}{head}{main}
+    <div class="card"><h2 style="margin-top:0">👥 Participants ({sum(1 for x in mems if x["status"] not in ("declined",))}/{XR_MAX})</h2><div id="xr-mems">{mem_html}</div></div>
+    {host_tools}{chat}
+    <div class="card"><h2 style="margin-top:0">🛡️ Journal de Neferti</h2><div class="xr-feed" id="xr-feed">{feed}</div></div>
+    <a class="btn ghost xr-noprint" href="/salle">← Mes salles</a>
+    {XR_TIME_JS}<script>window.XR_ROOM = {_json_for_script(cfg)};</script>{XR_ROOM_JS}"""
+    return page(layout("Salle d'examen", body, {"is_admin": session.get("is_admin")}))
+
+XR_ROOM_JS = r"""<script>
+(function () {
+  var C = window.XR_ROOM; if (!C) return;
+  if (window.__xrRoomT) clearInterval(window.__xrRoomT);
+  var ev = C.ev, sm = C.sm, alive = true;
+  function fmt(s) { s = Math.max(0, Math.round(s)); var hh = Math.floor(s / 3600), mm = Math.floor(s % 3600 / 60), ss = s % 60;
+    return (hh ? hh + ':' + (mm < 10 ? '0' : '') + mm : mm) + ':' + (ss < 10 ? '0' : '') + ss; }
+  var skew = 0;
+  function tick() { var e = document.getElementById('xr-cd'); if (!e) return; e.textContent = fmt(+e.getAttribute('data-to') - (Date.now() / 1000 + skew)); }
+  function esc(t) { var d = document.createElement('div'); d.textContent = t == null ? '' : String(t); return d.innerHTML; }
+  function go(u) { alive = false; clearInterval(window.__xrRoomT); if (window.nathoGo) window.nathoGo(u); else location.href = u; }
+  if (C.auto) { var b = document.getElementById('xr-go'); if (b) setTimeout(function () { if (alive && document.getElementById('xr-go')) go(b.getAttribute('href')); }, 2500); }
+  function poll() {
+    if (!alive || !document.getElementById('xr-feed')) { clearInterval(window.__xrRoomT); return; }
+    fetch('/salle/' + C.rid + '/etat?since=' + ev + '&sm=' + sm, { credentials: 'same-origin', cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (d) {
+      if (!d || d.gone || !alive) return;
+      skew = d.now - Date.now() / 1000;
+      var f = document.getElementById('xr-feed');
+      (d.ev || []).forEach(function (e) { ev = Math.max(ev, e.id); if (f) { var x = document.createElement('div'); x.textContent = e.txt; f.appendChild(x); f.scrollTop = f.scrollHeight; } });
+      var ch = document.getElementById('xr-chat');
+      (d.msgs || []).forEach(function (m) { sm = Math.max(sm, m.id); if (ch) { var x = document.createElement('div'); x.innerHTML = '<b>' + esc(m.name) + '</b> : ' + esc(m.txt); ch.appendChild(x); ch.scrollTop = ch.scrollHeight; } });
+      if (d.phase !== C.phase || d.cur !== C.cur) { go('/salle/' + C.rid); return; }
+      if (d.phase === 'module' && d.cur_url && !d.me.done_cur && !d.me.excluded && d.me.status === 'present' && !C.auto) { go('/salle/' + C.rid); return; }
+    }).catch(function () {});
+  }
+  var n = 0;
+  window.__xrRoomT = setInterval(function () { tick(); if (++n % 5 === 0) poll(); }, 1000);
+  document.addEventListener('natho:nav', function rm() { alive = false; clearInterval(window.__xrRoomT); document.removeEventListener('natho:nav', rm); });
+  tick(); poll();
+  var cf = document.getElementById('xr-cf');
+  if (cf && !cf.__x) { cf.__x = 1; cf.addEventListener('submit', function (e) {
+    e.preventDefault(); var t = document.getElementById('xr-ct'); if (!t.value.trim()) return;
+    fetch('/salle/' + C.rid + '/msg', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': window.NATHO_CSRF || '' },
+      body: JSON.stringify({ t: t.value }) }).then(function (r) { return r.json(); }).then(function (d) { if (d.ok) { t.value = ''; poll(); } else if (d.error) alert(d.error); });
+  }); }
+  var q = document.getElementById('xr-q'), pick = document.getElementById('xr-pick'), tm = null;
+  if (q && pick && !q.__x) { q.__x = 1; q.addEventListener('input', function () {
+    clearTimeout(tm); var t = q.value.trim(); if (t.length < 2) return;
+    tm = setTimeout(function () {
+      fetch('/quiz/api/search?lvl=' + C.lvl + '&q=' + encodeURIComponent(t), { credentials: 'same-origin' }).then(function (r) { return r.json(); }).then(function (d) {
+        (d.res || []).forEach(function (u) {
+          if (pick.querySelector('input[value="' + u.uid + '"]')) return;
+          var l = document.createElement('label'); l.innerHTML = '<input type="checkbox" name="inv" value="' + u.uid + '"> ';
+          l.appendChild(document.createTextNode(u.name + ' · ' + u.level)); pick.insertBefore(l, pick.firstChild);
+        });
+      }).catch(function () {});
+    }, 350);
+  }); }
+})();
+</script>"""
+
+# ---------------------------------------------------------------- notifications : invitation, 30 min avant, début ----------------------------------------------------------------
+def _xr_events(db, uid):
+    _xr_tables(db)
+    now = time.time()
+    out = []
+    for r in db.execute("""SELECT r.*, m.status AS ms FROM xr_rooms r JOIN xr_members m ON m.rid=r.id WHERE m.uid=? AND r.status IN ('planned','running')
+                           AND r.start > ? ORDER BY r.start LIMIT 5""", (uid, now - 6 * 3600)).fetchall():
+        left = r["start"] - now
+        if r["ms"] == "invited" and r["status"] == "planned":
+            out.append({"k": f"xri{r['id']}", "name": _xr_name(r["host"]), "uid": r["host"], "level": r["level"], "url": f"/salle/{r['id']}",
+                        "t": f"👥 {_xr_name(r['host'])} t'invite en salle d'examen {r['level']}", "s": f"Examen blanc en groupe dans {_xr_in(left)}. Réponds !"})
+        elif r["ms"] in ("accepted", "present") and r["status"] == "planned" and 0 < left <= XR_OPEN_S:
+            out.append({"k": f"xr30{r['id']}", "name": _xr_name(r["host"]), "uid": r["host"], "level": r["level"], "url": f"/salle/{r['id']}",
+                        "t": f"⏰ Ta salle d'examen {r['level']} commence dans {_xr_in(left)}", "s": "La salle d'attente est ouverte : entre maintenant."})
+        elif r["ms"] in ("accepted", "present") and r["status"] == "running" and now <= r["start"] + XR_LATE_S:
+            out.append({"k": f"xrgo{r['id']}", "name": _xr_name(r["host"]), "uid": r["host"], "level": r["level"], "url": f"/salle/{r['id']}",
+                        "t": f"🟢 Ta salle d'examen {r['level']} commence !", "s": "Entre vite : après 5 minutes, l'entrée est fermée."})
+    for r in db.execute("""SELECT r.* FROM xr_rooms r JOIN xr_members m ON m.rid=r.id WHERE m.uid=? AND m.status='present' AND r.status='done' AND r.finished > ?
+                           ORDER BY r.finished DESC LIMIT 2""", (uid, now - 2 * 86400)).fetchall():
+        out.append({"k": f"xrres{r['id']}", "name": "Neferti", "uid": r["host"], "level": r["level"], "url": f"/salle/{r['id']}",
+                    "t": f"🏁 Résultats de ta salle d'examen {r['level']}", "s": "Classement et corrections disponibles."})
+    vers = _np_photo_versions([e["uid"] for e in out])
+    for e in out:
+        u = e.pop("uid")
+        e["photo"] = _np_photo_url(u, vers.get(u))
+    return out
+
+_qd_events_v59 = _qd_events
+
+def _qd_events(db, uid):
+    ev = _qd_events_v59(db, uid)
+    try:
+        ev = ev + _xr_events(db, uid)
+    except Exception as e:
+        print("Salles d'examen : événements indisponibles :", str(e)[:160])
+    return ev
+
+def _xr_tick():
+    """Toutes les 15 s (planificateur) : rappels 30 min avant / au début, et salles qui avancent même si personne ne regarde."""
+    with app.app_context():
+        db = get_db()
+        _xr_tables(db)
+        now = time.time()
+        for r in db.execute("SELECT * FROM xr_rooms WHERE status='planned' AND start - ? <= ? AND n30=0", (XR_OPEN_S, now)).fetchall():
+            if db.execute("UPDATE xr_rooms SET n30=1 WHERE id=? AND n30=0", (r["id"],)).rowcount == 1:
+                db.commit()
+                if r["start"] - now > 120:
+                    uids = [x[0] for x in db.execute("SELECT uid FROM xr_members WHERE rid=? AND status IN ('accepted','present','invited')", (r["id"],)).fetchall()]
+                    _xr_push(uids, {"title": f"⏰ Salle d'examen {r['level']} dans {_xr_in(r['start'] - now)}", "body": "La salle d'attente est ouverte. Entre maintenant !",
+                                    "url": f"/salle/{r['id']}", "tag": f"xr-30-{r['id']}"})
+        for r in db.execute("SELECT * FROM xr_rooms WHERE status IN ('planned','running') AND start <= ? AND ngo=0", (now,)).fetchall():
+            if db.execute("UPDATE xr_rooms SET ngo=1 WHERE id=? AND ngo=0", (r["id"],)).rowcount == 1:
+                db.commit()
+                uids = [x[0] for x in db.execute("SELECT uid FROM xr_members WHERE rid=? AND status IN ('accepted','present')", (r["id"],)).fetchall()]
+                _xr_push(uids, {"title": f"🟢 Ta salle d'examen {r['level']} commence !", "body": "Entre vite : après 5 minutes, l'entrée est fermée.",
+                                "url": f"/salle/{r['id']}", "tag": f"xr-go-{r['id']}"})
+        for r in db.execute("SELECT id FROM xr_rooms WHERE status IN ('planned','running') AND start <= ?", (now,)).fetchall():
+            try:
+                _xr_advance(db, r["id"])
+            except Exception as e:
+                db.rollback()
+                print("Salle : avance impossible :", str(e)[:160])
+        db.commit()
+
+_rappel_tick_v59 = _rappel_tick
+
+def _rappel_tick():
+    _rappel_tick_v59()
+    try:
+        _xr_tick()
+    except Exception as e:
+        print("Salles d'examen (planificateur) :", str(e)[:200])
+
+# ---------------------------------------------------------------- menus ----------------------------------------------------------------
+_a1_menu_links_v60 = _a1_menu_links
+
+def _a1_menu_links():
+    return _a1_menu_links_v60() + [("xr_a1", "Salle d'examen 👥")]
+
+_a2_menu_links_v60 = _a2_menu_links
+
+def _a2_menu_links():
+    return _a2_menu_links_v60() + [("xr_a2", "Salle d'examen 👥")]
+
+_bx_menu_links_v60 = _bx_menu_links
+
+def _bx_menu_links(lvl):
+    return _bx_menu_links_v60(lvl) + [(f"/salle?niv={lvl}", "Salle d'examen 👥")]
+
+# =====================================================================
+# === v6.0 : EXAMENS OFFICIELS — alertes dans la cloche 🔔 + « réserver soi-même sans agence » (Cameroun, Côte d'Ivoire, Togo, Sénégal) ===
+# - Veille : NATHO relit chaque jour les pages officielles des Goethe-Institut de ces 4 pays et prévient l'admin quand les dates changent.
+# - L'admin vérifie sur la page officielle, puis publie la session (date, ouverture des inscriptions, prix, lien officiel) → cloche + notifications.
+# - Rappels : la veille de l'ouverture des inscriptions, puis à l'ouverture.
+# - Seuls des liens de sites officiels sont acceptés (jamais un lien d'agence).
+# Informations vérifiées sur les pages officielles des Goethe-Institut (décembre 2026). NATHO n'est affilié à aucun organisme d'examen.
+# =====================================================================
+import urllib.request as _xo_req
+
+XO_ORGS = {"goethe": "Goethe-Institut", "telc": "telc", "osd": "ÖSD", "ecl": "ECL"}
+XO_DOMAINS = ("goethe.de", "telc.net", "osd.at")        # liens acceptés (sites officiels) ; d'autres organismes après vérification
+XO_EVERY_S = 24 * 3600                                  # veille : une lecture par jour
+XO_LEVELS = ("A1", "A2", "B1", "B2", "C1")
+XO_COUNTRIES = {
+ "CM": {"pays": "Cameroun", "flag": "🇨🇲", "ville": "Yaoundé", "centre": "Goethe-Institut Kamerun", "tz": 1, "contact": "sprache-yaounde@goethe.de",
+        "pages": ["https://www.goethe.de/ins/cm/fr/spr/prf/anm.html", "https://www.goethe.de/ins/cm/fr/spr/prf/gzb1.cfm"],
+        "steps": ["Crée UNE SEULE FOIS ton compte sur la boutique en ligne du Goethe-Institut, avec TA propre adresse e-mail. Garde ton numéro matricule : il sert pour toutes tes inscriptions, partout dans le monde.",
+                  "Écris ton nom et tes prénoms exactement comme sur ta pièce d'identité : ils seront imprimés sur le certificat et ne peuvent plus être changés après l'inscription.",
+                  "Le jour de l'ouverture, la réservation s'ouvre automatiquement à 00h00 (heure du Cameroun) au premier jour de la période. Connecte-toi quelques minutes avant : les places partent vite.",
+                  "Réserve UNE seule date d'examen (4 modules, ou seulement les modules à repasser si tu es redoublant·e).",
+                  "Paie le montant exact indiqué, dans le délai indiqué sur la page officielle, uniquement par les moyens de paiement proposés par le Goethe-Institut. Sinon ta réservation est annulée.",
+                  "Le jour de l'examen : pièce d'identité originale. Résultats et certificat numérique sur « Mein Goethe » (meingoethe.de)."]},
+ "CI": {"pays": "Côte d'Ivoire", "flag": "🇨🇮", "ville": "Abidjan", "centre": "Goethe-Institut Côte d'Ivoire", "tz": 0, "contact": "",
+        "pages": ["https://www.goethe.de/ins/ci/fr/spr/prf/anm.html"],
+        "steps": ["L'inscription se fait au secrétariat des cours du Goethe-Institut à Abidjan, au plus tard 5 jours avant le jour de l'examen (places limitées : viens tôt).",
+                  "Apporte une pièce d'identité valide avec photo.",
+                  "Paiement au secrétariat au moment de l'inscription, ou par virement au plus tard 5 jours avant la session : montant exact, avec ton nom, ton prénom, ton numéro de participant et le nom de l'examen.",
+                  "Pour un virement, utilise UNIQUEMENT les coordonnées bancaires publiées sur la page officielle du Goethe-Institut Côte d'Ivoire."]},
+ "TG": {"pays": "Togo", "flag": "🇹🇬", "ville": "Lomé", "centre": "Goethe-Institut Togo", "tz": 0, "contact": "",
+        "pages": ["https://www.goethe.de/ins/tg/fr/spr/prf.html"],
+        "steps": ["Les inscriptions aux examens se font sur la boutique en ligne du Goethe-Institut Togo (goethe.de/togo), pendant les jours « Inscription et paiement » du calendrier officiel.",
+                  "Crée ton compte avec TA propre adresse e-mail et écris ton nom exactement comme sur ta pièce d'identité.",
+                  "Choisis ta session (écrit puis oral) et paie pendant la période indiquée, uniquement par les moyens officiels.",
+                  "Le jour de l'examen : pièce d'identité originale."]},
+ "SN": {"pays": "Sénégal", "flag": "🇸🇳", "ville": "Dakar", "centre": "Goethe-Institut Senegal", "tz": 0, "contact": "sprache-dakar@goethe.de",
+        "pages": ["https://www.goethe.de/ins/sn/fr/spr/prf.html", "https://www.goethe.de/ins/sn/fr/spr/prf/gzb1.html", "https://www.goethe.de/ins/sn/fr/spr/prf/gzb2.html"],
+        "steps": ["Remplis le formulaire d'inscription en ligne sur la page officielle de l'examen (formulaire « externes » si tu ne suis pas les cours du Goethe-Institut).",
+                  "Les inscriptions commencent à 9h et ferment dès que le quota est atteint : sois prêt·e à l'heure.",
+                  "Attends l'e-mail de confirmation du bureau des cours et examens. N'effectue AUCUN virement avant d'avoir reçu cette confirmation.",
+                  "Le jour de l'examen : carte d'identité ou passeport originaux."]},
+}
+XO_SCAM = ["Personne ne peut te « garantir » une place contre de l'argent : la place s'obtient uniquement en réservant toi-même sur le site officiel.",
+           "Ne paie JAMAIS un intermédiaire : tu paies seulement le centre d'examen, le montant exact affiché sur sa page officielle.",
+           "Ne donne jamais ton mot de passe ni l'accès à ton compte à quelqu'un, même « pour t'aider ».",
+           "Un lien reçu sur WhatsApp ? Vérifie que l'adresse commence bien par https://www.goethe.de/ (ou le site officiel de l'organisme).",
+           "« Le site est saturé » n'est pas une raison de payer quelqu'un : réessaie, connecte-toi avant l'heure d'ouverture.",
+           "Le Goethe-Institut met lui-même en garde contre les offres frauduleuses qui promettent un accès aux examens ou aux certificats."]
+_XO = {"ok": False}
+
+def _xo_tables(db):
+    if _XO["ok"]:
+        return
+    try:
+        db.execute("""CREATE TABLE IF NOT EXISTS xo_sessions (id INTEGER PRIMARY KEY AUTOINCREMENT, country TEXT NOT NULL, org TEXT NOT NULL, level TEXT NOT NULL,
+                      exam_date TEXT NOT NULL, label TEXT NOT NULL DEFAULT '', reg_open REAL, reg_close TEXT NOT NULL DEFAULT '', price TEXT NOT NULL DEFAULT '',
+                      url TEXT NOT NULL, note TEXT NOT NULL DEFAULT '', created REAL NOT NULL, published INTEGER NOT NULL DEFAULT 1,
+                      n_pub INTEGER NOT NULL DEFAULT 0, n_eve INTEGER NOT NULL DEFAULT 0, n_open INTEGER NOT NULL DEFAULT 0)""")
+        db.execute("""CREATE TABLE IF NOT EXISTS xo_watch (url TEXT PRIMARY KEY, country TEXT NOT NULL, h TEXT NOT NULL DEFAULT '', last_check REAL NOT NULL DEFAULT 0,
+                      last_change REAL NOT NULL DEFAULT 0, status TEXT NOT NULL DEFAULT '', snippet TEXT NOT NULL DEFAULT '', pending INTEGER NOT NULL DEFAULT 0)""")
+        db.execute("CREATE TABLE IF NOT EXISTS xo_seen (user_id INTEGER PRIMARY KEY, ts REAL NOT NULL)")
+        db.execute("CREATE TABLE IF NOT EXISTS xo_meta (k TEXT PRIMARY KEY, v REAL NOT NULL)")
+        db.commit()
+        _XO["ok"] = True
+    except Exception as e:
+        db.rollback()
+        print("Examens officiels : tables indisponibles :", str(e)[:160])
+
+def xo_url_ok(url):
+    try:
+        u = urlparse(url.strip())
+    except Exception:
+        return False
+    host = (u.hostname or "").lower()
+    return u.scheme == "https" and any(host == d or host.endswith("." + d) for d in XO_DOMAINS)
+
+def _xo_user_country(db, uid):
+    try:
+        r = db.execute("SELECT country, ip_country FROM users WHERE id=?", (uid,)).fetchone()
+        cc = ((r["country"] or r["ip_country"] or "") if r else "").upper()
+    except Exception:
+        cc = ""
+    return cc if cc in XO_COUNTRIES else ""
+
+def _xo_local(ts, cc):
+    d = datetime(1970, 1, 1) + timedelta(seconds=float(ts), hours=XO_COUNTRIES[cc]["tz"])
+    return d.strftime("%d/%m/%Y à %Hh%M")
+
+def _xo_fr_date(s):
+    try:
+        return datetime.strptime(s, "%Y-%m-%d").strftime("%d/%m/%Y")
+    except Exception:
+        return s
+
+def xo_public(r, cc_user=""):
+    c = XO_COUNTRIES.get(r["country"], {})
+    now = time.time()
+    op = r["reg_open"]
+    state = ""
+    if op:
+        state = "🟢 inscriptions ouvertes" if now >= op else f"⏳ ouverture le {_xo_local(op, r['country'])} (heure locale)"
+    return {"id": r["id"], "country": r["country"], "pays": c.get("pays", ""), "flag": c.get("flag", ""), "ville": c.get("ville", ""), "centre": c.get("centre", ""),
+            "org": XO_ORGS.get(r["org"], r["org"]), "level": r["level"], "exam": _xo_fr_date(r["exam_date"]), "label": r["label"],
+            "open": _xo_local(op, r["country"]) + " (heure locale)" if op else "", "open_ts": op or 0, "state": state, "close": r["reg_close"],
+            "price": r["price"], "url": r["url"], "note": r["note"], "mine": r["country"] == cc_user, "nouveau": now - r["created"] < 3 * 86400,
+            "steps": c.get("steps", []) if r["org"] == "goethe" else [], "contact": c.get("contact", "")}
+
+def xo_guide(cc):
+    c = XO_COUNTRIES.get(cc)
+    if not c:
+        return None
+    return {"country": cc, "pays": c["pays"], "flag": c["flag"], "ville": c["ville"], "centre": c["centre"], "url": c["pages"][0], "steps": c["steps"], "contact": c["contact"]}
+
+def xo_for_user(db, uid):
+    """Sessions publiées à venir (pays de l'élève d'abord) + guide de son pays + nombre de nouvelles depuis sa dernière visite de la cloche."""
+    _xo_tables(db)
+    cc = _xo_user_country(db, uid)
+    today = (datetime(1970, 1, 1) + timedelta(seconds=time.time())).strftime("%Y-%m-%d")
+    rows = db.execute("SELECT * FROM xo_sessions WHERE published=1 AND exam_date >= ? ORDER BY exam_date LIMIT 40", (today,)).fetchall()
+    items = sorted([xo_public(r, cc) for r in rows], key=lambda x: (not x["mine"], x["exam"][6:] + x["exam"][3:5] + x["exam"][:2]))
+    seen = db.execute("SELECT ts FROM xo_seen WHERE user_id=?", (uid,)).fetchone()
+    seen_ts = seen[0] if seen else 0
+    new = sum(1 for r in rows if r["created"] > seen_ts and (not cc or r["country"] == cc))
+    guides = [xo_guide(cc)] if cc else [xo_guide(k) for k in XO_COUNTRIES]
+    return {"items": items, "new": new, "guides": guides, "scam": XO_SCAM, "country": cc}
+
+def xo_mark_seen(db, uid):
+    _xo_tables(db)
+    db.execute("INSERT INTO xo_seen(user_id, ts) VALUES(?,?) ON CONFLICT(user_id) DO UPDATE SET ts=excluded.ts", (uid, time.time()))
+    db.commit()
+
+# ---------------------------------------------------------------- notifications ----------------------------------------------------------------
+_XO_NEXT = {"A1": ("A1",), "A2": ("A1", "A2"), "B1": ("A2", "B1"), "B2": ("B1", "B2"), "C1": ("B2",)}
+
+def _xo_targets(db, cc, level):
+    lv = _XO_NEXT.get(level, (level,))
+    try:
+        rows = db.execute(f"""SELECT id FROM users WHERE UPPER(COALESCE(NULLIF(country, ''), ip_country, ''))=? AND niveau IN ({','.join('?' * len(lv))})""",
+                          (cc,) + tuple(lv)).fetchall()
+    except Exception:
+        rows = []
+    return [r[0] for r in rows]
+
+def _xo_push(db, s, kind):
+    c = XO_COUNTRIES.get(s["country"], {})
+    org = XO_ORGS.get(s["org"], s["org"])
+    title = {"pub": f"🎓 Examen {org} {s['level']} à {c.get('ville', '')} : nouvelle session",
+             "eve": f"⏰ Demain : inscriptions {org} {s['level']} ({c.get('ville', '')})",
+             "open": f"🟢 C'est ouvert : inscriptions {org} {s['level']} ({c.get('ville', '')})"}[kind]
+    body = {"pub": f"Examen le {_xo_fr_date(s['exam_date'])}. Réserve toi-même sur le site officiel, sans agence : touche pour voir comment.",
+            "eve": "Prépare ton compte et ton paiement dès ce soir. Touche pour voir comment réserver toi-même.",
+            "open": "Réserve maintenant toi-même sur le site officiel, les places partent vite."}[kind]
+    _xr_push(_xo_targets(db, s["country"], s["level"]), {"title": title, "body": body, "url": f"/examens-officiels#s{s['id']}", "tag": f"xo-{kind}-{s['id']}"})
+
+def _xo_tick():
+    with app.app_context():
+        db = get_db()
+        _xo_tables(db)
+        now = time.time()
+        for s in db.execute("SELECT * FROM xo_sessions WHERE published=1 AND n_pub=0").fetchall():
+            if db.execute("UPDATE xo_sessions SET n_pub=1 WHERE id=? AND n_pub=0", (s["id"],)).rowcount == 1:
+                db.commit()
+                _xo_push(db, s, "pub")
+        for s in db.execute("SELECT * FROM xo_sessions WHERE published=1 AND reg_open IS NOT NULL AND n_eve=0 AND reg_open - 86400 <= ? AND reg_open > ?", (now, now + 3600)).fetchall():
+            if db.execute("UPDATE xo_sessions SET n_eve=1 WHERE id=? AND n_eve=0", (s["id"],)).rowcount == 1:
+                db.commit()
+                _xo_push(db, s, "eve")
+        for s in db.execute("SELECT * FROM xo_sessions WHERE published=1 AND reg_open IS NOT NULL AND n_open=0 AND reg_open <= ? AND reg_open > ?", (now, now - 6 * 3600)).fetchall():
+            if db.execute("UPDATE xo_sessions SET n_open=1 WHERE id=? AND n_open=0", (s["id"],)).rowcount == 1:
+                db.commit()
+                _xo_push(db, s, "open")
+        last = db.execute("SELECT v FROM xo_meta WHERE k='watch'").fetchone()
+        if not last or now - last[0] >= XO_EVERY_S:
+            if db.execute("INSERT INTO xo_meta(k, v) VALUES('watch', ?) ON CONFLICT(k) DO UPDATE SET v=excluded.v WHERE xo_meta.v <= ?",
+                          (now, now - XO_EVERY_S)).rowcount == 1:
+                db.commit()
+                threading.Thread(target=xo_watch_all, daemon=True).start()
+
+_rappel_tick_v60 = _rappel_tick
+
+def _rappel_tick():
+    _rappel_tick_v60()
+    try:
+        _xo_tick()
+    except Exception as e:
+        print("Examens officiels (planificateur) :", str(e)[:200])
+
+# ---------------------------------------------------------------- veille des pages officielles ----------------------------------------------------------------
+def _xo_extract(html):
+    """Lignes de la page qui parlent de dates d'examen ou d'inscription (le reste de la page — menus, photos — est ignoré)."""
+    t = re.sub(r"(?is)<(script|style|noscript|nav|header|footer|svg)[^>]*>.*?</\1>", " ", html)
+    t = re.sub(r"(?i)<br\s*/?>|</?(p|div|li|tr|h\d|td|th|table|section|ul|ol|article)\b[^>]*>", "\n", t)
+    t = re.sub(r"<[^>]+>", " ", t)
+    t = t.replace("&nbsp;", " ").replace("&amp;", "&")
+    lines = [re.sub(r"\s+", " ", x).strip() for x in t.split("\n")]
+    keep = [x for x in lines if x and (re.search(r"\b\d{1,2}\.\s?\d{1,2}\.\s?(20\d\d)?\b", x) or re.search(r"(?i)\b(B1|B2|inscription|anmeldung|réservation|période|session)\b", x))
+            and len(x) < 300]
+    return "\n".join(keep[:200])
+
+def xo_watch_one(url, cc):
+    try:
+        req = _xo_req.Request(url, headers={"User-Agent": "Mozilla/5.0 (Linux; Android 13) NATHO-veille-examens", "Accept-Language": "fr,de;q=0.8"})
+        with _xo_req.urlopen(req, timeout=25) as r:
+            raw = r.read(1500000).decode("utf-8", "replace")
+        snip = _xo_extract(raw)
+        hh = hashlib.sha256(snip.encode("utf-8")).hexdigest()[:24]
+        status = "ok"
+    except Exception as e:
+        snip, hh, status = "", "", "erreur : " + str(e)[:120]
+    c = sqlite3.connect(DB_PATH, timeout=20)
+    c.row_factory = sqlite3.Row
+    try:
+        old = c.execute("SELECT * FROM xo_watch WHERE url=?", (url,)).fetchone()
+        now = time.time()
+        if not old:
+            c.execute("INSERT INTO xo_watch(url, country, h, last_check, last_change, status, snippet, pending) VALUES(?,?,?,?,?,?,?,?)",
+                      (url, cc, hh, now, now if hh else 0, status, snip[:20000], 1 if hh else 0))
+        elif hh and hh != old["h"]:
+            c.execute("UPDATE xo_watch SET h=?, last_check=?, last_change=?, status=?, snippet=?, pending=1 WHERE url=?", (hh, now, now, status, snip[:20000], url))
+        else:
+            c.execute("UPDATE xo_watch SET last_check=?, status=? WHERE url=?", (now, status, url))
+        c.commit()
+    finally:
+        c.close()
+    return status
+
+def xo_watch_all():
+    for cc, c in XO_COUNTRIES.items():
+        for u in c["pages"]:
+            try:
+                xo_watch_one(u, cc)
+            except Exception as e:
+                print("Veille examens :", u, str(e)[:120])
+            time.sleep(2)
+
+# ---------------------------------------------------------------- pages ----------------------------------------------------------------
+XO_CSS = """<style>
+.xo-hero { border-radius: 18px; padding: 18px; color: #fff; background: linear-gradient(135deg, #0E5A8A, #0E7C66); margin-bottom: 12px; }
+.xo-hero h1 { margin: 4px 0 6px; font-size: 24px; color: #fff !important; } .xo-hero p { margin: 0; opacity: .95; color: #fff; }
+.xo-s { border: 1px solid var(--border-light); border-radius: 14px; padding: 12px; margin: 10px 0; }
+.xo-s.mine { border: 2px solid #0E7C66; }
+.xo-steps li, .xo-scam li { margin: 6px 0; line-height: 1.45; }
+.xo-scam { background: #fff4f2; border-radius: 12px; padding: 10px 14px 10px 30px; color: #7a1d12; }
+body.dark .xo-scam { background: #3a1d1a; color: #ffd8d2; }
+.xo-go { display: block; text-align: center; background: #0E7C66 !important; color: #fff !important; font-weight: 900; margin-top: 10px; }
+</style>"""
+
+def _xo_session_html(p):
+    facts = (f"<div>📅 <b>Examen : {h(p['exam'])}</b>{(' · ' + h(p['label'])) if p['label'] else ''}</div>"
+             + (f"<div>🟢 Ouverture des inscriptions : <b>{h(p['open'])}</b></div>" if p["open"] else "")
+             + (f"<div>⛔ Fin des inscriptions : {h(p['close'])}</div>" if p["close"] else "")
+             + (f"<div>💰 Prix officiel : <b>{h(p['price'])}</b></div>" if p["price"] else "")
+             + (f"<div>📝 {h(p['note'])}</div>" if p["note"] else ""))
+    steps = "".join(f"<li>{h(s)}</li>" for s in p["steps"])
+    return (f'<div class="xo-s{" mine" if p["mine"] else ""}" id="s{p["id"]}"><b style="font-size:17px">🎓 {h(p["org"])} {h(p["level"])} · {p["flag"]} {h(p["ville"])}</b>'
+            f'{" <span class=aus-tag>NOUVEAU</span>" if p["nouveau"] else ""}<div style="color:var(--muted);font-size:13px">{h(p["centre"])} · {h(p["state"])}</div>{facts}'
+            + (f'<details><summary><b>📖 Comment réserver toi-même ({h(p["pays"])})</b></summary><ol class="xo-steps">{steps}</ol></details>' if steps else "")
+            + f'<a class="btn xo-go" href="{h(p["url"], quote=True)}" target="_blank" rel="noopener noreferrer">🔗 Réserver sur le site officiel</a></div>')
+
+@app.route("/examens-officiels")
+@login_required
+def xo_page():
+    uid = session["user_id"]
+    db = get_db()
+    d = xo_for_user(db, uid)
+    xo_mark_seen(db, uid)
+    items = "".join(_xo_session_html(p) for p in d["items"]) or '<p style="color:var(--muted)">Aucune nouvelle session annoncée pour le moment. Dès qu\'un centre publie ses dates, elles arrivent ici et dans ta cloche 🔔.</p>'
+    guides = ""
+    for gd in d["guides"]:
+        guides += (f'<div class="card"><h2 style="margin-top:0">{gd["flag"]} {h(gd["pays"])} — {h(gd["centre"])} ({h(gd["ville"])})</h2>'
+                   f'<ol class="xo-steps">{"".join(f"<li>{h(s)}</li>" for s in gd["steps"])}</ol>'
+                   + (f'<p>✉️ Contact officiel : <b>{h(gd["contact"])}</b></p>' if gd["contact"] else "")
+                   + f'<a class="btn xo-go" href="{h(gd["url"], quote=True)}" target="_blank" rel="noopener noreferrer">🔗 Page officielle des examens</a></div>')
+    other = ""
+    if d["country"]:
+        other = "<details class='card'><summary><b>🌍 Les autres pays</b></summary>" + "".join(
+            f'<p>{c["flag"]} <b>{h(c["pays"])}</b> : <a href="{h(c["pages"][0], quote=True)}" target="_blank" rel="noopener noreferrer">page officielle du {h(c["centre"])}</a></p>'
+            for k, c in XO_COUNTRIES.items() if k != d["country"]) + "</details>"
+    body = f"""{XO_CSS}{AUS_CSS}
+    <div class="xo-hero"><h1>🎓 Examens officiels : réserve toi-même</h1>
+      <p>Les dates des examens d'allemand arrivent ici et dans ta cloche 🔔, avec la marche à suivre pour réserver <b>toi-même</b> sur le site officiel,
+      sans passer par une agence. Neferti te prévient la veille et à l'ouverture des inscriptions.</p></div>
+    <div class="card"><h2 style="margin-top:0">📅 Prochaines sessions</h2>{items}</div>
+    {guides}{other}
+    <div class="card"><h2 style="margin-top:0">🚫 Ne te fais pas arnaquer</h2><ul class="xo-scam">{"".join(f"<li>{h(s)}</li>" for s in XO_SCAM)}</ul>
+      <p style="font-size:13px;color:var(--muted)">NATHO n'est affilié à aucun organisme d'examen (Goethe-Institut, telc, ÖSD, ECL) et ne vend pas de places.
+      Les informations viennent des pages officielles : vérifie toujours la date et le prix sur le site du centre avant de payer.</p></div>"""
+    return page(layout("Examens officiels", body, {"is_admin": session.get("is_admin")}))
+
+def xo_admin_card():
+    try:
+        db = get_db()
+        _xo_tables(db)
+        pend = db.execute("SELECT COUNT(*) FROM xo_watch WHERE pending=1").fetchone()[0]
+        n = db.execute("SELECT COUNT(*) FROM xo_sessions WHERE published=1").fetchone()[0]
+    except Exception:
+        pend, n = 0, 0
+    return ('<div class="card" style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;border-left:5px solid #0E5A8A">'
+            f'<div><b>🎓 Examens officiels</b><div style="color:var(--muted);font-size:13px">{n} session(s) publiée(s)'
+            f'{f" · <b style=color:#C0392B>⚠️ {pend} page(s) officielle(s) ont changé : à vérifier</b>" if pend else ""}</div></div>'
+            '<a class="btn" href="/admin/examens-officiels">Gérer</a></div>')
+
+@app.route("/admin/examens-officiels", methods=["GET", "POST"])
+@admin_required
+def xo_admin():
+    db = get_db()
+    _xo_tables(db)
+    if request.method == "POST":
+        act = request.form.get("act", "")
+        if act == "add":
+            cc = request.form.get("country", "")
+            org = request.form.get("org", "")
+            lvl = request.form.get("level", "")
+            exam = request.form.get("exam_date", "")
+            url = (request.form.get("url") or "").strip()
+            err = ""
+            if cc not in XO_COUNTRIES or org not in XO_ORGS or lvl not in XO_LEVELS:
+                err = "Pays, organisme ou niveau invalide."
+            elif not re.fullmatch(r"20\d\d-\d\d-\d\d", exam):
+                err = "Date d'examen invalide."
+            elif not xo_url_ok(url):
+                err = "Lien refusé : seuls les sites officiels sont acceptés (" + ", ".join(XO_DOMAINS) + ")."
+            reg_open = None
+            od, ot = request.form.get("open_date", ""), request.form.get("open_time", "") or "00:00"
+            if not err and od:
+                try:
+                    loc = datetime.strptime(od + " " + ot, "%Y-%m-%d %H:%M")
+                    reg_open = (loc - timedelta(hours=XO_COUNTRIES[cc]["tz"]) - datetime(1970, 1, 1)).total_seconds()
+                except ValueError:
+                    err = "Date ou heure d'ouverture invalide."
+            if err:
+                flash(err, "danger")
+            else:
+                db.execute("""INSERT INTO xo_sessions(country, org, level, exam_date, label, reg_open, reg_close, price, url, note, created, published)
+                              VALUES(?,?,?,?,?,?,?,?,?,?,?,?)""",
+                           (cc, org, lvl, exam, request.form.get("label", "")[:80], reg_open, request.form.get("reg_close", "")[:60],
+                            request.form.get("price", "")[:80], url[:500], request.form.get("note", "")[:300], time.time(), 1 if request.form.get("pub") else 0))
+                db.commit()
+                flash("✅ Session enregistrée." + (" Elle est publiée : les élèves du pays sont prévenus." if request.form.get("pub") else " (non publiée)"), "success")
+        elif act in ("pub", "unpub", "del") and request.form.get("id", "").isdigit():
+            sid = int(request.form["id"])
+            if act == "del":
+                db.execute("DELETE FROM xo_sessions WHERE id=?", (sid,))
+            else:
+                db.execute("UPDATE xo_sessions SET published=? WHERE id=?", (1 if act == "pub" else 0, sid))
+            db.commit()
+        elif act == "seen" and request.form.get("url"):
+            db.execute("UPDATE xo_watch SET pending=0 WHERE url=?", (request.form["url"],))
+            db.commit()
+        elif act == "check":
+            threading.Thread(target=xo_watch_all, daemon=True).start()
+            flash("🔄 Vérification des pages officielles lancée : recharge cette page dans une minute.", "success")
+        return redirect("/admin/examens-officiels")
+    tok = f'<input type="hidden" name="csrf_token" value="{csrf_token()}">'
+    watch = ""
+    for cc, c in XO_COUNTRIES.items():
+        for u in c["pages"]:
+            w = db.execute("SELECT * FROM xo_watch WHERE url=?", (u,)).fetchone()
+            st = ("jamais vérifiée" if not w else (f"vérifiée le {_xo_local(w['last_check'], 'CM')} · {h(w['status'])}"))
+            pend = w and w["pending"]
+            watch += (f'<div class="xo-s{" mine" if pend else ""}"><b>{c["flag"]} {h(c["pays"])}</b> · <a href="{h(u, quote=True)}" target="_blank" rel="noopener noreferrer">{h(u)}</a>'
+                      f'<div style="font-size:13px;color:var(--muted)">{st}{" · <b style=color:#C0392B>⚠️ changement détecté le " + _xo_local(w["last_change"], "CM") + "</b>" if pend else ""}</div>'
+                      + (f'<details><summary>Voir les lignes avec des dates</summary><pre style="white-space:pre-wrap;font-size:12px;max-height:300px;overflow:auto">{h(w["snippet"][:6000])}</pre></details>'
+                         f'<form method="post">{tok}<input type="hidden" name="act" value="seen"><input type="hidden" name="url" value="{h(u, quote=True)}">'
+                         f'<button class="btn ghost">✅ J\'ai vérifié cette page</button></form>' if pend else "") + "</div>")
+    rows = db.execute("SELECT * FROM xo_sessions ORDER BY exam_date DESC LIMIT 60").fetchall()
+    lst = "".join(
+        f'<div class="xo-s"><b>{XO_COUNTRIES.get(r["country"], {}).get("flag", "")} {h(XO_ORGS.get(r["org"], r["org"]))} {r["level"]} · {h(_xo_fr_date(r["exam_date"]))}</b>'
+        f' {"🟢 publiée" if r["published"] else "⚪ brouillon"}<div style="font-size:13px">{h(r["url"])}</div>'
+        f'<form method="post" style="display:inline">{tok}<input type="hidden" name="id" value="{r["id"]}"><input type="hidden" name="act" value="{"unpub" if r["published"] else "pub"}">'
+        f'<button class="btn ghost">{"Retirer" if r["published"] else "Publier"}</button></form> '
+        f'<form method="post" style="display:inline" onsubmit="return confirm(\'Supprimer ?\')">{tok}<input type="hidden" name="id" value="{r["id"]}"><input type="hidden" name="act" value="del">'
+        f'<button class="btn ghost">Supprimer</button></form></div>'
+        for r in rows) or "<p>Aucune session.</p>"
+    opts = lambda d: "".join(f'<option value="{k}">{h(v if isinstance(v, str) else v["pays"])}</option>' for k, v in d.items())
+    body = f"""{XO_CSS}<h1>🎓 Examens officiels</h1>
+    <div class="card"><h2 style="margin-top:0">👀 Veille des pages officielles</h2>
+      <p style="color:var(--muted);font-size:14px">NATHO relit ces pages une fois par jour. Quand les dates changent, la page passe en rouge : ouvre-la, vérifie, puis ajoute la session ci-dessous.</p>
+      {watch}<form method="post">{tok}<input type="hidden" name="act" value="check"><button class="btn">🔄 Vérifier maintenant</button></form></div>
+    <div class="card"><h2 style="margin-top:0">➕ Ajouter une session (vérifiée sur la page officielle)</h2>
+      <form method="post">{tok}<input type="hidden" name="act" value="add">
+        <label>Pays</label><select name="country">{opts(XO_COUNTRIES)}</select>
+        <label>Organisme</label><select name="org">{opts(XO_ORGS)}</select>
+        <label>Niveau</label><select name="level">{"".join(f'<option{" selected" if x == "B1" else ""}>{x}</option>' for x in XO_LEVELS)}</select>
+        <label>Date de l'examen</label><input type="date" name="exam_date" required>
+        <label>Précision (facultatif)</label><input type="text" name="label" maxlength="80" placeholder="Ex. : 4 modules · écrit le 15, oral le 17">
+        <label>Ouverture des inscriptions (heure locale du pays)</label><div style="display:flex;gap:8px"><input type="date" name="open_date"><input type="time" name="open_time" value="00:00"></div>
+        <label>Fin des inscriptions (facultatif)</label><input type="text" name="reg_close" maxlength="60" placeholder="Ex. : 03/01/2027 ou « dès que le quota est atteint »">
+        <label>Prix officiel (facultatif)</label><input type="text" name="price" maxlength="80" placeholder="Ex. : 130.000 XAF (4 modules)">
+        <label>Lien officiel</label><input type="url" name="url" required placeholder="https://www.goethe.de/…">
+        <label>Note (facultatif)</label><input type="text" name="note" maxlength="300">
+        <label><input type="checkbox" name="pub" value="1" checked> Publier tout de suite (cloche + notification aux élèves du pays)</label>
+        <button class="btn ok" style="width:100%">Enregistrer</button></form></div>
+    <div class="card"><h2 style="margin-top:0">📋 Sessions</h2>{lst}</div>"""
+    return page(layout("Examens officiels — admin", body, {"is_admin": True}))
 
 # =====================================================================
 # === v5.9 : PAGE PRINCIPALE allégée — le choix du niveau (A1 · A2 · B1 · B2) + Neferti + les alertes Ausbildung tout en bas ===
