@@ -24379,7 +24379,23 @@ def a2_schreiben_exam():
 
 # ----------------------------- SPRECHEN ------------------------------
 _A2_QWORDS = re.compile(r"^\s*(wann|wo|woher|wohin|was|wie|wer|wen|wem|warum|welche|welcher|welches|hast|haben|bist|sind|kannst|können|machst|magst|spielst|isst|fährst|gehst|wohnst|sprichst|arbeitest|hörst|siehst|liest|kochst|lernst|triffst|frühstückst|möchtest|treibst|reist)\b", re.I)
-_A2_PROPOSE = re.compile(r"(wollen wir|können wir|sollen wir|hast du zeit|haben sie zeit|passt|geht es|geht das|treffen wir|wie wäre es|wie wär's|um \d{1,2} uhr|vorschlag|einverstanden)", re.I)
+_A2_INDIRECT = re.compile(r"\b(ich würde gern wissen|ich wüsste gern|ich möchte gern wissen|ich möchte wissen|darf ich fragen|kannst du mir sagen|können sie mir sagen|weißt du)\b", re.I)
+_A2_PROPOSE = re.compile(r"(ich schlage vor|wie wäre es, wenn|passt es dir|bist du damit einverstanden|was meinst du|was denkst du|ich bin der meinung|ich bin der ansicht|machen wir so|wollen wir|können wir|sollen wir|hast du zeit|haben sie zeit|passt|geht es|geht das|treffen wir|wie wäre es|wie wär's|um \d{1,2} uhr|vorschlag|einverstanden)", re.I)
+
+def _a2sp_tip(k):
+    """v5.9 : formules du cours pour le Teil k (repliées, on les ouvre si on veut)."""
+    title, rule, items = A2_SP_REDEMITTEL[k]
+    li = "".join(f'<li><b>{h(de)}</b> — {h(fr)}<br><small>Ex. : <i>{h(ede)}</i> — {h(efr)}</small></li>' for de, fr, ede, efr in items)
+    return (f'<details class="gx-q" style="padding:10px 14px"><summary style="cursor:pointer"><b>💡 Formules utiles — {h(title.split(" — ")[0])}</b></summary>'
+            f'<p style="margin:6px 0;color:var(--muted);font-size:14px">{h(rule)}</p><ul style="margin:0;padding-left:18px;line-height:1.5">{li}</ul></details>')
+
+def _a2sp_task_clause(situation):
+    """« Sie möchten mit einem Freund am Samstag ein Geschenk für Ihre Kollegin kaufen. » → « möchten wir am Samstag ein Geschenk für unsere Kollegin kaufen. »"""
+    m = re.match(r"Sie (möchten|wollen) mit (?:einem|einer|Ihrer|Ihrem) \S+(?: / (?:einem|einer) \S+)? (.*)$", situation.strip())
+    if not m:
+        return "möchten wir etwas zusammen machen."
+    rest = re.sub(r"\bIhr(e|en|em|er)?\b", lambda x: "unser" + (x.group(1) or ""), m.group(2))
+    return f"{m.group(1)} wir {rest}"      # « Wie du ja weißt, möchten wir … » : le verbe juste après la virgule
 
 @app.route("/a2/pruefung/sprechen", methods=["GET", "POST"])
 @login_required
@@ -24398,13 +24414,14 @@ def a2_sprechen():
             q = request.form.get(f"q_{k}", "").strip()[:300]
             a = request.form.get(f"r_{k}", "").strip()[:400]
             stem = word.lower()[:4]
-            isq = ("?" in q) or bool(_A2_QWORDS.search(q))
+            isq = ("?" in q) or bool(_A2_QWORDS.search(q)) or bool(_A2_INDIRECT.search(q))   # v5.9 : questions indirectes acceptées
             qp = (2 if stem in q.lower() or any(kk in q.lower() for kk in kws[:3]) else 1) if isq and a2_words(q) >= 2 else 0
             ap = 1 if a2_words(a) >= 3 and any(kk in a.lower() for kk in kws) else 0
             p1 += qp + ap
             iss = a2_check(q + " " + a, 3)
             out1 += (f'<div class="gx-res" style="border-left:4px solid {"#27AE60" if qp + ap == 3 else "#E67E22"}"><b>Karte „{h(word)}“ — {qp + ap} / 3</b><br>'
-                     f'Frage: {h(q) or "—"} <b>({qp}/2)</b><br>Antwort: {h(a) or "—"} <b>({ap}/1)</b>{a2_issues_html(iss, "Keine Fehler gefunden.") if (q or a) else ""}</div>')
+                     f'Frage: {h(q) or "—"} <b>({qp}/2)</b><br>Antwort: {h(a) or "—"} <b>({ap}/1)</b>{a2_issues_html(iss, "Keine Fehler gefunden.") if (q or a) else ""}'
+                     f'<div style="font-size:13px;margin-top:4px;color:var(--muted)">💡 Beispiel: <i>{h(a2sp_indirect(word, k)[0])}</i></div></div>')
         mono = request.form.get("mono", "").strip()[:2500]
         w = a2_words(mono)
         lp = 3 if w >= 35 else (2 if w >= 20 else (1 if w >= 8 else 0))
@@ -24413,7 +24430,9 @@ def a2_sprechen():
         gp = max(0, 2 - len(iss2)) if mono else 0
         p2 = lp + cov + gp
         out2 = (f'<div class="gx-text"><b>Ihr Text ({w} Wörter):</b><br>{a2_highlight(mono, iss2) if mono else "—"}</div>'
-                f'<div class="gx-res">Länge: {lp} / 3 · Inhalt (Punkte auf der Karte): {cov} / 4 · Grammatik: {gp} / 2</div>{a2_issues_html(iss2)}')
+                f'<div class="gx-res">Länge: {lp} / 3 · Inhalt (Punkte auf der Karte): {cov} / 4 · Grammatik: {gp} / 2</div>{a2_issues_html(iss2)}'
+                f'<div class="gx-text"><b>💡 So ist es gut aufgebaut:</b> Mein Thema ist „{h(topic[0])}“. Zuerst … ({h(topic[1][0])}) Dann … ({h(topic[1][1])}) '
+                f'Danach … ({h(topic[1][2])}) Zum Schluss … ({h(topic[1][3])}) Das war alles über mich. Vielen Dank fürs Zuhören.</div>')
         slot = request.form.get("slot", "")
         prop = request.form.get("prop", "").strip()[:800]
         good_slot = plan[3][plan[4]]
@@ -24432,7 +24451,8 @@ def a2_sprechen():
         <div class="card"><h2>Teil 1 — Fragen zur Person — {p1} / 12</h2>{out1}</div>
         <div class="card"><h2>Teil 2 — Über sich erzählen — {p2} / 9</h2><p style="color:var(--muted)">{h(topic[0])}</p>{out2}</div>
         <div class="card"><h2>Teil 3 — Gemeinsam etwas planen — {p3} / 6</h2>{out3}
-          <div class="gx-text"><b>Beispiel:</b> Hast du um {h(good_slot)} Zeit? Da habe ich keinen Termin. — Ja, das passt gut. Wollen wir uns dann treffen?</div></div>
+          <div class="gx-text"><b>Beispiel:</b> Wie du ja weißt, {h(_a2sp_task_clause(plan[0]))} Ich schlage vor, dass wir uns um {h(good_slot)} treffen. Da habe ich keinen Termin. Passt es dir? —
+            Ja, ich stimme dir zu. Das passt mir. — Dann machen wir es so: Wir treffen uns um {h(good_slot)}. — Machen wir so!</div></div>
         <p style="color:var(--muted);font-size:13px">In der echten Prüfung sprechen Sie mit einem Partner und zwei Prüfern. Hier wird Ihr Text (gesprochen oder geschrieben) automatisch bewertet.</p>
         {_a2_end("sprechen")}"""
         return _gx_page("A2 Sprechen — Ergebnis", body)
@@ -24453,18 +24473,21 @@ def a2_sprechen():
     {_gx_head("Goethe A2 — Sprechen", "Modul Sprechen · 3 Teile · 15 Minuten. Klicken Sie auf 🎤 und sprechen Sie, klicken Sie noch einmal zum Stoppen. Sie können auch schreiben.")}
     {_gx_switch("a2sprechen", "/a2/pruefung/sprechen")}
     <form method="post" id="gx-form" class="gx-form">
-      {_gx_teil(1, "Fragen zur Person", "Sie bekommen vier Karten. Stellen Sie mit jedem Wort eine Frage und beantworten Sie die Frage auch selbst. Beispiel: Wohnort → Wo wohnst du? — Ich wohne in Yaoundé.")}
+      {_gx_teil(1, "Fragen zur Person", "Sie bekommen vier Karten. Stellen Sie mit jedem Wort eine Frage und beantworten Sie die Frage auch selbst. Beispiel: Wohnort → Ich möchte gern wissen, wo du wohnst. — Ich wohne in Yaoundé.")}
+      {_a2sp_tip(0)}
       {cards}
       {_gx_teil(2, "Über sich erzählen", "Erzählen Sie etwas über sich. Sprechen Sie zu allen vier Punkten (mindestens 35 Wörter).")}
+      {_a2sp_tip(1)}
       <div class="gx-q"><h4>{a2_pic(tp[0], 1)} {h(tp[0])}</h4><ul class="a2-pics">{''.join(f"<li><span class='pic'>❓</span>{h(x)}</li>" for x in tp[1])}</ul>
         <div style="display:flex;gap:8px;align-items:flex-start"><textarea id="mono" name="mono" rows="6" style="flex:1" spellcheck="false"></textarea>{mic("mono")}</div></div>
       {_gx_teil(3, "Gemeinsam etwas planen", "Sie möchten etwas mit Ihrem Partner machen. Finden Sie eine Zeit, wenn Sie beide frei sind, und machen Sie einen Vorschlag.")}
+      {_a2sp_tip(2)}
       <div class="gx-q"><h4>{h(pl[0])}</h4>
         <div class="gx-ads"><div class="gx-text" style="margin:0"><b>📒 Ihr Kalender</b><br>{'<br>'.join(a2_pic(x, 1) + ' ' + h(x) for x in pl[1])}</div>
         <div class="gx-text" style="margin:0"><b>📗 Kalender Ihres Partners</b><br>{'<br>'.join(a2_pic(x, 1) + ' ' + h(x) for x in pl[2])}</div></div>
         <p style="margin:10px 0 4px"><b>Wann haben Sie beide eine Stunde Zeit?</b></p>{slots}
         <label for="prop">Ihr Vorschlag an den Partner (1–2 Sätze):</label>
-        <div style="display:flex;gap:8px;align-items:flex-start"><textarea id="prop" name="prop" rows="3" style="flex:1" spellcheck="false" placeholder="Hast du um … Zeit? Wollen wir …"></textarea>{mic("prop")}</div></div>
+        <div style="display:flex;gap:8px;align-items:flex-start"><textarea id="prop" name="prop" rows="3" style="flex:1" spellcheck="false" placeholder="Wie du ja weißt, … Ich schlage vor, dass wir uns um … treffen. Passt es dir?"></textarea>{mic("prop")}</div></div>
       <button class="btn ok" type="submit" style="margin-top:16px;">Prüfung abgeben</button>
       <a href="/a2/pruefung" class="btn ghost">Abbrechen</a>
     </form>
@@ -34580,7 +34603,7 @@ NW_JS = r"""
   function showAnswer(d) {
     remember(d.items);
     var html = esc(d.text);
-    if (d.link) html += '<div style="margin-top:6px"><a class="btn ghost" href="' + esc(d.link) + '">📚 Voir la leçon</a></div>';
+    if (d.link) html += '<div style="margin-top:6px"><a class="btn ghost" href="' + esc(d.link) + '">' + esc(d.link_label || '📚 Voir la leçon') + '</a></div>';
     if (d.spell) html += '<div class="nw-spell">' + d.spell.map(function (c) { return '<span>' + esc(c) + '</span>'; }).join('') + '</div>';
     if (d.items && d.items.length && d.best !== undefined) {
       var best = d.items.filter(function (i) { return i.id === d.best; })[0] || d.items[0];
@@ -36870,6 +36893,185 @@ A2_SIM_WARMUP = {
  ],
 }
 
+# =========================================================
+# === v5.9 : SPRECHEN A2 — formules apprises en cours (questions indirectes, Einleitung, Zuerst/Dann/Danach/Zum Schluss, proposer, être d'accord) ===
+# Les plannings (jours et heures) des Teil 3 ne changent pas : seules les formules sont ajoutées.
+# =========================================================
+# Teil 1 : débuts de questions indirectes (DE, ponctuation finale, FR). Après ces débuts, le verbe conjugué va à la FIN.
+A2_SP_INDIRECT = [("Ich würde gern wissen, ", ".", "J'aimerais bien savoir "), ("Darf ich fragen, ", "?", "Puis-je te demander "),
+                  ("Kannst du mir sagen, ", "?", "Peux-tu me dire "), ("Ich möchte gern wissen, ", ".", "Je voudrais bien savoir ")]
+# Teil 1 : la question de chaque carte en subordonnée (verbe à la fin) : carte → (DE, FR)
+A2_SP_CLAUSE = {
+ "Geburtstag": ("wann du Geburtstag hast", "quand est ton anniversaire"),
+ "Wohnort": ("wo du wohnst und wie es dir dort gefällt", "où tu habites et comment ça te plaît"),
+ "Beruf": ("was du beruflich machst", "ce que tu fais dans la vie"),
+ "Sprachen": ("welche Sprachen du sprichst", "quelles langues tu parles"),
+ "Hobby": ("was dein Hobby ist", "quel est ton loisir"),
+ "Familie": ("ob du Geschwister hast", "si tu as des frères et sœurs"),
+ "Lieblingsessen": ("was du am liebsten isst", "ce que tu préfères manger"),
+ "Urlaub": ("wo du deinen letzten Urlaub gemacht hast", "où tu as passé tes dernières vacances"),
+ "Wochenende": ("was du letztes Wochenende gemacht hast", "ce que tu as fait le week-end dernier"),
+ "Sport": ("ob du Sport treibst", "si tu fais du sport"),
+ "Musik": ("was für Musik du gern hörst", "quel genre de musique tu aimes écouter"),
+ "Schule": ("welches Fach du in der Schule am liebsten hattest", "quelle matière tu préférais à l'école"),
+ "Wohnung": ("wie deine Wohnung ist", "comment est ton logement"),
+ "Freunde": ("was du gern mit deinen Freunden machst", "ce que tu aimes faire avec tes amis"),
+ "Deutsch lernen": ("warum du Deutsch lernst", "pourquoi tu apprends l'allemand"),
+ "Frühstück": ("was du zum Frühstück isst", "ce que tu manges au petit-déjeuner"),
+ "Handy": ("wie lange du jeden Tag dein Handy benutzt", "combien de temps tu utilises ton portable chaque jour"),
+ "Kochen": ("ob du gern kochst", "si tu aimes cuisiner"),
+ "Zukunft": ("was du in fünf Jahren machen möchtest", "ce que tu veux faire dans cinq ans"),
+ "Verkehrsmittel": ("wie du zur Arbeit oder zur Schule fährst", "comment tu vas au travail ou à l'école"),
+ # cartes de l'examen blanc Goethe A2 (Teil 1)
+ "Arbeitsweg": ("wie du zur Arbeit fährst", "comment tu vas au travail"),
+ "Fernsehen": ("was du gern im Fernsehen siehst", "ce que tu aimes regarder à la télé"),
+ "Lernen": ("wie du Deutsch lernst", "comment tu apprends l'allemand"),
+ "Wetter": ("welches Wetter du magst", "quel temps tu aimes"),
+}
+
+def a2sp_indirect(card, k):
+    """Question indirecte n° k (les 4 débuts tournent) pour une carte : (DE, FR)."""
+    de, fr = A2_SP_CLAUSE.get(card, (f"was du über „{card}“ sagen kannst", f"ce que tu peux dire sur « {card} »"))
+    st, end, stfr = A2_SP_INDIRECT[k % len(A2_SP_INDIRECT)]
+    return f"{st}{de}{end}", f"{stfr}{fr} {'?' if end == '?' else '.'}".replace(" .", ".")
+
+# Formules par Teil : (DE, FR, exemple DE, exemple FR)
+A2_SP_REDEMITTEL = [
+ ("Teil 1 — Indirekte Fragen (questions indirectes)",
+  "Avec la carte, tu poses ta question poliment. Après « Ich würde gern wissen, … », le verbe conjugué va à la FIN. Pour une question oui/non, on prend « ob ».",
+  [("Ich würde gern wissen, …", "J'aimerais bien savoir…", "Ich würde gern wissen, wo du wohnst.", "J'aimerais bien savoir où tu habites."),
+   ("Darf ich fragen, …?", "Puis-je demander… ?", "Darf ich fragen, wann du Musik hörst?", "Puis-je demander quand tu écoutes de la musique ?"),
+   ("Kannst du mir sagen, …?", "Peux-tu me dire… ?", "Kannst du mir sagen, wie dein Familienname ist?", "Peux-tu me dire quel est ton nom de famille ?"),
+   ("Ich möchte gern wissen, …", "Je voudrais bien savoir…", "Ich möchte gern wissen, ob du Musik hörst.", "Je voudrais bien savoir si tu écoutes de la musique.")]),
+ ("Teil 2 — Etwas über sich erzählen (parler de soi)",
+  "Tu annonces ton thème, tu réponds aux 4 points dans l'ordre avec Zuerst, Dann, Danach, Zum Schluss (le verbe vient juste après), puis tu remercies.",
+  [("Mein Thema ist „…“.", "Mon thème est « … ».", "Mein Thema ist „Was machen Sie mit Ihrer Familie?“.", "Mon thème est « Que faites-vous avec votre famille ? »."),
+   ("Zuerst …", "D'abord…", "Zuerst sehen wir am Abend oft zusammen fern.", "D'abord, le soir, nous regardons souvent la télé ensemble."),
+   ("Dann …", "Puis…", "Dann essen wir am Sonntag alle zusammen.", "Puis, le dimanche, nous mangeons tous ensemble."),
+   ("Danach …", "Ensuite…", "Danach gehen wir manchmal im Viertel spazieren.", "Ensuite, nous nous promenons parfois dans le quartier."),
+   ("Zum Schluss … / Schließlich …", "Pour finir… / Enfin…", "Zum Schluss: An Weihnachten feiern wir ein großes Fest.", "Pour finir : à Noël, nous faisons une grande fête."),
+   ("Das war alles über mich. Vielen Dank fürs Zuhören.", "C'est tout sur moi. Merci beaucoup de m'avoir écouté.", "Das war alles über mich. Vielen Dank fürs Zuhören.", "C'est tout sur moi. Merci beaucoup de m'avoir écouté.")]),
+ ("Teil 3 — Etwas gemeinsam planen (planifier ensemble)",
+  "Tu commences par « Wie du ja weißt, … », tu proposes, tu demandes l'avis de l'autre, tu acceptes ou tu refuses avec une raison, puis tu conclus avec le jour et l'heure.",
+  [("Wie du ja weißt, …", "Comme tu le sais…", "Wie du ja weißt, hat Anna am Samstag Geburtstag.", "Comme tu le sais, Anna fête son anniversaire samedi."),
+   ("Ich schlage vor, dass …", "Je propose que…", "Ich schlage vor, dass wir uns um halb fünf treffen.", "Je propose que nous nous retrouvions à quatre heures et demie."),
+   ("Wie wäre es, wenn wir …?", "Que dirais-tu si nous… ?", "Wie wäre es, wenn wir um drei Uhr gehen?", "Que dirais-tu si nous y allions à trois heures ?"),
+   ("Ich bin der Ansicht, dass …", "Je suis d'avis que…", "Ich bin der Ansicht, dass ein Buch ein gutes Geschenk ist.", "Je suis d'avis qu'un livre est un bon cadeau."),
+   ("Ich bin der Meinung, dass …", "Je suis d'avis que… / Je pense que…", "Ich bin der Meinung, dass abends besser ist.", "Je pense que le soir, c'est mieux."),
+   ("Bist du damit einverstanden? / Passt es dir?", "Es-tu d'accord ? / Ça te convient ?", "Um sieben Uhr? Bist du damit einverstanden?", "À sept heures ? Es-tu d'accord ?"),
+   ("Was denkst du darüber? / Was meinst du dazu?", "Qu'en penses-tu ?", "Ich möchte Obst mitbringen. Was meinst du dazu?", "Je voudrais apporter des fruits. Qu'en penses-tu ?"),
+   ("Ich stimme dir zu.", "Je suis d'accord avec toi.", "Ich stimme dir zu, das ist perfekt.", "Je suis d'accord avec toi, c'est parfait."),
+   ("Ich bin damit einverstanden.", "Je suis d'accord (avec ça).", "Ja, halb fünf? Ich bin damit einverstanden.", "Oui, quatre heures et demie ? Je suis d'accord."),
+   ("Das ist eine gute Idee.", "C'est une bonne idée.", "Ins Kino? Das ist eine gute Idee!", "Au cinéma ? C'est une bonne idée !"),
+   ("Vielleicht …", "Peut-être…", "Vielleicht um acht?", "Peut-être à huit heures ?"),
+   ("Das passt mir.", "Cela me convient.", "Sieben Uhr? Das passt mir gut.", "Sept heures ? Cela me convient bien."),
+   ("Leider kann ich da nicht, da habe ich …", "Malheureusement je ne peux pas, j'ai…", "Um drei kann ich leider nicht, da habe ich einen Arzttermin.", "À trois heures, je ne peux malheureusement pas, j'ai un rendez-vous chez le médecin."),
+   ("Machen wir so!", "Faisons comme ça !", "Gut, machen wir so!", "Bien, faisons comme ça !"),
+   ("Dann machen wir es so: Wir treffen uns am … um … Uhr.", "Alors faisons comme ça : on se retrouve le … à … heures.", "Dann machen wir es so: Wir treffen uns am Samstag um halb fünf vor dem Kaufhaus.", "Alors faisons comme ça : on se retrouve samedi à quatre heures et demie devant le grand magasin.")]),
+]
+
+# Teil 3 du training : mêmes plannings (jours, heures, lieux) qu'avant, avec les formules du cours. titre → dialogue
+A2_SIM_T3_V59 = {
+ "Ein Geschenk kaufen": [
+  ("S", "Wie du ja weißt, hat Anna am Samstag Geburtstag. Wir müssen noch ein Geschenk für sie kaufen. Wann hast du Zeit?", "Comme tu le sais, Anna fête son anniversaire samedi. Nous devons encore lui acheter un cadeau. Quand es-tu libre ?"),
+  ("N", "Am Vormittag kann ich leider nicht, da habe ich einen Deutschkurs bis zwölf Uhr.", "Le matin, je ne peux malheureusement pas, j'ai un cours d'allemand jusqu'à midi."),
+  ("S", "Ich schlage vor, dass wir um eins gehen. Passt es dir?", "Je propose que nous y allions à une heure. Ça te convient ?"),
+  ("N", "Um eins esse ich leider mit meiner Familie. Wie wäre es, wenn wir um drei Uhr gehen?", "À une heure, je mange malheureusement avec ma famille. Que dirais-tu si nous y allions à trois heures ?"),
+  ("S", "Um drei spiele ich Fußball. Aber um halb fünf bin ich fertig. Bist du damit einverstanden?", "À trois heures, je joue au foot. Mais à quatre heures et demie, j'ai fini. Es-tu d'accord ?"),
+  ("N", "Ja, ich bin damit einverstanden. Halb fünf passt mir gut. Treffen wir uns vor dem Kaufhaus?", "Oui, je suis d'accord. Quatre heures et demie, ça me convient bien. On se retrouve devant le grand magasin ?"),
+  ("S", "Das ist eine gute Idee. Ich bin der Meinung, dass ein Buch ein gutes Geschenk ist. Was meinst du dazu?", "C'est une bonne idée. Je pense qu'un livre est un bon cadeau. Qu'en penses-tu ?"),
+  ("N", "Ich stimme dir zu. Anna liest gern, ein Buch ist perfekt.", "Je suis d'accord avec toi. Anna aime lire, un livre c'est parfait."),
+  ("S", "Dann machen wir es so: Wir treffen uns am Samstag um halb fünf vor dem Kaufhaus.", "Alors faisons comme ça : on se retrouve samedi à quatre heures et demie devant le grand magasin."),
+  ("N", "Machen wir so! Bis Samstag!", "Faisons comme ça ! À samedi !")],
+ "Zusammen lernen": [
+  ("N", "Wie du ja weißt, haben wir bald die Prüfung. Ich schlage vor, dass wir am Mittwoch zusammen lernen. Was meinst du dazu?", "Comme tu le sais, nous avons bientôt l'examen. Je propose que nous révisions ensemble mercredi. Qu'en penses-tu ?"),
+  ("S", "Das ist eine gute Idee. Ich arbeite aber bis vierzehn Uhr.", "C'est une bonne idée. Mais je travaille jusqu'à quatorze heures."),
+  ("N", "Kein Problem. Wie wäre es, wenn wir um fünfzehn Uhr anfangen? Passt es dir?", "Pas de problème. Que dirais-tu si nous commencions à quinze heures ? Ça te convient ?"),
+  ("S", "Um drei muss ich leider zum Arzt. Vielleicht um fünf?", "À trois heures, je dois malheureusement aller chez le médecin. Peut-être à cinq heures ?"),
+  ("N", "Um fünf bin ich beim Sport. Aber um sieben bin ich frei.", "À cinq heures, je suis au sport. Mais à sept heures, je suis libre."),
+  ("S", "Sieben Uhr passt mir. Ich bin damit einverstanden. Wo lernen wir?", "Sept heures, ça me convient. Je suis d'accord. Où est-ce qu'on révise ?"),
+  ("N", "Ich bin der Meinung, dass es bei mir ruhig ist. Komm doch zu mir, ich mache uns einen Tee.", "Je pense que c'est calme chez moi. Viens donc chez moi, je nous fais un thé."),
+  ("S", "Ich stimme dir zu. Ich bringe meine Hefte mit.", "Je suis d'accord avec toi. J'apporte mes cahiers."),
+  ("N", "Dann machen wir es so: Wir treffen uns am Mittwoch um sieben Uhr bei mir.", "Alors faisons comme ça : on se retrouve mercredi à sept heures chez moi."),
+  ("S", "Machen wir so! Bis Mittwoch!", "Faisons comme ça ! À mercredi !")],
+ "Ins Kino gehen": [
+  ("S", "Wie du ja weißt, läuft am Freitag ein neuer Actionfilm. Ich schlage vor, dass wir zusammen ins Kino gehen. Hast du Lust?", "Comme tu le sais, un nouveau film d'action passe vendredi. Je propose que nous allions au cinéma ensemble. Tu as envie ?"),
+  ("N", "Ja, sehr gern! Wann läuft der Film denn?", "Oui, très volontiers ! À quelle heure passe le film ?"),
+  ("S", "Um achtzehn und um einundzwanzig Uhr. Was meinst du dazu?", "À dix-huit et à vingt et une heures. Qu'en penses-tu ?"),
+  ("N", "Um achtzehn Uhr arbeite ich noch. Ich bin der Meinung, dass einundzwanzig Uhr besser ist.", "À dix-huit heures, je travaille encore. Je pense que vingt et une heures, c'est mieux."),
+  ("S", "Ich stimme dir zu. Wie wäre es, wenn wir vorher um acht etwas essen? Passt es dir?", "Je suis d'accord avec toi. Que dirais-tu si nous mangions quelque chose avant, à huit heures ? Ça te convient ?"),
+  ("N", "Ja, das passt mir. Ich kenne ein kleines Restaurant neben dem Kino.", "Oui, cela me convient. Je connais un petit restaurant à côté du cinéma."),
+  ("S", "Das ist eine gute Idee. Ich kaufe die Karten online. Bist du damit einverstanden?", "C'est une bonne idée. J'achète les billets en ligne. Es-tu d'accord ?"),
+  ("N", "Ja, ich bin damit einverstanden. Danke!", "Oui, je suis d'accord. Merci !"),
+  ("S", "Dann machen wir es so: Wir treffen uns am Freitag um acht Uhr vor dem Restaurant.", "Alors faisons comme ça : on se retrouve vendredi à huit heures devant le restaurant."),
+  ("N", "Machen wir so! Bis Freitag!", "Faisons comme ça ! À vendredi !")],
+ "Einen Freund im Krankenhaus besuchen": [
+  ("N", "Wie du ja weißt, ist Paul im Krankenhaus. Ich schlage vor, dass wir ihn am Dienstag besuchen. Was meinst du dazu?", "Comme tu le sais, Paul est à l'hôpital. Je propose que nous lui rendions visite mardi. Qu'en penses-tu ?"),
+  ("S", "Das ist eine gute Idee. Wann sind die Besuchszeiten?", "C'est une bonne idée. Quelles sont les heures de visite ?"),
+  ("N", "Von vierzehn bis neunzehn Uhr.", "De quatorze à dix-neuf heures."),
+  ("S", "Bis sechzehn Uhr habe ich Unterricht. Wie wäre es, wenn wir um halb fünf gehen? Passt es dir?", "Jusqu'à seize heures, j'ai cours. Que dirais-tu si nous y allions à quatre heures et demie ? Ça te convient ?"),
+  ("N", "Um halb fünf muss ich leider meine Schwester abholen. Aber um sechs geht es.", "À quatre heures et demie, je dois malheureusement aller chercher ma sœur. Mais à six heures, ça va."),
+  ("S", "Sechs Uhr passt mir. Ich bin damit einverstanden. Dann haben wir noch eine Stunde.", "Six heures, ça me convient. Je suis d'accord. Il nous reste alors une heure."),
+  ("N", "Vielleicht bringen wir ihm etwas mit? Ich bin der Meinung, dass Obst gut ist.", "Peut-être qu'on lui apporte quelque chose ? Je pense que des fruits, c'est bien."),
+  ("S", "Ich stimme dir zu. Und eine Zeitschrift über Fußball. Das freut ihn bestimmt.", "Je suis d'accord avec toi. Et un magazine de foot. Ça lui fera sûrement plaisir."),
+  ("N", "Dann machen wir es so: Wir treffen uns am Dienstag um sechs Uhr vor dem Krankenhaus.", "Alors faisons comme ça : on se retrouve mardi à six heures devant l'hôpital."),
+  ("S", "Machen wir so! Bis Dienstag!", "Faisons comme ça ! À mardi !")],
+ "Eine Party vorbereiten": [
+  ("S", "Wie du ja weißt, ist unsere Party am Freitag. Wir müssen noch einkaufen. Wann kannst du?", "Comme tu le sais, notre fête est vendredi. Nous devons encore faire les courses. Quand peux-tu ?"),
+  ("N", "Am Morgen habe ich einen Termin beim Zahnarzt, bis zehn Uhr.", "Le matin, j'ai un rendez-vous chez le dentiste, jusqu'à dix heures."),
+  ("S", "Ich schlage vor, dass wir um elf einkaufen. Da habe ich Pause. Passt es dir?", "Je propose que nous fassions les courses à onze heures. J'ai une pause à ce moment-là. Ça te convient ?"),
+  ("N", "Ja, das passt mir. Dann kaufen wir Getränke und Obst.", "Oui, cela me convient. On achète alors des boissons et des fruits."),
+  ("S", "Und wann räumen wir die Wohnung auf? Was meinst du dazu?", "Et quand est-ce qu'on range l'appartement ? Qu'en penses-tu ?"),
+  ("N", "Wie wäre es, wenn wir um sechzehn Uhr aufräumen? Die Gäste kommen um acht.", "Que dirais-tu si nous rangions à seize heures ? Les invités arrivent à huit heures."),
+  ("S", "Ich bin damit einverstanden. Um vier bin ich zu Hause. Ich koche dann auch den Reis.", "Je suis d'accord. À quatre heures, je suis à la maison. Je ferai aussi le riz."),
+  ("N", "Das ist eine gute Idee. Und ich mache den Salat.", "C'est une bonne idée. Et moi, je fais la salade."),
+  ("S", "Dann machen wir es so: Wir treffen uns am Freitag um elf Uhr zum Einkaufen und um vier Uhr in der Wohnung.", "Alors faisons comme ça : on se retrouve vendredi à onze heures pour les courses et à quatre heures à l'appartement."),
+  ("N", "Machen wir so! Das wird eine tolle Party!", "Faisons comme ça ! Ça va être une super fête !")],
+ "Sport machen": [
+  ("N", "Wie du ja weißt, möchte ich mehr Sport machen. Ich schlage vor, dass wir am Sonntag zusammen joggen. Was meinst du dazu?", "Comme tu le sais, je veux faire plus de sport. Je propose que nous allions courir ensemble dimanche. Qu'en penses-tu ?"),
+  ("S", "Das ist eine gute Idee! Ich laufe meistens um sechs Uhr morgens.", "C'est une bonne idée ! Je cours le plus souvent à six heures du matin."),
+  ("N", "Um sechs? Das ist mir zu früh! Wie wäre es, wenn wir später laufen?", "À six heures ? C'est trop tôt pour moi ! Que dirais-tu si nous courions plus tard ?"),
+  ("S", "Um zehn gehe ich in die Kirche. Vielleicht vorher, um acht? Passt es dir?", "À dix heures, je vais à l'église. Peut-être avant, à huit heures ? Ça te convient ?"),
+  ("N", "Ja, acht Uhr passt mir. Ich bin damit einverstanden. Wo treffen wir uns?", "Oui, huit heures me convient. Je suis d'accord. Où est-ce qu'on se retrouve ?"),
+  ("S", "Ich bin der Meinung, dass der Park am besten ist. Wir laufen eine halbe Stunde.", "Je pense que le parc, c'est le mieux. On court une demi-heure."),
+  ("N", "Ich stimme dir zu. Danach können wir zusammen frühstücken.", "Je suis d'accord avec toi. Après, on peut prendre le petit-déjeuner ensemble."),
+  ("S", "Das ist eine gute Idee! Ich bringe das Brot mit.", "C'est une bonne idée ! J'apporte le pain."),
+  ("N", "Dann machen wir es so: Wir treffen uns am Sonntag um acht Uhr am Eingang vom Park.", "Alors faisons comme ça : on se retrouve dimanche à huit heures à l'entrée du parc."),
+  ("S", "Machen wir so! Bis Sonntag!", "Faisons comme ça ! À dimanche !")],
+ "Beim Umzug helfen": [
+  ("S", "Wie du ja weißt, zieht Marc am Samstag um. Ich schlage vor, dass wir ihm zusammen helfen. Was meinst du dazu?", "Comme tu le sais, Marc déménage samedi. Je propose que nous l'aidions ensemble. Qu'en penses-tu ?"),
+  ("N", "Das ist eine gute Idee. Wann braucht er uns?", "C'est une bonne idée. Quand a-t-il besoin de nous ?"),
+  ("S", "Er sagt, ab neun Uhr. Passt es dir?", "Il dit à partir de neuf heures. Ça te convient ?"),
+  ("N", "Bis elf muss ich leider arbeiten. Danach kann ich kommen.", "Je dois malheureusement travailler jusqu'à onze heures. Après, je peux venir."),
+  ("S", "Wie wäre es, wenn ich um neun komme und du um halb zwölf? Bist du damit einverstanden?", "Que dirais-tu si je venais à neuf heures et toi à onze heures et demie ? Es-tu d'accord ?"),
+  ("N", "Ja, ich bin damit einverstanden. Soll ich etwas zu essen mitbringen?", "Oui, je suis d'accord. Je dois apporter quelque chose à manger ?"),
+  ("S", "Das ist eine gute Idee. Nach der Arbeit haben alle Hunger.", "C'est une bonne idée. Après le travail, tout le monde a faim."),
+  ("N", "Vielleicht mache ich Sandwiches.", "Peut-être que je fais des sandwichs."),
+  ("S", "Dann machen wir es so: Ich bin am Samstag um neun Uhr bei Marc, und du kommst um halb zwölf mit den Sandwiches.", "Alors faisons comme ça : je suis chez Marc samedi à neuf heures, et toi tu viens à onze heures et demie avec les sandwichs."),
+  ("N", "Machen wir so! Bis Samstag!", "Faisons comme ça ! À samedi !")],
+ "Ein Restaurant besuchen": [
+  ("N", "Wie du ja weißt, haben wir lange nicht zusammen gegessen. Ich schlage vor, dass wir am Donnerstag essen gehen. Was meinst du dazu?", "Comme tu le sais, nous n'avons pas mangé ensemble depuis longtemps. Je propose que nous allions manger jeudi. Qu'en penses-tu ?"),
+  ("S", "Das ist eine gute Idee! Mittags oder abends?", "C'est une bonne idée ! Le midi ou le soir ?"),
+  ("N", "Mittags habe ich nur eine halbe Stunde Pause. Ich bin der Meinung, dass abends besser ist.", "Le midi, je n'ai qu'une demi-heure de pause. Je pense que le soir, c'est mieux."),
+  ("S", "Abends um sieben habe ich Deutschkurs. Wie wäre es, wenn wir um halb neun gehen? Passt es dir?", "Le soir à sept heures, j'ai cours d'allemand. Que dirais-tu si nous y allions à huit heures et demie ? Ça te convient ?"),
+  ("N", "Halb neun ist ein bisschen spät, aber das passt mir. Ich bin damit einverstanden.", "Huit heures et demie, c'est un peu tard, mais cela me convient. Je suis d'accord."),
+  ("S", "Kannst du mir sagen, wo es ein gutes Restaurant gibt?", "Peux-tu me dire où il y a un bon restaurant ?"),
+  ("N", "Vielleicht das Restaurant „Chez Mama“ im Zentrum. Das Essen ist lecker und nicht teuer.", "Peut-être le restaurant « Chez Mama » au centre. La nourriture est bonne et pas chère."),
+  ("S", "Ich stimme dir zu. Ich reserviere einen Tisch für zwei Personen.", "Je suis d'accord avec toi. Je réserve une table pour deux personnes."),
+  ("N", "Dann machen wir es so: Wir treffen uns am Donnerstag um halb neun vor dem Restaurant „Chez Mama“.", "Alors faisons comme ça : on se retrouve jeudi à huit heures et demie devant le restaurant « Chez Mama »."),
+  ("S", "Machen wir so! Bis Donnerstag!", "Faisons comme ça ! À jeudi !")],
+}
+A2_SIM_T3 = [(tt, task, taskfr, A2_SIM_T3_V59.get(tt, dlg)) for tt, task, taskfr, dlg in A2_SIM_T3]
+
+def _a2sim_mono(th, thfr, pts, mono):
+    """v5.9 : Teil 2 comme en cours — Mein Thema ist … / Zuerst … Dann … Danach … Zum Schluss … / Das war alles über mich."""
+    con = [("Zuerst", "D'abord"), ("Dann", "Puis"), ("Danach", "Ensuite"), ("Zum Schluss", "Pour finir")]
+    parts = [(f"{c} zur Frage „{p_}“: {de}", f"{cf}, la question « {p_} » : {fr}") for (c, cf), p_, (de, fr) in zip(con, pts, mono)]
+    first = (f"Mein Thema ist „{th}“. " + " ".join(d for d, _f in parts[:2]), f"Mon thème est « {thfr} ». " + " ".join(f for _d, f in parts[:2]))
+    second = (" ".join(d for d, _f in parts[2:]) + " Das war alles über mich. Vielen Dank fürs Zuhören.",
+              " ".join(f for _d, f in parts[2:]) + " C'est tout sur moi. Merci beaucoup de m'avoir écouté.")
+    return first, second
+
 def _a2sim_generate():
     P, S, N = "prof", "sankara", "nefertiti"
     who = {"S": S, "N": N}
@@ -36894,7 +37096,8 @@ def _a2sim_generate():
     for i, (word, q, qfr, sa, safr, na, nafr) in enumerate(random.sample(A2_SIM_T1, 8)):
         asker, answerer = (S, N) if i % 2 == 0 else (N, S)
         ans, ansfr = (sa, safr) if answerer == S else (na, nafr)
-        b.append([[asker, f"Meine Karte heißt „{word}“. {q}", f"Ma carte, c'est « {word} ». {qfr}"], [answerer, ans, ansfr]])
+        iq, iqfr = a2sp_indirect(word, i)        # v5.9 : question indirecte (Ich würde gern wissen, … / Darf ich fragen, …)
+        b.append([[asker, f"Meine Karte heißt „{word}“. {iq}", f"Ma carte, c'est « {word} ». {iqfr}"], [answerer, ans, ansfr]])
     b.append([[P, "Vielen Dank. Der Teil eins ist jetzt zu Ende.", "Merci beaucoup. La partie un est maintenant terminée."]])
     teile.append({"title": "Teil 1 — Fragen zur Person", "label": "Teil 1", "blocks": b, "cards": 8})
     # ---------------- TEIL 2 : Über sich erzählen ----------------
@@ -36907,8 +37110,9 @@ def _a2sim_generate():
         fa = fa_s if spk == S else fa_n
         b.append([[P, f"{title}, Ihr Thema ist: {th}. Die Fragen sind: {' '.join(pts)}",
                    f"{'Monsieur Sankara' if spk == S else 'Madame Nefertiti'}, votre thème est : {thfr}. Les questions sont : {' '.join(pts)}"]])
-        b.append([[spk, " ".join(x[0] for x in mono[:2]), " ".join(x[1] for x in mono[:2])]])
-        b.append([[spk, " ".join(x[0] for x in mono[2:]), " ".join(x[1] for x in mono[2:])]])
+        first, second = _a2sim_mono(th, thfr, pts, mono)
+        b.append([[spk, first[0], first[1]]])
+        b.append([[spk, second[0], second[1]]])
         b.append([[P, fq[0], fq[1]], [spk, fa[0], fa[1]]])
         b.append([[P, "Danke schön.", "Merci beaucoup."]])
     b.append([[P, "Der Teil zwei ist zu Ende.", "La partie deux est terminée."]])
@@ -36925,7 +37129,7 @@ def _a2sim_generate():
               [S, "Vielen Dank, Herr Natheno. Auf Wiedersehen!", "Merci beaucoup, Monsieur Natheno. Au revoir !"],
               [N, "Danke schön. Auf Wiedersehen!", "Merci beaucoup. Au revoir !"]])
     teile.append({"title": f"Teil 3 — Gemeinsam planen: {tt}", "label": "Teil 3", "blocks": b})
-    return {"v": 2, "teile": teile}
+    return {"v": 3, "teile": teile}
 
 def _a2sim_table(db):
     db.execute("""CREATE TABLE IF NOT EXISTS a2_sims (id TEXT PRIMARY KEY, user_id INTEGER NOT NULL, created_at TEXT NOT NULL, data_json TEXT NOT NULL)""")
@@ -37066,7 +37270,7 @@ def a2_sprechen_sim_new():
 @login_required
 def a2_sprechen_sim():
     row = _a2sim_latest(session["user_id"])
-    if not row or json.loads(row["data_json"]).get("v") != 2:   # anciennes simulations (sans échauffement) : on en crée une nouvelle
+    if not row or json.loads(row["data_json"]).get("v") != 3:   # anciennes simulations (sans les formules du cours) : on en crée une nouvelle
         _a2sim_create(session["user_id"])
         row = _a2sim_latest(session["user_id"])
     sid, data = row["id"], json.loads(row["data_json"])
@@ -37220,20 +37424,25 @@ def tts_neferti():
 A2SIM_GUIDE = [
  ("Teil 1 — Fragen zur Person", "≈ 3 min · 4 cartes chacun",
   "Tu reçois 4 cartes avec un mot (Geburtstag, Wohnort, Hobby…). Avec chaque carte, tu poses UNE question à ton partenaire ; il répond, puis c'est son tour. "
-  "Le prüfer note : une vraie question avec le bon verbe en 2e position (W-Frage) ou en 1re position (Ja/Nein-Frage), et une réponse complète d'une ou deux phrases.",
+  "Le prüfer note : une vraie question avec le bon verbe en 2e position (W-Frage) ou en 1re position (Ja/Nein-Frage), et une réponse complète d'une ou deux phrases. "
+  "Comme en cours, tu peux poser ta question poliment de façon indirecte : « Ich möchte gern wissen, wo du wohnst. » (verbe à la fin).",
   [("Wann hast du Geburtstag?", "Quand est ton anniversaire ?"), ("Wo wohnst du?", "Où habites-tu ?"), ("Was machst du in deiner Freizeit?", "Que fais-tu pendant ton temps libre ?"),
    ("Hast du Geschwister?", "As-tu des frères et sœurs ?"), ("Kannst du das bitte wiederholen?", "Peux-tu répéter, s'il te plaît ?")],
-  ["Répondre par un seul mot (« Fußball. ») : fais toujours une phrase.", "Oublier le verbe dans la question (« Wohnort? ») : la carte donne le thème, pas la question.",
+  ["Dans une question indirecte, laisser le verbe en 2e position (« Ich möchte wissen, wo wohnst du » ✘) : il va à la fin (« …, wo du wohnst. » ✔).",
+   "Répondre par un seul mot (« Fußball. ») : fais toujours une phrase.", "Oublier le verbe dans la question (« Wohnort? ») : la carte donne le thème, pas la question.",
    "Poser une question qui ne correspond pas à la carte."]),
  ("Teil 2 — Über sich erzählen", "≈ 3 min · 1 carte avec un thème et 4 questions",
-  "Tu tires une carte (Wohnen, Essen, Freizeit, Arbeit…). Tu parles environ une minute en répondant aux 4 points, sans les lire comme une liste. "
+  "Tu tires une carte (Wohnen, Essen, Freizeit, Arbeit…). Tu commences par « Mein Thema ist … », tu réponds aux 4 points avec Zuerst, Dann, Danach, Zum Schluss, "
+  "et tu finis par « Das war alles über mich. Vielen Dank fürs Zuhören. » Parle environ une minute. "
   "Puis le prüfer ou ton partenaire te pose une question de relance. Le prüfer note : tous les points traités, des phrases reliées (und, aber, weil, dann), le passé (Perfekt) quand il le faut.",
   [("Ich möchte etwas über … erzählen.", "Je voudrais parler de…"), ("Zuerst …, dann …, danach …", "D'abord…, puis…, ensuite…"),
    ("Das gefällt mir, weil …", "Ça me plaît parce que…"), ("Früher habe ich …, heute …", "Avant j'ai…, aujourd'hui…"), ("Am liebsten …", "Ce que je préfère…")],
   ["Lire les 4 points sans faire de phrases.", "Parler 15 secondes seulement : vise une minute.", "Ne pas écouter la question de relance."]),
  ("Teil 3 — Gemeinsam etwas planen", "≈ 4 min · chacun a son agenda",
   "Vous devez trouver ensemble un moment libre (acheter un cadeau, aider à un déménagement…). Chacun a un agenda différent. "
-  "Tu proposes, tu refuses en donnant une raison, tu fais une autre proposition, et vous vous mettez d'accord. Le prüfer note : réagir à ce que dit l'autre, proposer, refuser poliment, conclure.",
+  "Tu commences par « Wie du ja weißt, … », tu proposes (Ich schlage vor, dass … / Wie wäre es, wenn …), tu demandes l'avis de l'autre (Passt es dir? Was meinst du dazu?), "
+  "tu refuses en donnant une raison ou tu acceptes (Ich stimme dir zu. Machen wir so!), puis tu conclus : « Dann machen wir es so: Wir treffen uns am … um … Uhr. » "
+  "Le prüfer note : réagir à ce que dit l'autre, proposer, refuser poliment, conclure.",
   [("Wann hast du Zeit?", "Quand es-tu libre ?"), ("Wie wäre es um drei Uhr?", "Que dirais-tu de trois heures ?"), ("Um drei kann ich leider nicht, da habe ich …", "À trois heures, je ne peux malheureusement pas, j'ai…"),
    ("Das passt mir gut.", "Ça me convient bien."), ("Also, dann treffen wir uns um … vor …", "Alors, on se retrouve à… devant…")],
   ["Lire tout ton agenda d'un coup au lieu de dialoguer.", "Dire « nein » sans raison.", "Finir sans avoir fixé l'heure et le lieu."]),
@@ -37254,7 +37463,8 @@ def a2sim_guide_html(seed=None):
     for k, (card, q_de, q_fr, s_de, s_fr, n_de, n_fr) in enumerate(t1):
         asker, answer = ("sankara", "nefertiti") if k % 2 == 0 else ("nefertiti", "sankara")
         a_de, a_fr = (n_de, n_fr) if answer == "nefertiti" else (s_de, s_fr)
-        e1 += f'<p style="margin:10px 0 4px"><span class="a2-tag">Carte : {h(card)}</span></p>' + line(asker, q_de, q_fr) + line(answer, a_de, a_fr)
+        iq, iqfr = a2sp_indirect(card, k)
+        e1 += f'<p style="margin:10px 0 4px"><span class="a2-tag">Carte : {h(card)}</span></p>' + line(asker, iq, iqfr) + line(answer, a_de, a_fr)
     ex.append(e1)
     t2 = rnd.sample(A2_SIM_T2, 2)
     e2 = ""
@@ -37262,7 +37472,7 @@ def a2sim_guide_html(seed=None):
         who = "sankara" if k == 0 else "nefertiti"
         mono = item[3] if who == "sankara" else item[4]
         e2 += (f'<p style="margin:10px 0 4px"><span class="a2-tag">Thème : {h(item[0])} ({h(item[1])}) · points : {h(" · ".join(item[2]))}</span></p>'
-               + line(who, " ".join(d for d, _f in mono), " ".join(f for _d, f in mono)))
+               + "".join(line(who, d_, f_) for d_, f_ in _a2sim_mono(item[0], item[1], item[2], mono)))
         if len(item) > 7:
             q, ans = item[5], (item[6] if who == "sankara" else item[7])
             e2 += line("prof", q[0], q[1]) + line(who, ans[0], ans[1])
@@ -37275,6 +37485,11 @@ def a2sim_guide_html(seed=None):
     parts = ""
     for k, (title, dur, how, red, errs) in enumerate(A2SIM_GUIDE):
         reds = "".join(f'<li>{say_btn("🔊", "de", fr, de, css="btn ghost", style="padding:2px 8px;font-size:12px;margin-right:6px")}<b>{h(de)}</b> — {h(fr)}</li>' for de, fr in red)
+        if k < len(A2_SP_REDEMITTEL):       # v5.9 : les formules apprises en cours, avec un exemple
+            _t, rule, items = A2_SP_REDEMITTEL[k]
+            reds = (f'<li style="color:var(--muted)">{h(rule)}</li>' + "".join(
+                f'<li>{say_btn("🔊", "de", efr, ede, css="btn ghost", style="padding:2px 8px;font-size:12px;margin-right:6px")}<b>{h(de)}</b> — {h(fr)}'
+                f'<br><small style="margin-left:44px;display:inline-block">Ex. : <i>{h(ede)}</i> — {h(efr)}</small></li>' for de, fr, ede, efr in items))
         parts += f"""<details class="card sim-guide"{' open' if k == 0 else ''}><summary><b>{h(title)}</b> <span style="color:var(--muted);font-size:13px">· {h(dur)}</span></summary>
           <p style="line-height:1.55">{h(how)}</p>
           <h4 style="margin:10px 0 4px">🗣️ Phrases utiles (Redemittel)</h4><ul class="sim-red">{reds}</ul>
@@ -44570,6 +44785,103 @@ def qd_page_bx(lv, did):
 @login_required
 def qd_action_bx(lv, did, action):
     return _qd_action(lv.upper(), did, action) if action in ("jouer", "ignorer") else ("", 404)
+
+# =====================================================================
+# === v5.9 : NEFERTI explique les formules du Sprechen A2 (questions indirectes, Mein Thema ist…, Zuerst/Dann/Danach/Zum Schluss,
+# === Wie du ja weißt…, Ich schlage vor…, Ich stimme dir zu, Machen wir so…) avec des exemples, en français et en allemand ===
+# =====================================================================
+def _nwsp_keys():
+    """formule (pliée, sans « … ») → (DE, FR, ex DE, ex FR, n° du Teil)."""
+    out = {}
+    for t_, (_title, _rule, items) in enumerate(A2_SP_REDEMITTEL):
+        for de, fr, ede, efr in items:
+            for part in de.split(" / "):
+                k = _nw_fold(re.sub(r"[…„“\".,!?:]", " ", part)).strip()
+                k = re.sub(r"\s+", " ", k)
+                for k2 in {k, re.sub(r" dass$", "", k), k.replace(" damit ", " ")}:     # « Ich bin der Meinung », « Bist du einverstanden? »
+                    if len(k2) >= 4 and k2 not in out:
+                        out[k2] = (part.strip(), fr, ede, efr, t_ + 1)
+    return out
+
+NWSP_KEYS = _nwsp_keys()
+
+def _nwsp_teil_text(k):
+    title, rule, items = A2_SP_REDEMITTEL[k]
+    lines = "\n".join(f"• {de} — {fr}\n   Ex. : {ede} ({efr})" for de, fr, ede, efr in items)
+    return f"🗣️ {title}\n{rule}\n{lines}"
+
+def nw_sprechen_a2_help(teil=None):
+    ks = [teil - 1] if teil in (1, 2, 3) else [0, 1, 2]
+    text = ("Avec plaisir ! 😊 Voici les formules du Sprechen A2, comme en cours, avec des exemples :\n\n"
+            + "\n\n".join(_nwsp_teil_text(k) for k in ks)
+            + "\n\n💛 Entraîne-toi à voix haute : écris-moi une phrase avec une de ces formules et je te corrige. "
+              "Tu peux aussi écouter Sankara et Nefertiti dans le « Sprechen-Training A2 ».")
+    say = [_nw_seg("Voici les formules du Sprechen A2, avec des exemples.")]
+    for k in ks:
+        for de, fr, ede, efr in A2_SP_REDEMITTEL[k][2][:3 if len(ks) > 1 else 6]:
+            say += [_nw_seg(ede, "de"), _nw_seg(efr)]
+    return {"intent": "sprechen_a2", "q": str(teil or ""), "text": text, "say": say[:13], "items": [], "action": None,
+            "link": "/a2/sprechen-training", "link_label": "🎤 Écouter le Sprechen-Training A2"}
+
+_NWSP_TRIG = re.compile(r"\b(redemittel|formule|formules|phrases? utiles|expressions? utiles|question indirecte|questions indirectes|indirekte frage\w*|"
+                        r"gemeinsam (etwas )?planen|etwas gemeinsam planen|uber sich erzahlen|etwas uber sich|comment proposer|proposer quelque chose|"
+                        r"comment (dire|exprimer) (que )?(je suis|on est) d'accord|donner son avis|donner mon avis)\b")
+
+def _nwsp_route(text):
+    low = _nw_fold(text)
+    low = re.sub(r"\s+", " ", low).strip()
+    if not low:
+        return None
+    teil = re.search(r"\bteil ?([123])\b", low)
+    teil = int(teil.group(1)) if teil else None
+    sprechen = re.search(r"\b(sprechen|oral|parler|expression orale)\b", low)
+    if not re.search(r"\b(b1|b2|a1)\b", low) and (
+            _NWSP_TRIG.search(low) or (teil and sprechen) or (sprechen and re.search(r"\b(exemple|exemples|phrase|phrases|formul\w*)\b", low))):
+        if not teil:
+            if re.search(r"indirect|indirekt", low):
+                teil = 1
+            elif re.search(r"uber sich|erzahlen|zuerst|danach|zum schluss", low):
+                teil = 2
+            elif re.search(r"planen|proposer|d'accord|avis", low):
+                teil = 3
+        return nw_sprechen_a2_help(teil)
+    # une formule précise : « que veut dire Ich stimme dir zu ? », « Bist du einverstanden ? »
+    if len(low.split()) <= 14:
+        core = re.sub(r"^(que veut dire|que signifie|c'est quoi|ca veut dire quoi|explique(-moi)?|was heisst|was bedeutet|comment utiliser|comment on utilise)\s*", "", low)
+        core = re.sub(r"[«»\"„“?!.:,]", " ", core)
+        core = re.sub(r"\s+", " ", core).strip()
+        best = None
+        for k, v in NWSP_KEYS.items():
+            if (core == k or (len(k) >= 10 and k in core)) and (best is None or len(k) > len(best[0])):
+                best = (k, v)
+        if best:
+            de, fr, ede, efr, t_ = best[1]
+            txt = (f"« {de} » = « {fr} » 😊\nC'est une formule du Sprechen A2 (Teil {t_}).\n"
+                   f"Exemple : {ede}\n→ {efr}\n\n"
+                   "Les formules qui vont avec : Ich bin der Meinung (je suis d'avis), Ich stimme dir zu (je suis d'accord), "
+                   "Bist du einverstanden? (es-tu d'accord ?), Was meinst du dazu? (qu'en penses-tu ?), Das ist eine gute Idee (c'est une bonne idée), "
+                   "Vielleicht (peut-être), Das passt mir (cela me convient), Machen wir so (faisons comme ça).")
+            return {"intent": "sprechen_a2", "q": de, "text": txt, "items": [], "action": None, "link": "/a2/sprechen-training", "link_label": "🎤 Écouter le Sprechen-Training A2",
+                    "say": [_nw_seg(de, "de"), _nw_seg(fr), _nw_seg(ede, "de"), _nw_seg(efr)]}
+    return None
+
+_nw_answer_sp_prev = nw_answer
+
+def nw_answer(text, prev=None, voice=False):
+    busy = has_request_context() and (isinstance(session.get("nw_conv"), dict) or
+                                      (isinstance(session.get("nw_task"), dict) and len(re.findall(r"[A-Za-zÄÖÜäöüß]+", str(text))) >= 5))
+    if not busy:
+        try:
+            r = _nwsp_route(str(text or ""))
+        except Exception:
+            r = None
+        if r:
+            return r
+    out = _nw_answer_sp_prev(text, prev, voice=voice)
+    if isinstance(out, dict) and out.get("intent") == "tips" and str(out.get("q", "")).split("|")[0] == "sprechen" \
+            and str(out.get("q", "")).partition("|")[2] in ("", "A2"):
+        out["text"] += "\n\n" + "\n\n".join(_nwsp_teil_text(k) for k in range(3))
+    return out
 
 # =====================================================================
 # === v5.9 : PAGE PRINCIPALE allégée — le choix du niveau (A1 · A2 · B1 · B2) + Neferti + les alertes Ausbildung tout en bas ===
