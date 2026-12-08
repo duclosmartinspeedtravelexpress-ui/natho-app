@@ -34023,11 +34023,32 @@ _NW_Q = [
 ]
 _NW_FILL = re.compile(r"^(?:neferti|nefertiti|s'il te plait|stp|svp|dis-moi|dis moi|dites-moi|est-ce que tu sais|tu sais|je voudrais savoir|je veux savoir|bitte)[ ,]+")
 
+_NW_LANG_TAIL = re.compile(r"\s+(?:auf|in|im|en|to|into|ins)\s+(?:franzosisch|deutsch|englisch|deutsche|franzosische|francais|allemand|anglais|french|german|english)$")
+
 def _nw_clean_x(x):
     x = re.sub(r"[«»\"“”„?!.:;]+", " ", x)
-    x = re.sub(r"^(?:le mot|le verbe|l'expression|le nom|un mot|une phrase)\s+", "", x.strip())
+    x = re.sub(r"^(?:le mot|le verbe|l'expression|le nom|un mot|une phrase|das wort|das verb|the word)\s+", "", x.strip())
     x = re.sub(r"\s+(?:s'il te plait|stp|svp|bitte|neferti)$", "", x)
-    return re.sub(r"\s+", " ", x).strip()
+    x = re.sub(r"\s+", " ", x).strip()
+    x = _NW_LANG_TAIL.sub("", x).strip()        # « unser in Französisch », « maison auf Deutsch » → le mot seul
+    return x
+
+# v5.9 : mots de la question à ignorer quand Neferti cherche le mot important dans une phrase
+_NW_FRAME = set("""was bedeutet heisst heist ist wie sagt man schreibt auf in im ins en au de du des d le la les l un une ein eine einen der die das dem den
+wort verb deutsch franzosisch englisch francais allemand anglais french german english que qu quoi veut dire comment on dit dis dire mot
+signifie c est ce traduis traduire traduction the word what does mean how say do you is it of to please stp svp bitte neferti s il te plait
+je tu ich mir moi me dans pour par und et and oder ou kannst konnen konntest sagen sag mal weisst erklar erklare erklaren explique
+expliquer peux peut pouvez sais savoir voudrais veux can could tell me mean means meaning bedeuten heissen""".split())
+
+def _nw_find_word(text):
+    """Cherche le mot important dans la phrase de l'élève (dictée au micro ou tapée) : rend (mot, résultats) ou None."""
+    toks = [w for w in re.findall(r"[a-zäöüß'-]+", _nw_fold(text).replace("'", " ")) if len(w) >= 2]
+    cand = [w for w in toks if w not in _NW_FRAME] or []
+    for w in sorted(dict.fromkeys(cand), key=len, reverse=True):
+        r = nw_search(w, "both")
+        if r and r[0][0] >= 90:              # seulement un mot vraiment reconnu, jamais une approximation
+            return w, r
+    return None
 
 # v5.9 : petit dictionnaire anglais → français, pour les questions « how do you say … in German? »
 NW_EN_FR = dict(p.split("=") for p in (
@@ -34217,6 +34238,10 @@ def nw_answer(text, prev=None, voice=False):
     res = nw_search(x, side)
     if not res and side != "both":
         res = nw_search(x, "both")
+    if not res or (res[0][0] < 90 and len(x.split()) > 1):
+        fw = _nw_find_word(x) or _nw_find_word(text)     # v5.9 : la phrase est bien écrite → Neferti retrouve le mot dedans
+        if fw:
+            x, res = fw
     if not res:
         sug = nw_search(x[:max(3, len(x) - 2)], "both", 5) if len(x) >= 4 else []
         if voice:      # v5.9 : au micro, Neferti a peut-être mal entendu : elle le dit poliment et demande d'écrire
@@ -44853,7 +44878,9 @@ def _nwsp_route(text):
         core = re.sub(r"\s+", " ", core).strip()
         best = None
         for k, v in NWSP_KEYS.items():
-            if (core == k or (len(k) >= 10 and k in core)) and (best is None or len(k) > len(best[0])):
+            rest = core.replace(k, " ", 1).split() if k in core else None
+            # la formule seule (± un petit mot), pas une vraie question qui la contient (« Kannst du mir sagen, was Brot bedeutet? »)
+            if rest is not None and (core == k or (len(k) >= 10 and len(rest) <= 1)) and (best is None or len(k) > len(best[0])):
                 best = (k, v)
         if best:
             de, fr, ede, efr, t_ = best[1]
