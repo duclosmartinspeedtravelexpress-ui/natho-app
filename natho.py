@@ -19692,6 +19692,7 @@ def admin():
     )
     body = f"""
     <h1>Tableau de bord Admin</h1>
+    {admin_backup_card()}
     <div class="stat-grid" style="margin-bottom:18px">
       <div class="stat"><div class="num">{len(users)}</div><div class="lbl">Étudiants</div></div>
       <div class="stat"><div class="num">{lessons_count}</div><div class="lbl">Leçons</div></div>
@@ -44882,6 +44883,101 @@ def nw_answer(text, prev=None, voice=False):
             and str(out.get("q", "")).partition("|")[2] in ("", "A2"):
         out["text"] += "\n\n" + "\n\n".join(_nwsp_teil_text(k) for k in range(3))
     return out
+
+# =====================================================================
+# === v5.9 : SAUVEGARDE — l'admin télécharge une copie complète de la base (élèves, comptes, progrès…) en un fichier .zip ===
+# Copie cohérente faite avec l'outil de sauvegarde de SQLite (même si des élèves écrivent pendant ce temps). Réservé à l'admin.
+# =====================================================================
+import zipfile as _bk_zip
+import tempfile as _bk_tmp
+
+BK_FILES = (".secret_key", "vapid_private.pem", "vapid_public.txt")      # clés à garder pour que sessions et notifications marchent après une restauration
+
+def _bk_snapshot(src, dst):
+    s = sqlite3.connect(src, timeout=30)
+    d = sqlite3.connect(dst)
+    try:
+        s.backup(d)
+    finally:
+        d.close()
+        s.close()
+
+def natho_backup_zip(path):
+    """Écrit le .zip de sauvegarde dans path ; renvoie le nombre d'élèves sauvegardés."""
+    tmpdir = _bk_tmp.mkdtemp(prefix="natho_bk_")
+    try:
+        snap = os.path.join(tmpdir, "natho.db")
+        _bk_snapshot(DB_PATH, snap)
+        c = sqlite3.connect(snap)
+        try:
+            ok = c.execute("PRAGMA integrity_check").fetchone()[0]
+            n_users = c.execute("SELECT COUNT(*) FROM users").fetchone()[0]
+        finally:
+            c.close()
+        if ok != "ok":
+            raise RuntimeError("contrôle d'intégrité : " + str(ok))
+        geo = os.path.join(DATA_DIR, "geo_pays.db")
+        with _bk_zip.ZipFile(path, "w", _bk_zip.ZIP_DEFLATED) as z:
+            z.write(snap, "natho.db")
+            if os.path.exists(geo):
+                gsnap = os.path.join(tmpdir, "geo_pays.db")
+                _bk_snapshot(geo, gsnap)
+                z.write(gsnap, "geo_pays.db")
+            for f in BK_FILES:
+                p = os.path.join(DATA_DIR, f)
+                if os.path.exists(p):
+                    z.write(p, f)
+            z.writestr("LISEZMOI.txt",
+                       "Sauvegarde NATHO du " + datetime.now().strftime("%d/%m/%Y à %H:%M") + f" — {n_users} comptes.\n\n"
+                       "natho.db : toute la base (élèves, comptes, progrès, quiz, statuts, messages…).\n"
+                       "geo_pays.db, .secret_key, vapid_* : fichiers techniques (connexions et notifications).\n\n"
+                       "CONFIDENTIEL : garde ce fichier pour toi, ne l'envoie à personne.\n"
+                       "Pour restaurer : remettre ces fichiers dans le dossier /app/data du serveur (volume Railway), puis redémarrer.\n")
+        return n_users
+    finally:
+        for f in os.listdir(tmpdir):
+            try:
+                os.remove(os.path.join(tmpdir, f))
+            except OSError:
+                pass
+        try:
+            os.rmdir(tmpdir)
+        except OSError:
+            pass
+
+@app.route("/admin/sauvegarde")
+@admin_required
+def admin_backup():
+    fd, path = _bk_tmp.mkstemp(prefix="natho_sauvegarde_", suffix=".zip")
+    os.close(fd)
+    try:
+        n_users = natho_backup_zip(path)
+    except Exception as e:
+        try:
+            os.remove(path)
+        except OSError:
+            pass
+        print("Sauvegarde impossible :", e)
+        flash("Sauvegarde impossible pour le moment. Réessaie dans une minute.", "danger")
+        return redirect(url_for("admin"))
+    print(f"Sauvegarde téléchargée par l'admin ({n_users} comptes)")
+    resp = send_file(path, mimetype="application/zip", as_attachment=True,
+                     download_name="natho-sauvegarde-" + datetime.now().strftime("%Y-%m-%d-%Hh%M") + ".zip")
+    resp.headers["Cache-Control"] = "no-store"
+
+    @resp.call_on_close
+    def _bk_clean():
+        try:
+            os.remove(path)
+        except OSError:
+            pass
+    return resp
+
+def admin_backup_card():
+    return ('<div class="card" style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;border-left:5px solid #0E7C66">'
+            '<div><b>💾 Sauvegarde de la base</b><div style="color:var(--muted);font-size:13px">Tous les élèves, comptes et progrès dans un fichier .zip. '
+            'Fais-en une avant chaque changement de serveur, et régulièrement. Fichier confidentiel : garde-le pour toi.</div></div>'
+            f'<a class="btn" href="{url_for("admin_backup")}" style="background:#0E7C66">💾 Télécharger une sauvegarde</a></div>')
 
 # =====================================================================
 # === v5.9 : PAGE PRINCIPALE allégée — le choix du niveau (A1 · A2 · B1 · B2) + Neferti + les alertes Ausbildung tout en bas ===
