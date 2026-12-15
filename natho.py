@@ -46819,6 +46819,30 @@ def a1_cours():
 
 _dashboard_full = app.view_functions["dashboard"]
 
+# ---------- v6.0 : fêtes sur l'accueil (chapeau de Noël, voeux selon la date) et émojis animés ----------
+FETE_TXT = {"noel": ("🎅", "Joyeux Noël à tout le monde !"), "an": ("🎆", "Bonne année à tout le monde !")}
+XMAS_HAT = ('<svg class="xmas-hat" viewBox="0 0 90 60" width="54" height="36" aria-hidden="true">'
+            '<path d="M14 40 Q48 -8 78 18 Q66 26 70 40 Z" fill="#D7261E"/>'
+            '<circle cx="80" cy="17" r="7" fill="#fff"/>'
+            '<rect x="6" y="36" width="78" height="16" rx="8" fill="#fff"/></svg>')
+
+def _fete_jour():
+    """'noel' du 1er au 30 décembre, 'an' du 31 décembre au 6 janvier (heure de Paris, UTC+1 en hiver), sinon None."""
+    d = (datetime.utcnow() + timedelta(hours=1)).date()
+    if d.month == 12 and d.day <= 30:
+        return "noel"
+    if (d.month == 12 and d.day == 31) or (d.month == 1 and d.day <= 6):
+        return "an"
+    return None
+
+HOME60_CSS = """<style>
+.mv { display: inline-block; animation: natho-mv 2.2s ease-in-out infinite; transform-origin: 50% 80%; }
+@keyframes natho-mv { 0%, 100% { transform: translateY(0) rotate(0); } 25% { transform: translateY(-3px) rotate(-8deg); }
+  50% { transform: translateY(0) scale(1.08); } 75% { transform: translateY(-2px) rotate(8deg); } }
+@media (prefers-reduced-motion: reduce) { .mv { animation: none; } }
+.xmas-hat { position: absolute; top: -22px; right: 14px; transform: rotate(12deg); filter: drop-shadow(0 2px 3px rgba(0,0,0,.3)); }
+</style>"""
+
 @login_required
 def _dashboard_v59():
     if request.args.get("vue") == "cours" or request.args.get("cat"):
@@ -46826,27 +46850,35 @@ def _dashboard_v59():
     niv = _user_niveau(session["user_id"])
     intro_btn = say_btn("▶ Lire la phrase", "pair", "Prêt ? Allons-y !", "Bereit? Los geht's!", css="primary")
     lvl_url = {"A1": "/dashboard?vue=cours", "A2": "/a2", "B1": "/b1", "B2": "/b2"}[niv]
+    fete = _fete_jour()
+    fete_html = ""
+    if fete:
+        emo, voeux = FETE_TXT[fete]
+        fete_html = (f'<div class="card" style="position:relative;margin-top:26px;padding:12px 16px;text-align:center;'
+                     f'background:linear-gradient(135deg,#B3261E,#0F6B3A);color:#fff;border:0">{XMAS_HAT}'
+                     f'<b style="font-size:18px"><span class="mv">{emo}</span> {voeux}</b></div>')
     body = f"""
-    {rs_stories_bar()}
+    {HOME60_CSS}{rs_stories_bar()}
+    {fete_html}
     <div class="player">
       <div class="fr">Mode audio · apprends en écoutant</div>
-      <div class="de">Bereit? Los geht's! 🎧</div>
+      <div class="de">Bereit? Los geht's! <span class="mv">🎧</span></div>
       <div class="ctrl">{intro_btn}</div>
     </div>
     <div class="card" style="padding:14px 16px">
-      <h2 style="margin:0 0 4px">🎓 Mon niveau : {niv}</h2>
+      <h2 style="margin:0 0 4px"><span class="mv">🎓</span> Mon niveau : {niv}</h2>
       <p style="color:var(--muted);font-size:14px;margin:0 0 10px">Choisis ton niveau : NATHO le retient, l'affiche sur ton profil et ouvre son menu.</p>
       {_niveau_switch_html(niv)}
       <a class="btn" href="{lvl_url}" style="margin-top:12px;display:inline-block">▶ Continuer en {niv}</a>
     </div>
     <div class="card" style="display:flex;justify-content:space-between;align-items:center;gap:10px;border-left:5px solid #FF6FA5;">
       <div>
-        <h3 style="margin:0;display:flex;align-items:center">{_nef_lab("")}Neferti — ta coach</h3>
+        <h3 style="margin:0;display:flex;align-items:center"><span class="mv">{_nef_lab("")}</span>Neferti — ta coach</h3>
         <p style="color:var(--muted);font-size:14px;margin:4px 0 0 0;">Parle ou écris-lui en allemand, en français ou en anglais. Elle répond, corrige et t'entraîne.</p>
       </div>
       <a href="/nw" class="btn" style="background:#FF6FA5;">Ouvrir</a>
     </div>
-    {HOME59_CSS}<div class="aus-mini" style="margin-top:34px">{aus_ticker()}</div>{natho_marquee()}{install_banner()}{wa_float()}
+    {HOME59_CSS}<div class="aus-mini" style="margin-top:34px">{aus_ticker().replace("🆕", '<span class="mv">🆕</span>', 1)}</div>{natho_marquee()}{install_banner()}{wa_float()}
     """
     return page(layout("Accueil", body, {"is_admin": session.get("is_admin")}))
 
