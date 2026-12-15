@@ -46820,7 +46820,9 @@ def a1_cours():
 _dashboard_full = app.view_functions["dashboard"]
 
 # ---------- v6.0 : fêtes sur l'accueil (chapeau de Noël, voeux selon la date) et émojis animés ----------
-FETE_TXT = {"noel": ("🎅", "Joyeux Noël à tout le monde !"), "an": ("🎆", "Bonne année à tout le monde !")}
+# alternance allemand / français ; les émojis changent à chaque message
+FETE_MSGS = {"noel": [("🎅", "Frohe Weihnachten an alle!"), ("🎄", "Joyeux Noël à tout le monde !"), ("🎁", "Fröhliche Weihnachten, liebe Nathoniens!"), ("⭐", "Joyeux Noël, chers Nathoniens !")],
+             "an": [("🎆", "Frohes neues Jahr an alle!"), ("🥂", "Bonne année à tout le monde !"), ("🎉", "Ein gutes neues Jahr, liebe Nathoniens!"), ("✨", "Bonne année, chers Nathoniens !")]}
 XMAS_HAT = ('<svg class="xmas-hat" viewBox="0 0 90 60" width="54" height="36" aria-hidden="true">'
             '<path d="M14 40 Q48 -8 78 18 Q66 26 70 40 Z" fill="#D7261E"/>'
             '<circle cx="80" cy="17" r="7" fill="#fff"/>'
@@ -46836,6 +46838,7 @@ def _fete_jour():
     return None
 
 HOME60_CSS = """<style>
+#fete-txt { transition: opacity .25s; }
 .mv { display: inline-block; animation: natho-mv 2.2s ease-in-out infinite; transform-origin: 50% 80%; }
 @keyframes natho-mv { 0%, 100% { transform: translateY(0) rotate(0); } 25% { transform: translateY(-3px) rotate(-8deg); }
   50% { transform: translateY(0) scale(1.08); } 75% { transform: translateY(-2px) rotate(8deg); } }
@@ -46853,10 +46856,13 @@ def _dashboard_v59():
     fete = _fete_jour()
     fete_html = ""
     if fete:
-        emo, voeux = FETE_TXT[fete]
+        emo, voeux = FETE_MSGS[fete][0]
         fete_html = (f'<div class="card" style="position:relative;margin-top:26px;padding:12px 16px;text-align:center;'
                      f'background:linear-gradient(135deg,#B3261E,#0F6B3A);color:#fff;border:0">{XMAS_HAT}'
-                     f'<b style="font-size:18px"><span class="mv">{emo}</span> {voeux}</b></div>')
+                     f'<b style="font-size:18px"><span class="mv" id="fete-emo">{emo}</span> <span id="fete-txt">{voeux}</span></b></div>'
+                     f'<script>(function(){{var M={_json_for_script(FETE_MSGS[fete])},i=0,e=document.getElementById("fete-emo"),t=document.getElementById("fete-txt");'
+                     f'if(!e||!t)return;var h=setInterval(function(){{if(!document.body.contains(t)){{clearInterval(h);return;}}i=(i+1)%M.length;'
+                     f't.style.opacity=0;setTimeout(function(){{e.textContent=M[i][0];t.textContent=M[i][1];t.style.opacity=1;}},250);}},3000);}})();</script>')
     body = f"""
     {HOME60_CSS}{rs_stories_bar()}
     {fete_html}
