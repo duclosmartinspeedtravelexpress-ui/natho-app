@@ -6172,7 +6172,7 @@ AUDIO_JS = r"""
     var f = e.target;
     if (!f || f.tagName !== 'FORM' || e.defaultPrevented) return;
     var method = (f.getAttribute('method') || 'get').toLowerCase();
-    if (method !== 'post') return;
+    if (method !== 'post' || f.hasAttribute('data-native')) return;      // v6.1 : envoi normal pour l'inscription, la connexion et « mot de passe oublié »
     e.preventDefault();
     var fd = new FormData(f), sb = e.submitter;                 // v6.0 : le bouton cliqué (name/value) est envoyé aussi, comme un envoi normal
     if (sb && sb.name && !fd.has(sb.name)) fd.append(sb.name, sb.value || '');
@@ -19695,7 +19695,7 @@ def admin():
     )
     body = f"""
     <h1>Tableau de bord Admin</h1>
-    {admin_backup_card()}{xo_admin_card()}
+    {admin_backup_card()}{xo_admin_card()}{wc_admin_card()}
     <div class="stat-grid" style="margin-bottom:18px">
       <div class="stat"><div class="num">{len(users)}</div><div class="lbl">Étudiants</div></div>
       <div class="stat"><div class="num">{lessons_count}</div><div class="lbl">Leçons</div></div>
@@ -19868,8 +19868,10 @@ def compte_supprimer():
     _share_tables(db)
     _aus_tables(db)
     _nw_tables(db)
+    _rc_tables(db)
+    _wc_tables(db)
     rs_delete_user(db, uid)
-    for table in ("skill_log", "rappels", "push_subs", "a2_progress", "a2_sims", "pa_access", "pa_profile", "pa_apps", "qz_players", "qz_presence", "qz_seen", "user_photo", "qz_results", "act_daily", "exam_decl", "share_log", "aus_prefs", "aus_seen", "aus_push", "nw_greet", "nw_pos"):
+    for table in ("skill_log", "rappels", "push_subs", "a2_progress", "a2_sims", "pa_access", "pa_profile", "pa_apps", "qz_players", "qz_presence", "qz_seen", "user_photo", "qz_results", "act_daily", "exam_decl", "share_log", "aus_prefs", "aus_seen", "aus_push", "nw_greet", "nw_pos", "rc_codes", "wa_sent", "wa_optout"):
         db.execute(f"DELETE FROM {table} WHERE user_id=?", (uid,))
     db.execute("DELETE FROM users WHERE id=?", (uid,))
     db.commit()
@@ -29245,11 +29247,11 @@ def _acct_register_page(v=None, err=""):
     <h1>Créer un compte</h1>
     <div class="card acct-form">
       {('<div class="flash danger" style="margin-bottom:12px">' + h(err) + '</div>') if err else ''}
-      <form method="post" id="acct-reg" onsubmit="return checkForm()" novalidate>
+      <form method="post" id="acct-reg" data-native="1" onsubmit="return checkForm()" novalidate>
         <div style="position:absolute;left:-9999px;top:-9999px;" aria-hidden="true"><input name="website" tabindex="-1" autocomplete="off"></div>
         <div class="row2">
           <div><label for="r-prenom">Prénom = ton ID de connexion *</label>
-            <input id="r-prenom" name="prenom" required maxlength="20" value="{val('prenom')}" autocomplete="given-name" placeholder="Ex. : Davy">
+            <input id="r-prenom" name="prenom" required maxlength="20" value="{val('prenom')}" autocomplete="username" autocapitalize="none" placeholder="Ex. : Davy">
             <div class="acct-id-st" id="r-id-st"></div></div>
           <div><label for="r-nom">Nom de famille (privé)</label>
             <input id="r-nom" name="nom" maxlength="40" value="{val('nom')}" autocomplete="family-name" placeholder="Ex. : Kamga"></div>
@@ -29273,6 +29275,7 @@ def _acct_register_page(v=None, err=""):
         </div>
         <div id="pwd-strength" style="font-size:12px; margin-top:-10px; margin-bottom:12px; color:#5B7A90;"></div>
         <small class="hint" style="margin-top:-6px">Évite les mots de passe trop connus (Azerty123, Password1…) : NATHO les refuse, car Chrome les signale comme piratés.</small>
+        <small class="hint">💡 Ton téléphone va te proposer d'<b>enregistrer</b> ce mot de passe : accepte, tu n'auras plus à le retenir.<br>🛟 À la fin de l'inscription, NATHO te donne un <b>code de récupération</b> pour changer ton mot de passe toi-même si tu l'oublies.</small>
         <button class="btn" type="submit">S'inscrire</button>
       </form>
       <p style="margin-top:12px;color:#5B7A90">Déjà inscrit ? <a href="/login">Connexion</a></p>
@@ -29390,6 +29393,11 @@ def register():
             aus_set_prefs(db, cur.lastrowid, v["aus"])
         except Exception as e:
             print("Inscription : alertes Ausbildung non enregistrées :", str(e)[:120])
+    try:                                       # v6.1 : code de récupération montré une seule fois (mot de passe oublié = réinitialisation automatique)
+        _rc_start(db, cur.lastrowid, prenom, "reg")
+        return redirect(url_for("rc_show_page"))
+    except Exception as e:
+        print("Inscription : code de récupération non créé :", str(e)[:120])
     flash(f"Compte créé ! Ton ID de connexion est « {prenom} ». Connecte-toi.", "success")
     return redirect(url_for("login", id=prenom))
 
@@ -29427,17 +29435,21 @@ def login():
         _login_fail(db, k_ip, k_id)
         flash("Identifiant ou mot de passe incorrect.", "danger")
     pre = h((request.args.get("id") or "")[:40], quote=True)
+    save_hint = ('<p style="margin-top:10px;font-size:13px;color:#27AE60">💡 Quand ton téléphone te propose d\'<b>enregistrer le mot de passe</b>, accepte : '
+                 'tu n\'auras plus à le retaper.</p>') if pre else ""
     body = f"""
     <h1>Connexion</h1>
     <div class="card">
-      <form method="post">
+      <form method="post" data-native="1">
         <label for="l-id">Prénom (ID), téléphone ou e-mail</label>
         <input id="l-id" name="ident" required maxlength="120" value="{pre}" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="Ex. : Davy · 654280866 · nom@domaine.com">
         <label for="l-pwd">Mot de passe</label><input id="l-pwd" name="password" type="password" required autocomplete="current-password">
         <button class="btn" type="submit">Se connecter</button>
       </form>
       <p style="margin-top:12px;color:#5B7A90">Pas de compte ? <a href="/register">Inscription</a></p>
-      <p style="margin-top:4px;color:#5B7A90;font-size:13px">Mot de passe oublié ? Écris à NATHO sur WhatsApp : un mot de passe provisoire te sera donné.</p>
+      {save_hint}
+      <p style="margin-top:10px;font-size:15px"><a href="/mot-de-passe-oublie">🔑 Mot de passe oublié ?</a> <span style="color:#5B7A90">Change-le toi-même avec ton code de récupération.</span></p>
+      <p style="margin-top:4px;color:#5B7A90;font-size:13px">Pas de code ? Écris à NATHO sur WhatsApp : un mot de passe provisoire te sera donné.</p>
     </div>"""
     return page(layout("Connexion", body))
 
@@ -46779,6 +46791,625 @@ def xo_admin():
     return page(layout("Examens officiels — admin", body, {"is_admin": True}))
 
 # =====================================================================
+# === v6.1 : MOT DE PASSE OUBLIÉ — réinitialisation AUTOMATIQUE par « code de récupération » ===
+# NATHO n'envoie ni e-mail ni SMS : la méthode automatique sûre est un code personnel de 16 caractères, donné UNE FOIS à l'inscription.
+#  - Le code n'est jamais gardé en clair : seule une empreinte salée (PBKDF2-SHA256, comme les mots de passe) est enregistrée.
+#  - Réinitialisation : ID (prénom, téléphone ou e-mail) + code + nouveau mot de passe. Le code utilisé est remplacé par un nouveau.
+#  - Essais limités (par appareil et par compte) ; message identique quel que soit le motif d'échec (aucune fuite d'information) ;
+#    le compte administrateur est exclu (il garde sa propre procédure).
+#  - Élèves déjà inscrits : carte « Code de récupération » dans Mon compte + bandeau sur l'accueil tant qu'ils n'en ont pas sauvegardé un.
+# =====================================================================
+RC_ALPHABET = "23456789ABCDEFGHJKMNPQRSTVWXYZ"      # 30 caractères, sans 0 O 1 I L U (jamais de confusion à la lecture)
+RC_LEN = 16                                           # 30^16 ≈ 2^78 possibilités
+RC_SHOW_S = 1800                                      # la page du code reste disponible 30 min (le temps de le sauvegarder)
+
+def _rc_tables(db):
+    db.execute("CREATE TABLE IF NOT EXISTS rc_codes (user_id INTEGER PRIMARY KEY, h TEXT NOT NULL, created REAL NOT NULL, seen INTEGER NOT NULL DEFAULT 0)")
+
+def rc_new_code():
+    return "".join(secrets.choice(RC_ALPHABET) for _ in range(RC_LEN))
+
+def rc_fmt(code):
+    return "-".join(code[i:i + 4] for i in range(0, len(code), 4))
+
+def rc_norm(s):
+    return re.sub(r"[^A-Za-z0-9]", "", str(s or "")).upper()[:40]
+
+def rc_issue(db, uid):
+    """Crée un code (l'ancien est remplacé) et le renvoie SEULEMENT ici : la base ne garde que son empreinte."""
+    _rc_tables(db)
+    code = rc_new_code()
+    db.execute("INSERT OR REPLACE INTO rc_codes(user_id, h, created, seen) VALUES(?,?,?,0)", (uid, hash_pwd(code), time.time()))
+    db.commit()
+    return rc_fmt(code)
+
+def rc_check(db, uid, typed):
+    _rc_tables(db)
+    r = db.execute("SELECT h FROM rc_codes WHERE user_id=?", (uid,)).fetchone()
+    n = rc_norm(typed)
+    if not r or len(n) != RC_LEN:
+        return False
+    try:
+        return check_password_hash(r["h"], n)
+    except Exception:
+        return False
+
+def _rc_start(db, uid, prenom, ctx):
+    """Crée le code et le met de côté (cookie de session signé) jusqu'à ce que l'élève confirme l'avoir sauvegardé."""
+    session["rc_show"] = {"c": rc_issue(db, uid), "u": int(uid), "id": prenom or "", "x": ctx, "t": int(time.time())}
+
+RC_CSS = """<style>
+.rc-code { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: clamp(16px, 5.2vw, 26px); font-weight: 800; letter-spacing: 1px; text-align: center; padding: 18px 6px; white-space: nowrap;
+  margin: 12px 0; background: #FFF8DC; border: 2px dashed #E0A800; border-radius: 14px; color: #111; word-break: break-all; user-select: all; }
+.rc-btns { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+.rc-btns button { flex: 1 1 30%; padding: 11px 8px; border-radius: 12px; border: 2px solid #4AA5D0; background: #fff; color: #0E5A8A; font-weight: 800; font-size: 14px; cursor: pointer; }
+.rc-tips { padding-left: 20px; margin: 8px 0 14px; line-height: 1.5; font-size: 14px; }
+.rc-ck { display: flex; gap: 10px; align-items: center; font-weight: 700; margin: 10px 0; }
+.rc-ck input { width: 22px; height: 22px; }
+.rc-go[disabled] { opacity: .45; cursor: not-allowed; }
+@media print { body * { visibility: hidden; } .rc-print, .rc-print * { visibility: visible; } .rc-print { position: absolute; left: 0; top: 0; width: 100%; } }
+</style>"""
+
+@app.route("/code-recuperation")
+def rc_show_page():
+    d = session.get("rc_show")
+    if not isinstance(d, dict) or time.time() - d.get("t", 0) > RC_SHOW_S or not d.get("c"):
+        session.pop("rc_show", None)
+        return redirect(url_for("login"))
+    ctx = d.get("x")
+    prenom = h(d.get("id", ""))
+    head = {"reg": ("🎉 Compte créé !", f"Ton ID de connexion est <b>{prenom}</b>. Dernière chose, très importante : ton <b>code de récupération</b>."),
+            "reset": ("✅ Mot de passe changé", "Voici ton <b>NOUVEAU code de récupération</b>. L'ancien ne fonctionne plus."),
+            "gen": ("🛟 Ton nouveau code de récupération", "L'ancien code ne fonctionne plus. Sauvegarde celui-ci.")}.get(ctx, ("🛟 Code de récupération", ""))
+    save_tip = ("<div class='card' style='border-left:5px solid #27AE60'><b>💡 Enregistre aussi ton mot de passe</b><br>"
+                "À l'étape suivante, quand ton téléphone ou Chrome propose « Enregistrer le mot de passe », appuie sur <b>Enregistrer</b> : "
+                "tu n'auras plus à le retaper ni à le retenir.</div>") if ctx in ("reg", "reset") else ""
+    body = f"""{RC_CSS}
+    <h1>{head[0]}</h1>
+    <div class="card rc-print">
+      <p>{head[1]}</p>
+      <p style="margin-top:6px">Si un jour tu oublies ton mot de passe, ce code te permet d'en choisir un nouveau <b>tout seul</b>, sans attendre personne.</p>
+      <div class="rc-code" id="rc-code">{h(d["c"])}</div>
+      <div class="rc-btns">
+        <button type="button" id="rc-copy">📋 Copier</button>
+        <button type="button" id="rc-dl">⬇️ Télécharger</button>
+        <button type="button" id="rc-print">🖨️ Imprimer</button>
+      </div>
+      <ul class="rc-tips">
+        <li>📸 Fais une <b>capture d'écran</b> et garde-la dans ta galerie.</li>
+        <li>💬 Envoie-le-toi dans <b>WhatsApp</b> (ta discussion « Moi ») ou écris-le dans ton cahier.</li>
+        <li>🔒 Ne le donne à <b>personne</b>, pas même à NATHO : il permet de changer ton mot de passe.</li>
+        <li>ℹ️ NATHO ne garde pas ce code en clair : il ne peut pas te le redonner. Perdu ? Tu en crées un nouveau dans « Mon compte ».</li>
+      </ul>
+      <form method="post" action="{url_for('rc_ok')}" id="rc-form">
+        <label class="rc-ck"><input type="checkbox" id="rc-ck" style="width:22px;flex:none;margin:0"> J'ai sauvegardé mon code</label>
+        <button class="btn rc-go" id="rc-go" type="submit" disabled>Continuer →</button>
+      </form>
+    </div>
+    {save_tip}
+    <script>(function(){{
+      var code = document.getElementById('rc-code').textContent.trim(), ck = document.getElementById('rc-ck'), go = document.getElementById('rc-go');
+      ck.addEventListener('change', function(){{ go.disabled = !ck.checked; }});
+      document.getElementById('rc-copy').addEventListener('click', function(){{
+        var b = this, done = function(){{ b.textContent = '✅ Copié'; }};
+        if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(code).then(done, fallback); else fallback();
+        function fallback(){{ var t = document.createElement('textarea'); t.value = code; document.body.appendChild(t); t.select(); try {{ document.execCommand('copy'); done(); }} catch (e) {{}} document.body.removeChild(t); }}
+      }});
+      document.getElementById('rc-dl').addEventListener('click', function(){{
+        var txt = 'NATHO - code de recuperation\\r\\nID : ' + {_json_for_script(d.get('id', ''))} + '\\r\\nCode : ' + code + '\\r\\n\\r\\nGarde ce fichier en lieu sur. Ne le partage avec personne.\\r\\nSi tu oublies ton mot de passe : page Connexion > Mot de passe oublie.\\r\\n';
+        var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([txt], {{type: 'text/plain'}})); a.download = 'NATHO-code-recuperation.txt';
+        document.body.appendChild(a); a.click(); setTimeout(function(){{ URL.revokeObjectURL(a.href); a.remove(); }}, 800);
+      }});
+      document.getElementById('rc-print').addEventListener('click', function(){{ window.print(); }});
+    }})();</script>"""
+    resp = app.make_response(page(layout("Code de récupération", body)))
+    resp.headers["Cache-Control"] = "no-store"
+    return resp
+
+@app.route("/code-recuperation/ok", methods=["POST"])
+def rc_ok():
+    d = session.pop("rc_show", None)
+    if not isinstance(d, dict):
+        return redirect(url_for("login"))
+    try:
+        db = get_db()
+        _rc_tables(db)
+        db.execute("UPDATE rc_codes SET seen=1 WHERE user_id=?", (int(d.get("u") or 0),))
+        db.commit()
+    except Exception as e:
+        print("Code de récupération : confirmation non enregistrée :", str(e)[:120])
+    if d.get("x") == "gen" and session.get("user_id") == d.get("u"):
+        flash("Code de récupération enregistré. Garde-le bien !", "success")
+        return redirect(url_for("compte") + "#rc-card")
+    flash(("Mot de passe changé. Connecte-toi avec ton nouveau mot de passe." if d.get("x") == "reset"
+           else f"Compte créé ! Ton ID de connexion est « {d.get('id', '')} ». Connecte-toi."), "success")
+    return redirect(url_for("login", id=d.get("id", "")))
+
+# ---------------- page « Mot de passe oublié » ----------------
+def _rc_forgot_page(ident="", err=""):
+    body = f"""{ACCT_FORM_CSS}
+    <h1>Mot de passe oublié 🔑</h1>
+    <div class="card acct-form">
+      <p style="margin-bottom:10px">Tu as ton <b>code de récupération</b> (16 caractères, donné à l'inscription) ? Choisis toi-même un nouveau mot de passe, en 20 secondes.</p>
+      {('<div class="flash danger" style="margin-bottom:12px">' + h(err) + '</div>') if err else ''}
+      <form method="post" data-native="1" novalidate>
+        <label for="f-id">Prénom (ID), téléphone ou e-mail</label>
+        <input id="f-id" name="ident" required maxlength="120" value="{h(ident, quote=True)}" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="Ex. : Davy · 654280866 · nom@domaine.com">
+        <label for="f-code">Code de récupération</label>
+        <input id="f-code" name="code" required maxlength="24" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX-XXXX-XXXX" style="font-family:ui-monospace,Menlo,Consolas,monospace;letter-spacing:1px">
+        <label for="f-pwd">Nouveau mot de passe</label>
+        <div class="pwd-wrapper"><input id="f-pwd" name="password" type="password" required autocomplete="new-password" placeholder="Min. 8 car., Maj., min., chiffre">
+          <span class="pwd-toggle" onclick="var x=document.getElementById('f-pwd');x.type=x.type==='password'?'text':'password'">👁</span></div>
+        <small class="hint">Au moins 8 caractères, avec une majuscule, une minuscule et un chiffre. Ton téléphone te proposera ensuite de l'enregistrer : accepte.</small>
+        <button class="btn" type="submit">Changer mon mot de passe</button>
+      </form>
+      <p style="margin-top:12px;color:#5B7A90"><a href="/login">← Retour à la connexion</a></p>
+    </div>
+    <div class="card">
+      <b>Tu n'as pas (ou plus) ton code ?</b>
+      <p style="color:#5B7A90;font-size:14px;margin-top:4px">Écris à NATHO sur WhatsApp : un mot de passe provisoire te sera donné.
+        <a href="{h(_wa_url(), quote=True)}" target="_blank" rel="noopener noreferrer">💬 Écrire à NATHO</a><br>
+        Une fois connecté, crée ton code dans « Mon compte » pour ne plus jamais être bloqué.</p>
+    </div>"""
+    return page(layout("Mot de passe oublié", body))
+
+@app.route("/mot-de-passe-oublie", methods=["GET", "POST"])
+def rc_forgot():
+    if request.method == "GET":
+        return _rc_forgot_page()
+    ident = (request.form.get("ident") or "").strip()[:120]
+    code = request.form.get("code") or ""
+    pwd = request.form.get("password") or ""
+    if not ident or not rc_norm(code) or not pwd:
+        return _rc_forgot_page(ident, "Remplis les trois champs.")
+    if not _rate_ok("rcreset", _client_ip(), 20, 900):
+        return _rc_forgot_page(ident, "Trop de tentatives depuis cet appareil. Réessaie dans quelques minutes.")
+    db = get_db()
+    try:
+        row = acct_find_login(ident)
+    except Exception:
+        row = None
+    k_ip, k_id = _login_keys("rc|" + (str(row["id"]) if row else ident))
+    if _login_blocked(db, k_ip, k_id, strict=True):
+        return _rc_forgot_page(ident, "Trop de tentatives. Réessaie dans quelques minutes.")
+    if not (row and not row["is_admin"] and len(pwd) <= 200 and rc_check(db, row["id"], code)):
+        _login_fail(db, k_ip, k_id)
+        return _rc_forgot_page(ident, "ID ou code de récupération incorrect. Vérifie chaque caractère (ni 0, ni O, ni 1, ni I, ni L dans le code).")
+    if not validate_password(pwd):
+        return _rc_forgot_page(ident, "Mot de passe trop faible. Il faut au moins 8 caractères, une majuscule, une minuscule et un chiffre.")
+    if pwd_leaked(pwd):
+        return _rc_forgot_page(ident, PWD_LEAK_MSG)
+    db.execute("UPDATE users SET password=? WHERE id=?", (hash_pwd(pwd), row["id"]))
+    db.commit()
+    _login_ok(db, k_ip)
+    session.clear()
+    _rc_start(db, row["id"], row["pseudo"] or (row["name"] or "").split(" ")[0], "reset")
+    return redirect(url_for("rc_show_page"))
+
+# ---------------- Mon compte : créer / remplacer son code ----------------
+def rc_compte_card():
+    if not session.get("user_id") or session.get("is_admin"):
+        return ""
+    try:
+        db = get_db()
+        _rc_tables(db)
+        r = db.execute("SELECT created, seen FROM rc_codes WHERE user_id=?", (session["user_id"],)).fetchone()
+    except Exception:
+        return ""
+    if not r:
+        state, btn = "⚠️ Tu n'as pas encore de code de récupération. Sans lui, si tu oublies ton mot de passe, tu dois écrire à NATHO.", "Créer mon code"
+    elif not r["seen"]:
+        state, btn = "⚠️ Ton code a été créé mais tu ne l'as pas confirmé comme sauvegardé. Crée-en un nouveau et sauvegarde-le.", "Créer un nouveau code"
+    else:
+        state, btn = f"✅ Code créé le {datetime.fromtimestamp(r['created']).strftime('%d.%m.%Y')}. Tu peux changer ton mot de passe tout seul depuis la page de connexion.", "Remplacer mon code"
+    return f"""<div class="card" id="rc-card" style="border-left:5px solid #E0A800">
+      <h2>Code de récupération 🛟</h2>
+      <p style="color:var(--muted);font-size:14px;margin:4px 0 10px">{state}</p>
+      <form method="post" action="{url_for('rc_generate')}">
+        <label for="rc-pwd">Mot de passe actuel</label>
+        <input id="rc-pwd" name="password" type="password" required autocomplete="current-password">
+        <button class="btn" type="submit">{btn}</button>
+      </form>
+      <p style="color:var(--muted);font-size:12px;margin-top:8px">Le nouveau code remplace l'ancien : l'ancien ne marchera plus.</p>
+    </div>"""
+
+_acct_compte_card_v60 = acct_compte_card
+
+def acct_compte_card():
+    return _acct_compte_card_v60() + rc_compte_card()
+
+@app.route("/compte/code-recuperation", methods=["POST"])
+@login_required
+def rc_generate():
+    uid = session["user_id"]
+    if session.get("is_admin"):
+        return redirect(url_for("compte"))
+    db = get_db()
+    u = db.execute("SELECT * FROM users WHERE id=?", (uid,)).fetchone()
+    back = redirect(url_for("compte") + "#rc-card")
+    if not u:
+        return back
+    k_ip, k_id = _login_keys("rcgen%d" % uid)
+    if _login_blocked(db, k_ip, k_id):
+        flash("Trop de tentatives. Réessaie dans quelques minutes.", "danger")
+        return back
+    if not check_pwd(u["password"], request.form.get("password", "")):
+        _login_fail(db, k_ip, k_id)
+        flash("Mot de passe actuel incorrect.", "danger")
+        return back
+    _login_ok(db, k_ip)
+    _rc_start(db, uid, u["pseudo"] or (u["name"] or "").split(" ")[0], "gen")
+    return redirect(url_for("rc_show_page"))
+
+# ---------------- accueil : rappel discret tant que l'élève n'a pas de code sauvegardé ----------------
+def rc_home_banner():
+    try:
+        uid = session.get("user_id")
+        if not uid or session.get("is_admin"):
+            return ""
+        db = get_db()
+        _rc_tables(db)
+        r = db.execute("SELECT seen FROM rc_codes WHERE user_id=?", (uid,)).fetchone()
+        if r and r["seen"]:
+            return ""
+    except Exception:
+        return ""
+    return ('<div class="card" style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:12px 16px;border-left:5px solid #E0A800">'
+            '<div><b>🛟 Protège ton compte</b><div style="color:var(--muted);font-size:13px">Crée ton code de récupération : si tu oublies ton mot de passe, '
+            'tu le changes toi-même en 20 secondes.</div></div>'
+            f'<a class="btn" href="{url_for("compte")}#rc-card">Créer mon code</a></div>')
+
+# =====================================================================
+# === v6.1 : ADMIN — MESSAGES WHATSAPP (envoi MANUEL, un clic par élève, toujours avec le lien du site) ===
+# WhatsApp interdit l'envoi automatique de masse depuis un numéro personnel (risque de blocage du numéro) : NATHO prépare donc chaque message
+# et ouvre WhatsApp avec le texte déjà écrit ; l'administrateur n'a plus qu'à appuyer sur « Envoyer ». Rien ne part sans lui.
+#  - Base : tous les élèves qui ont un numéro (sans l'administrateur), avec pays, niveau, dernière activité, code de récupération.
+#  - 4 messages prêts : nouvelles Ausbildung (avec les vraies annonces de l'élève) · relance des inactifs · inviter à partager NATHO · sécuriser le compte.
+#  - Le lien du site est TOUJOURS dans le message (ajouté automatiquement s'il manque ; un modèle sans lien est refusé à l'enregistrement).
+#  - Suivi : « écrit le … » par message, compteur des dernières 24 h (≈30 conseillés), « ne plus contacter » (jamais proposé), export CSV.
+# =====================================================================
+WC_CAMPS = ("ausb", "relance", "partage", "code")
+WC_DAILY = 30
+WC_TPL_MAX = 700
+WC_PLACEHOLDERS = ("{lien}", "{lien_inscription}", "{lien_compte}")
+WC_TPL = {
+    "ausb": ("Salut {prenom} 👋\n\n🇩🇪 Des places d'Ausbildung à voir en Allemagne :\n{offres}\n\n"
+             "Toutes les annonces, avec leur date, sont dans la cloche 🔔 de NATHO, et Neferti t'aide à postuler.\n👉 {lien}"),
+    "relance": ("Salut {prenom} 👋\n\nÇa fait un moment qu'on ne t'a pas vu sur NATHO. Ton allemand ({niveau}) avance mieux avec 10 minutes par jour : "
+                "un petit quiz, un exercice d'oral avec Neferti, et c'est reparti 💪\n\nReviens quand tu veux :\n👉 {lien}"),
+    "partage": ("Salut {prenom} 👋\n\nMerci d'utiliser NATHO ! Tu as des amis qui apprennent l'allemand mais qui n'ont pas encore NATHO ? "
+                "Envoie-leur ce lien : ils pourront s'inscrire et s'entraîner avec Neferti, les quiz, les examens blancs et les alertes Ausbildung.\n\n"
+                "👉 {lien_inscription}\n\nVous pouvez même passer un examen blanc à plusieurs 👥. Merci pour ton aide 🙏"),
+    "code": ("Salut {prenom} 👋\n\nPour ne plus jamais être bloqué si tu oublies ton mot de passe, crée ton code de récupération : "
+             "NATHO > Mon compte > « Code de récupération ». C'est 30 secondes, et tu pourras changer ton mot de passe tout seul.\n\n👉 {lien_compte}"),
+}
+
+def _wc_tables(db):
+    db.execute("CREATE TABLE IF NOT EXISTS wa_sent (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL, camp TEXT NOT NULL, ts REAL NOT NULL)")
+    db.execute("CREATE INDEX IF NOT EXISTS wa_sent_uc ON wa_sent(user_id, camp)")
+    db.execute("CREATE TABLE IF NOT EXISTS wa_optout (user_id INTEGER PRIMARY KEY, ts REAL NOT NULL)")
+    db.execute("CREATE TABLE IF NOT EXISTS app_meta (k TEXT PRIMARY KEY, v TEXT)")
+
+def _wc_site():
+    """Adresse publique du site (jamais de lien local dans un message)."""
+    env = (os.environ.get("NATHO_SITE_URL") or "").strip().rstrip("/")
+    if env.startswith("https://") or env.startswith("http://"):
+        return env
+    host = request.host
+    local = host.startswith(("127.", "localhost", "0.0.0.0"))
+    return ("http://" if local else "https://") + host
+
+def _wc_tpl(db, camp):
+    r = db.execute("SELECT v FROM app_meta WHERE k=?", ("wc_tpl_" + camp,)).fetchone()
+    v = (r["v"] if r else "") or ""
+    return v if v.strip() and any(p in v for p in WC_PLACEHOLDERS) else WC_TPL[camp]
+
+def _wc_day(s):
+    try:
+        return datetime.strptime(str(s)[:10], "%Y-%m-%d").date()
+    except Exception:
+        return None
+
+def _wc_offer_line(o):
+    name = (o.get("fr") or o.get("titel") or "Ausbildung")[:40]
+    emp = (o.get("employeur") or "")[:42]
+    line = f"{o.get('icone', '🎓')} {name} — {emp}" + (f", {o['ville']}" if o.get("ville") else "") + (f" ({o['ago']})" if o.get("ago") else "")
+    return line[:120]
+
+def _wc_contacts(db):
+    """Tous les élèves AVEC un numéro (hors administrateur), prêts pour la liste d'envoi."""
+    _acct_migrate(db)
+    _niveau_col(db)
+    _wc_tables(db)
+    _rc_tables(db)
+    _aus_tables(db)
+    today = datetime.utcnow().date()
+    users = db.execute("SELECT id, name, pseudo, phone, country, niveau, created_at FROM users WHERE is_admin=0 ORDER BY id").fetchall()
+    last = {}
+    try:
+        for r in db.execute("SELECT user_id, MAX(day) FROM act_daily GROUP BY user_id").fetchall():
+            d = _wc_day(r[1])
+            if d:
+                last[r[0]] = d
+    except Exception:
+        pass
+    try:
+        for r in db.execute("SELECT user_id, ts FROM qz_presence").fetchall():
+            d = datetime.utcfromtimestamp(r[1]).date()
+            if r[0] not in last or d > last[r[0]]:
+                last[r[0]] = d
+    except Exception:
+        pass
+    code_ok = {r[0] for r in db.execute("SELECT user_id FROM rc_codes WHERE seen=1").fetchall()}
+    opt = {r[0] for r in db.execute("SELECT user_id FROM wa_optout").fetchall()}
+    sent = {}
+    for r in db.execute("SELECT user_id, camp, MAX(ts) FROM wa_sent GROUP BY user_id, camp").fetchall():
+        sent.setdefault(r[0], {})[r[1]] = r[2]
+    prefs = {}
+    for r in db.execute("SELECT user_id, beruf FROM aus_prefs").fetchall():
+        prefs.setdefault(r[0], []).append(r[1])
+    try:
+        offers = [_aus_public(r) for r in _aus_rows(db, None, 300)]
+    except Exception:
+        offers = []
+    out = []
+    for u in users:
+        digits = re.sub(r"\D", "", u["phone"] or "")
+        if not (8 <= len(digits) <= 15):
+            continue
+        uid = u["id"]
+        mine = prefs.get(uid)
+        want = set(_aus_wanted(mine)) if mine else {AUS_DEMO}          # comme dans la cloche : sans choix = soins infirmiers (la formation la plus demandée)
+        pool = [o for o in offers if o["beruf"] in want]
+        created = _wc_day(u["created_at"]) or today
+        out.append({"id": uid, "p": (u["pseudo"] or (u["name"] or "").split(" ")[0] or "ami")[:30], "t": digits, "tf": u["phone"],
+                    "cc": u["country"] or "", "fl": acct_flag(u["country"]), "nv": u["niveau"] if u["niveau"] in ("A1", "A2", "B1", "B2") else "A1",
+                    "ac": (today - last[uid]).days if uid in last else -1, "ag": max(0, (today - created).days),
+                    "cd": 1 if uid in code_ok else 0, "pf": 1 if mine else 0, "o": 1 if uid in opt else 0,
+                    "s": sent.get(uid, {}), "a": [_wc_offer_line(o) for o in pool[:3]]})
+    total = len(users)
+    return out, total, bool(offers)
+
+def wc_admin_card():
+    try:
+        db = get_db()
+        n = len(_wc_contacts(db)[0])
+    except Exception:
+        n = 0
+    return ('<div class="card" style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;border-left:5px solid #25D366">'
+            '<div><b>📣 Messages WhatsApp</b><div style="color:var(--muted);font-size:13px">'
+            f'{n} élève{"s" if n > 1 else ""} avec un numéro. Nouvelles Ausbildung, relance des inactifs, invitation à partager NATHO : '
+            'le message est prêt, tu appuies sur « Envoyer » dans WhatsApp. Le lien du site est toujours inclus.</div></div>'
+            f'<a class="btn" href="{url_for("wc_page")}" style="background:#25D366">📣 Ouvrir</a></div>')
+
+WC_CSS = """<style>
+.wc-chips { display: flex; gap: 8px; flex-wrap: wrap; } .wc-chips span { background: #EEF6FB; border-radius: 99px; padding: 6px 12px; font-size: 13px; font-weight: 700; }
+.wc-camps { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } .wc-camps button { padding: 12px 8px; border-radius: 12px; border: 2px solid #25D366; background: #fff; color: #0B6B50; font-weight: 800; font-size: 14px; cursor: pointer; }
+.wc-camps button.on { background: #25D366; color: #fff; }
+.wc-tpl { width: 100%; min-height: 150px; border-radius: 12px; border: 2px solid #D5E5F0; padding: 10px; font: inherit; font-size: 14px; }
+.wc-prev { white-space: pre-wrap; background: #DCF8C6; border-radius: 14px 14px 14px 2px; padding: 12px 14px; font-size: 14px; color: #111; margin-top: 8px; word-break: break-word; }
+.wc-row { display: flex; gap: 10px; align-items: center; padding: 10px 0; border-top: 1px solid #E3EEF5; }
+.wc-av { width: 40px; height: 40px; border-radius: 50%; background: linear-gradient(135deg, #00B4FF, #7B4BD6); color: #fff; font-weight: 800; display: flex; align-items: center; justify-content: center; flex: none; }
+.wc-info { flex: 1; min-width: 0; } .wc-info small { display: block; color: var(--muted); font-size: 12px; }
+.wc-info .ok { color: #0B6B50; font-weight: 700; }
+.wc-btns { display: flex; gap: 6px; flex: none; }
+.wc-btns button { border: 0; border-radius: 10px; padding: 9px 11px; font-weight: 800; cursor: pointer; font-size: 14px; }
+.wc-go { background: #25D366; color: #fff; } .wc-mk { background: #E8F7EF; } .wc-op { background: #FDECEA; }
+.wc-big { width: 100%; padding: 14px; border: 0; border-radius: 14px; background: #25D366; color: #fff; font-weight: 900; font-size: 17px; cursor: pointer; margin-top: 10px; }
+.wc-big[disabled] { opacity: .45; cursor: not-allowed; }
+.wc-warn { color: #B26A00; font-size: 13px; margin-top: 6px; }
+.wc-pager { display: flex; gap: 8px; justify-content: center; align-items: center; margin-top: 10px; } .wc-pager button { padding: 8px 14px; border-radius: 10px; border: 2px solid #D5E5F0; background: #fff; font-weight: 700; cursor: pointer; }
+.wc-ctl { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 10px 0; } .wc-ctl select, .wc-ctl input[type=search] { width: 100%; padding: 10px; border-radius: 10px; border: 2px solid #D5E5F0; font: inherit; font-size: 14px; }
+</style>"""
+
+WC_JS = r"""<script>(function(){
+  var D = __DATA__, PER = 25, camp = 'ausb', aud = 'todo', page = 0;
+  var META = {ausb: ['🇩🇪 Nouvelles Ausbildung', 'all'], relance: ['👋 Relancer les inactifs', 'in14'], partage: ['🤝 Inviter à partager', 'all'], code: ['🛟 Sécuriser le compte', 'nocode']};
+  var $ = function(i){ return document.getElementById(i); };
+  function el(tag, cls, txt){ var e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; }
+  function post(url, data){ return fetch(url, {method: 'POST', credentials: 'same-origin', headers: {'Content-Type': 'application/json', 'X-CSRF-Token': D.csrf}, body: JSON.stringify(data)}).then(function(r){ return r.json(); }); }
+  function fmt(ts){ return new Date(ts * 1000).toLocaleDateString('fr-FR', {day: '2-digit', month: '2-digit'}); }
+  function idle(c){ return c.ac >= 0 ? c.ac : c.ag; }
+  function build(c){
+    var t = D.tpl[camp] || '';
+    var off = c.a.length ? c.a.join('\n') : 'Ouvre ta cloche 🔔 pour voir les annonces du moment.';
+    t = t.split('{prenom}').join(c.p).split('{niveau}').join(c.nv).split('{offres}').join(off)
+         .split('{lien_inscription}').join(D.site + '/register').split('{lien_compte}').join(D.site + '/compte').split('{lien}').join(D.site + '/');
+    if (t.indexOf(D.site) < 0) t += '\n\n👉 ' + D.site + '/';           // le lien du site est TOUJOURS dans le message
+    return t;
+  }
+  function filtered(){
+    var q = $('wc-q').value.trim().toLowerCase(), hide = $('wc-hide').checked, so = $('wc-opt').checked;
+    return D.contacts.filter(function(c){
+      if (c.o && !so) return false;
+      if (hide && c.s[camp]) return false;
+      if (q && (c.p.toLowerCase().indexOf(q) < 0 && c.t.indexOf(q.replace(/\D/g, '') || '@@') < 0)) return false;
+      if (aud === 'in7') return idle(c) >= 7; if (aud === 'in14') return idle(c) >= 14; if (aud === 'in30') return idle(c) >= 30;
+      if (aud === 'never') return c.ac < 0; if (aud === 'nocode') return !c.cd; if (aud === 'pref') return !!c.pf;
+      return true;
+    });
+  }
+  function mark(c, on){
+    post('/admin/whatsapp/envoye', {uid: c.id, camp: camp, on: on ? 1 : 0}).then(function(r){
+      if (!r.ok) return; if (on) { c.s[camp] = r.ts; D.n24++; } else { delete c.s[camp]; D.n24 = Math.max(0, D.n24 - 1); } render();
+    });
+  }
+  function go(c){
+    var url = 'https://wa.me/' + c.t + '?text=' + encodeURIComponent(build(c));
+    var w = window.open(url, '_blank');
+    if (!w) { alert('Autorise les fenêtres pop-up pour ce site, puis réessaie.'); return; }
+    mark(c, true);
+  }
+  function render(){
+    var all = filtered(), pages = Math.max(1, Math.ceil(all.length / PER)); if (page >= pages) page = pages - 1;
+    var sentN = D.contacts.filter(function(c){ return c.s[camp] && !c.o; }).length;
+    $('wc-count').textContent = all.length + ' destinataire' + (all.length > 1 ? 's' : '') + ' · ' + sentN + ' déjà écrit' + (sentN > 1 ? 's' : '') + ' pour ce message';
+    var d = $('wc-day'); d.textContent = 'Écrits ces dernières 24 h : ' + D.n24 + ' / ' + D.max + ' conseillés'; d.style.color = D.n24 >= D.max ? '#C0392B' : '';
+    var first = all[0] || {p: 'Amina', nv: 'A1', a: D.contacts.length ? D.contacts[0].a : [], t: '', id: 0, s: {}};
+    var msg = build(first); $('wc-prev').textContent = msg;
+    $('wc-len').textContent = msg.length + ' caractères' + (msg.length > 1500 ? ' (long : WhatsApp peut le tronquer, raccourcis-le)' : '');
+    $('wc-warn').textContent = (camp === 'ausb' && !D.offOk) ? '⚠️ Aucune annonce en base pour l\'instant : le message dira simplement d\'ouvrir la cloche.' : '';
+    var nxt = all.filter(function(c){ return !c.s[camp]; })[0]; $('wc-next').disabled = !nxt; $('wc-next').onclick = function(){ if (nxt) go(nxt); };
+    var L = $('wc-list'); L.textContent = '';
+    all.slice(page * PER, page * PER + PER).forEach(function(c){
+      var row = el('div', 'wc-row'), av = el('div', 'wc-av', (c.p[0] || '?').toUpperCase()), info = el('div', 'wc-info');
+      info.appendChild(el('b', null, c.p + ' · ' + c.nv));
+      info.appendChild(el('small', null, c.fl + ' ' + c.tf + ' · ' + (c.ac >= 0 ? 'actif il y a ' + c.ac + ' j' : 'jamais ouvert (inscrit il y a ' + c.ag + ' j)') + (c.cd ? ' · 🛟' : '')));
+      if (c.s[camp]) info.appendChild(el('small', 'ok', '✅ Écrit le ' + fmt(c.s[camp])));
+      if (c.o) info.appendChild(el('small', null, '🚫 Ne plus contacter'));
+      var b = el('div', 'wc-btns'), g = el('button', 'wc-go', '💬'), m = el('button', 'wc-mk', c.s[camp] ? '↩' : '✅'), o = el('button', 'wc-op', c.o ? '↩🚫' : '🚫');
+      g.title = 'Ouvrir WhatsApp avec le message prêt'; m.title = c.s[camp] ? 'Retirer « écrit »' : 'Marquer comme écrit'; o.title = c.o ? 'Reprendre les messages' : 'Ne plus contacter';
+      g.disabled = !!c.o; g.onclick = function(){ go(c); }; m.onclick = function(){ mark(c, !c.s[camp]); };
+      o.onclick = function(){ post('/admin/whatsapp/stop', {uid: c.id, on: c.o ? 0 : 1}).then(function(r){ if (r.ok) { c.o = c.o ? 0 : 1; render(); } }); };
+      b.appendChild(g); b.appendChild(m); b.appendChild(o); row.appendChild(av); row.appendChild(info); row.appendChild(b); L.appendChild(row);
+    });
+    if (!all.length) L.appendChild(el('p', null, 'Personne dans cette sélection.'));
+    var P = $('wc-pager'); P.textContent = '';
+    if (pages > 1) {
+      var pv = el('button', null, '←'), nx = el('button', null, '→'); pv.disabled = page === 0; nx.disabled = page >= pages - 1;
+      pv.onclick = function(){ page--; render(); }; nx.onclick = function(){ page++; render(); };
+      P.appendChild(pv); P.appendChild(el('span', null, 'Page ' + (page + 1) + ' / ' + pages)); P.appendChild(nx);
+    }
+  }
+  function pick(c){
+    camp = c; page = 0; aud = META[c][1]; $('wc-aud').value = aud; $('wc-hide').checked = true; $('wc-tpl').value = D.tpl[camp];
+    Array.prototype.forEach.call(document.querySelectorAll('.wc-camps button'), function(b){ b.classList.toggle('on', b.getAttribute('data-c') === c); }); render();
+  }
+  Object.keys(META).forEach(function(k){ var b = el('button', null, META[k][0]); b.setAttribute('data-c', k); b.type = 'button'; b.onclick = function(){ pick(k); }; $('wc-camps').appendChild(b); });
+  $('wc-tpl').addEventListener('input', function(){ D.tpl[camp] = this.value; render(); });
+  $('wc-aud').addEventListener('change', function(){ aud = this.value; page = 0; render(); });
+  ['wc-q', 'wc-hide', 'wc-opt'].forEach(function(i){ $(i).addEventListener('input', function(){ page = 0; render(); }); });
+  $('wc-save').onclick = function(){ post('/admin/whatsapp/modele', {camp: camp, tpl: D.tpl[camp]}).then(function(r){ $('wc-msg').textContent = r.ok ? '✅ Modèle enregistré.' : ('⚠️ ' + (r.err || 'Erreur')); }); };
+  $('wc-reset').onclick = function(){ post('/admin/whatsapp/modele', {camp: camp, tpl: ''}).then(function(r){ if (r.ok) { D.tpl[camp] = D.defaults[camp]; $('wc-tpl').value = D.tpl[camp]; $('wc-msg').textContent = '↺ Modèle d\'origine rétabli.'; render(); } }); };
+  pick('ausb');
+})();</script>"""
+
+@app.route("/admin/whatsapp")
+@admin_required
+def wc_page():
+    db = get_db()
+    contacts, total, off_ok = _wc_contacts(db)
+    n24 = db.execute("SELECT COUNT(*) FROM wa_sent WHERE ts > ?", (time.time() - 86400,)).fetchone()[0]
+    data = {"site": _wc_site(), "csrf": csrf_token(), "max": WC_DAILY, "n24": n24, "offOk": off_ok, "contacts": contacts,
+            "tpl": {c: _wc_tpl(db, c) for c in WC_CAMPS}, "defaults": dict(WC_TPL)}
+    n_opt = sum(1 for c in contacts if c["o"])
+    body = f"""{WC_CSS}
+    <h1>📣 Messages WhatsApp</h1>
+    <div class="card">
+      <div class="wc-chips"><span>👥 {total} élève{"s" if total > 1 else ""}</span><span>📞 {len(contacts)} avec un numéro</span><span>📵 {total - len(contacts)} sans numéro</span><span>🚫 {n_opt} ne plus contacter</span></div>
+      <p style="color:var(--muted);font-size:13px;margin-top:8px">Choisis un message, puis appuie sur 💬 : WhatsApp s'ouvre avec le texte déjà écrit, il ne reste qu'à appuyer sur « Envoyer ».
+        Rien ne part sans toi. Le lien du site est toujours ajouté au message.</p>
+    </div>
+    <div class="card"><div class="wc-camps" id="wc-camps"></div></div>
+    <div class="card">
+      <h2 style="margin-bottom:6px">Message</h2>
+      <textarea class="wc-tpl" id="wc-tpl" maxlength="{WC_TPL_MAX}" spellcheck="true"></textarea>
+      <small style="color:var(--muted)">Remplacés automatiquement : {{prenom}} · {{niveau}} · {{offres}} (les vraies annonces de l'élève) · {{lien}} · {{lien_inscription}} · {{lien_compte}}</small>
+      <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap"><button type="button" class="btn" id="wc-save">💾 Enregistrer ce modèle</button><button type="button" class="btn" id="wc-reset" style="background:#8AA1B1">↺ Modèle d'origine</button></div>
+      <div id="wc-msg" style="font-size:13px;margin-top:6px"></div>
+      <div class="wc-warn" id="wc-warn"></div>
+      <b style="display:block;margin-top:10px">Aperçu (premier destinataire)</b>
+      <div class="wc-prev" id="wc-prev"></div><small id="wc-len" style="color:var(--muted)"></small>
+    </div>
+    <div class="card">
+      <h2 style="margin-bottom:6px">Destinataires</h2>
+      <div class="wc-ctl">
+        <select id="wc-aud"><option value="all">Tous</option><option value="in7">Inactifs depuis 7 jours et +</option><option value="in14">Inactifs depuis 14 jours et +</option>
+          <option value="in30">Inactifs depuis 30 jours et +</option><option value="never">Jamais ouvert l'application</option><option value="nocode">Sans code de récupération</option><option value="pref">Suivent des Ausbildung</option></select>
+        <input type="search" id="wc-q" placeholder="🔎 Prénom ou numéro">
+      </div>
+      <label style="display:flex;gap:8px;align-items:center;font-size:14px"><input type="checkbox" id="wc-hide" checked style="width:auto;flex:none;margin:0"> Masquer ceux à qui j'ai déjà écrit ce message</label>
+      <label style="display:flex;gap:8px;align-items:center;font-size:14px;margin-top:4px"><input type="checkbox" id="wc-opt" style="width:auto;flex:none;margin:0"> Afficher aussi les « ne plus contacter »</label>
+      <div id="wc-count" style="font-weight:800;margin-top:10px"></div>
+      <div id="wc-day" style="font-size:13px;color:var(--muted)"></div>
+      <button type="button" class="wc-big" id="wc-next">➡️ Écrire au suivant</button>
+      <div id="wc-list"></div><div class="wc-pager" id="wc-pager"></div>
+      <p style="color:var(--muted);font-size:12px;margin-top:12px">Conseils : écris par petits groupes (≈{WC_DAILY} par jour) pour ne pas faire bloquer ton numéro ; n'écris qu'aux élèves qui t'ont confié leur numéro ;
+        arrête dès qu'un élève le demande (bouton 🚫).</p>
+      <a class="btn" href="{url_for('wc_export')}" style="margin-top:8px;display:inline-block">⬇️ Exporter la liste (CSV)</a>
+    </div>
+    {WC_JS.replace("__DATA__", _json_for_script(data))}"""
+    return page(layout("Messages WhatsApp", body, {"is_admin": True}))
+
+def _wc_json_ok(d):
+    return d if isinstance(d, dict) else {}
+
+@app.route("/admin/whatsapp/envoye", methods=["POST"])
+@admin_required
+def wc_mark():
+    d = _wc_json_ok(request.get_json(silent=True))
+    camp, uid, on = str(d.get("camp", "")), d.get("uid"), bool(d.get("on"))
+    if camp not in WC_CAMPS or not isinstance(uid, int):
+        return jsonify({"ok": False}), 400
+    db = get_db()
+    _wc_tables(db)
+    if not db.execute("SELECT 1 FROM users WHERE id=? AND is_admin=0", (uid,)).fetchone():
+        return jsonify({"ok": False}), 404
+    ts = time.time()
+    db.execute("DELETE FROM wa_sent WHERE user_id=? AND camp=?", (uid, camp))
+    if on:
+        db.execute("INSERT INTO wa_sent(user_id, camp, ts) VALUES(?,?,?)", (uid, camp, ts))
+    db.commit()
+    return jsonify({"ok": True, "ts": ts})
+
+@app.route("/admin/whatsapp/stop", methods=["POST"])
+@admin_required
+def wc_stop():
+    d = _wc_json_ok(request.get_json(silent=True))
+    uid, on = d.get("uid"), bool(d.get("on"))
+    if not isinstance(uid, int):
+        return jsonify({"ok": False}), 400
+    db = get_db()
+    _wc_tables(db)
+    if not db.execute("SELECT 1 FROM users WHERE id=? AND is_admin=0", (uid,)).fetchone():
+        return jsonify({"ok": False}), 404
+    if on:
+        db.execute("INSERT OR REPLACE INTO wa_optout(user_id, ts) VALUES(?,?)", (uid, time.time()))
+    else:
+        db.execute("DELETE FROM wa_optout WHERE user_id=?", (uid,))
+    db.commit()
+    return jsonify({"ok": True})
+
+@app.route("/admin/whatsapp/modele", methods=["POST"])
+@admin_required
+def wc_tpl_save():
+    d = _wc_json_ok(request.get_json(silent=True))
+    camp, tpl = str(d.get("camp", "")), str(d.get("tpl", "")).replace("\r\n", "\n").strip()
+    if camp not in WC_CAMPS:
+        return jsonify({"ok": False, "err": "Message inconnu."}), 400
+    db = get_db()
+    _wc_tables(db)
+    if not tpl:                                        # modèle vide = retour au modèle d'origine
+        db.execute("DELETE FROM app_meta WHERE k=?", ("wc_tpl_" + camp,))
+        db.commit()
+        return jsonify({"ok": True})
+    if len(tpl) > WC_TPL_MAX:
+        return jsonify({"ok": False, "err": f"Message trop long ({WC_TPL_MAX} caractères au maximum)."})
+    if not any(p in tpl for p in WC_PLACEHOLDERS):
+        return jsonify({"ok": False, "err": "Le message doit contenir le lien du site : ajoute {lien} (ou {lien_inscription}, {lien_compte})."})
+    db.execute("INSERT OR REPLACE INTO app_meta(k, v) VALUES(?,?)", ("wc_tpl_" + camp, tpl))
+    db.commit()
+    return jsonify({"ok": True})
+
+@app.route("/admin/whatsapp/contacts.csv")
+@admin_required
+def wc_export():
+    import csv, io
+    db = get_db()
+    contacts, _total, _off = _wc_contacts(db)
+    buf = io.StringIO()
+    w = csv.writer(buf)
+    w.writerow(["prenom", "telephone", "pays", "niveau", "jours_depuis_derniere_activite", "code_recuperation_sauvegarde", "suit_des_ausbildung", "ne_plus_contacter"])
+    for c in contacts:
+        pren = c["p"] if c["p"][:1] not in "=+-@" else "'" + c["p"]
+        w.writerow([pren, c["tf"], c["cc"], c["nv"], c["ac"] if c["ac"] >= 0 else "jamais", "oui" if c["cd"] else "non", "oui" if c["pf"] else "non", "oui" if c["o"] else "non"])
+    resp = make_response("\ufeff" + buf.getvalue())
+    resp.headers["Content-Type"] = "text/csv; charset=utf-8"
+    resp.headers["Content-Disposition"] = "attachment; filename=natho_contacts.csv"
+    resp.headers["Cache-Control"] = "no-store"
+    return resp
+
+# =====================================================================
 # === v5.9 : PAGE PRINCIPALE allégée — le choix du niveau (A1 · A2 · B1 · B2) + Neferti + les alertes Ausbildung tout en bas ===
 # Les contenus de chaque niveau sont dans le menu de ce niveau. A1 : « Cours A1 » = l'ancienne liste des phrases.
 # =====================================================================
@@ -46865,7 +47496,7 @@ def _dashboard_v59():
                      f't.style.opacity=0;setTimeout(function(){{e.textContent=M[i][0];t.textContent=M[i][1];t.style.opacity=1;}},250);}},3000);}})();</script>')
     body = f"""
     {HOME60_CSS}{rs_stories_bar()}
-    {fete_html}
+    {fete_html}{rc_home_banner()}
     <div class="player">
       <div class="fr">Mode audio · apprends en écoutant</div>
       <div class="de">Bereit? Los geht's! <span class="mv">🎧</span></div>
